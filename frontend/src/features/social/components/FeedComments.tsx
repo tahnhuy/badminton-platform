@@ -1,16 +1,18 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { SendHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ProfileAvatar } from '@/features/player/profile/ProfileAvatar';
 import { ProfileContext } from '@/features/player/profile/profile-context';
 import { ApiError } from '@/shared/api/http-client';
 import { cn } from '@/shared/utils/cn';
 import { socialApi } from '../api';
+import { useAuth } from '../../auth/use-auth';
 import type { PostComment } from '../types';
 import { dateTime, socialError } from '../utils';
 import { Notice, PersonAvatar } from './SocialUi';
+import { PostComments } from './PostComments';
 
 /** Comments shown under a feed card; the full thread (delete, report, older pages) lives on the post page. */
 const PREVIEW = 3;
@@ -21,6 +23,7 @@ const MAX_LENGTH = 500;
  * Enter sends, Shift+Enter adds a line. Opening focuses the box.
  */
 export function FeedComments({ id, postId, onCountChanged }: { id: string; postId: number; onCountChanged: (total: number) => void }) {
+  const { user } = useAuth(); const viewerId = Number(user?.id);
   // `total` is read after the await: sends are serialised by `busy`, so it is the count the comment was added to.
   const profile = useContext(ProfileContext)?.profile; // optional: the box works without the own-profile provider
   const [comments, setComments] = useState<PostComment[]>([]);
@@ -36,6 +39,9 @@ export function FeedComments({ id, postId, onCountChanged }: { id: string; postI
   const [fresh, setFresh] = useState<number[]>([]);
   const input = useRef<HTMLTextAreaElement>(null);
   const request = useRef<{ body: string; key: string } | null>(null);
+  /** "Xem tất cả" opens the full thread in a dialog; a change made there re-reads the preview and the count when it closes. */
+  const [all, setAll] = useState(false);
+  const changedInDialog = useRef(false); const syncCount = useRef(false); const viewAll = useRef<HTMLButtonElement>(null);
 
   useEffect(() => { input.current?.focus({ preventScroll: true }); }, []);
 
@@ -47,7 +53,8 @@ export function FeedComments({ id, postId, onCountChanged }: { id: string; postI
       const first = await socialApi.comments(postId, 1, controller.signal);
       const last = first.meta.totalPages > 1 ? await socialApi.comments(postId, first.meta.totalPages, controller.signal) : null;
       const rows = last ? [...first.data, ...last.data] : first.data;
-      setComments(rows.slice(-PREVIEW)); setTotal(first.meta.total);
+      setComments(rows.slice(-PREVIEW)); setTotal(first.meta.total); setFresh([]);
+      if (syncCount.current) { syncCount.current = false; onCountChanged(first.meta.total); }
     })().catch(reason => { if (!controller.signal.aborted) setLoadError(socialError(reason)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -74,9 +81,9 @@ export function FeedComments({ id, postId, onCountChanged }: { id: string; postI
   };
 
   return <section id={id} aria-label="Bình luận" className="flex flex-col gap-3 border-t border-border pt-3 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200">
-    {total > comments.length && <Link to={`/posts/${postId}#comments`} className="self-start rounded-md text-sm font-semibold text-muted-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    {total > comments.length && <button ref={viewAll} type="button" aria-haspopup="dialog" onClick={() => setAll(true)} className="self-start rounded-md text-sm font-semibold text-muted-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       Xem tất cả {total} bình luận
-    </Link>}
+    </button>}
     {loading && !comments.length && <div role="status" className="flex flex-col gap-3"><span className="sr-only">Đang tải bình luận…</span>
       {[0, 1].map(row => <div key={row} className="flex gap-2"><Skeleton className="size-8 rounded-full" /><Skeleton className="h-12 w-3/5 rounded-2xl" /></div>)}
     </div>}
@@ -105,5 +112,19 @@ export function FeedComments({ id, postId, onCountChanged }: { id: string; postI
     </form>
     <small className="-mt-1 pl-10 text-2xs text-muted-foreground">Enter để gửi · Shift + Enter để xuống dòng</small>
     {error && <Notice error>{error}</Notice>}
+    <Dialog open={all} onOpenChange={open => {
+      setAll(open);
+      if (!open && changedInDialog.current) { changedInDialog.current = false; syncCount.current = true; setRevision(value => value + 1); }
+    }}>
+      <DialogContent className="flex max-h-[85svh] max-w-xl flex-col gap-0 p-0" onCloseAutoFocus={event => { event.preventDefault(); (viewAll.current ?? input.current)?.focus(); }}>
+        <div className="border-b border-border px-5 py-4">
+          <DialogTitle>Bình luận · {total}</DialogTitle>
+          <DialogDescription className="sr-only">Toàn bộ bình luận của bài viết.</DialogDescription>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4">
+          <PostComments embedded postId={postId} viewerId={viewerId} onCountChanged={() => { changedInDialog.current = true; }} />
+        </div>
+      </DialogContent>
+    </Dialog>
   </section>;
 }

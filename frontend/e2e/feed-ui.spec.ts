@@ -195,7 +195,15 @@ test('comments open inside the feed card: latest three, Enter sends, the count r
   await expect(box).toBeFocused();
   const thread = article.getByRole('region', { name: 'Bình luận' });
   await expect(thread.getByRole('listitem')).toHaveText([/Bình luận số 2/, /Bình luận số 3/, /Bình luận số 4/]);
-  await expect(thread.getByRole('link', { name: 'Xem tất cả 4 bình luận' })).toHaveAttribute('href', '/posts/10#comments');
+  // "Xem tất cả" opens the full thread in a popup (no page change); Escape returns focus to it.
+  const viewAll = thread.getByRole('button', { name: 'Xem tất cả 4 bình luận' });
+  await viewAll.click();
+  const dialog = page.getByRole('dialog', { name: 'Bình luận · 4' });
+  await expect(dialog.getByText('Bình luận số 1', { exact: true })).toBeVisible(); await expect(page).toHaveURL(/\/feed$/);
+  await dialog.getByRole('button', { name: 'Xem thêm bình luận' }).click();
+  await expect(dialog.getByText('Bình luận số 4', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Viết bình luận' })).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0); await expect(viewAll).toBeFocused();
 
   await box.fill('Dòng một'); await box.press('Shift+Enter'); await box.pressSequentially('Dòng hai');
   await expect(box).toHaveValue('Dòng một\nDòng hai');
@@ -203,8 +211,8 @@ test('comments open inside the feed card: latest three, Enter sends, the count r
   await expect(box).toHaveValue(''); await expect(box).toBeFocused();
   expect(sent).toHaveLength(1); expect(sent[0].body).toBe('Dòng một\nDòng hai');
   await expect(thread.getByRole('listitem')).toHaveText([/Bình luận số 3/, /Bình luận số 4/, /Dòng một\s*Dòng hai/]);
-  await expect(article.getByRole('button', { name: /5 bình luận/ })).toBeVisible();
-  await expect(thread.getByRole('link', { name: 'Xem tất cả 5 bình luận' })).toBeVisible();
+  await expect(article.getByRole('button', { name: '5 bình luận', exact: true })).toBeVisible();
+  await expect(thread.getByRole('button', { name: 'Xem tất cả 5 bình luận' })).toBeVisible();
 
   await toggle.click(); await expect(thread).toHaveCount(0);
 });
