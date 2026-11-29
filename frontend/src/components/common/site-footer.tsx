@@ -17,7 +17,7 @@ interface SiteFooterProps {
 /** Shared footer for the player and owner shells, using their existing routes. */
 export function SiteFooter({ homePath, tagline, links, linksLabel, roleLabel }: SiteFooterProps) {
   return <footer className="relative isolate mt-auto overflow-hidden bg-brand-forest text-white">
-    <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 h-96 w-72 rotate-25 rounded-sm border border-brand-lime/10 sm:right-16">
+    <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 h-96 w-72 rotate-25 rounded-md border border-brand-lime/10 sm:right-16">
       <div className="absolute inset-5 border border-brand-lime/10" />
       <div className="absolute inset-x-0 top-1/2 border-t border-brand-lime/10" />
       <div className="absolute inset-y-0 left-1/2 border-l border-brand-lime/10" />
