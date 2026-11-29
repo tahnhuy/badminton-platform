@@ -1085,6 +1085,24 @@ Tiêu đề: `h1` đầu tiên trên trang là tiêu đề của việc người
 - **OTP đăng ký:** hai cấu hình admin. `OTP_TTL_MINUTES` là hạn của mỗi mã, tính từ lần gửi gần nhất. `PENDING_REGISTRATION_TTL_MINUTES` là phiên đăng ký: trong thời gian này mã hết hạn vẫn gửi lại được; hết phiên thì API trả `AUTH_REGISTRATION_EXPIRED` và trang xác minh đưa về bước nhập thông tin. Trang xác minh hiện giờ hết hạn thật, không ghi cứng số phút.
 - **Giờ trong backend:** cột thời gian lưu UTC; `db/index.ts` bật `pg.defaults.parseInputDatesAsUTC` để `Date` truyền vào SQL thô cũng là UTC trên mọi máy. Giao diện hiển thị `Asia/Ho_Chi_Minh`.
 
+### Chuyển trang và phản hồi khi bấm (áp dụng toàn app, 2026-11-29)
+
+Không trang nào được "hiện ra một cái đùng". Mọi thao tác bấm phải có phản hồi, theo cùng tinh thần với trang đăng nhập và đăng ký:
+
+| Tình huống | Cách làm |
+| --- | --- |
+| **Đổi trang** (bấm menu, lối tắt, "Xem tất cả", liên kết trong thẻ) | Đã tự động: các khung trang (người chơi, chủ sân, admin, trang giải đấu công khai) bọc `<Outlet />` bằng `components/common/route-transition.tsx`. Khi đổi đường dẫn trong app, nội dung hiện mờ dần và trượt lên 8 px trong 280 ms (Web Animations API) và cửa sổ tự cuộn về đầu. **Không dựng lại trang** (giữ bộ lọc, dữ liệu đang nhập của trang có nhiều đường dẫn con, ví dụ tài chính admin); **không chạy ở lần mở trang đầu** (tải trang, gõ URL); chỉ đổi tham số URL (bộ lọc, tab) thì không chạy. **Khung trang mới phải dùng `RouteTransition`.** |
+| **Menu chính** | Ô đang chọn là một nền trượt sang mục mới (`PlayerHeader` → `MainNav`), liên kết nhún nhẹ khi nhấn (`motion-safe:active:scale-97`). |
+| **Nút, liên kết dạng thẻ** | Có trạng thái hover (đổi nền hoặc viền), mũi tên trượt nhẹ khi hover; nút chính nhún khi nhấn (`active:scale-98`). |
+| **Khối nội dung khi vào trang** | Có thể dùng `motion-safe:animate-rise`, xếp trễ bằng `[animation-delay:…]` (xem trang cộng đồng, đăng ký). |
+| **Chuyển trạng thái trong trang** (bước, tab, thông báo) | Dùng Motion: `AnimatePresence` cho phần tử xuất hiện hoặc biến mất (ví dụ `AlertPresence`), trượt ngang khi chuyển bước (khảo sát, quên mật khẩu). |
+
+Quy tắc chung:
+- Chỉ animate `opacity`, `translate`/`transform`, `scale`.
+- Luôn kèm `motion-safe:` hoặc kiểm tra `useReducedMotion`.
+- Keyframe vào trang dùng chế độ `backwards`, để khi chạy xong phần tử không giữ `translate` (nếu giữ, con `position: fixed` sẽ bị neo sai).
+- Hiệu ứng đổi trang ngắn (≤ 300 ms) để không làm chậm thao tác.
+
 ### Trang cộng đồng `/feed` (2026-11-29)
 
 Mẫu thiết kế chỉ để tham khảo; **chỉ hiển thị dữ liệu thật**, phần nào không có API thì không làm (CLB, chủ đề, thăm dò, video, lưu bài, số thành viên). Bố cục: 3 cột từ `xl` (cột trái: hồ sơ + lối tắt; giữa: dải chào, ô đăng bài, giải đang mở đăng ký, bảng tin; phải: kèo còn chỗ + top xếp hạng đơn), 2 cột ở `lg`, 1 cột trên điện thoại. Bảng tin vẫn **chỉ chia sẻ**: tab "Bài chia sẻ" / "Kết quả giải"; bài tìm kèo chỉ xuất hiện dạng liên kết ở cột phải, dẫn sang `/matchmaking`. Mỗi khối tự ẩn khi không có dữ liệu. Code: `features/social/components/home/`.
