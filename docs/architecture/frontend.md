@@ -1095,7 +1095,7 @@ Không trang nào được "hiện ra một cái đùng". Mọi thao tác bấm 
 | **Menu chính** | Ô đang chọn là một nền trượt sang mục mới (`PlayerHeader` → `MainNav`), liên kết nhún nhẹ khi nhấn (`motion-safe:active:scale-97`). |
 | **Nút, liên kết dạng thẻ** | Có trạng thái hover (đổi nền hoặc viền), mũi tên trượt nhẹ khi hover; nút chính nhún khi nhấn (`active:scale-98`). |
 | **Khối nội dung khi vào trang** | Có thể dùng `motion-safe:animate-rise`, xếp trễ bằng `[animation-delay:…]` (xem trang cộng đồng, đăng ký). |
-| **Cảm xúc bài viết** | `components/common/ReactionButton.tsx` (kiểu Facebook): bấm = Thích hoặc gỡ; rê chuột 0,4 s hoặc nhấn giữ 0,5 s = thanh 6 cảm xúc nổi trên nút; phím mũi tên lên mở thanh. Cập nhật lạc quan, lỗi thì trả về như cũ. |
+| **Cảm xúc bài viết** | `components/common/ReactionButton.tsx` (kiểu Facebook): bấm = Thích hoặc gỡ; rê chuột 0,25 s hoặc nhấn giữ 0,5 s = thanh 6 cảm xúc nổi trên nút; phím mũi tên lên mở thanh. Cập nhật lạc quan, lỗi thì trả về như cũ. Hiệu ứng bằng `motion/react` (lò xo, tắt khi giảm chuyển động): thanh bung lên, emoji nảy lần lượt; emoji đang rê phóng to, các emoji khác thu nhỏ; chọn = emoji nảy vào nút kèm vòng lan tỏa cùng màu; hủy = emoji thu nhỏ biến mất, ngón cái nét viền hiện lại. Số cảm xúc/bình luận lăn lên/xuống (`components/common/rolling-number.tsx`). Chưa thả cảm xúc: icon `ThumbsUp` nét viền (lucide), đã thả: emoji màu. |
 | **Đang tải** | Khung chờ **đúng hình nội dung thật** ghép từ `Skeleton` (có vệt sáng lướt `animate-shimmer`), ví dụ `PostCardSkeleton`. Khu vực có `role="status"` kèm chữ ẩn "Đang tải…". Không dùng một khối xám chung chung. |
 | **Dữ liệu vừa về** (danh sách thẻ) | Thẻ hiện lần lượt bằng `staggerClass(index)` (`shared/utils/stagger.ts`, cách 60 ms, tối đa 6 bậc). Với "Xem thêm", truyền chỉ số trong lượt mới (`index % pageSize`) để chỉ thẻ mới có hiệu ứng. |
 | **Chuyển trạng thái trong trang** (bước, tab, thông báo) | Dùng Motion: `AnimatePresence` cho phần tử xuất hiện hoặc biến mất (ví dụ `AlertPresence`), trượt ngang khi chuyển bước (khảo sát, quên mật khẩu). |
@@ -1109,6 +1109,15 @@ Quy tắc chung:
 ### Trang cộng đồng `/feed` (2026-11-29)
 
 Mẫu thiết kế chỉ để tham khảo; **chỉ hiển thị dữ liệu thật**, phần nào không có API thì không làm (CLB, chủ đề, thăm dò, video, lưu bài, số thành viên). Bố cục: 3 cột từ `xl` (cột trái: hồ sơ + lối tắt; giữa: dải chào, ô đăng bài, giải đang mở đăng ký, bảng tin; phải: kèo còn chỗ + top xếp hạng đơn), 2 cột ở `lg`, 1 cột trên điện thoại. Bảng tin vẫn **chỉ chia sẻ**: tab "Bài chia sẻ" / "Kết quả giải"; bài tìm kèo chỉ xuất hiện dạng liên kết ở cột phải, dẫn sang `/matchmaking`. Mỗi khối tự ẩn khi không có dữ liệu. Code: `features/social/components/home/`.
+
+### Bình luận ngay trong bảng tin (2026-11-29)
+
+- Ở `/feed`, nút **"Bình luận"** và dòng **"N bình luận"** mở/đóng phần bình luận ngay dưới thẻ (`aria-expanded`), không chuyển trang. Code: `features/social/components/FeedComments.tsx`.
+- Hiện **3 bình luận mới nhất**. API trả bình luận từ cũ đến mới, nên khi có nhiều trang thì đọc thêm trang cuối. Có link **"Xem tất cả N bình luận"** sang `/posts/:id#comments`; xóa, báo cáo và trang cũ hơn nằm ở trang chi tiết.
+- Ô nhập một dòng tự giãn (`field-sizing: content`), mở ra là đặt sẵn con trỏ. **Enter gửi, Shift + Enter xuống dòng**, gõ tiếng Việt (IME) không gửi nhầm.
+- Trong lúc gửi, ô nhập chỉ chuyển sang `readOnly` chứ không `disabled`, để con trỏ không bị mất.
+- Gửi xong: bình luận mới trồi lên, số bình luận trên thẻ lăn lên.
+- Gửi lỗi thì giữ nguyên nội dung đã gõ và hiện thông báo lỗi.
 
 ### Trang chi tiết bài viết `/posts/:postId` (2026-11-29)
 
