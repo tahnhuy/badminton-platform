@@ -1085,6 +1085,10 @@ Tiêu đề: `h1` đầu tiên trên trang là tiêu đề của việc người
 - **OTP đăng ký:** hai cấu hình admin. `OTP_TTL_MINUTES` là hạn của mỗi mã, tính từ lần gửi gần nhất. `PENDING_REGISTRATION_TTL_MINUTES` là phiên đăng ký: trong thời gian này mã hết hạn vẫn gửi lại được; hết phiên thì API trả `AUTH_REGISTRATION_EXPIRED` và trang xác minh đưa về bước nhập thông tin. Trang xác minh hiện giờ hết hạn thật, không ghi cứng số phút.
 - **Giờ trong backend:** cột thời gian lưu UTC; `db/index.ts` bật `pg.defaults.parseInputDatesAsUTC` để `Date` truyền vào SQL thô cũng là UTC trên mọi máy. Giao diện hiển thị `Asia/Ho_Chi_Minh`.
 
+### Trang cộng đồng `/feed` (2026-11-29)
+
+Mẫu thiết kế chỉ để tham khảo; **chỉ hiển thị dữ liệu thật**, phần nào không có API thì không làm (CLB, chủ đề, thăm dò, video, lưu bài, số thành viên). Bố cục: 3 cột từ `xl` (cột trái: hồ sơ + lối tắt; giữa: dải chào, ô đăng bài, giải đang mở đăng ký, bảng tin; phải: kèo còn chỗ + top xếp hạng đơn), 2 cột ở `lg`, 1 cột trên điện thoại. Bảng tin vẫn **chỉ chia sẻ**: tab "Bài chia sẻ" / "Kết quả giải"; bài tìm kèo chỉ xuất hiện dạng liên kết ở cột phải, dẫn sang `/matchmaking`. Mỗi khối tự ẩn khi không có dữ liệu. Code: `features/social/components/home/`.
+
 ### Khi làm một trang mới trong nhóm này
 
 1. Gốc `AUTH_SCENE_CLASS` + `<AuthBackdrop />`, cột `AUTH_CONTAINER_CLASS`, header như bảng trên, không footer.
