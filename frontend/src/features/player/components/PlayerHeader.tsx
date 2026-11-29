@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Ban, CalendarDays, KeyRound, Menu, Star, UserRound, Wallet } from 'lucide-react';
 import { BrandLogo } from '@/components/common/brand-logo';
@@ -53,16 +53,7 @@ export function PlayerHeader({ unreadMessages }: { unreadMessages: number }) {
           <BrandLogo size="sm" compactOnMobile />
         </Link>
       </div>
-      <nav aria-label="Điều hướng chính" className="hidden items-center justify-center gap-1 lg:flex">
-        {PLAYER_NAV_TABS.map(tab => {
-          const active = isPlayerTabActive(pathname, tab);
-          return <Link key={tab.key} to={tab.path} aria-current={active ? 'page' : undefined}
-            className={cn('inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-              active ? 'bg-accent font-semibold text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-            {tab.label}{tab.key === 'messages' && <UnreadBadge count={unreadMessages} />}
-          </Link>;
-        })}
-      </nav>
+      <MainNav pathname={pathname} unreadMessages={unreadMessages} />
       <div className="ml-auto flex min-w-0 items-center justify-end gap-1 lg:ml-0">
         <NotificationsMenu />
         <AccountMenu triggerLabel="Tài khoản của tôi" name={name} detail={profile?.skillLevel?.name ? `Người chơi · ${profile.skillLevel.name}` : 'Người chơi'}
@@ -71,3 +62,40 @@ export function PlayerHeader({ unreadMessages }: { unreadMessages: number }) {
     </div>
   </header>;
 }
+
+/**
+ * Desktop main navigation. The active background is one indicator that slides to the selected tab
+ * (measured, CSS transition, still under reduced motion); links press in slightly when clicked.
+ */
+function MainNav({ pathname, unreadMessages }: { pathname: string; unreadMessages: number }) {
+  const navRef = useRef<HTMLElement>(null);
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+  const activeKey = PLAYER_NAV_TABS.find(tab => isPlayerTabActive(pathname, tab))?.key;
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const measure = () => {
+      const link = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      setIndicator(link ? { left: link.offsetLeft, width: link.offsetWidth } : null);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [activeKey, unreadMessages]);
+  const indicatorStyle = indicator ? { width: indicator.width, translate: `${indicator.left}px 0` } : undefined;
+  return <nav ref={navRef} aria-label="Điều hướng chính" className="relative hidden items-center justify-center gap-1 lg:flex">
+    {indicator && <span aria-hidden="true" style={indicatorStyle}
+      className="absolute left-0 top-1/2 -mt-5.5 h-11 rounded-lg bg-accent motion-safe:transition-[translate,width] motion-safe:duration-300 motion-safe:ease-out" />}
+    {PLAYER_NAV_TABS.map(tab => {
+      const active = tab.key === activeKey;
+      return <Link key={tab.key} to={tab.path} aria-current={active ? 'page' : undefined}
+        className={cn('relative inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-[color,background-color,scale] motion-safe:active:scale-97',
+          active ? 'font-semibold text-primary' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+          active && !indicator && 'bg-accent')}>
+        {tab.label}{tab.key === 'messages' && <UnreadBadge count={unreadMessages} />}
+      </Link>;
+    })}
+  </nav>;
+}
+

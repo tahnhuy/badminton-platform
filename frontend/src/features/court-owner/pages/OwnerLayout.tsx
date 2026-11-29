@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RouteTransition } from '@/components/common/route-transition';
 import { Outlet, useSearchParams } from 'react-router-dom';
 import { SkipLink } from '@/components/common/skip-link';
 import { OwnerFooter } from '../components/OwnerFooter';
@@ -33,7 +34,7 @@ export function OwnerLayout() {
     <OwnerHeader query={query} email={user?.email} signOut={signOut} facilities={facilities} facilityId={facilityId} onSelectFacility={select} />
     <main id="owner-main" tabIndex={-1} className="mx-auto grid w-full max-w-360 flex-1 grid-cols-1 content-start gap-6 px-4 py-6 outline-none sm:px-6 sm:py-8"><ResourceState loading={loading} error={error} retry={refresh}>
       {!loading && (!error || facilities.length > 0) && <OwnerWorkspace.Provider value={{ facilities, facilityId, select, refresh }}>
-        <div className="min-w-0" key={facilityId ?? 'no-facility'}><Outlet /></div>
+        <div className="min-w-0" key={facilityId ?? 'no-facility'}><RouteTransition><Outlet /></RouteTransition></div>
       </OwnerWorkspace.Provider>}
     </ResourceState></main>
     <OwnerFooter query={query} />
