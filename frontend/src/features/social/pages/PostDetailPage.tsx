@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, FileX2 } from 'lucide-react';
 import { PageContainer } from '@/components/common/page-layout';
@@ -18,8 +19,8 @@ import { PostCardSkeleton } from '../components/PostCardSkeleton';
 /**
  * Canonical post link. Presentation and interaction branch by post.type.
  * One column under a compact back bar (no page header): "Quay lại" returns to where the viewer came from
- * inside the app, or to the list when the link was opened directly. `#comments` (the card's "Bình luận")
- * scrolls to the comment box and focuses it.
+ * inside the app, or to the list when the link was opened directly. The card's "Bình luận" (and an old
+ * `#comments` link) scrolls to the comment box and focuses it, without leaving the page.
  */
 export function PostDetailPage() {
   const { postId } = useParams(); const navigate = useNavigate(); const location = useLocation(); const { user } = useAuth();
@@ -34,6 +35,8 @@ export function PostDetailPage() {
   const afterDelete = () => navigate(isMatch ? '/matchmaking/activity?section=created' : '/feed', { replace: true });
   const title = isMatch ? post?.title || 'Chi tiết kèo' : post ? `Bài viết của ${post.author.displayName}` : 'Bài viết';
   const wide = isMatch && !!post?.recruitment;
+  // Focus requests for the comment box: a #comments link (old shared links) asks once; "Bình luận" on the card asks again.
+  const [focusKey, setFocusKey] = useState(location.hash === '#comments' ? 1 : 0);
   return <PageContainer className={cn('gap-4 pt-5', wide ? 'max-w-6xl' : 'max-w-212')}>
     <div className="flex min-w-0 items-center gap-3 motion-safe:animate-rise">
       <Button type="button" variant="outline" className="h-11 shrink-0 rounded-full bg-card pl-3" onClick={goBack}><ArrowLeft aria-hidden="true" />Quay lại</Button>
@@ -52,8 +55,8 @@ export function PostDetailPage() {
           overview={<div className="flex min-w-0 flex-col gap-4"><MatchPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={afterDelete} />{!post.publishedAt && <Notice warning>Bài tìm kèo chưa công khai. Chỉ người có quyền mới xem được nội dung này.</Notice>}</div>} />
         : <MatchPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={afterDelete} />
       : <div className="flex min-w-0 flex-col gap-4">
-        <SocialPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={() => afterDelete()} />
-        <PostComments key={post.id} postId={post.id} viewerId={Number(user?.id)} onCountChanged={resource.reload} focusInput={location.hash === '#comments'} />
+        <SocialPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={() => afterDelete()} onComment={() => setFocusKey(key => key + 1)} />
+        <PostComments key={post.id} postId={post.id} viewerId={Number(user?.id)} onCountChanged={resource.reload} focusKey={focusKey} />
       </div>)}
   </PageContainer>;
 }

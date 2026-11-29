@@ -14,16 +14,17 @@ import { useVisibilityRefresh } from '../../../shared/hooks/useVisibilityRefresh
 import { ApiError } from '../../../shared/api/http-client';
 
 /**
- * `focusInput`: once the first page of comments is in, bring the comment box into view and focus it.
+ * `focusKey`: each new non-zero value brings the comment box into view and focuses it, once the first page of
+ * comments is in (so the box does not slide down under them).
  * `embedded`: inside a dialog that brings its own title and scrolling: no card frame or heading, the box sticks to the bottom.
  */
-export function PostComments({ postId, viewerId, onCountChanged, focusInput = false, embedded = false }: { postId: number; viewerId: number; onCountChanged: () => void; focusInput?: boolean; embedded?: boolean }) {
+export function PostComments({ postId, viewerId, onCountChanged, focusKey = 0, embedded = false }: { postId: number; viewerId: number; onCountChanged: () => void; focusKey?: number; embedded?: boolean }) {
   const [comments, setComments] = useState<PostComment[]>([]); const [meta, setMeta] = useState<PageMeta | null>(null);
   const [revision, setRevision] = useState(0); const [loading, setLoading] = useState(true); const [loadError, setLoadError] = useState('');
   const [body, setBody] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [disabled, setDisabled] = useState(false);
   const [deleting, setDeleting] = useState<PostComment | null>(null); const [reporting, setReporting] = useState<PostComment | null>(null); const pending = useRef(false); const loadingMore = useRef(false); const generation = useRef(0);
   const request = useRef<{ body: string; key: string } | null>(null);
-  const input = useRef<HTMLTextAreaElement>(null); const focused = useRef(false);
+  const input = useRef<HTMLTextAreaElement>(null); const focusedKey = useRef(0);
   const reload = () => setRevision(value => value + 1);
   useVisibilityRefresh(reload);
   useEffect(() => {
@@ -33,14 +34,13 @@ export function PostComments({ postId, viewerId, onCountChanged, focusInput = fa
       .finally(() => { if (current === generation.current) { setLoading(false); loadingMore.current = false; } });
     return () => { generation.current = current + 1; controller.abort(); };
   }, [postId, revision]);
-  // Waits for the list so the box does not slide down under the arriving comments.
   useEffect(() => {
-    if (!focusInput || loading || focused.current || !input.current) return;
-    focused.current = true;
+    if (!focusKey || focusKey === focusedKey.current || loading || !input.current) return;
+    focusedKey.current = focusKey;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     input.current.focus({ preventScroll: true });
     input.current.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
-  }, [focusInput, loading]);
+  }, [focusKey, loading]);
   const more = async () => {
     if (!meta || loadingMore.current || meta.page >= meta.totalPages) return;
     const current = generation.current; loadingMore.current = true; setLoading(true); setLoadError('');

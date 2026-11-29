@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { AnimatePresence, domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { RollingNumber } from '@/components/common/rolling-number';
 import { Ellipsis, Flag, MessageCircle, Pencil, Trash2 } from 'lucide-react';
@@ -22,7 +21,11 @@ import { FeedComments } from './FeedComments';
 import { Textarea } from '@/components/ui/textarea';
 import { ResultPostCard } from '../../tournaments/components/ResultPostCard';
 
-export function SocialPostCard({ post, skills, detail = false, onChanged, onDeleted }: { post: PostCard; skills: SkillLevel[]; detail?: boolean; onChanged: (post: PostCard) => void; onDeleted: (id: number) => void }) {
+/**
+ * `detail`: on the post page. "Bình luận" then goes to the page's own comment box (`onComment`); in the feed it
+ * opens the comments inside the card.
+ */
+export function SocialPostCard({ post, skills, detail = false, onChanged, onDeleted, onComment }: { post: PostCard; skills: SkillLevel[]; detail?: boolean; onChanged: (post: PostCard) => void; onDeleted: (id: number) => void; onComment?: () => void }) {
   const [editing, setEditing] = useState(false); const [deleting, setDeleting] = useState(false); const [reporting, setReporting] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const pending = useRef(false);
   /** Reactions shown while a reaction request is in flight (optimistic); null = the post's own. */
@@ -30,6 +33,7 @@ export function SocialPostCard({ post, skills, detail = false, onChanged, onDele
   const [disabled, setDisabled] = useState(false);
   /** Feed only: the comments open inside the card (the post page has its own full thread). */
   const [commenting, setCommenting] = useState(false); const commentsId = useId();
+  const comment = () => { if (detail) onComment?.(); else setCommenting(value => !value); };
   const latest = useRef(post); useEffect(() => { latest.current = post; }, [post]); // a comment sent while a reaction lands must not undo it
   const nextAction = useRef<'edit' | 'delete' | 'report' | null>(null); const menuTrigger = useRef<HTMLButtonElement>(null);
   const act = async (command: () => Promise<unknown>, remove = false) => {
@@ -86,15 +90,11 @@ export function SocialPostCard({ post, skills, detail = false, onChanged, onDele
         </MotionConfig></LazyMotion>
         <span><RollingNumber value={reactions.total} /> cảm xúc</span>
       </span>
-      {detail
-        ? <Link className="rounded-md hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to={`/posts/${post.id}#comments`}>{post.commentCount} bình luận</Link>
-        : <button type="button" aria-expanded={commenting} aria-controls={commentsId} className="rounded-md hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setCommenting(value => !value)}><RollingNumber value={post.commentCount} /> bình luận</button>}
+      <button type="button" aria-expanded={detail ? undefined : commenting} aria-controls={detail ? undefined : commentsId} className="rounded-md hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={comment}><RollingNumber value={post.commentCount} /> bình luận</button>
     </div>
     <div className="grid grid-cols-2 gap-2">
       <ReactionButton value={reactions.viewerReaction} onChange={type => void react(type)} disabled={busy || disabled} />
-      {detail
-        ? <Button asChild variant="ghost" className="h-11"><Link to={`/posts/${post.id}#comments`}><MessageCircle aria-hidden="true" />Bình luận</Link></Button>
-        : <Button type="button" variant="ghost" className={cn('h-11', commenting && 'text-primary')} aria-expanded={commenting} aria-controls={commentsId} onClick={() => setCommenting(value => !value)}><MessageCircle aria-hidden="true" />Bình luận</Button>}
+      <Button type="button" variant="ghost" className={cn('h-11', commenting && 'text-primary')} aria-expanded={detail ? undefined : commenting} aria-controls={detail ? undefined : commentsId} onClick={comment}><MessageCircle aria-hidden="true" />Bình luận</Button>
     </div>
     {!detail && commenting && <FeedComments id={commentsId} postId={post.id} onCountChanged={total => onChanged({ ...latest.current, commentCount: total })} />}
     {error && <Notice error>{error}</Notice>}

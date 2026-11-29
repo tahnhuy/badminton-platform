@@ -41,10 +41,21 @@ test('detail page: compact back bar aligned with the card, back returns to the p
   const back = await page.getByRole('button', { name: 'Quay lại' }).boundingBox();
   const card = await page.getByRole('article').first().boundingBox();
   expect(Math.abs(back!.x - card!.x)).toBeLessThan(1);
-  await page.getByRole('link', { name: '1 bình luận' }).click();
-  await expect(page).toHaveURL(/#comments$/);
+  // "Bình luận" stays on the page: it scrolls to the comment box and focuses it, every time.
+  const box = page.getByRole('textbox', { name: 'Viết bình luận' });
+  await page.getByRole('button', { name: 'Bình luận', exact: true }).click(); await expect(box).toBeFocused(); await expect(page).toHaveURL(/\/posts\/10$/);
+  await page.getByRole('button', { name: 'Thích', exact: true }).focus();
+  await page.getByRole('button', { name: '1 bình luận' }).click(); await expect(box).toBeFocused();
+});
+
+test('back returns to the in-app page the post was opened from', async ({ page }) => {
+  await openPost(page);
+  await page.goto('/notifications');
+  // An in-app navigation to the post (router history entry with its own key), then "Quay lại".
+  await page.evaluate(() => { history.pushState({ usr: null, key: 'from-app', idx: 1 }, '', '/posts/10'); dispatchEvent(new PopStateEvent('popstate', { state: history.state })); });
+  await expect(page.getByRole('heading', { level: 1, name: 'Bài viết của Lê Hoàng An' })).toBeVisible();
   await page.getByRole('button', { name: 'Quay lại' }).click();
-  await expect(page).toHaveURL(/\/posts\/10$/);
+  await expect(page).toHaveURL(/\/notifications$/);
 });
 
 test('arriving at #comments scrolls to the comment box and focuses it', async ({ page }) => {
