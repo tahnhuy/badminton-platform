@@ -1095,6 +1095,8 @@ Không trang nào được "hiện ra một cái đùng". Mọi thao tác bấm 
 | **Menu chính** | Ô đang chọn là một nền trượt sang mục mới (`PlayerHeader` → `MainNav`), liên kết nhún nhẹ khi nhấn (`motion-safe:active:scale-97`). |
 | **Nút, liên kết dạng thẻ** | Có trạng thái hover (đổi nền hoặc viền), mũi tên trượt nhẹ khi hover; nút chính nhún khi nhấn (`active:scale-98`). |
 | **Khối nội dung khi vào trang** | Có thể dùng `motion-safe:animate-rise`, xếp trễ bằng `[animation-delay:…]` (xem trang cộng đồng, đăng ký). |
+| **Đang tải** | Khung chờ **đúng hình nội dung thật** ghép từ `Skeleton` (có vệt sáng lướt `animate-shimmer`), ví dụ `PostCardSkeleton`. Khu vực có `role="status"` kèm chữ ẩn "Đang tải…". Không dùng một khối xám chung chung. |
+| **Dữ liệu vừa về** (danh sách thẻ) | Thẻ hiện lần lượt bằng `staggerClass(index)` (`shared/utils/stagger.ts`, cách 60 ms, tối đa 6 bậc). Với "Xem thêm", truyền chỉ số trong lượt mới (`index % pageSize`) để chỉ thẻ mới có hiệu ứng. |
 | **Chuyển trạng thái trong trang** (bước, tab, thông báo) | Dùng Motion: `AnimatePresence` cho phần tử xuất hiện hoặc biến mất (ví dụ `AlertPresence`), trượt ngang khi chuyển bước (khảo sát, quên mật khẩu). |
 
 Quy tắc chung:
