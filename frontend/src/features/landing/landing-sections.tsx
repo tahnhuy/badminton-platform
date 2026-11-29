@@ -5,6 +5,7 @@ import { m, type Variants } from 'motion/react';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/utils/cn';
 import { buttonVariants } from '@/components/ui/button-variants';
+import { Accent } from './landing-accent';
 import { CONTAINER, EASE, FOCUS_ON_DARK, LIGHT_TEXT_LINK, LIME_CTA, NUDGE_ICON, reveal, SECTION_TARGET } from './landing-ui';
 
 export function SectionHead({ eyebrow, id, children, reduce, className }:
@@ -35,7 +36,7 @@ export function FeaturesSection({ reduce }: { reduce: boolean }) {
   return <section id="features" tabIndex={-1} aria-labelledby="features-title" className={cn(SECTION_TARGET, 'py-16 min-[45.0625rem]:py-24')}>
     <div className={CONTAINER}>
       <SectionHead id="features-title" eyebrow="Một tài khoản, đủ cho cả buổi chơi" reduce={reduce}>
-        Mọi thứ để bạn <span className="text-primary">ra sân</span> nhanh hơn
+        Mọi thứ để bạn <Accent reduce={reduce}>ra sân</Accent> nhanh hơn
       </SectionHead>
       <div className="grid gap-4.5 min-[45.0625rem]:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map(({ Icon, title, text }, index) => <m.article key={title} {...reveal(reduce, index)} onPointerMove={spotlight}
@@ -74,7 +75,7 @@ export function StepsSection({ reduce }: { reduce: boolean }) {
   return <section id="how" tabIndex={-1} aria-labelledby="how-title" className={cn(SECTION_TARGET, 'border-y border-border bg-muted py-16 min-[45.0625rem]:py-24')}>
     <div className={CONTAINER}>
       <SectionHead id="how-title" eyebrow="Bắt đầu trong 3 bước" reduce={reduce}>
-        Từ người lạ đến <span className="text-primary">đồng đội</span>
+        Từ người lạ đến <Accent reduce={reduce}>đồng đội</Accent>
       </SectionHead>
       <m.div {...play} className="relative">
         <span aria-hidden="true" className="absolute inset-x-[16%] top-8.5 h-0.5 bg-border max-[45rem]:hidden" />
@@ -123,7 +124,7 @@ export function ClosingCta({ ctaRef, reduce }: { ctaRef: Ref<HTMLAnchorElement>;
         <span className="absolute -bottom-[55%] left-1/2 h-90 w-160 max-w-full -translate-x-1/2 rounded-full bg-brand-lime-deep/40 opacity-55 blur-3xl" />
       </div>
       <m.div {...reveal(reduce)}>
-        <h2 id="cta-title" className="text-balance text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">Sẵn sàng <span className="text-brand-lime">ra sân?</span></h2>
+        <h2 id="cta-title" className="text-balance text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">Sẵn sàng <Accent reduce={reduce} tone="dark">ra sân?</Accent></h2>
         <p className="mx-auto mt-3.5 max-w-128 text-base text-brand-mint">Tạo tài khoản miễn phí và biết trình độ của bạn sau khoảng 3 phút.</p>
         <div className="mx-auto mt-7 flex max-w-330 flex-wrap items-center justify-center gap-x-4.5 gap-y-3">
           <Link ref={ctaRef} to="/register" className={cn(LIME_CTA, 'max-[45rem]:w-full')}>

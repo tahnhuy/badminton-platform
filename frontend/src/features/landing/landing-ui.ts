@@ -27,7 +27,7 @@ export const SECTION_TARGET = 'scroll-mt-20 focus:outline-none min-[45.0625rem]:
 export const LIME_CTA = [
   'group relative isolate inline-flex min-h-13 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-lg bg-brand-lime px-6 text-base font-bold text-brand-forest',
   'shadow-[0_14px_30px_-14px_var(--color-brand-lime)] hover:brightness-105 motion-safe:transition-[translate,filter,box-shadow] motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-98',
-  'after:pointer-events-none after:absolute after:-inset-y-0.5 after:-left-3/5 after:w-2/5 after:-skew-x-18 after:bg-linear-100 after:from-transparent after:via-white/65 after:to-transparent motion-safe:after:animate-shine',
+  'after:pointer-events-none after:absolute after:-inset-y-0.5 after:-left-3/5 after:w-2/5 after:-skew-x-18 after:bg-linear-100 after:from-transparent after:via-white/65 after:to-transparent motion-safe:after:animate-shine-x',
   FOCUS_ON_DARK,
 ].join(' ');
 

@@ -1,7 +1,7 @@
 import type { MouseEvent, Ref } from 'react';
 import { Link } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
-import { m, useScroll } from 'motion/react';
+import { m, useScroll, useSpring, useTransform } from 'motion/react';
 import { BrandLogo } from '@/components/common/brand-logo';
 import { cn } from '@/shared/utils/cn';
 import { CONTAINER, FOCUS_ON_DARK, FOCUS_ON_LIGHT, goToSection, LANDING_SECTIONS } from './landing-ui';
@@ -17,7 +17,12 @@ interface LandingHeaderProps {
 /** Fixed header: brand, in-page navigation, "Đăng nhập" and "Tạo tài khoản", thin scroll progress. */
 export function LandingHeader({ headerRef, overHero, active, reduce }: LandingHeaderProps) {
   const { scrollYProgress } = useScroll();
-  const progressStyle = { scaleX: scrollYProgress };
+  // A light spring smooths wheel steps; with reduced motion the bar tracks the scroll directly.
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 220, damping: 32, restDelta: 0.001 });
+  const progress = reduce ? scrollYProgress : smoothProgress;
+  const tipX = useTransform(progress, value => `${value * 100}vw`);
+  const barStyle = { scaleX: progress };
+  const tipStyle = { x: tipX };
   const focus = overHero ? FOCUS_ON_DARK : FOCUS_ON_LIGHT;
   const jump = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); goToSection(id, reduce); };
 
@@ -53,7 +58,10 @@ export function LandingHeader({ headerRef, overHero, active, reduce }: LandingHe
         </Link>
       </div>
     </div>
-    <m.div aria-hidden="true" style={progressStyle}
-      className={cn('absolute inset-x-0 bottom-0 h-0.5 origin-left bg-linear-90 from-primary to-brand-lime-deep motion-safe:transition-opacity motion-safe:duration-300', overHero && 'opacity-0')} />
+    <div aria-hidden="true" className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-0.5 motion-safe:transition-opacity motion-safe:duration-300', overHero && 'opacity-0')}>
+      <m.div style={barStyle} className="absolute inset-0 origin-left bg-linear-90 from-primary to-brand-lime-deep" />
+      {/* Bright tip riding the end of the bar. */}
+      <m.div style={tipStyle} className="absolute -left-1 -top-0.75 size-2 rounded-full bg-brand-lime-deep shadow-[0_0_10px_2px] shadow-brand-lime/70" />
+    </div>
   </header>;
 }

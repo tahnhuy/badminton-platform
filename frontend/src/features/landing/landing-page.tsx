@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { domAnimation, LazyMotion } from 'motion/react';
+import { domAnimation, LazyMotion, useInView } from 'motion/react';
 import { SkipLink } from '@/components/common/skip-link';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { LandingHeader } from './landing-header';
@@ -28,6 +28,8 @@ export function LandingPage() {
   const active = useActiveSection(heroRef, SECTION_IDS);
   const heroCtaVisible = useOnScreen(heroCtaRef, true);
   const finalCtaVisible = useOnScreen(finalCtaRef, false);
+  // Hero loops, the flying shuttle and the sample card timers pause once the hero is scrolled away.
+  const heroActive = useInView(heroRef, { amount: 0.05, initial: true });
 
   useEffect(() => {
     const previous = document.title;
@@ -40,7 +42,7 @@ export function LandingPage() {
       <SkipLink targetId="landing-main" />
       <LandingHeader headerRef={headerRef} overHero={overHero} active={active} reduce={reduce} />
       <main id="landing-main" tabIndex={-1} className="overflow-x-clip focus:outline-none">
-        <LandingHero sectionRef={heroRef} ctaRef={heroCtaRef} reduce={reduce} />
+        <LandingHero sectionRef={heroRef} ctaRef={heroCtaRef} reduce={reduce} active={heroActive} />
         <FeaturesSection reduce={reduce} />
         <StepsSection reduce={reduce} />
         <LevelsSection reduce={reduce} />

@@ -10,6 +10,7 @@ import type { SkillLevel } from '@/features/auth/auth-api';
 import { skillLevelsQuery } from '@/features/auth/register/register-queries';
 import { cn } from '@/shared/utils/cn';
 import { CONTAINER, EASE, FOCUS_ON_LIGHT, NUDGE_ICON, reveal, SECTION_TARGET } from './landing-ui';
+import { Accent } from './landing-accent';
 
 /** Placeholder rungs while the catalog is loading or unavailable; presentation only, no level data. */
 const PLACEHOLDER_RUNGS = 7;
@@ -26,7 +27,7 @@ export function LevelsSection({ reduce }: { reduce: boolean }) {
     <div className={cn(CONTAINER, 'grid items-center gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-14')}>
       <m.div {...reveal(reduce)}>
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Thang 7 bậc</p>
-        <h2 id="levels-title" className="mt-3 text-balance text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">Bạn đang ở <span className="text-primary">bậc nào?</span></h2>
+        <h2 id="levels-title" className="mt-3 text-balance text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">Bạn đang ở <Accent reduce={reduce}>bậc nào?</Accent></h2>
         <p className="mt-4 text-base leading-7 text-muted-foreground">
           Thang trình độ dùng chung cho tìm kèo và giải đấu, đặt theo cách gọi quen thuộc của cộng đồng cầu lông phong trào. Chọn một bậc để xem mô tả.
         </p>
