@@ -4,7 +4,7 @@ import { cn } from '@/shared/utils/cn';
 import { EASE } from './landing-ui';
 
 /**
- * Accent words of the section headings ("ra sân", "bậc nào?"): a court line draws under them the first
+ * Accent words of the section headings ("ra sân", "bậc nào?"): a court line draws under them each
  * time the heading scrolls into view. Static under reduced motion. `tone` follows the surface.
  */
 export function Accent({ children, reduce, tone = 'light' }: { children: ReactNode; reduce: boolean; tone?: 'light' | 'dark' }) {
@@ -15,7 +15,7 @@ export function Accent({ children, reduce, tone = 'light' }: { children: ReactNo
         className={tone === 'dark' ? 'stroke-brand-lime/60' : 'stroke-brand-lime-deep'}
         {...(reduce ? {} : {
           initial: { pathLength: 0 }, whileInView: { pathLength: 1 },
-          viewport: { once: true, amount: 0.8 }, transition: { duration: 0.7, delay: 0.25, ease: EASE },
+          viewport: { once: false, amount: 0.8 }, transition: { duration: 0.7, delay: 0.25, ease: EASE },
         })} />
     </svg>
   </span>;

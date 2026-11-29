@@ -8,6 +8,7 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { SkillLevel } from '@/features/auth/auth-api';
 import { skillLevelsQuery } from '@/features/auth/register/register-queries';
+import { ShuttlecockIcon } from '@/components/common/Icons';
 import { cn } from '@/shared/utils/cn';
 import { CONTAINER, EASE, FOCUS_ON_LIGHT, NUDGE_ICON, reveal, SECTION_TARGET } from './landing-ui';
 import { Accent } from './landing-accent';
@@ -54,7 +55,9 @@ const rungVariants: Variants = {
 
 function Ladder({ levels, reduce }: { levels: SkillLevel[]; reduce: boolean }) {
   const groupRef = useRef<HTMLDivElement>(null);
+  // The demo runs once; the rungs grow again every time the ladder scrolls back into view.
   const inView = useInView(groupRef, { once: true, amount: 0.4 });
+  const visible = useInView(groupRef, { amount: 0.4 });
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const touched = useRef(false);
   const fallback = levels[Math.min(DEMO_LAST_INDEX, levels.length - 1)];
@@ -84,7 +87,7 @@ function Ladder({ levels, reduce }: { levels: SkillLevel[]; reduce: boolean }) {
     else if (step && from >= 0) next = (from + step + levels.length) % levels.length;
     if (next !== null) setSelectedCode(levels[next].code);
   };
-  const grow = reduce ? {} : { initial: 'hidden', animate: inView ? 'shown' : 'hidden' };
+  const grow = reduce ? {} : { initial: 'hidden', animate: visible ? 'shown' : 'hidden' };
 
   return <>
     <RadioPrimitive.Root ref={groupRef} value={selected.code} onValueChange={code => { takeOver(); setSelectedCode(code); }}
@@ -99,6 +102,7 @@ function Ladder({ levels, reduce }: { levels: SkillLevel[]; reduce: boolean }) {
                 'motion-safe:transition-[background-color,color,box-shadow,translate] motion-safe:duration-300 motion-safe:hover:-translate-y-1',
                 checked ? 'bg-primary bg-linear-to-b from-primary to-brand-forest text-brand-lime shadow-[0_16px_28px_-16px_var(--color-brand)] motion-safe:-translate-y-1'
                   : 'bg-muted text-muted-foreground hover:bg-primary/12', FOCUS_ON_LIGHT)}>
+              {checked && <LevelMarker reduce={reduce} />}
               <span className="text-base font-extrabold">{level.rank}</span>
             </m.button>
           </RadioPrimitive.Item>
@@ -119,6 +123,17 @@ function Ladder({ levels, reduce }: { levels: SkillLevel[]; reduce: boolean }) {
       </AnimatePresence>
     </div>
   </>;
+}
+
+/** Shuttle that drops onto the selected rung with a spring each time the selection changes. */
+function LevelMarker({ reduce }: { reduce: boolean }) {
+  return <m.span aria-hidden="true" className="pointer-events-none absolute -top-8 left-1/2 -ml-2.75 text-primary"
+    {...(reduce ? {} : {
+      initial: { y: -14, opacity: 0, rotate: -30 }, animate: { y: 0, opacity: 1, rotate: 0 },
+      transition: { type: 'spring', stiffness: 520, damping: 16 },
+    })}>
+    <ShuttlecockIcon size={22} />
+  </m.span>;
 }
 
 /** Loading or failed catalog: decorative rungs and, on failure, a retry. The rest of the page keeps working. */

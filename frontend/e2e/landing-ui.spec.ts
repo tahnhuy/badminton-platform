@@ -230,3 +230,14 @@ test('hero loops and the flying shuttle pause once the hero is scrolled away', a
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(paused).toBe(false);
 });
+
+test('scroll reveals replay every time a section comes back into view', async ({ page }) => {
+  await openLanding(page);
+  const firstStep = page.locator('#how li').first();
+  await page.locator('#how').scrollIntoViewIfNeeded();
+  await expect(firstStep).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => firstStep.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(0.5);
+  await page.locator('#how').scrollIntoViewIfNeeded();
+  await expect(firstStep).toHaveCSS('opacity', '1');
+});

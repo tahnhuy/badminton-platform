@@ -1,5 +1,5 @@
 import { CalendarDays, MessagesSquare, UsersRound } from 'lucide-react';
-import { SignInCourtArt } from './sign-in-court-art';
+import { CourtRallyArt } from '@/components/common/court-rally-art';
 
 const BENEFITS = [
   { Icon: UsersRound, text: 'Tìm bạn chơi' },
@@ -31,6 +31,6 @@ export function SignInHero() {
         </li>)}
       </ul>
     </div>
-    <SignInCourtArt className="-mb-2 mt-4 w-full lg:-mb-6 lg:-mt-2" />
+    <CourtRallyArt slot="hero-art" pauseOnFormFocus className="-mb-2 mt-4 w-full lg:-mb-6 lg:-mt-2" />
   </section>;
 }

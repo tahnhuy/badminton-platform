@@ -37,13 +37,16 @@ export const LIGHT_TEXT_LINK = `group inline-flex min-h-11 items-center justify-
 /** Arrow nudged on hover; still under reduced motion. */
 export const NUDGE_ICON = 'size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-0.75';
 
-/** Reveal on scroll (shortened to 300 ms per frontend.md §1); nothing is hidden or moved under reduced motion. */
+/**
+ * Reveal on scroll (300 ms per frontend.md §1). It replays every time the block scrolls back into view
+ * (not only the first time); nothing is hidden or moved under reduced motion.
+ */
 export function reveal(reduce: boolean, index = 0): MotionProps {
   if (reduce) return {};
   return {
     initial: { opacity: 0, y: 20 },
     whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, amount: 0.18 },
+    viewport: { once: false, amount: 0.18 },
     transition: { duration: 0.3, delay: index * 0.09, ease: EASE },
   };
 }
