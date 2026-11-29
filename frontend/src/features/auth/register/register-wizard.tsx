@@ -47,7 +47,7 @@ function Stage({ wizard }: { wizard: RegisterWizard }) {
   const timeLeft = minutesLeftLabel(survey, Math.min(step, accountStep), questions, answers);
   const nextLabel = onAccount ? 'Tạo tài khoản' : step === accountStep - 1 ? 'Đến bước cuối' : 'Tiếp tục';
   return <section aria-labelledby={STEP_HEADING_ID} className="relative rounded-panel border border-border/80 bg-card shadow-float">
-    <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-10 sm:pt-7">
+    <div className="flex items-center justify-between gap-3 px-5 pt-4 sm:px-8">
       <span className="rounded-full bg-accent px-3 py-1.5 text-xs font-bold tracking-wider text-primary">
         Bước {pad(step + 1)} / {pad(accountStep + 1)}
         {/* Below lg the rail is hidden and the mobile progress is decorative: name the step for assistive tech here. */}
@@ -55,9 +55,9 @@ function Stage({ wizard }: { wizard: RegisterWizard }) {
       </span>
       <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Clock aria-hidden="true" className="size-3.75" />{timeLeft}</span>
     </div>
-    <div className="overflow-hidden px-5 sm:px-10">
+    <div className="overflow-hidden px-5 sm:px-8">
       <AnimatePresence mode="wait" initial={false} custom={direction}>
-        <m.div key={step} custom={direction} className="pb-8 pt-6"
+        <m.div key={step} custom={direction} className="pb-4 pt-3"
           initial={reduce ? false : { opacity: 0, x: 24 * direction }}
           animate={{ opacity: 1, x: 0, transition: { duration: reduce ? 0 : 0.26, ease: [0.2, 0.8, 0.2, 1] } }}
           exit={reduce ? { opacity: 1, transition: { duration: 0 } } : { opacity: 0, x: -20 * direction, transition: { duration: 0.15 } }}>
@@ -65,7 +65,7 @@ function Stage({ wizard }: { wizard: RegisterWizard }) {
         </m.div>
       </AnimatePresence>
     </div>
-    <div className="fixed inset-x-0 bottom-0 z-30 flex justify-between gap-3 border-t border-border bg-card/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_-16px] shadow-foreground/35 backdrop-blur-md lg:static lg:rounded-b-panel lg:bg-soft lg:px-10 lg:py-4.5 lg:shadow-none lg:backdrop-blur-none">
+    <div className="fixed inset-x-0 bottom-0 z-30 flex justify-between gap-3 border-t border-border bg-card/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_-16px] shadow-foreground/35 backdrop-blur-md lg:sticky lg:bottom-0 lg:z-10 lg:rounded-b-panel lg:bg-soft/95 lg:px-8 lg:py-3.5 lg:shadow-none lg:backdrop-blur-md">
       <Button type="button" variant="outline" size="default" disabled={step === 0 || busy} onClick={wizard.back} className="shrink-0">
         <ArrowLeft aria-hidden="true" />Quay lại
       </Button>
@@ -101,8 +101,8 @@ function StepPane({ wizard, copy }: { wizard: RegisterWizard; copy: { eyebrow: s
   const skill = step < accountStep && isSkillStep(survey, step, questions);
   return <>
     {copy.eyebrow && <p className="text-2xs font-bold uppercase tracking-widest text-primary">{copy.eyebrow}</p>}
-    <h1 ref={headingRef} id={STEP_HEADING_ID} tabIndex={-1} className="mt-2 text-2xl font-extrabold leading-tight tracking-tight outline-none sm:text-3xl">{copy.heading}</h1>
-    {copy.lead && <p className="mt-2 max-w-160 text-base text-muted-foreground">{copy.lead}</p>}
+    <h1 ref={headingRef} id={STEP_HEADING_ID} tabIndex={-1} className="mt-1.5 text-2xl font-extrabold leading-tight tracking-tight outline-none">{copy.heading}</h1>
+    {copy.lead && <p className="mt-1.5 max-w-160 text-sm text-muted-foreground">{copy.lead}</p>}
     {missing.length > 0 && <div role="alert" className="mt-4.5 flex items-center gap-2.5 rounded-lg bg-danger-bg px-3.5 py-3 text-sm font-semibold text-destructive motion-safe:animate-in motion-safe:fade-in">
       <CircleAlert aria-hidden="true" className="size-4.5 shrink-0" />
       <span>{skill ? `Còn ${missing.length} kỹ năng chưa chọn.` : `Còn ${missing.length} câu chưa trả lời.`} Hãy hoàn thành để tiếp tục.</span>
@@ -111,7 +111,7 @@ function StepPane({ wizard, copy }: { wizard: RegisterWizard; copy: { eyebrow: s
       ? <AccountStep wizard={wizard} />
       : skill
         ? <SkillStep wizard={wizard} numbers={numbers} />
-        : <div className="mt-7 grid gap-7.5">
+        : <div className="mt-4 grid gap-4">
           {survey.steps[step].questionIds.map(id => {
             const question = questions[id];
             if (!question) return null;

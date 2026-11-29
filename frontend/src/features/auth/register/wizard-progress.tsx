@@ -1,4 +1,5 @@
 import { Check, ShieldCheck } from 'lucide-react';
+import { m, useReducedMotion } from 'motion/react';
 import { cn } from '@/shared/utils/cn';
 import { ACCOUNT_STEP, stepCopy } from './survey-presentation';
 import { missingIds } from './survey-logic';
@@ -15,28 +16,37 @@ function wizardSteps(wizard: RegisterWizard) {
 /** Desktop step rail: completed steps can be reopened. */
 export function WizardRail({ wizard }: { wizard: RegisterWizard }) {
   const steps = wizardSteps(wizard);
-  return <aside aria-label="Các bước đăng ký" className="sticky top-5 hidden rounded-panel border border-border/80 bg-card/70 px-6 py-7 shadow-sm backdrop-blur-sm lg:block">
+  const reduce = useReducedMotion();
+  // The connector fills down to the current step; spring so moving back and forth feels physical.
+  const fill = steps.length > 1 ? wizard.step / (steps.length - 1) : 0;
+  const spring = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 180, damping: 24 };
+  return <aside aria-label="Các bước đăng ký" className="sticky top-5 hidden rounded-panel border border-border/80 bg-card/70 px-6 py-5 shadow-sm backdrop-blur-sm lg:block">
     <p className="text-2xs font-bold uppercase tracking-widest text-primary">Hành trình của bạn</p>
-    <p className="mt-3 text-2xl font-extrabold leading-tight tracking-tight">Bắt đầu từ<br />điều làm nên bạn<span className="text-primary">.</span></p>
-    <p className="mt-2.5 text-sm text-muted-foreground">Khoảng 3 phút. Câu trả lời giúp xếp bạn vào những trận cầu phù hợp hơn.</p>
-    <ol className="relative mt-6.5 grid gap-1 before:absolute before:bottom-5.5 before:left-5.25 before:top-5.5 before:w-0.5 before:bg-border">
+    <p className="mt-2 text-xl font-extrabold leading-tight tracking-tight">Bắt đầu từ<br />điều làm nên bạn<span className="text-primary">.</span></p>
+    <p className="mt-2 text-sm text-muted-foreground [@media(max-height:52rem)]:hidden">Khoảng 3 phút. Câu trả lời giúp xếp bạn vào những trận cầu phù hợp hơn.</p>
+    <ol className="relative mt-4 grid gap-0.5 before:absolute before:bottom-5.5 before:left-5.25 before:top-5.5 before:w-0.5 before:bg-border">
+      <span aria-hidden="true" className="absolute bottom-5.5 left-5.25 top-5.5 w-0.5">
+        <m.span className="block h-full origin-top rounded-full bg-linear-to-b from-primary to-brand-lime-deep" initial={false} animate={{ scaleY: fill }} transition={spring} />
+      </span>
       {steps.map((step, index) => {
         const current = index === wizard.step;
         const status = current ? 'current' : step.complete && index < wizard.accountStep ? 'completed' : 'upcoming';
         const reachable = index <= wizard.maxStep && !current;
         const inner = <>
-          <span aria-hidden="true" className={cn('relative ml-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-border bg-soft text-xs font-bold text-muted-foreground transition-all duration-200',
+          <m.span key={status} aria-hidden="true" className={cn('relative ml-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-border bg-soft text-xs font-bold text-muted-foreground transition-colors duration-200',
             status === 'current' && 'border-primary bg-primary text-primary-foreground ring-5 ring-primary/12',
-            status === 'completed' && 'border-primary bg-accent text-primary')}>
+            status === 'completed' && 'border-primary bg-accent text-primary')}
+            initial={reduce || status === 'upcoming' ? false : { scale: 0.6 }} animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 520, damping: 18 }}>
             {status === 'completed' ? <Check className="size-3.75" strokeWidth={3} /> : String(index + 1).padStart(2, '0')}
-          </span>
+          </m.span>
           <span className={cn('text-left', status === 'upcoming' && 'opacity-70')}>
             <strong className="block text-sm">{step.title}</strong>
             {step.hint && <small className="block text-xs text-muted-foreground">{step.hint}</small>}
           </span>
           {status === 'completed' && <span className="sr-only"> — đã hoàn thành</span>}
         </>;
-        const rowClass = 'relative flex min-h-12 w-full items-center gap-3.5 rounded-lg px-1.5 py-2';
+        const rowClass = 'relative flex min-h-11 w-full items-center gap-3.5 rounded-lg px-1.5 py-1.5';
         return <li key={step.title} aria-current={current ? 'step' : undefined}>
           {reachable
             ? <button type="button" onClick={() => wizard.goToStep(index)} className={cn(rowClass, 'transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}>{inner}</button>
@@ -44,7 +54,7 @@ export function WizardRail({ wizard }: { wizard: RegisterWizard }) {
         </li>;
       })}
     </ol>
-    <div className="mt-6.5 flex gap-3 rounded-2xl bg-brand-forest p-4 text-sm text-brand-mint">
+    <div className="mt-4 flex gap-3 rounded-2xl bg-brand-forest p-3.5 text-sm text-brand-mint [@media(max-height:52rem)]:hidden">
       <ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-brand-lime" />
       <p><strong className="text-primary-foreground">Không có câu trả lời sai.</strong> Hãy chọn theo những gì bạn thường làm được, không phải lúc chơi hay nhất.</p>
     </div>

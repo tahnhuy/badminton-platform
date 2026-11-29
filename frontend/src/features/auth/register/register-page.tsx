@@ -18,7 +18,7 @@ export function RegisterPage() {
     staleTime: Infinity,
     retry: (count, error) => !(error instanceof ApiError && error.code === SURVEY_UNAVAILABLE) && shouldRetryRequest(count, error),
   });
-  return <RegisterShell note="Khảo sát trình độ ban đầu" className="pb-24 lg:pb-0">
+  return <RegisterShell className="pb-24 lg:pb-0">
     <main aria-label="Đăng ký người chơi">
       {survey.data
         ? <RegisterWizardView survey={survey.data} />

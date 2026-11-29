@@ -15,23 +15,23 @@ import { questionHeadingId } from './use-register-wizard';
 type Option = NonNullable<SkillSurveyQuestion['options']>[number];
 
 const LAYOUT: Record<QuestionVisual, string> = {
-  timeline: 'relative grid-cols-3 sm:grid-cols-6 sm:gap-2 sm:pt-7',
+  timeline: 'relative grid-cols-3 sm:grid-cols-6 sm:gap-2 sm:pt-6',
   dots: 'grid-cols-2 sm:grid-cols-4',
   cards: 'grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]',
   toggle: 'grid-cols-2',
-  rally: 'grid-cols-2 sm:grid-cols-3',
+  rally: 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-6',
   energy: 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-5',
   medals: 'grid-cols-2 items-end sm:grid-cols-3 xl:grid-cols-5',
   list: 'grid-cols-1 sm:grid-cols-2',
 };
 
 const ITEM: Record<QuestionVisual, string> = {
-  timeline: 'flex-col justify-center gap-1.5 px-2 py-3 text-center sm:min-h-23 sm:justify-start',
-  dots: 'min-h-24 flex-col items-start',
+  timeline: 'flex-col justify-center gap-1 px-2 py-2 text-center sm:min-h-12 xl:min-h-15',
+  dots: 'min-h-13 py-2.5',
   cards: '',
-  toggle: '',
-  rally: 'min-h-26 flex-col items-start',
-  energy: 'min-h-28 flex-col items-start',
+  toggle: 'min-h-12 py-2',
+  rally: 'min-h-20 flex-col items-start',
+  energy: 'min-h-20 flex-col items-start',
   medals: 'min-h-36 flex-col justify-end text-center',
   list: '',
 };
@@ -51,7 +51,7 @@ function OptionVisual({ visual, option, index }: { visual: QuestionVisual; optio
     }
     case 'cards': {
       const Icon = COACHING_ICONS[code];
-      return <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-primary transition-all duration-200 group-data-[state=checked]:bg-primary group-data-[state=checked]:text-brand-lime motion-safe:group-data-[state=checked]:-rotate-6">
+      return <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary transition-all duration-200 group-data-[state=checked]:bg-primary group-data-[state=checked]:text-brand-lime motion-safe:group-data-[state=checked]:-rotate-6">
         {Icon === 'shuttlecock' ? <ShuttlecockIcon size={18} /> : Icon ? <Icon className="size-4.5" /> : <Check className="size-4.5" />}
       </span>;
     }
@@ -83,7 +83,7 @@ function OptionVisual({ visual, option, index }: { visual: QuestionVisual; optio
 
 function OptionCheck({ visual }: { visual: QuestionVisual }) {
   if (visual === 'timeline') return null;
-  const corner = ['dots', 'rally', 'energy', 'medals'].includes(visual);
+  const corner = ['rally', 'energy', 'medals'].includes(visual);
   return <span aria-hidden="true" className={cn('flex size-5.5 shrink-0 items-center justify-center rounded-full border-2 border-border text-transparent transition-all duration-200 group-data-[state=checked]:scale-105 group-data-[state=checked]:border-primary group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground', corner && 'absolute right-3 top-3')}>
     <Check className="size-3.25" strokeWidth={3} />
   </span>;
@@ -110,16 +110,15 @@ export function ChoiceQuestion({ survey, question, number, value, missing, shake
   const fillStyle = { width: `${(Math.max(selectedIndex, 0) * 100) / Math.max(options.length - 1, 1)}%` };
   return <section data-question={question.id} data-missing={missing || undefined}
     className={cn('min-w-0 rounded-2xl', shake && 'motion-safe:animate-shake')}>
-    <h2 id={headingId} tabIndex={-1} className="flex flex-col gap-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card">
-      <span className="text-xs font-bold tracking-wide text-primary">Câu {number}</span>
-      <span className="text-lg font-bold leading-snug tracking-tight">{question.text}</span>
+    <h2 id={headingId} tabIndex={-1} className="text-base font-bold leading-snug tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card">
+      <span className="mr-2 rounded-md bg-accent px-1.5 py-0.5 align-[0.1em] text-xs font-bold tracking-wide text-primary">Câu {number}</span>{question.text}
     </h2>
     {question.description && <p id={descriptionId} className="mt-1 text-sm text-muted-foreground">{question.description}</p>}
     <RadioGroup value={toRadioValue(value)} onValueChange={next => { const answer = fromRadioValue(survey, question, next); if (answer !== undefined) onAnswer(answer); }}
       aria-labelledby={headingId} aria-required="true" aria-invalid={missing || undefined}
       aria-describedby={[question.description ? descriptionId : '', missing ? missingId : ''].filter(Boolean).join(' ') || undefined}
-      className={cn('mt-3.5 grid gap-2.5', LAYOUT[visual])}>
-      {visual === 'timeline' && <span aria-hidden="true" className="absolute inset-x-[calc(100%/12)] top-3 hidden h-1 rounded-full bg-muted sm:block">
+      className={cn('mt-2.5 grid gap-2.5', LAYOUT[visual])}>
+      {visual === 'timeline' && <span aria-hidden="true" className="absolute inset-x-[calc(100%/12)] top-2 hidden h-1 rounded-full bg-muted sm:block">
         <span className="block h-full rounded-full bg-linear-to-r from-brand-lime to-primary transition-[width] duration-300" style={fillStyle} />
       </span>}
       {options.map((option, index) => <RadioGroupItem key={String(option.code)} value={String(option.code)}
@@ -128,7 +127,7 @@ export function ChoiceQuestion({ survey, question, number, value, missing, shake
         <OptionVisual visual={visual} option={option} index={index} />
         {visual === 'timeline'
           ? <span className="flex flex-col"><span aria-hidden="true" className="text-sm font-extrabold tracking-tight">{TIMELINE_SHORT[String(option.code)] ?? option.label}</span>
-            <span className="mt-0.5 text-xs font-medium text-muted-foreground">{option.label}</span></span>
+            <span className="mt-0.5 text-xs font-medium text-muted-foreground max-xl:hidden">{option.label}</span><span className="sr-only xl:hidden">{option.label}</span></span>
           : <span className="flex-1 text-sm font-semibold leading-snug">{option.label}</span>}
         <OptionCheck visual={visual} />
       </RadioGroupItem>)}

@@ -52,6 +52,7 @@ const QUESTION_VISUALS: Record<string, QuestionVisual> = {
 export const questionVisual = (id: string, type: string): QuestionVisual =>
   QUESTION_VISUALS[id] ?? (type === 'BOOLEAN' ? 'toggle' : 'list');
 
+
 /** Compact label above the timeline node; the full API label stays the accessible name. */
 export const TIMELINE_SHORT: Record<string, string> = {
   LESS_THAN_6M: '< 6 th', '6M_TO_1Y': '6 th–1 năm', '1Y_TO_2Y': '1–2 năm', '2Y_TO_4Y': '2–4 năm', '4Y_TO_7Y': '4–7 năm', '7Y_PLUS': '7+ năm',

@@ -135,7 +135,7 @@ export function RegisterVerifyPage() {
     return <Navigate to="/register" replace state={undefined} />;
   }
 
-  return <RegisterShell note="Xác minh email đăng ký" signInLink>
+  return <RegisterShell signInLink>
     <main aria-label="Xác minh email đăng ký" className="mx-auto max-w-110 rounded-panel border border-border/80 bg-card px-6 py-9 shadow-float sm:px-10">
       <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-2xl bg-accent text-primary"><MailCheck className="size-6" /></span>
       <h1 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">Nhập mã xác minh</h1>

@@ -170,7 +170,8 @@ export function useRegisterWizard(survey: SkillSurvey) {
       const any = after >= 0 ? after : skillIds.findIndex(id => nextAnswers[id] === undefined);
       if (any >= 0) { goToSkill(any); return; }
       if (wasComplete) return; // editing an already complete set: no repeated "done" cue
-      toast(`Đã xong ${skillIds.length} kỹ năng · bấm Tiếp tục`);
+      // Top of the screen: the bottom-right toast would cover the sticky "Tiếp tục" button it points to.
+      toast(`Đã xong ${skillIds.length} kỹ năng · bấm Tiếp tục`, { position: 'top-center' });
       document.getElementById(NEXT_BUTTON_ID)?.focus({ preventScroll: true });
       setAttention(true);
       window.clearTimeout(attentionTimer.current);
