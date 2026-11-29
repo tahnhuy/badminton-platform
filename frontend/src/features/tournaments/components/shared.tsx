@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/utils/cn';
+import { nameInitial } from '@/shared/utils/name-initial';
 import { STATUS_LABEL } from '../format';
 import type { PlayerRef, TournamentStatus } from '../types';
 
@@ -33,13 +34,11 @@ export function Chip({ icon: Icon, children, className }: { icon?: LucideIcon; c
   </span>;
 }
 
-const initials = (name: string) => name.trim().split(/\s+/).slice(-2).map(word => word[0]).join('').toUpperCase();
-
 export function PlayerAvatar({ player, size = 'md', className }: { player: Pick<PlayerRef, 'fullName' | 'avatarUrl'>; size?: 'sm' | 'md' | 'lg'; className?: string }) {
   const box = { sm: 'size-7 text-2xs', md: 'size-9 text-xs', lg: 'size-14 text-base' }[size];
   return player.avatarUrl
     ? <img src={player.avatarUrl} alt="" className={cn('shrink-0 rounded-full object-cover ring-2 ring-card', box, className)} />
-    : <span aria-hidden="true" className={cn('flex shrink-0 items-center justify-center rounded-full bg-brand-mint font-bold text-brand-forest ring-2 ring-card', box, className)}>{initials(player.fullName)}</span>;
+    : <span aria-hidden="true" className={cn('flex shrink-0 items-center justify-center rounded-full bg-brand-mint font-bold text-brand-forest ring-2 ring-card', box, className)}>{nameInitial(player.fullName)}</span>;
 }
 
 export function SeedBadge({ seed, muted = false }: { seed: number | null; muted?: boolean }) {

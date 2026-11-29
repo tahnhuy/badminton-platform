@@ -9,6 +9,7 @@ import {
   type TargetReportHistory,
   type TargetUserSummary,
 } from '../types/report';
+import { nameInitial } from '@/shared/utils/name-initial';
 
 const STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Đang hoạt động',
@@ -96,7 +97,7 @@ function ReportHistory({ history }: { history: TargetReportHistory }) {
 
 function PlayerTarget({ target }: { target: Extract<AdminReportTarget, { type: 'PLAYER' }> }) {
   const { player, recentContent } = target;
-  const initial = player.displayName.trim().charAt(0).toUpperCase() || '?';
+  const initial = nameInitial(player.displayName);
   return (
     <>
       <div className="flex items-center gap-3">

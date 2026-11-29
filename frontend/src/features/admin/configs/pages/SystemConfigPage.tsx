@@ -1,3 +1,4 @@
+import { normalizeSearchText } from '@/shared/utils/search';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CircleAlert, RefreshCw, SearchX } from 'lucide-react';
@@ -205,13 +206,13 @@ export const SystemConfigPage: React.FC = () => {
   const saveConfig = (item: ConfigItem, value: string | number | boolean) =>
     saveMany([{ item, value }], getConfigUiMeta(item).label);
 
-  const query = search.trim().toLowerCase();
+  const query = normalizeSearchText(search.trim());
   const itemMatches = (item: ConfigItem): boolean => {
     if (!query) return true;
     const meta = getConfigUiMeta(item);
-    return meta.label.toLowerCase().includes(query)
-      || meta.description.toLowerCase().includes(query)
-      || item.configKey.toLowerCase().includes(query);
+    return normalizeSearchText(meta.label).includes(query)
+      || normalizeSearchText(meta.description).includes(query)
+      || normalizeSearchText(item.configKey).includes(query);
   };
 
   const itemsByKey = new Map(configs.map(item => [item.configKey, item]));
@@ -226,8 +227,8 @@ export const SystemConfigPage: React.FC = () => {
       }))
       .filter(({ group, items }) => items.length === group.keys.length)
       .filter(({ group, items }) => !query
-        || group.title.toLowerCase().includes(query)
-        || group.description.toLowerCase().includes(query)
+        || normalizeSearchText(group.title).includes(query)
+        || normalizeSearchText(group.description).includes(query)
         || items.some(itemMatches));
 
     const renderedKeys = new Set(

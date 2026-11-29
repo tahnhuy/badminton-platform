@@ -5,6 +5,7 @@ import { UserStatusBadge } from './UserStatusBadge';
 import React from 'react';
 import type { User, PlayerProfile, CourtOwnerProfile } from '../types/user';
 import { formatDate } from '../../../shared/utils/formatDate';
+import { nameInitial } from '@/shared/utils/name-initial';
 import { UserRatingsPanels } from '../../ratings/components/UserRatingsPanels';
 
 interface UserDetailsModalProps {
@@ -34,7 +35,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
 
   return <AdminDialog open={Boolean(user)} onClose={onClose} title="Chi tiết hồ sơ người dùng" description={`Mã định danh: #UID-${user.id + 10000}`}>
     <div className="flex min-w-0 items-center gap-4 rounded-2xl bg-accent p-4">
-      <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground">{displayName.charAt(0).toUpperCase()}</span>
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground">{nameInitial(displayName)}</span>
       <div className="min-w-0">
         <h3 className="break-words text-lg font-bold">{displayName}</h3>
         <p className="break-all text-sm text-muted-foreground">{user.email}</p>

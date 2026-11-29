@@ -5,6 +5,7 @@ import { ContentPanel } from '@/components/common/content-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/utils/cn';
+import { nameInitial } from '@/shared/utils/name-initial';
 import { PlayerProfileButton } from '../../../player/profile/PlayerProfileButton';
 import { useAuth } from '../../../auth/auth-context';
 import type { MatchDetail } from '../../types/matchmaking';
@@ -41,7 +42,7 @@ export function MatchSchedule({ match }: { match: MatchDetail }) {
 
 function Players({ players, viewerId }: { players: MatchDetail['players']; viewerId?: number }) {
   return <ul className="flex flex-col gap-3">{players.map(player => <li key={player.playerId} className={cn('flex items-start gap-3 rounded-lg border border-border bg-card p-3', player.status === 'LEFT' && 'bg-muted/60')}>
-    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-success-bg text-base font-bold text-primary" aria-hidden="true">{(player.displayName?.trim() || '?').slice(0, 1).toUpperCase()}</span>
+    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-success-bg text-base font-bold text-primary" aria-hidden="true">{nameInitial(player.displayName)}</span>
     <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2"><PlayerProfileButton playerId={player.playerId} displayName={player.displayName} />{player.playerId === viewerId && <Badge variant="success">Bạn</Badge>}</div><p className="text-xs leading-5 text-muted-foreground">{player.skill?.name ?? 'Chưa xác định trình độ'}</p>{player.status === 'LEFT' && <Badge className="mt-1">Đã rời</Badge>}</div>
   </li>)}</ul>;
 }

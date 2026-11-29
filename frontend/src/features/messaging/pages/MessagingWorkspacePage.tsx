@@ -1,3 +1,4 @@
+import { normalizeSearchText } from '@/shared/utils/search';
 import { MessageCircle, Plus, Users, ShieldBan } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
@@ -162,7 +163,7 @@ export const MessagingWorkspacePage: React.FC = () => {
           c.type === 'GROUP'
             ? c.title || 'Nhóm chat'
             : c.counterpart?.fullName || 'Người chơi';
-        if (!displayTitle.toLowerCase().includes(listFilterQuery.trim().toLowerCase())) {
+        if (!normalizeSearchText(displayTitle).includes(normalizeSearchText(listFilterQuery.trim()))) {
           return false;
         }
       }
