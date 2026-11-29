@@ -1113,7 +1113,8 @@ Mẫu thiết kế chỉ để tham khảo; **chỉ hiển thị dữ liệu th�
 ### Bình luận ngay trong bảng tin (2026-11-29)
 
 - Ở `/feed`, nút **"Bình luận"** và dòng **"N bình luận"** mở/đóng phần bình luận ngay dưới thẻ (`aria-expanded`), không chuyển trang. Code: `features/social/components/FeedComments.tsx`.
-- Hiện **3 bình luận mới nhất**. API trả bình luận từ cũ đến mới, nên khi có nhiều trang thì đọc thêm trang cuối. Có link **"Xem tất cả N bình luận"** sang `/posts/:id#comments`; xóa, báo cáo và trang cũ hơn nằm ở trang chi tiết.
+- Hiện **3 bình luận mới nhất**. API trả bình luận từ cũ đến mới, nên khi có nhiều trang thì đọc thêm trang cuối.
+- **"Xem tất cả N bình luận" mở popup** (không chuyển trang): dùng lại `PostComments embedded`, gồm xem thêm, xóa, báo cáo, gửi; ô nhập dính đáy popup. Đóng popup thì focus về nút; nếu trong popup có thay đổi thì đọc lại 3 bình luận và số bình luận trên thẻ.
 - Ô nhập một dòng tự giãn (`field-sizing: content`), mở ra là đặt sẵn con trỏ. **Enter gửi, Shift + Enter xuống dòng**, gõ tiếng Việt (IME) không gửi nhầm.
 - Trong lúc gửi, ô nhập chỉ chuyển sang `readOnly` chứ không `disabled`, để con trỏ không bị mất.
 - Gửi xong: bình luận mới trồi lên, số bình luận trên thẻ lăn lên.
