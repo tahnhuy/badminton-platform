@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/shared/utils/cn';
+import { nameInitial } from '@/shared/utils/name-initial';
 import { focusDialogEdge } from '@/shared/utils/dialog-focus';
 import { ratingsService } from '../services/ratingsService';
 import { StarRatingDisplay, StarRatingInput } from './StarRating';
@@ -201,7 +202,7 @@ function RatingDialog({ matchId, context, isOpen, onClose, onSubmitted }: Rating
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold [&_input]:size-4 [&_input]:shrink-0 [&_input]:accent-primary [&_input]:focus-visible:outline-2 [&_input]:focus-visible:outline-offset-3 [&_input]:focus-visible:outline-ring">
                     <input type="checkbox" checked={draft.selected}
                       onChange={event => updateDraft(player.playerId, { selected: event.target.checked })} />
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-success-bg font-bold text-primary" aria-hidden="true">{(player.fullName?.trim() || '?').slice(0, 1).toUpperCase()}</span>
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-success-bg font-bold text-primary" aria-hidden="true">{nameInitial(player.fullName)}</span>
                     <span>{player.fullName ?? `Người chơi #${player.playerId}`}</span>
                   </label>
                   {draft.selected && <div className="mt-4 flex flex-col gap-2 text-sm">

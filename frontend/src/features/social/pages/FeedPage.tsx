@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/common/empty-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useApiResource } from '../../../shared/hooks/useApiResource';
+import { nameInitial } from '@/shared/utils/name-initial';
 import { useOwnPlayerProfile } from '../../player/profile/profile-context';
 import type { SkillLevel } from '../../matchmaking/types/matchmaking';
 import type { PostCard } from '../types';
@@ -40,7 +41,7 @@ export function FeedPage() {
     <div className="flex min-w-0 flex-col gap-4">
       <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
         <div className="flex min-w-0 items-center gap-3">
-          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{profile?.fullName?.charAt(0) ?? 'N'}</span>
+          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{nameInitial(profile?.fullName)}</span>
           <button type="button" className="min-h-11 flex-1 rounded-full border border-input bg-soft px-4 text-left text-sm text-muted-foreground transition-colors hover:border-ring/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setComposer(true)}>{profile?.fullName?.split(' ').at(-1) ?? 'Bạn'} muốn chia sẻ điều gì hôm nay?</button>
         </div>
         <div className="grid grid-cols-2 gap-2 border-t border-border pt-3"><Button type="button" variant="ghost" className="h-11" onClick={() => setComposer(true)}><ImagePlus aria-hidden="true" className="text-primary" />Ảnh</Button><Button type="button" variant="ghost" className="h-11" onClick={() => { setWithBackground(true); setComposer(true); }}><Palette aria-hidden="true" className="text-primary" />Bài viết có nền</Button></div>

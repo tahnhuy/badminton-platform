@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +12,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NODE_VERSION: '22'
@@ -19,7 +21,7 @@ jobs:
   backend:
     name: backend
     runs-on: ubuntu-latest
-    timeout-minutes: 30 # baseline 2026-11-23: 11m06s; giữ margin ~2,7x
+    timeout-minutes: 90 # coverage + real DB + scratch demo seed; local baseline exceeds 60m
 
     services:
       postgres:
@@ -68,7 +70,20 @@ jobs:
 
       - name: Run unit/integration tests
         working-directory: backend
-        run: npm test
+        run: npm run test:coverage -- --reporter=default --reporter=json --outputFile.json=../docs/reports/testing/artifacts/backend.json
+
+      - name: Upload backend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: |
+            docs/reports/testing/artifacts/coverage
+            docs/reports/testing/artifacts/backend.json
+            docs/reports/testing/artifacts/messaging-latency.json
+            docs/reports/testing/artifacts/performance.json
+          retention-days: 90
+          if-no-files-found: warn
 
   frontend:
     name: frontend
@@ -97,3 +112,72 @@ jobs:
       - name: Type-check / build
         working-directory: frontend
         run: npm run build
+
+  deploy:
+    name: Deploy to iNET
+    needs: [backend, frontend]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Build release
+        env:
+          VITE_SUPPORT_CONTACT: ${{ vars.VITE_SUPPORT_CONTACT }}
+        run: |
+          set -euo pipefail
+          npm ci --prefix backend
+          npm ci --prefix frontend
+          npm run build --prefix backend
+          npm run build --prefix frontend
+          mkdir -p bundle/backend/dist/db/migrations bundle/frontend
+          cp -a backend/dist/. bundle/backend/dist/
+          cp backend/package.json backend/package-lock.json bundle/backend/
+          cp backend/src/db/migrations/*.sql bundle/backend/dist/db/migrations/
+          cp -a frontend/dist bundle/frontend/dist
+          tar -czf release.tgz -C bundle backend frontend
+
+      - name: Upload and deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_PORT"
+          test -n "$DEPLOY_USER"
+          test -n "$DEPLOY_SSH_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/smashpro_cd"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/smashpro_cd" "$HOME/.ssh/known_hosts"
+          trap 'rm -f "$HOME/.ssh/smashpro_cd"' EXIT
+          scp -i "$HOME/.ssh/smashpro_cd" -P "$DEPLOY_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            release.tgz "$DEPLOY_USER@$DEPLOY_HOST:/srv/smashpro/incoming/$GITHUB_SHA.tgz"
+          ssh -i "$HOME/.ssh/smashpro_cd" -p "$DEPLOY_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "/srv/smashpro/deploy.sh $GITHUB_SHA"

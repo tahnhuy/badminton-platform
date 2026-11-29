@@ -1,3 +1,4 @@
+import { accentInsensitiveLike } from '../../shared/search';
 import {
   db,
   matchmakingRequests,
@@ -473,6 +474,18 @@ export class MatchmakingRepository {
     }
   }
 
+  async countPendingPeople(requestId: number): Promise<{ applications: number; invitations: number }> {
+    const [row] = await db.select({
+      applications: sql<number>`count(*) FILTER (WHERE ${matchmakingInvitations.kind} = 'APPLY')::int`,
+      invitations: sql<number>`count(*) FILTER (WHERE ${matchmakingInvitations.kind} = 'INVITE')::int`,
+    }).from(matchmakingInvitations).where(and(
+      eq(matchmakingInvitations.requestId, requestId),
+      eq(matchmakingInvitations.status, 'PENDING'),
+      sql`${matchmakingInvitations.expiresAt} > clock_timestamp()`,
+    ));
+    return { applications: Number(row?.applications ?? 0), invitations: Number(row?.invitations ?? 0) };
+  }
+
   async countAcceptedInvitations(requestId: number, executor: Executor = db): Promise<number> {
     const [row] = await executor
       .select({ total: count() })
@@ -778,7 +791,7 @@ export class MatchmakingRepository {
       conditions.push(sql`${users.id} NOT IN ${sql.raw(`(${[...excluded].join(',')})`)}`);
     }
     if (filter.search) {
-      conditions.push(sql`lower(${playerProfiles.fullName}) LIKE ${`%${filter.search.toLowerCase()}%`}`);
+      conditions.push(accentInsensitiveLike(playerProfiles.fullName, `%${filter.search}%`));
     }
     if (!filter.includeOutOfRange) {
       conditions.push(gte(skillLevels.rank, filter.minRank));

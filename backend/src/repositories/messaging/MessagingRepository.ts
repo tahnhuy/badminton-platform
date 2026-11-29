@@ -1,3 +1,4 @@
+import { accentInsensitiveLike } from '../../shared/search';
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import {
   db,
@@ -203,7 +204,7 @@ export const messagingRepository = {
           eq(users.status, 'ACTIVE'),
           isNull(users.deletedAt),
           ne(users.id, actorId),
-          trimmed ? sql`${playerProfiles.fullName} ILIKE ${pattern}` : sql`true`,
+          trimmed ? accentInsensitiveLike(playerProfiles.fullName, pattern) : sql`true`,
           sql`NOT EXISTS (
             SELECT 1 FROM user_blocks ub
             WHERE (ub.blocker_id = ${actorId} AND ub.blocked_id = ${users.id})

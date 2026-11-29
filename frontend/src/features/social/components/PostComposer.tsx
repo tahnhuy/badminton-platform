@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/shared/utils/cn';
+import { nameInitial } from '@/shared/utils/name-initial';
 import { useReturnFocus } from '@/shared/hooks/use-return-focus';
 import { socialApi } from '../api';
 import type { PostBackground, PostCard, PostPayload } from '../types';
@@ -188,7 +189,7 @@ function renderPostContentFields(
 
 ) {
   return <section className={cn('flex min-w-0 flex-col gap-4', type === 'MATCH_FINDING' && 'rounded-2xl border border-border p-4 sm:p-5')}>
-    {type === 'FREE' && <div className="flex items-center gap-3 border-t border-border pt-4"><span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">{profile?.fullName?.charAt(0) ?? 'B'}</span><div><p className="text-sm font-semibold">{profile?.fullName ?? 'Bạn'}</p><span className="mt-1 inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs font-medium"><Globe2 aria-hidden="true" className="size-3" />Công khai</span></div></div>}
+    {type === 'FREE' && <div className="flex items-center gap-3 border-t border-border pt-4"><span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">{nameInitial(profile?.fullName)}</span><div><p className="text-sm font-semibold">{profile?.fullName ?? 'Bạn'}</p><span className="mt-1 inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs font-medium"><Globe2 aria-hidden="true" className="size-3" />Công khai</span></div></div>}
     {type === 'MATCH_FINDING' && <Field id={`${id}-title`} label="Tiêu đề (không bắt buộc)"><Input id={`${id}-title`} className={control} maxLength={120} value={title} onChange={e => setTitle(e.target.value)} placeholder="Đặt tên cho buổi chơi của bạn" /></Field>}
     <div className="flex min-w-0 flex-col gap-2">
       <Label htmlFor={`${id}-body`} className="sr-only">{type === 'FREE' ? 'Nội dung chia sẻ' : 'Mô tả'}</Label>

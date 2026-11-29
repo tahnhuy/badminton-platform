@@ -1,6 +1,7 @@
+import { accentInsensitiveLike } from '../../shared/search';
 import { AppError } from '../../errors/AppError';
 import { db, facilities, courts, users, courtOwnerProfiles, playerProfiles, facilityStatusAudits } from '../../db';
-import { eq, and, or, ilike, count, asc, desc, isNull, sql, SQL, inArray } from 'drizzle-orm';
+import { eq, and, or, count, asc, desc, isNull, sql, SQL, inArray } from 'drizzle-orm';
 import { cityFilterPatterns, normalizeCityName } from '../../shared/facility/city';
 import { vietnamQuarterBounds } from '../../shared/facility/quarter';
 
@@ -179,14 +180,14 @@ export class FacilityRepository {
       const term = `%${search.trim()}%`;
       conditions.push(
         or(
-          ilike(facilities.name, term),
-          ilike(facilities.address, term),
-          ilike(facilities.district, term),
-          ilike(facilities.ward, term),
-          ilike(facilities.city, term),
-          ilike(facilities.phone, term),
-          sql`CAST(${facilities.id} AS TEXT) ILIKE ${term}`,
-          sql`EXISTS (SELECT 1 FROM ${users} u WHERE u.id = ${facilities.ownerId} AND (u.email ILIKE ${term} OR EXISTS (SELECT 1 FROM ${playerProfiles} pp WHERE pp.user_id = u.id AND pp.full_name ILIKE ${term}) OR EXISTS (SELECT 1 FROM ${courtOwnerProfiles} cop WHERE cop.user_id = u.id AND cop.business_name ILIKE ${term})))`
+          accentInsensitiveLike(facilities.name, term),
+          accentInsensitiveLike(facilities.address, term),
+          accentInsensitiveLike(facilities.district, term),
+          accentInsensitiveLike(facilities.ward, term),
+          accentInsensitiveLike(facilities.city, term),
+          accentInsensitiveLike(facilities.phone, term),
+          accentInsensitiveLike(sql`CAST(${facilities.id} AS TEXT)`, term),
+          sql`EXISTS (SELECT 1 FROM ${users} u WHERE u.id = ${facilities.ownerId} AND (${accentInsensitiveLike(sql`u.email`, term)} OR EXISTS (SELECT 1 FROM ${playerProfiles} pp WHERE pp.user_id = u.id AND ${accentInsensitiveLike(sql`pp.full_name`, term)}) OR EXISTS (SELECT 1 FROM ${courtOwnerProfiles} cop WHERE cop.user_id = u.id AND ${accentInsensitiveLike(sql`cop.business_name`, term)})))`
         )!
       );
     }
@@ -208,7 +209,7 @@ export class FacilityRepository {
     if (city) {
       const patterns = cityFilterPatterns(city);
       if (patterns.length > 0) {
-        conditions.push(or(...patterns.map((pattern) => ilike(facilities.city, pattern)))!);
+        conditions.push(or(...patterns.map((pattern) => accentInsensitiveLike(facilities.city, pattern)))!);
       }
     }
   }

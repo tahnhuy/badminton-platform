@@ -1,3 +1,4 @@
+import { accentInsensitiveLike } from '../../shared/search';
 import { createHash, randomBytes } from 'node:crypto';
 import { and, asc, eq, gt, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { db } from '../../db';
@@ -394,7 +395,7 @@ export class TournamentTeamService {
       .where(and(
         eq(users.role, 'PLAYER'), eq(users.status, 'ACTIVE'),
         ne(users.id, actor.id), ne(users.id, t.creatorId),
-        sql`${playerProfiles.fullName} ILIKE ${pattern}`,
+        accentInsensitiveLike(playerProfiles.fullName, pattern),
         minRank === null ? undefined : sql`${skillLevels.rank} >= ${minRank}`,
         maxRank === null ? undefined : sql`${skillLevels.rank} <= ${maxRank}`,
         sql`NOT EXISTS (SELECT 1 FROM tournament_team_players tp WHERE tp.tournament_id = ${t.id} AND tp.player_id = ${users.id} AND tp.left_at IS NULL)`,

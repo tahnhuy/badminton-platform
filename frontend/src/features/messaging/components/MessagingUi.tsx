@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { LockKeyhole, Users } from 'lucide-react';
 import { cn } from '@/shared/utils/cn';
+import { nameInitial } from '@/shared/utils/name-initial';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import type { ConversationItem } from '../types/messaging.types';
 export function MessagingAvatar({ name, group, avatarUrl }: { name: string; group?: boolean; avatarUrl?: string | null }) {
-  return avatarUrl ? <img src={avatarUrl} alt={name} className="size-11 shrink-0 rounded-full object-cover" /> : <span aria-hidden="true" className={cn('flex size-11 shrink-0 items-center justify-center rounded-full text-base font-bold', group ? 'bg-success-bg text-primary' : 'bg-primary text-primary-foreground')}>{group ? <Users className="size-5" /> : name.charAt(0).toUpperCase()}</span>;
+  return avatarUrl ? <img src={avatarUrl} alt={name} className="size-11 shrink-0 rounded-full object-cover" /> : <span aria-hidden="true" className={cn('flex size-11 shrink-0 items-center justify-center rounded-full text-base font-bold', group ? 'bg-success-bg text-primary' : 'bg-primary text-primary-foreground')}>{group ? <Users className="size-5" /> : nameInitial(name)}</span>;
 }
 export function MessagingDialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   return <Dialog open={open} onOpenChange={value => { if (!value) onClose(); }}>
