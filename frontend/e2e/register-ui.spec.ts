@@ -100,7 +100,7 @@ test('choosing "Dưới 6 tháng" hides and clears item 4; it comes back unanswe
   await expect(page.getByRole('heading', { level: 1, name: 'Bạn tự tin với đường cầu nào?' })).toBeFocused();
 });
 
-test('technique step: pointer selection auto-advances, keys 1–4 answer, unanswered skill is shown', async ({ page }) => {
+test('technique step: pointer selection auto-advances, keys 1–4 answer, one context-aware button walks the skills', async ({ page }) => {
   await openRegister(page);
   for (const id of SURVEY_V1.steps[0].questionIds) await choose(page, id, EXAMPLE_2_ANSWERS[id]);
   await nextButton(page).click();
@@ -110,10 +110,14 @@ test('technique step: pointer selection auto-advances, keys 1–4 answer, unansw
   await page.keyboard.press('4');
   await expect(page.locator('[id="question-skill.smash"]')).toBeVisible();
   await expect(page.getByText('Đã trả lời 2 / 9')).toBeVisible();
+  // While skills remain, the primary button walks to the next open skill; skipping one is a soft reminder, not an error.
+  await expect(nextButton(page)).toHaveText(/Kỹ năng tiếp theo/);
+  await expect(page.getByRole('button', { name: 'Kỹ năng trước' })).toBeVisible();
   await nextButton(page).click();
-  await expect(page.getByRole('alert')).toContainText('Còn 7 kỹ năng chưa chọn.');
-  await expect(page.locator('[id="question-skill.smash"]')).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: 'Đập cầu' })).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('[id="question-skill.netPlay"]')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Còn 7 kỹ năng chưa chọn' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Kỹ năng 3: Đập cầu, chưa chọn/ })).toBeVisible();
   await expect(page.locator('[data-slot="skill-art"]')).toBeVisible();
 });
 
@@ -332,7 +336,7 @@ test('reduced motion: static skill art, no shake, focus still moves to the step 
   // Exactly one (static) shuttle, drawn at the landing point, not a stray one at the SVG origin.
   const shuttles = page.locator('[data-slot="skill-art"] [data-slot="shuttle"]');
   await expect(shuttles).toHaveCount(1);
-  await expect(shuttles).toHaveAttribute('cx', '186');
+  await expect(shuttles).toHaveAttribute('cx', '194');
 });
 
 test('with motion, the moving shuttle stays hidden until its animation starts', async ({ page }) => {

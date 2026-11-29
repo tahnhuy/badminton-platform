@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { LogIn } from 'lucide-react';
 import { BrandLogo } from '@/components/common/brand-logo';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/utils/cn';
 import { AUTH_CONTAINER_CLASS, AUTH_SCENE_CLASS, BRAND_HOME_LINK_CLASS } from '../auth-theme';
 import { AuthBackdrop } from '../auth-backdrop';
@@ -16,9 +18,9 @@ export function RegisterShell({ children, signInLink = true, className }:
         <Link to="/" aria-label="Về trang giới thiệu SmashPro" className={BRAND_HOME_LINK_CLASS}><BrandLogo /></Link>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <AuthHomeLink />
-        {signInLink && <Link to="/sign-in" className="inline-flex min-h-11 items-center rounded-md text-sm text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-          <span className="hidden sm:inline">Đã có tài khoản?&nbsp;</span><strong className="whitespace-nowrap text-primary">Đăng nhập</strong>
-        </Link>}
+        {signInLink && <Button asChild variant="outline" className="shrink-0">
+          <Link to="/sign-in"><LogIn aria-hidden="true" className="size-4" />Đăng nhập</Link>
+        </Button>}
         </div>
       </header>
       {children}
