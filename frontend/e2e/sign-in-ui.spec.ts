@@ -166,33 +166,37 @@ for (const width of [320, 390, 768, 1024, 1280, 1440, 1920]) {
   });
 }
 
-test('vector responds to the mouse, resets on leave and follows live reduced-motion changes', async ({ page }) => {
+test('court art draws in, the shuttle flies once, and reduced motion keeps the scene still', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await mockAuth(page); await page.goto('/sign-in');
-  const hero = page.locator('[data-slot="sign-in-hero"]');
   const art = page.locator('[data-slot="hero-art"]');
-  const box = (await hero.boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.7);
-  await expect(art).not.toHaveCSS('transform', 'none');
-  await page.getByLabel('Email', { exact: true }).hover();
-  await expect(art).toHaveCSS('transform', 'none');
-  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.7);
-  await expect(art).not.toHaveCSS('transform', 'none');
+  await expect(art).toHaveAttribute('aria-hidden', 'true');
+  await expect(art.locator('animateMotion')).toHaveCount(1);
+  await expect(art.locator('path.motion-safe\\:animate-draw').first()).toHaveCSS('animation-name', 'draw');
+  await expect(page.locator('main')).toHaveCSS('animation-name', 'rise');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(art).toHaveCSS('transform', 'none');
-  await page.mouse.move(box.x + 30, box.y + 30);
-  await expect(art).toHaveCSS('transform', 'none');
-  expect(await art.getAttribute('src')).toMatch(/badminton-court.*\.svg/);
+  await expect(art.locator('animateMotion')).toHaveCount(0);
+  await expect(art.locator('path.motion-safe\\:animate-draw').first()).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('main')).toHaveCSS('animation-name', 'none');
 });
 
-test('touch devices keep the illustration still and preserve usable form controls', async ({ browser }) => {
+test('the floating shuttle pauses while the form has focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await mockAuth(page); await page.goto('/sign-in');
+  const float = page.locator('[data-slot="hero-art"] g.motion-safe\\:animate-float');
+  await expect(float).toHaveCSS('animation-play-state', 'running');
+  await page.getByLabel('Email', { exact: true }).focus();
+  await expect(float).toHaveCSS('animation-play-state', 'paused');
+});
+
+test('touch devices show the illustration and keep the form controls usable', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   try {
     await mockAuth(page); await page.goto('/sign-in');
+    await expect(page.locator('[data-slot="hero-art"]')).toBeVisible();
     await page.getByLabel('Email', { exact: true }).tap();
     await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
-    await expect(page.locator('[data-slot="hero-art"]')).toHaveCSS('transform', 'none');
     await page.getByRole('button', { name: 'Hiện mật khẩu' }).tap();
     await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveAttribute('type', 'text');
   } finally { await context.close(); }

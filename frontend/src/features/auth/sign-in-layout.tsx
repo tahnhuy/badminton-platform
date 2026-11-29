@@ -1,29 +1,45 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '@/components/common/brand-logo';
-import { AUTH_SURFACE_CLASS, BRAND_HOME_LINK_CLASS } from './auth-theme';
+import { BRAND_HOME_LINK_CLASS } from './auth-theme';
 import { SignInHero } from './sign-in-hero';
 import { AuthHomeLink } from './auth-home-link';
 
-/** Sign-in page shell (D01): brand bar, hero art and the form panel. */
+/** Soft light, swooshes and glows that reach the viewport edges so the scene never sits in an empty frame. */
+function SignInBackdrop() {
+  return <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-1 overflow-hidden">
+    <div className="absolute -right-48 -top-56 size-176 rounded-full bg-brand-lime/25 blur-3xl" />
+    <div className="absolute -bottom-64 -left-40 size-160 rounded-full bg-primary/8 blur-3xl" />
+    <svg viewBox="0 0 900 640" fill="none" preserveAspectRatio="xMaxYMin slice" className="absolute right-0 top-0 h-160 w-225 max-w-none">
+      <path d="M900 0H330C450 120 600 250 900 330Z" className="fill-card/70" />
+      <path d="M900 0H560C640 110 740 180 900 210Z" className="fill-brand-lime/20" />
+      <path d="M250 0C400 170 640 330 900 380" className="stroke-primary/8" strokeWidth={1.5} />
+    </svg>
+    <svg viewBox="0 0 900 400" fill="none" preserveAspectRatio="xMinYMax slice" className="absolute bottom-0 left-0 h-100 w-225 max-w-none">
+      <path d="M0 400V120C160 230 380 320 760 400Z" className="fill-card/55" />
+    </svg>
+  </div>;
+}
+
+/**
+ * Sign-in page shell: one full-bleed light scene. The slogan and court art sit on the left, the form
+ * floats on a card on the right; the court runs under the card so both halves read as one picture.
+ */
 export function SignInLayout({ children }: { children: ReactNode }) {
-  return <div className={AUTH_SURFACE_CLASS}>
-    <div className="mx-auto max-w-360">
-      <header className="flex h-18 items-center justify-between gap-2 min-[50.0625rem]:h-23 sm:gap-5">
+  return <div className="group/auth relative isolate min-h-svh overflow-x-clip bg-background font-sans text-foreground">
+    <SignInBackdrop />
+    <div className="mx-auto flex min-h-svh max-w-360 flex-col px-4 sm:px-8 xl:px-12">
+      <header className="flex h-18 items-center justify-between gap-3 lg:h-24">
         <Link to="/" aria-label="Về trang giới thiệu SmashPro" className={BRAND_HOME_LINK_CLASS}><BrandLogo compactOnMobile /></Link>
-        <p className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex">
-          <span aria-hidden="true" className="size-1 rounded-full bg-primary" />Cầu lông kết nối chúng ta.
-        </p>
         <AuthHomeLink />
       </header>
-      <div className="grid overflow-hidden rounded-panel border border-border bg-card shadow-panel min-[50.0625rem]:min-h-180 min-[50.0625rem]:grid-cols-[1.1fr_1fr]">
+      <div className="grid flex-1 items-center gap-6 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28.5rem)] lg:gap-14 lg:pb-10 xl:gap-20">
         <SignInHero />
-        <main className="relative flex min-w-0 items-center justify-center overflow-hidden bg-card px-6 pb-10 pt-8 sm:px-9 min-[50.0625rem]:px-8 min-[50.0625rem]:py-16 xl:px-12">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 size-56 rounded-full border border-primary/5 ring-28 ring-primary/2" />
+        <main className="relative z-10 rounded-panel border border-border/80 bg-card px-5 py-8 shadow-float motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:px-10 sm:py-10">
           {children}
         </main>
       </div>
-      <footer className="px-1 py-5 text-xs text-muted-foreground">
+      <footer className="pb-5 text-xs text-muted-foreground">
         <p>SmashPro <span aria-hidden="true" className="px-2 opacity-50">/</span> Cộng đồng cầu lông</p>
       </footer>
     </div>
