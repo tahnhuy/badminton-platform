@@ -44,6 +44,8 @@
     "src/components/common/skip-link.tsx",
     "src/features/auth/account-menu.tsx",
     "src/features/player/nav-tabs.ts",
+    "src/features/social/pages/FeedPage.tsx",
+    "src/features/social/components/home/*.tsx",
     "src/features/player/components/PlayerLayout.tsx",
     "src/features/player/components/PlayerHeader.tsx",
     "src/features/player/components/PlayerBottomNav.tsx",

@@ -7,6 +7,9 @@ const author = { id: 2, displayName: 'Lê Hoàng An', avatarUrl: null, skillLeve
 const free = { id: 10, type: 'FREE', title: null, body: 'Một buổi tập thật vui cùng cộng đồng.', author, isAuthor: true, publishedAt: asOf, editedAt: null, isEdited: false, createdAt: asOf, images: [], reactions: { counts: { LIKE: 2 }, total: 2, viewerReaction: null }, commentCount: 3, recruitment: null };
 const envelope = (data: unknown[]) => ({ data, meta: { page: 1, limit: 10, total: data.length, totalPages: 1, asOf } });
 
+/** Feed reads only: the right-rail "open matches" widget also reads /api/v1/posts (type=MATCH_FINDING, hasOpenSlots). */
+const feedReads = (reads: URLSearchParams[]) => reads.filter(read => !read.has('hasOpenSlots'));
+
 async function openFeed(page: Page, posts: unknown[] = [free], handlers: Record<string, (route: Route) => unknown> = {}) {
   const reads: URLSearchParams[] = [];
   await mockAuthApi(page, { user: account(), handlers: {
@@ -24,7 +27,8 @@ for (const width of [390, 1280]) test(`feed ${width}: share-only layout fits wit
   await expect(page.getByRole('button', { name: 'Lọc bài viết', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Tìm người chơi', exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Kèo của bạn' })).toHaveCount(0);
-  expect(reads.at(-1)?.get('type')).toBe('FREE');
+  await expect.poll(() => feedReads(reads).at(-1)?.get('type')).toBe('FREE');
+  expect(feedReads(reads).every(read => read.get('type') !== 'MATCH_FINDING')).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
@@ -32,8 +36,8 @@ test('legacy query parameters never bring match-finding posts into Community', a
   const reads = await openFeed(page);
   await page.goto('/feed?type=MATCH_FINDING&district=Qu%E1%BA%ADn%207&hasOpenSlots=true');
   await expect(page).toHaveURL(/\/feed$/);
-  await expect.poll(() => reads.at(-1)?.get('type')).toBe('FREE');
-  expect(reads.at(-1)?.has('district')).toBe(false);
+  await expect.poll(() => feedReads(reads).at(-1)?.get('type')).toBe('FREE');
+  expect(feedReads(reads).at(-1)?.has('district')).toBe(false);
 });
 
 test('empty state keeps its single share action', async ({ page }) => {
@@ -72,3 +76,47 @@ test('reaction toggle and skill catalogue failure keep their behavior', async ({
   const like = page.getByRole('button', { name: '👍 Thích', exact: true }); await expect(like).toHaveAttribute('aria-expanded', 'false');
   await like.click(); await expect(page.getByRole('group', { name: 'Cảm xúc bài viết' })).toBeVisible(); await expect(like).toHaveAttribute('aria-expanded', 'true');
 });
+
+test('community home: result tab, open matches, open tournaments and the singles leaderboard come from the API', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const match = { ...free, id: 30, type: 'MATCH_FINDING', title: 'Đôi tối thứ 7', recruitment: {
+    access: 'PUBLIC', postId: 30, requestId: 77, viewerRelation: null, hostId: 2, matchType: 'DOUBLES', status: 'OPEN',
+    startAt: '2026-12-05T12:00:00.000Z', durationMinutes: 120, capacity: 4, minPlayers: 4, companionCount: 0, filledSlots: 2,
+    hasOpenSlots: true, ended: false, skillRange: { min: { id: 1, name: 'Trung bình' }, max: { id: 1, name: 'Trung bình' } }, costNote: null,
+  } };
+  const tournament = { id: 5, name: 'Giải đơn chủ nhật', description: null, format: 'SINGLE_ELIMINATION', matchType: 'SINGLES', competitionType: 'OPEN',
+    status: 'OPEN_FOR_REGISTRATION', participantLimit: 16, confirmedCount: 9, slotsLeft: 7, entryFee: 0, minSkillLevel: null, maxSkillLevel: null,
+    venueNote: 'Sân Phú Nhuận', registrationStart: asOf, registrationEnd: '2026-12-01T00:00:00.000Z', tournamentStart: '2026-12-06T01:00:00.000Z', tournamentEnd: '2026-12-06T10:00:00.000Z' };
+  const reads = await openFeed(page, [free], {
+    '/api/v1/posts': route => {
+      const params = new URL(route.request().url()).searchParams; reads.push(params);
+      return route.fulfill({ json: envelope(params.get('type') === 'MATCH_FINDING' ? [match] : params.get('type') === 'TOURNAMENT_RESULT' ? [] : [free]) });
+    },
+    '/api/v1/tournaments': route => route.fulfill({ json: { data: [tournament], meta: { page: 1, limit: 12, total: 1, totalPages: 1 } } }),
+    '/api/v1/tournament-rankings': route => route.fulfill({ json: { data: [{ position: 1, player: { id: 9, fullName: 'Doãn Chí Thanh', avatarUrl: null, level: { id: 1, name: 'Trung bình', rank: 1 } }, totalPoints: 93.75, tournamentsCounted: 2, bestPoints: 60 }], meta: { page: 1, limit: 20, total: 1, totalPages: 1, bestN: 4, windowMonths: 12 } } }),
+  });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('hẹn nhau');
+  const matches = page.getByRole('region', { name: 'Kèo đang tìm người' });
+  await expect(matches.getByRole('link', { name: /Đôi tối thứ 7/ })).toHaveAttribute('href', '/matchmaking/requests/77');
+  await expect(matches).toContainText('Còn 2 chỗ');
+  await expect(page.getByText('Đôi tối thứ 7')).toHaveCount(1); // never inside the feed itself
+  await expect(page.getByRole('link', { name: /Giải đơn chủ nhật/ })).toHaveAttribute('href', '/tournaments/5');
+  await expect(page.getByRole('region', { name: 'Bảng xếp hạng đơn' })).toContainText('93.75điểm');
+  await page.getByRole('radio', { name: 'Kết quả giải' }).click();
+  await expect.poll(() => feedReads(reads).at(-1)?.get('type')).toBe('TOURNAMENT_RESULT');
+  await expect(page.getByRole('heading', { name: 'Chưa có kết quả giải nào' })).toBeVisible();
+  await expect(page).toHaveURL(/\/feed$/);
+});
+
+test('community home hides the rail widgets and the tournament strip when there is no data', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openFeed(page, [free], {
+    '/api/v1/tournaments': route => route.fulfill({ json: { data: [], meta: { page: 1, limit: 12, total: 0, totalPages: 0 } } }),
+    '/api/v1/tournament-rankings': route => route.fulfill({ json: { data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0, bestN: 4, windowMonths: 12 } } }),
+  });
+  await expect(page.getByText(free.body)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Kèo đang tìm người' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Bảng xếp hạng đơn' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Giải đấu đang mở đăng ký' })).toHaveCount(0);
+});
+
