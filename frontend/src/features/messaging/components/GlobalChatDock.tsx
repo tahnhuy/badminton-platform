@@ -1,3 +1,4 @@
+import { normalizeSearchText } from '@/shared/utils/search';
 import { motion } from 'motion/react';
 import { MessageCircle, Maximize2, X, Plus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -197,7 +198,7 @@ export const GlobalChatDock: React.FC = () => {
           c.type === 'GROUP'
             ? c.title || 'Nhóm chat'
             : c.counterpart?.fullName || 'Người chơi';
-        if (!displayTitle.toLowerCase().includes(searchQuery.trim().toLowerCase())) {
+        if (!normalizeSearchText(displayTitle).includes(normalizeSearchText(searchQuery.trim()))) {
           return false;
         }
       }

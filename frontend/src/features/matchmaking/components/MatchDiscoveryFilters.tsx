@@ -31,7 +31,10 @@ export function MatchDiscoveryFilters({ value, skills, onApply }: { value: Disco
   useEffect(() => {
     const city = (draft.city ?? '').trim();
     const district = (draft.district ?? '').trim();
-    if (city === (latest.current.value.city ?? '') && district === (latest.current.value.district ?? '')) return;
+    const skillLevelId = draft.skillLevelId ?? '';
+    if (city === (latest.current.value.city ?? '')
+      && district === (latest.current.value.district ?? '')
+      && skillLevelId === (latest.current.value.skillLevelId ?? '')) return;
     const timer = window.setTimeout(() => {
       // Apply the whole draft: the sync effect above replaces the draft with the applied
       // value, which would otherwise silently drop unsubmitted level/date/type choices.
@@ -41,7 +44,7 @@ export function MatchDiscoveryFilters({ value, skills, onApply }: { value: Disco
       latest.current.onApply(next, { replace: true });
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [draft.city, draft.district]);
+  }, [draft.city, draft.district, draft.skillLevelId]);
   const id = useId();
   const desktop = useMediaQuery('(min-width: 48rem)');
   const formId = `${id}-form`;
@@ -89,7 +92,7 @@ export function MatchDiscoveryFilters({ value, skills, onApply }: { value: Disco
       </Dialog>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-      <p className={hint}>Kết quả cập nhật khi bạn gõ khu vực. Gõ một phần tên, có dấu — ví dụ “Gò Vấp”.</p>
+      <p className={hint}>Kết quả tự cập nhật khi đổi khu vực hoặc trình độ. Có thể gõ tên khu vực có dấu hoặc không dấu.</p>
       <div className="flex gap-2"><Button type="button" variant="ghost" className="h-10 text-xs text-muted-foreground" onClick={reset}><RotateCcw aria-hidden="true" />Xóa bộ lọc</Button><Button type="submit" className="h-10"><SlidersHorizontal aria-hidden="true" />Tìm kèo</Button></div>
     </div>
   </form>;

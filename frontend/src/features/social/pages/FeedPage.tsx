@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { staggerClass } from '@/shared/utils/stagger';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useApiResource } from '../../../shared/hooks/useApiResource';
+import { nameInitial } from '@/shared/utils/name-initial';
 import { useOwnPlayerProfile } from '../../player/profile/profile-context';
 import type { SkillLevel } from '../../matchmaking/types/matchmaking';
 import type { PostCard } from '../types';
@@ -65,7 +66,7 @@ export function FeedPage() {
 
         <section aria-label="Đăng bài" className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-sm motion-safe:animate-rise motion-safe:[animation-delay:80ms] sm:p-5">
           <div className="flex min-w-0 items-center gap-3">
-            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{profile?.fullName?.charAt(0) ?? 'N'}</span>
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{nameInitial(profile?.fullName)}</span>
             <button type="button" className="min-h-11 flex-1 rounded-full border border-input bg-soft px-4 text-left text-sm text-muted-foreground transition-colors hover:border-ring/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => openComposer()}>
               {firstName ?? 'Bạn'} muốn chia sẻ điều gì hôm nay?
             </button>

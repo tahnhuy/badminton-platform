@@ -1,3 +1,4 @@
+import { normalizeSearchText } from '@/shared/utils/search';
 import { ADMIN_STANDARD_CLAIMS_CHANGED_EVENT, adminStandardService } from '../services/adminStandardService';
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
@@ -115,7 +116,7 @@ export function AdminSidebar({ isMobileOpen = false, onMobileClose, isCollapsed 
     { path: '/admin/finance', label: 'Quản lý tài chính', icon: Wallet },
     { path: '/admin/configs', label: 'Cấu hình hệ thống', icon: Settings2 },
   ];
-  const filteredNavItems = navItems.filter(item => item.label.toLowerCase().includes(searchQuery.toLowerCase().trim()));
+  const filteredNavItems = navItems.filter(item => normalizeSearchText(item.label).includes(normalizeSearchText(searchQuery.trim())));
   const handleNavClick = () => { if (onMobileClose) onMobileClose(); };
   return <>
     {isMobileOpen && onMobileClose && <div className="fixed inset-0 z-55 bg-foreground/40 backdrop-blur-sm lg:hidden" onClick={onMobileClose} aria-label="Đóng thanh điều hướng" />}

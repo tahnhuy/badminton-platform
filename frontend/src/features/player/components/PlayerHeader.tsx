@@ -27,7 +27,7 @@ export function PlayerHeader({ unreadMessages }: { unreadMessages: number }) {
   const profile = useContext(ProfileContext)?.profile;
   const name = profile?.fullName ?? 'Người chơi';
   return <header data-app-header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
-    <div className="mx-auto flex h-16 max-w-360 items-center gap-4 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+    <div className="mx-auto flex h-16 max-w-360 items-center gap-2 px-4 xl:gap-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
       <div className="flex min-w-0 items-center">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -90,7 +90,7 @@ function MainNav({ pathname, unreadMessages }: { pathname: string; unreadMessage
     {PLAYER_NAV_TABS.map(tab => {
       const active = tab.key === activeKey;
       return <Link key={tab.key} to={tab.path} aria-current={active ? 'page' : undefined}
-        className={cn('relative inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-[color,background-color,scale] motion-safe:active:scale-97',
+        className={cn('relative inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm font-medium outline-none xl:px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-[color,background-color,scale] motion-safe:active:scale-97',
           active ? 'font-semibold text-primary' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
           active && !indicator && 'bg-accent')}>
         {tab.label}{tab.key === 'messages' && <UnreadBadge count={unreadMessages} />}

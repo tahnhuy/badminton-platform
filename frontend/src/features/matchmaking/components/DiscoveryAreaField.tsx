@@ -1,10 +1,10 @@
+import { normalizeSearchText } from '@/shared/utils/search';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/shared/utils/cn';
 
-const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 export const citySuggestions = ['Hồ Chí Minh', 'Hà Nội', 'Đà Nẵng', 'Cần Thơ', 'Hải Phòng', 'Bình Dương', 'Đồng Nai'];
 export const districtSuggestions = ['Gò Vấp', 'Tân Bình', 'Bình Thạnh', 'Phú Nhuận', 'Quận 1', 'Quận 3', 'Quận 7', 'Quận 10', 'Quận 12', 'Tân Phú', 'Bình Tân', 'Thủ Đức', 'Cầu Giấy', 'Đống Đa', 'Thanh Xuân', 'Hai Bà Trưng'];
 
@@ -17,7 +17,7 @@ export function DiscoveryAreaField({ id, label, value, onChange, suggestions, pl
   const [active, setActive] = useState(-1);
   const container = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const options = suggestions.filter(item => normalize(item).includes(normalize(value.trim()))).slice(0, 8);
+  const options = suggestions.filter(item => normalizeSearchText(item).includes(normalizeSearchText(value.trim()))).slice(0, 8);
   const choose = (text: string) => { onChange(text); setOpen(false); setActive(-1); input.current?.focus(); };
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

@@ -1,5 +1,6 @@
+import { accentInsensitiveLike } from '../../shared/search';
 import { db, facilities, courts, courtPricings } from '../../db';
-import { and, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 
 export interface CourtWithFacility {
   courtId: number;
@@ -112,13 +113,13 @@ export class CourtRepository {
 
     if (filter.name) {
       const term = `%${filter.name}%`;
-      conditions.push(or(ilike(facilities.name, term), ilike(courts.name, term))!);
+      conditions.push(or(accentInsensitiveLike(facilities.name, term), accentInsensitiveLike(courts.name, term))!);
     }
     if (filter.city) {
-      conditions.push(sql`${facilities.city} ILIKE ${`%${filter.city}%`}`);
+      conditions.push(accentInsensitiveLike(facilities.city, `%${filter.city}%`));
     }
     if (filter.district) {
-      conditions.push(sql`${facilities.district} ILIKE ${`%${filter.district}%`}`);
+      conditions.push(accentInsensitiveLike(facilities.district, `%${filter.district}%`));
     }
 
     const priceFrom = sql<number | null>`(

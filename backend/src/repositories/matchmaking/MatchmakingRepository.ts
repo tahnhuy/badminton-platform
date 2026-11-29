@@ -1,3 +1,4 @@
+import { accentInsensitiveLike } from '../../shared/search';
 import {
   db,
   matchmakingRequests,
@@ -790,7 +791,7 @@ export class MatchmakingRepository {
       conditions.push(sql`${users.id} NOT IN ${sql.raw(`(${[...excluded].join(',')})`)}`);
     }
     if (filter.search) {
-      conditions.push(sql`lower(${playerProfiles.fullName}) LIKE ${`%${filter.search.toLowerCase()}%`}`);
+      conditions.push(accentInsensitiveLike(playerProfiles.fullName, `%${filter.search}%`));
     }
     if (!filter.includeOutOfRange) {
       conditions.push(gte(skillLevels.rank, filter.minRank));

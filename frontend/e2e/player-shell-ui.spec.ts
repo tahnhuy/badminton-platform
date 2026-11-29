@@ -14,16 +14,19 @@ async function openShell(page: Page, path = '/courts') {
   await expect(page.locator('[data-app-header]')).toBeVisible();
   return state;
 }
-const NAV = ['Sân cầu lông', 'Tìm đối thủ', 'Cộng đồng', 'Tin nhắn', 'Giải đấu'];
+const NAV = ['Sân cầu lông', 'Tìm đối thủ', 'Cộng đồng', 'Tin nhắn', 'Giải đấu', 'Đánh giá'];
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test('header has five working areas, the active one and the unread count', async ({ page }) => {
+  test('header has six working areas, the active one and the unread count', async ({ page }) => {
     await openShell(page);
     const nav = page.locator('header').getByRole('navigation', { name: 'Điều hướng chính' });
-    await expect(nav.getByRole('link')).toHaveCount(5);
+    await expect(nav.getByRole('link')).toHaveCount(6);
+    await expect(nav.getByRole('link').nth(4)).toHaveText('Giải đấu');
+    await expect(nav.getByRole('link').nth(5)).toHaveText('Đánh giá');
+    await expect(nav.getByRole('link').nth(5)).toHaveAttribute('href', '/ratings/given');
     for (const label of NAV) await expect(nav.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Sân cầu lông' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link', { name: /^Tin nhắn/ })).toContainText('3');
@@ -91,7 +94,7 @@ test.describe('mobile', () => {
     await openShell(page);
     await expect(page.locator('header').getByRole('navigation')).toBeHidden();
     const bottom = page.locator('[data-app-bottom-nav]');
-    await expect(bottom.getByRole('link')).toHaveCount(5);
+    await expect(bottom.getByRole('link')).toHaveCount(6);
     await expect(bottom.getByRole('link', { name: /^Tin nhắn/ })).toContainText('3');
     await bottom.getByRole('link', { name: 'Cộng đồng' }).click();
     await expect(page).toHaveURL('/feed');
@@ -126,11 +129,21 @@ test.describe('mobile', () => {
   });
 });
 
-for (const width of [390, 768, 1024, 1280, 1440]) {
+for (const width of [320, 390, 768, 1024, 1280, 1440]) {
   test(`responsive ${width}px has no horizontal overflow`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await openShell(page);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `/tmp/smashpro-sh01/shell-${width}.png` });
+    const footer = page.locator('footer');
+    await footer.scrollIntoViewIfNeeded();
+    const footerLinks = footer.getByRole('navigation').getByRole('link');
+    for (const link of await footerLinks.all()) {
+      const box = (await link.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    await footer.screenshot({ path: `/tmp/smashpro-sh01/footer-${width}.png` });
   });
 }

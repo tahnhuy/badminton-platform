@@ -103,3 +103,19 @@ test('create action opens the full match-finding composer', async ({ page }) => 
   const dialog = page.getByRole('dialog'); await expect(dialog).toHaveAccessibleName('Tạo bài tìm kèo');
   await expect(dialog.getByRole('button', { name: 'Giao lưu', exact: true })).toBeVisible();
 });
+
+for (const width of [390, 1280]) test(`skill filter ${width}: selecting, changing and clearing applies without another filter`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const reads = await openDiscovery(page);
+  const skill = page.getByRole('combobox', { name: 'Trình độ', exact: true });
+  await chooseSelectOption(skill, '2');
+  await expect.poll(() => reads.at(-1)?.get('skillLevelId')).toBe('2');
+  await expect(page).toHaveURL(/skillLevelId=2/);
+  await expect(page.getByRole('button', { name: 'Bỏ lọc Trình độ: Khá' })).toBeVisible();
+  await chooseSelectOption(skill, '1');
+  await expect.poll(() => reads.at(-1)?.get('skillLevelId')).toBe('1');
+  await expect(page.getByRole('button', { name: 'Bỏ lọc Trình độ: Trung bình' })).toBeVisible();
+  await chooseSelectOption(skill, '');
+  await expect.poll(() => reads.at(-1)?.has('skillLevelId')).toBe(false);
+  await expect(page.getByRole('button', { name: /Bỏ lọc Trình độ:/ })).toHaveCount(0);
+});
