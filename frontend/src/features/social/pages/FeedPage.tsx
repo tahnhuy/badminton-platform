@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ImagePlus, Newspaper, Palette, PenLine, RefreshCw, Trophy } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { staggerClass } from '@/shared/utils/stagger';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useApiResource } from '../../../shared/hooks/useApiResource';
 import { useOwnPlayerProfile } from '../../player/profile/profile-context';
@@ -13,6 +13,7 @@ import { useFeed } from '../hooks/useFeed';
 import { PostComposer } from '../components/PostComposer';
 import { SocialPostCard } from '../components/SocialPostCard';
 import { Notice } from '../components/SocialUi';
+import { PostCardSkeleton } from '../components/PostCardSkeleton';
 import { FeedHero } from '../components/home/feed-hero';
 import { FeedProfileRail } from '../components/home/feed-profile-rail';
 import { OpenMatchesWidget, TopRankingWidget } from '../components/home/feed-side-widgets';
@@ -24,6 +25,8 @@ import { UpcomingTournaments } from '../components/home/upcoming-tournaments';
  * rail only links there).
  */
 type FeedTab = 'FREE' | 'TOURNAMENT_RESULT';
+/** Page size of the feed API (socialApi.feed). */
+const FEED_PAGE_SIZE = 10;
 const TABS: { value: FeedTab; label: string; Icon: typeof Newspaper }[] = [
   { value: 'FREE', label: 'Bài chia sẻ', Icon: Newspaper },
   { value: 'TOURNAMENT_RESULT', label: 'Kết quả giải', Icon: Trophy },
@@ -88,8 +91,14 @@ export function FeedPage() {
             </div>
           </div>
           {skills.error && <Notice error>Không thể tải danh mục trình độ.<Button type="button" variant="outline" className="h-11" onClick={skills.reload}>Tải lại trình độ</Button></Notice>}
-          {feed.posts.map(post => <SocialPostCard key={post.id} post={post} skills={skills.data?.data ?? []} onChanged={feed.replace} onDeleted={feed.remove} />)}
-          {feed.loading && <section role="status" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-6 shadow-sm"><span className="text-sm text-muted-foreground">Đang tải bài viết…</span><Skeleton className="h-7 w-1/2" /><Skeleton className="h-7" /><Skeleton className="h-30" /></section>}
+          {/* Posts rise in one after another when a page arrives; "load more" staggers only the new batch. */}
+          {feed.posts.map((post, index) => <div key={post.id} className={staggerClass(index % FEED_PAGE_SIZE)}>
+            <SocialPostCard post={post} skills={skills.data?.data ?? []} onChanged={feed.replace} onDeleted={feed.remove} />
+          </div>)}
+          {feed.loading && <div role="status" className="flex flex-col gap-4">
+            <span className="sr-only">Đang tải bài viết…</span>
+            <PostCardSkeleton />{!feed.posts.length && <PostCardSkeleton image={false} />}
+          </div>}
           {feed.error && <Notice error>{feed.error}<Button type="button" variant="outline" className="h-11" onClick={() => feed.meta ? void feed.more() : feed.refresh()}>Thử tải lại bảng tin</Button></Notice>}
           {!feed.loading && !feed.error && !feed.posts.length && (tab === 'FREE'
             ? <EmptyState icon={PenLine} title="Cộng đồng đang chờ câu chuyện của bạn" description="Chia sẻ buổi tập, khoảnh khắc hoặc kinh nghiệm chơi cầu lông." action={{ label: 'Viết bài đầu tiên', onClick: () => openComposer() }} />

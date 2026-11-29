@@ -2,7 +2,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, FileX2 } from 'lucide-react';
 import { PageContainer, PageHeader } from '@/components/common/page-layout';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useApiResource } from '../../../shared/hooks/useApiResource';
 import { useVisibilityRefresh } from '../../../shared/hooks/useVisibilityRefresh';
 import { useAuth } from '../../auth/use-auth';
@@ -13,6 +12,7 @@ import type { PostCard } from '../types';
 import { SocialPostCard } from '../components/SocialPostCard';
 import { PostComments } from '../components/PostComments';
 import { Notice } from '../components/SocialUi';
+import { PostCardSkeleton } from '../components/PostCardSkeleton';
 
 /** Canonical post link. Presentation and interaction branch by post.type. */
 export function PostDetailPage() {
@@ -35,7 +35,7 @@ export function PostDetailPage() {
       </>}
     </nav>
     <PageHeader title={isMatch ? post?.title || 'Chi tiết kèo' : 'Chi tiết bài chia sẻ'} description={isMatch ? 'Thông tin buổi chơi và các hành động tham gia.' : 'Cùng trao đổi trong cộng đồng.'} />
-    {resource.loading && <section role="status" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-6 shadow-sm"><span className="text-sm text-muted-foreground">Đang tải bài viết…</span><Skeleton className="h-7 w-1/2" /><Skeleton className="h-30" /></section>}
+    {resource.loading && <div role="status" className="mx-auto w-full max-w-200"><span className="sr-only">Đang tải bài viết…</span><PostCardSkeleton /></div>}
     {skills.error && <Notice error>Không thể tải danh mục trình độ.<Button type="button" variant="outline" className="h-11" onClick={skills.reload}>Tải lại trình độ</Button></Notice>}
     {(!valid || resource.error) && <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
       <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground"><FileX2 className="size-6" /></span>

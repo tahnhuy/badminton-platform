@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, MapPin, Trophy, UsersRound } from 'lucide-react';
 import { useTournamentList } from '@/features/tournaments/queries';
 import { feeLabel, formatDay, matchTypeLabel } from '@/features/tournaments/format';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/shared/utils/cn';
 
 /**
@@ -11,6 +12,7 @@ import { cn } from '@/shared/utils/cn';
 export function UpcomingTournaments() {
   const list = useTournamentList({ status: 'OPEN_FOR_REGISTRATION', page: 1 });
   const items = (list.data?.data ?? []).slice(0, 2);
+  if (list.isPending) return <TournamentStripSkeleton />;
   if (items.length === 0) return null;
   return <section aria-labelledby="upcoming-tournaments-title" className="flex flex-col gap-3">
     <div className="flex items-center justify-between gap-3">
@@ -41,3 +43,17 @@ export function UpcomingTournaments() {
     </div>
   </section>;
 }
+
+/** Loading shape of the strip: the heading line and two tournament cards (one on phones). */
+function TournamentStripSkeleton() {
+  return <div role="status" className="flex flex-col gap-3">
+    <span className="sr-only">Đang tải giải đấu…</span>
+    <Skeleton className="h-5 w-56" />
+    <div className="grid gap-3 sm:grid-cols-2">
+      {[0, 1].map(i => <div key={i} aria-hidden="true" className={cn('flex min-h-40 flex-col gap-3 rounded-2xl border border-border/80 bg-card p-5 shadow-sm', i === 1 && 'max-sm:hidden')}>
+        <Skeleton className="h-5 w-28 rounded-full" /><Skeleton className="h-5 w-4/5" /><div className="mt-auto flex gap-3"><Skeleton className="h-3 w-20" /><Skeleton className="h-3 w-28" /></div>
+      </div>)}
+    </div>
+  </div>;
+}
+
