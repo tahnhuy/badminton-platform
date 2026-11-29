@@ -221,6 +221,10 @@ test('forgot password slides between steps, focuses the next field and animates 
   await expect(page.getByLabel('Mã xác minh')).toBeFocused();
   await page.getByLabel('Mã xác minh').fill('123456'); await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toHaveText('Mã xác minh không đúng. Vui lòng kiểm tra lại.');
+  // The six-box field marks a rejected code until the next keystroke.
+  await expect(page.getByLabel('Mã xác minh')).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel('Mã xác minh').press('Backspace');
+  await expect(page.getByLabel('Mã xác minh')).not.toHaveAttribute('aria-invalid', 'true');
   await page.getByRole('button', { name: 'Đổi email' }).click();
   await expect(page.getByText('Bước 1/3 · Nhập email')).toBeVisible();
   await expect(page.getByLabel('Email', { exact: true })).toBeFocused();

@@ -7,6 +7,7 @@ import { AlertPresence } from '@/components/common/alert-presence';
 import { cn } from '@/shared/utils/cn';
 import { Button } from '@/components/ui/button';
 import { LabeledInput } from '@/components/common/labeled-input';
+import { OtpInput } from '@/components/common/otp-input';
 import { PasswordInput } from '@/components/common/password-input';
 import { ApiError } from '@/shared/api/http-client';
 import { authApi, type RegistrationChallenge, type ResetAuthorization } from './auth-api';
@@ -60,6 +61,7 @@ export function ForgotPasswordPage() {
   const [challenge, setChallenge] = useState<RegistrationChallenge | null>(null);
   const [authorization, setAuthorization] = useState<ResetAuthorization | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [otpErrorKey, setOtpErrorKey] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -102,6 +104,7 @@ export function ForgotPasswordPage() {
       setNotice(null);
     } catch (reason) {
       setError(messageFor(reason));
+      setOtpErrorKey(key => key + 1);
     } finally {
       setSubmitting(false);
     }
@@ -186,8 +189,7 @@ export function ForgotPasswordPage() {
       </form>}
 
       {step === 'OTP' && <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void verify(); }}>
-        <LabeledInput id="forgot-otp" label="Mã xác minh" icon={Mail} type="text" inputMode="numeric" autoComplete="one-time-code"
-          maxLength={6} required placeholder="123456" value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} />
+        <OtpInput id="forgot-otp" label="Mã xác minh" value={otp} onChange={setOtp} disabled={submitting} errorKey={otpErrorKey} />
         <Button type="submit" variant="brand" size="comfortable" disabled={submitting || otp.length !== 6} aria-busy={submitting}>
           {submitting ? <><LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /><span role="status">Đang xác minh…</span></> : 'Xác minh mã'}
         </Button>

@@ -3,7 +3,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Clock, LoaderCircle, MailCheck } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { LabeledInput } from '@/components/common/labeled-input';
+import { AlertPresence } from '@/components/common/alert-presence';
+import { OtpInput } from '@/components/common/otp-input';
 import { ApiError } from '@/shared/api/http-client';
 import { authApi, type RegistrationChallenge } from '../auth-api';
 import { useAuth } from '../use-auth';
@@ -74,6 +75,7 @@ export function RegisterVerifyPage() {
   const [challenge, setChallenge] = useState<RegistrationChallenge | undefined>(state.challenge);
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -107,6 +109,7 @@ export function RegisterVerifyPage() {
       navigate('/register/result', { replace: true, state: resultState });
     } catch (reason) {
       setError(otpErrorMessage(reason));
+      setErrorKey(key => key + 1);
       if (reason instanceof ApiError && reason.code === 'AUTH_EMAIL_ALREADY_REGISTERED') {
         setChallenge(undefined);
       }
@@ -143,13 +146,11 @@ export function RegisterVerifyPage() {
         Mã gồm 6 chữ số đã gửi tới <strong className="break-all text-foreground">{maskEmail(state.email)}</strong>. Mã có hiệu lực 5 phút.
       </p>
 
-      {error && <Alert variant="destructive" role="alert" className="mt-5">{error}</Alert>}
-      {notice && <Alert variant="success" role="status" className="mt-5">{notice}</Alert>}
+      <AlertPresence presenceKey={error ?? undefined}>{error && <Alert variant="destructive" role="alert" className="mt-5">{error}</Alert>}</AlertPresence>
+      <AlertPresence presenceKey={notice ?? undefined}>{notice && <Alert variant="success" role="status" className="mt-5">{notice}</Alert>}</AlertPresence>
 
       <form className="mt-6 grid gap-4" onSubmit={event => { event.preventDefault(); void submit(); }}>
-        <LabeledInput id="register-otp" label="Mã xác minh" icon={MailCheck} type="text" inputMode="numeric" autoComplete="one-time-code"
-          maxLength={6} required placeholder="123456" value={otp}
-          onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} />
+        <OtpInput id="register-otp" label="Mã xác minh" value={otp} onChange={setOtp} disabled={submitting} errorKey={errorKey} />
         <Button type="submit" variant="brand" size="comfortable" disabled={submitting || otp.length !== 6} aria-busy={submitting}>
           {submitting ? <><LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /><span role="status">Đang xác minh…</span></> : 'Xác minh và tạo tài khoản'}
         </Button>

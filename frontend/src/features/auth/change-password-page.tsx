@@ -3,7 +3,7 @@ import { ArrowLeft, Clock, LoaderCircle, LogOut, MailCheck, TriangleAlert } from
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FocusAlert } from '@/components/common/focus-alert';
-import { LabeledInput } from '@/components/common/labeled-input';
+import { OtpInput } from '@/components/common/otp-input';
 import { getRoleHomePath } from '@/app/role-home';
 import { AuthFocusLayout } from './auth-focus-layout';
 import { ChangePasswordForm } from './change-password-form';
@@ -41,9 +41,7 @@ function ChangeOtpPanel({ state }: { state: ChangePasswordState }) {
     {otpError && <Alert variant="destructive" role="alert" className="mt-4">{otpError}</Alert>}
     {otpNotice && <Alert variant="success" role="status" className="mt-4">{otpNotice}</Alert>}
     <div className="mt-4 grid gap-3">
-      <LabeledInput id="change-password-otp" label="Mã xác minh" icon={MailCheck} type="text" inputMode="numeric" autoComplete="one-time-code"
-        maxLength={6} required placeholder="123456" value={otp} disabled={otpBusy}
-        onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} />
+      <OtpInput id="change-password-otp" label="Mã xác minh" value={otp} onChange={setOtp} disabled={otpBusy} error={otpError} />
       <Button type="button" variant="brand" size="comfortable" disabled={otpBusy || otp.length !== 6} aria-busy={otpBusy} onClick={() => void verifyOtp()}>
         {otpBusy ? <><LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /><span role="status">Đang xác minh…</span></> : 'Xác minh mã'}
       </Button>

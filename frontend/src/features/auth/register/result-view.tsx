@@ -2,9 +2,10 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, CheckCheck, CircleHelp, Clock, Sparkles, TrendingUp } from 'lucide-react';
-import { domAnimation, LazyMotion, m, useReducedMotion } from 'motion/react';
+import { animate, domAnimation, LazyMotion, m, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CourtRallyArt } from '@/components/common/court-rally-art';
 import { cn } from '@/shared/utils/cn';
 import type { SkillSurveyResult } from '../auth-api';
 import { RegisterShell } from './register-shell';
@@ -156,6 +157,8 @@ function Hero({ result, canvasRef }: { result: SkillSurveyResult; canvasRef: Ref
   return <aside aria-label="Huy hiệu trình độ" className="relative isolate order-first flex flex-col items-center overflow-hidden rounded-panel bg-brand-forest px-5 py-6.5 text-center text-primary-foreground sm:px-7 sm:py-8.5 lg:order-none">
     <div aria-hidden="true" className="absolute inset-0 -z-2 bg-[radial-gradient(90%_60%_at_50%_22%,var(--color-brand-glow),transparent_60%),radial-gradient(140%_100%_at_0_0,var(--color-brand-moss),var(--color-brand-forest)_55%,var(--color-brand-forest-deep))]" />
     <div aria-hidden="true" className="absolute inset-0 -z-1 bg-[radial-gradient(var(--color-brand-grid)_0.7px,transparent_0.7px)] bg-size-[13px_13px] opacity-70" />
+    {/* The line-art court shared with Sign-in and the landing page draws itself behind the badge. */}
+    <CourtRallyArt tone="dark" rally={false} drawOn="view" className="absolute left-1/2 top-[6%] -z-1 w-[150%] max-w-none -translate-x-1/2 opacity-35" />
     <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-3 size-full" />
     <p className="text-2xs font-bold uppercase tracking-[0.28em] text-brand-mint">SmashPro Player</p>
     <Badge rank={level.rank} />
@@ -169,6 +172,14 @@ function Hero({ result, canvasRef }: { result: SkillSurveyResult; canvasRef: Ref
 function Badge({ rank }: { rank: number }) {
   const reduce = useReducedMotion(); // reduced motion: entrances are instant, no delays
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  // The rank counts up from 1 while the badge springs in (instant under reduced motion).
+  const count = useMotionValue(reduce ? rank : 1);
+  const shown = useTransform(count, value => Math.round(value));
+  useEffect(() => {
+    if (reduce) { count.set(rank); return; }
+    const controls = animate(count, rank, { delay: 0.45, duration: 0.5 + rank * 0.08, ease: EASE });
+    return () => controls.stop();
+  }, [rank, reduce, count]);
   return <m.div className="relative mt-4.5 w-47.5" initial={reduce ? false : { opacity: 0, scale: 0.6, rotate: -8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }}
     transition={{ delay: 0.3, opacity: { delay: 0.3, duration: 0.4 }, type: 'spring', stiffness: 220, damping: 13 }}>
     <svg viewBox="0 0 200 220" role="img" aria-label={`Bậc trình độ ${rank}`} className="h-auto w-full drop-shadow-2xl">
@@ -182,7 +193,7 @@ function Badge({ rank }: { rank: number }) {
         <path d="M24 4C17 4 10 14 10 24C10 29 12 34 16 37V42C16 43.2 16.8 44 18 44H30C31.2 44 32 43.2 32 42V37C36 34 38 29 38 24C38 14 31 4 24 4Z" />
         <path d="M16 24H32M14 32H34M18 14L24 44M30 14L24 44" />
       </g>
-      <text x={100} y={128} textAnchor="middle" fontSize={44} fontWeight={800} letterSpacing="-0.04em" className="fill-primary-foreground">{rank}</text>
+      <m.text x={100} y={128} textAnchor="middle" fontSize={44} fontWeight={800} letterSpacing="-0.04em" className="fill-primary-foreground">{shown}</m.text>
       <text x={100} y={152} textAnchor="middle" fontSize={9} fontWeight={700} letterSpacing="0.22em" className="fill-brand-lime/85">BẬC TRÌNH ĐỘ</text>
     </svg>
   </m.div>;
