@@ -1052,7 +1052,7 @@ Tiêu đề: `h1` đầu tiên trên trang là tiêu đề của việc người
 | --- | --- |
 | `brand-leaf` (#4F9D2D) | Vạch nhãn, cuối gradient chữ, chi tiết minh họa. Độ tương phản chỉ khoảng 3:1 trên nền trang, **không dùng cho chữ thường cỡ nhỏ** |
 | `shadow-float` | Thẻ nổi của Auth scene (thay `shadow-panel` trong nhóm trang này) |
-| `animate-rise` | Hiện dần, trượt lên 14 px trong 520 ms, chạy 1 lần. Dùng thuộc tính `translate` nên không xung đột với `transform` của Motion |
+| `animate-rise` | Hiện dần, trượt lên 14 px trong 520 ms, chạy 1 lần. Dùng thuộc tính `translate` nên không xung đột với `transform` của Motion. Chế độ `backwards`: chạy xong thì bỏ `translate`, nếu không phần tử sẽ thành khối chứa của con `position: fixed` (thanh nút dính đáy trên điện thoại) |
 | `animate-draw` | Vẽ dần nét SVG có `pathLength="1"`, chạy 1 lần trong 1,4 s |
 
 ### Chuyển động
@@ -1077,6 +1077,13 @@ Tiêu đề: `h1` đầu tiên trên trang là tiêu đề của việc người
 - Thanh bước bên trái: đường nối lấp đầy tới bước hiện tại (spring), dấu bước nảy khi đổi trạng thái; phần giới thiệu và thẻ mẹo ẩn khi màn hình thấp (`[@media(max-height:52rem)]:hidden`).
 - **Ô nhập mã xác minh dùng `components/common/otp-input.tsx`** (6 ô hiển thị trên một input thật: autofill `one-time-code`, dán, trình đọc màn hình và test `getByLabel('Mã xác minh').fill()` vẫn chạy). Báo mã sai bằng `errorKey` (tăng sau mỗi lần bị từ chối) hoặc `error`. Đang dùng ở xác minh đăng ký, quên mật khẩu, đổi mật khẩu.
 - Trang kết quả: sân nét mảnh tông tối (`CourtRallyArt rally={false} drawOn="view"`) phía sau huy hiệu, số bậc đếm lên.
+
+### Thông báo, logo và OTP (2026-11-29)
+
+- **Thông báo:** dùng `toast.success/error/warning/info` của Sonner; giao diện đặt một chỗ ở `components/ui/sonner.tsx` (thẻ trắng, icon lucide theo loại, nút đóng bên phải). Có mô tả thì truyền `description`. Không dùng `richColors` hay style riêng từng chỗ.
+- **Logo:** `ShuttlecockIcon` trong `components/common/Icons.tsx` (quả cầu đứng, nét kiểu lucide); `public/favicon.svg` dùng cùng hình trên ô xanh thương hiệu. lucide không có icon cầu lông, nên icon cầu lông vẽ tay trong `Icons.tsx`.
+- **OTP đăng ký:** hai cấu hình admin. `OTP_TTL_MINUTES` là hạn của mỗi mã, tính từ lần gửi gần nhất. `PENDING_REGISTRATION_TTL_MINUTES` là phiên đăng ký: trong thời gian này mã hết hạn vẫn gửi lại được; hết phiên thì API trả `AUTH_REGISTRATION_EXPIRED` và trang xác minh đưa về bước nhập thông tin. Trang xác minh hiện giờ hết hạn thật, không ghi cứng số phút.
+- **Giờ trong backend:** cột thời gian lưu UTC; `db/index.ts` bật `pg.defaults.parseInputDatesAsUTC` để `Date` truyền vào SQL thô cũng là UTC trên mọi máy. Giao diện hiển thị `Asia/Ho_Chi_Minh`.
 
 ### Khi làm một trang mới trong nhóm này
 
