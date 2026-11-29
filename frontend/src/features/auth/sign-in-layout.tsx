@@ -25,13 +25,6 @@ export function SignInLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      <AuthFooter />
     </div>
   </div>;
-}
-
-export function AuthFooter() {
-  return <footer className="pb-5 text-xs text-muted-foreground">
-    <p>SmashPro <span aria-hidden="true" className="px-2 opacity-50">/</span> Cộng đồng cầu lông</p>
-  </footer>;
 }

@@ -13,7 +13,6 @@ import { LabeledInput } from '@/components/common/labeled-input';
 import { ApiError } from '@/shared/api/http-client';
 import { AUTH_CARD_CLASS, AUTH_CONTAINER_CLASS, AUTH_SCENE_CLASS, BRAND_HOME_LINK_CLASS } from '@/features/auth/auth-theme';
 import { AuthBackdrop } from '@/features/auth/auth-backdrop';
-import { AuthFooter } from '@/features/auth/sign-in-layout';
 import { cn } from '@/shared/utils/cn';
 import { AuthHomeLink } from '@/features/auth/auth-home-link';
 import { useAuth } from '@/features/auth/use-auth';
@@ -164,7 +163,6 @@ export function PartnershipRequestPage() {
           </div>
         </main>
       </div>
-      <AuthFooter />
     </div>
   </div>;
 }
