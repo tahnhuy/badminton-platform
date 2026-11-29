@@ -1110,6 +1110,15 @@ Quy tắc chung:
 
 Mẫu thiết kế chỉ để tham khảo; **chỉ hiển thị dữ liệu thật**, phần nào không có API thì không làm (CLB, chủ đề, thăm dò, video, lưu bài, số thành viên). Bố cục: 3 cột từ `xl` (cột trái: hồ sơ + lối tắt; giữa: dải chào, ô đăng bài, giải đang mở đăng ký, bảng tin; phải: kèo còn chỗ + top xếp hạng đơn), 2 cột ở `lg`, 1 cột trên điện thoại. Bảng tin vẫn **chỉ chia sẻ**: tab "Bài chia sẻ" / "Kết quả giải"; bài tìm kèo chỉ xuất hiện dạng liên kết ở cột phải, dẫn sang `/matchmaking`. Mỗi khối tự ẩn khi không có dữ liệu. Code: `features/social/components/home/`.
 
+### Trang chi tiết bài viết `/posts/:postId` (2026-11-29)
+
+- **Không có tiêu đề trang lớn hay breadcrumb.** Trên cùng là thanh gọn thẳng hàng với thẻ bài viết: nút **"← Quay lại"** + dòng nhỏ "Bài viết của <tác giả>" (bài tìm kèo: tên kèo hoặc "Chi tiết kèo"; dòng này là `h1`).
+- **"Quay lại"** về đúng chỗ trước đó trong app (`navigate(-1)`). Nếu link được mở thẳng (`location.key === 'default'`) thì về danh sách: `/feed`, hoặc `/matchmaking` với bài tìm kèo.
+- **Một cột:**
+  - bài chia sẻ: thanh trên, bài viết và bình luận rộng 50rem (`PageContainer max-w-212` gồm cả lề);
+  - kèo có bảng quản lý (`RecruitmentActions`): giữ `max-w-6xl`.
+- **`#comments`** (nút "Bình luận", "N bình luận" trên thẻ): khi trang bình luận đầu tiên tải xong, ô nhập được cuộn vào giữa màn hình và đặt sẵn con trỏ (`PostComments focusInput`). Chờ tải xong để ô nhập không bị đẩy xuống. Cuộn mượt, trừ khi người dùng tắt chuyển động.
+
 ### Khi làm một trang mới trong nhóm này
 
 1. Gốc `AUTH_SCENE_CLASS` + `<AuthBackdrop />`, cột `AUTH_CONTAINER_CLASS`, header như bảng trên, không footer.
