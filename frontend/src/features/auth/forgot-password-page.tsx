@@ -120,11 +120,20 @@ export function ForgotPasswordPage() {
       setOtp('');
       setNotice('Đã gửi lại mã xác minh. Mã cũ không còn hiệu lực.');
     } catch (reason) {
-      setError(messageFor(reason));
+      // An expired (cleaned-up) request cannot be resent: say so and start again from the email step.
+      if (reason instanceof ApiError && (reason.code === 'AUTH_OTP_INVALID' || reason.code === 'AUTH_OTP_EXPIRED')) {
+        setChallenge(null);
+        setOtp('');
+        setStep('EMAIL');
+        setNotice(null);
+        setError('Yêu cầu đã hết hạn nên không gửi lại được mã. Bấm "Gửi mã xác minh" để nhận mã mới.');
+      } else {
+        setError(messageFor(reason));
+      }
     } finally {
       setResending(false);
     }
-  }, [challenge, resendInSeconds]);
+  }, [challenge, resendInSeconds, setStep]);
 
   const reset = useCallback(async () => {
     if (!authorization) return;

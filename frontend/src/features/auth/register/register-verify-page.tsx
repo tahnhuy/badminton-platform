@@ -25,7 +25,7 @@ function maskEmail(email: string | undefined): string {
   const [local, domain] = email.split('@');
   if (!domain) return email;
   const head = local.slice(0, 1);
-  return `${head}${'*'.repeat(Math.max(2, local.length - 1))}@${domain}`;
+  return `${head}${'*'.repeat(Math.min(6, Math.max(2, local.length - 1)))}@${domain}`;
 }
 
 function readVerifyState(): VerifyState {
@@ -34,7 +34,7 @@ function readVerifyState(): VerifyState {
     if (!raw) return {};
     const parsed = JSON.parse(raw) as VerifyState;
     if (!parsed.challenge || typeof parsed.challenge.challengeId !== 'string') return {};
-    if (new Date(parsed.challenge.expiresAt).getTime() <= Date.now()) return {};
+    if (new Date(parsed.challenge.sessionExpiresAt ?? parsed.challenge.expiresAt).getTime() <= Date.now()) return {};
     return parsed;
   } catch {
     return {};
@@ -58,9 +58,12 @@ function otpErrorMessage(reason: unknown): string {
     case 'AUTH_OTP_RESEND_TOO_SOON': return 'Vui lòng chờ một chút trước khi gửi lại mã.';
     case 'AUTH_RATE_LIMITED': return 'Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau.';
     case 'AUTH_EMAIL_ALREADY_REGISTERED': return 'Email này vừa được đăng ký. Hãy đăng nhập hoặc quên mật khẩu.';
+    case 'AUTH_REGISTRATION_EXPIRED': return 'Phiên đăng ký đã hết hạn. Hãy nhập lại thông tin để nhận mã mới.';
     default: return 'Không thể xác minh mã. Vui lòng thử lại.';
   }
 }
+
+const formatCountdown = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 /** `/register/verify` — email OTP step that completes registration (email-otp plan §3.1). */
 export function RegisterVerifyPage() {
@@ -75,6 +78,7 @@ export function RegisterVerifyPage() {
   const [challenge, setChallenge] = useState<RegistrationChallenge | undefined>(state.challenge);
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [sessionEnded, setSessionEnded] = useState(false);
   const [errorKey, setErrorKey] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -89,6 +93,15 @@ export function RegisterVerifyPage() {
   useEffect(() => {
     if (state.challenge && state.email) writeVerifyState(state);
   }, [state]);
+
+  // Two clocks: the code (OTP_TTL_MINUTES, renewed by every resend) and the registration session (the pending
+  // registration, PENDING_REGISTRATION_TTL_MINUTES). An expired code can be resent while the session lives.
+  const secondsUntil = (iso: string | undefined) => (iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 1000)) : 0);
+  const expiresInSeconds = secondsUntil(challenge?.expiresAt);
+  const sessionInSeconds = secondsUntil(challenge?.sessionExpiresAt ?? challenge?.expiresAt);
+  const sessionExpired = Boolean(challenge) && (sessionEnded || sessionInSeconds === 0);
+  const codeExpired = Boolean(challenge) && !sessionExpired && expiresInSeconds === 0;
+  const validUntil = challenge ? new Date(challenge.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) : '';
 
   const resendInSeconds = useMemo(() => {
     if (!challenge) return 0;
@@ -110,6 +123,7 @@ export function RegisterVerifyPage() {
     } catch (reason) {
       setError(otpErrorMessage(reason));
       setErrorKey(key => key + 1);
+      if (reason instanceof ApiError && reason.code === 'AUTH_REGISTRATION_EXPIRED') setSessionEnded(true);
       if (reason instanceof ApiError && reason.code === 'AUTH_EMAIL_ALREADY_REGISTERED') {
         setChallenge(undefined);
       }
@@ -126,13 +140,16 @@ export function RegisterVerifyPage() {
       const response = await authApi.resendRegistrationOtp({ challengeId: challenge.challengeId });
       setChallenge(response.data);
       setOtp('');
-      setNotice('Đã gửi lại mã xác minh. Mã cũ không còn hiệu lực.');
+      setNotice('Đã gửi mã xác minh mới. Mã cũ không còn hiệu lực.');
     } catch (reason) {
       setError(otpErrorMessage(reason));
+      if (reason instanceof ApiError && reason.code === 'AUTH_REGISTRATION_EXPIRED') setSessionEnded(true);
     } finally {
       setResending(false);
     }
   }, [challenge, resending, resendInSeconds]);
+
+  const startOver = () => { clearVerifyState(); navigate('/register', { state: challenge ? { previousChallengeId: challenge.challengeId } : undefined }); };
 
   if (!challenge) {
     return <Navigate to="/register" replace state={undefined} />;
@@ -143,27 +160,37 @@ export function RegisterVerifyPage() {
       <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-2xl bg-accent text-primary"><MailCheck className="size-6" /></span>
       <h1 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">Nhập mã xác minh</h1>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        Mã gồm 6 chữ số đã gửi tới <strong className="break-all text-foreground">{maskEmail(state.email)}</strong>. Mã có hiệu lực 5 phút.
+        Mã gồm 6 chữ số đã gửi tới <strong className="whitespace-nowrap text-foreground">{maskEmail(state.email)}</strong>. Mã có hiệu lực đến <strong className="text-foreground">{validUntil}</strong>.
       </p>
 
       <AlertPresence presenceKey={error ?? undefined}>{error && <Alert variant="destructive" role="alert" className="mt-5">{error}</Alert>}</AlertPresence>
       <AlertPresence presenceKey={notice ?? undefined}>{notice && <Alert variant="success" role="status" className="mt-5">{notice}</Alert>}</AlertPresence>
 
-      <form className="mt-6 grid gap-4" onSubmit={event => { event.preventDefault(); void submit(); }}>
-        <OtpInput id="register-otp" label="Mã xác minh" value={otp} onChange={setOtp} disabled={submitting} errorKey={errorKey} />
-        <Button type="submit" variant="brand" size="comfortable" disabled={submitting || otp.length !== 6} aria-busy={submitting}>
+      <form className="mt-6 grid gap-4" onSubmit={event => { event.preventDefault(); if (!codeExpired && !sessionExpired) void submit(); }}>
+        <OtpInput id="register-otp" label="Mã xác minh" value={otp} onChange={setOtp} disabled={submitting || codeExpired || sessionExpired} errorKey={errorKey} />
+        {sessionExpired
+          ? <div role="status" className="flex flex-col gap-3 rounded-2xl border border-caution/30 bg-caution-bg px-4 py-3.5 text-sm text-caution-hover">
+            <p className="flex items-start gap-2"><Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><span><strong>Phiên đăng ký đã hết hạn.</strong> Nhập lại thông tin để nhận mã mới; câu trả lời khảo sát, email và họ tên vẫn được giữ (trừ mật khẩu và mã PIN).</span></p>
+            <Button type="button" variant="brand" onClick={startOver} className="self-start">Nhập lại thông tin</Button>
+          </div>
+          : codeExpired
+            ? <p role="status" className="flex items-start gap-2 rounded-2xl border border-caution/30 bg-caution-bg px-4 py-3 text-sm text-caution-hover">
+              <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><span><strong>Mã đã hết hạn.</strong> Bấm "Gửi lại mã" để nhận mã mới.</span>
+            </p>
+            : <p className="-mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Clock aria-hidden="true" className="size-3.5" />Mã hết hạn sau <strong className="tabular-nums text-foreground">{formatCountdown(expiresInSeconds)}</strong></p>}
+        {!codeExpired && !sessionExpired && <Button type="submit" variant="brand" size="comfortable" disabled={submitting || otp.length !== 6} aria-busy={submitting}>
           {submitting ? <><LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /><span role="status">Đang xác minh…</span></> : 'Xác minh và tạo tài khoản'}
-        </Button>
+        </Button>}
       </form>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
-        <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onClick={() => { clearVerifyState(); navigate('/register', { state: { previousChallengeId: challenge.challengeId } }); }}>
+        <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onClick={startOver}>
           <ArrowLeft aria-hidden="true" />Đổi email
         </Button>
-        <Button type="button" variant="outline" className="h-11" onClick={() => void resend()} disabled={resending || resendInSeconds > 0}>
+        {!sessionExpired && <Button type="button" variant={codeExpired ? 'brand' : 'outline'} className="h-11" onClick={() => void resend()} disabled={resending || resendInSeconds > 0}>
           {resending ? <><LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />Đang gửi…</>
             : resendInSeconds > 0 ? <><Clock aria-hidden="true" />Gửi lại sau {resendInSeconds}s</> : 'Gửi lại mã'}
-        </Button>
+        </Button>}
       </div>
       <p className="mt-4 text-xs text-muted-foreground">Không nhận được email? Kiểm tra thư rác hoặc <Link to="/sign-in" className="font-semibold text-primary underline">đăng nhập</Link> nếu bạn đã có tài khoản.</p>
     </main>

@@ -62,9 +62,9 @@ export function OtpInput({ id, label, value, onChange, disabled, errorKey = 0, e
         {Array.from({ length }, (_, index) => {
           const digit = value[index];
           const current = focused && index === active && value.length < length;
-          return <span key={index} className={cn('relative flex h-14 items-center justify-center rounded-lg border-2 bg-soft text-2xl font-extrabold tabular-nums transition-colors duration-150',
-            invalid ? 'border-destructive/60 bg-danger-bg' : digit ? 'border-primary/40 bg-card' : 'border-input',
-            current && !invalid && 'border-primary bg-card shadow-[0_0_0_3px] shadow-primary/12',
+          return <span key={index} className={cn('relative flex h-14 items-center justify-center rounded-lg border-[1.5px] bg-soft text-2xl font-extrabold tabular-nums transition-colors duration-150',
+            invalid ? 'border-destructive/50 bg-danger-bg' : digit ? 'border-primary/30 bg-card' : 'border-input',
+            current && !invalid && 'border-primary/50 bg-card shadow-[0_0_0_3px] shadow-primary/8',
             disabled && 'opacity-60')}>
             {digit && <m.span key={`${index}-${digit}`} initial={reduce ? false : { scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 600, damping: 22 }}>{digit}</m.span>}

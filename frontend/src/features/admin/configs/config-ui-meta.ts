@@ -198,7 +198,7 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
   },
   OTP_TTL_MINUTES: {
     label: 'Thời hạn mã OTP email',
-    description: 'Mã OTP xác minh email hết hạn sau số phút này.',
+    description: 'Mỗi mã OTP hết hạn sau số phút này, tính từ lần gửi gần nhất (gửi lại là tính lại từ đầu).',
     unit: 'phút',
   },
   OTP_MAX_ATTEMPTS: {
@@ -218,7 +218,7 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
   },
   PENDING_REGISTRATION_TTL_MINUTES: {
     label: 'Thời hạn đăng ký tạm',
-    description: 'Hồ sơ đăng ký chờ xác minh email bị dọn sau số phút này.',
+    description: 'Thời gian tối đa của một phiên đăng ký, tính từ lúc bấm "Tạo tài khoản". Trong thời gian này người dùng vẫn gửi lại mã được khi mã đã hết hạn; quá thời gian này phải nhập lại thông tin. Nên lớn hơn thời hạn mã OTP.',
     unit: 'phút',
   },
   RESET_TOKEN_TTL_MINUTES: {
