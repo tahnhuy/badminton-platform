@@ -206,3 +206,23 @@ test('touch devices show the illustration and keep the form controls usable', as
     await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveAttribute('type', 'text');
   } finally { await context.close(); }
 });
+
+test('forgot password slides between steps, focuses the next field and animates its banners', async ({ page }) => {
+  const later = new Date(Date.now() + 600_000).toISOString();
+  await mockAuthApi(page, { handlers: {
+    '/api/v1/auth/password/forgot': route => route.fulfill({ json: { data: { challengeId: 'c1', expiresAt: later, resendAvailableAt: later } } }),
+    '/api/v1/auth/password/reset/verify': route => route.fulfill({ status: 400, json: errorBody('AUTH_OTP_INVALID') }),
+  } });
+  await page.goto('/forgot-password');
+  await expect(page.getByText('Bước 1/3 · Nhập email')).toBeVisible();
+  await page.getByLabel('Email', { exact: true }).fill('player@example.com');
+  await page.getByRole('button', { name: 'Gửi mã xác minh' }).click();
+  await expect(page.getByText('Bước 2/3 · Xác minh mã')).toBeVisible();
+  await expect(page.getByLabel('Mã xác minh')).toBeFocused();
+  await page.getByLabel('Mã xác minh').fill('123456'); await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toHaveText('Mã xác minh không đúng. Vui lòng kiểm tra lại.');
+  await page.getByRole('button', { name: 'Đổi email' }).click();
+  await expect(page.getByText('Bước 1/3 · Nhập email')).toBeVisible();
+  await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

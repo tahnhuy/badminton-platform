@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Clock, KeyRound, LoaderCircle, Mail, ShieldCheck } from 'lucide-react';
+import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from 'motion/react';
 import { Alert } from '@/components/ui/alert';
+import { AlertPresence } from '@/components/common/alert-presence';
+import { cn } from '@/shared/utils/cn';
 import { Button } from '@/components/ui/button';
 import { LabeledInput } from '@/components/common/labeled-input';
 import { PasswordInput } from '@/components/common/password-input';
@@ -11,6 +14,12 @@ import { SignInLayout } from './sign-in-layout';
 import { hasValidPasswordLength, hasPasswordLettersAndNumbers, isPasswordSameAsEmail } from './password-policy';
 
 type Step = 'EMAIL' | 'OTP' | 'PASSWORD';
+
+const STEPS: Step[] = ['EMAIL', 'OTP', 'PASSWORD'];
+const STEP_LABELS: Record<Step, string> = { EMAIL: 'Nhập email', OTP: 'Xác minh mã', PASSWORD: 'Mật khẩu mới' };
+/* First field of each step: it receives focus after a step change (not on the first render). */
+const FIRST_FIELD: Record<Step, string> = { EMAIL: 'forgot-email', OTP: 'forgot-otp', PASSWORD: 'forgot-password' };
+const EASE = [0.2, 0.8, 0.2, 1] as const;
 
 function messageFor(reason: unknown): string {
   if (!(reason instanceof ApiError)) return 'Không thể kết nối đến máy chủ. Vui lòng thử lại.';
@@ -31,7 +40,18 @@ function messageFor(reason: unknown): string {
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [step, setStep] = useState<Step>('EMAIL');
+  const [step, setStepState] = useState<Step>('EMAIL');
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const moved = useRef(false);
+  const reduce = useReducedMotion();
+  const stepRef = useRef<Step>('EMAIL');
+  /** Moves between steps; going back (change email, expired authorization) slides the other way. */
+  const setStep = useCallback((next: Step) => {
+    setDirection(STEPS.indexOf(next) >= STEPS.indexOf(stepRef.current) ? 1 : -1);
+    stepRef.current = next;
+    moved.current = true;
+    setStepState(next);
+  }, []);
   // The Court Owner account-created email links here with `?email=` (partnership request tech design §3).
   const [email, setEmail] = useState(() => searchParams.get('email')?.trim().slice(0, 254) ?? '');
   const [otp, setOtp] = useState('');
@@ -69,7 +89,7 @@ export function ForgotPasswordPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [email]);
+  }, [email, setStep]);
 
   const verify = useCallback(async () => {
     if (!challenge) return;
@@ -85,7 +105,7 @@ export function ForgotPasswordPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [challenge, otp]);
+  }, [challenge, otp, setStep]);
 
   const resend = useCallback(async () => {
     if (!challenge || resendInSeconds > 0) return;
@@ -132,21 +152,30 @@ export function ForgotPasswordPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [authorization, password, confirm, email, navigate]);
+  }, [authorization, password, confirm, email, navigate, setStep]);
 
   return <SignInLayout>
     <div className="relative mx-auto w-full max-w-95">
       <header className="mb-7">
-        <div aria-hidden="true" className="mb-6 hidden size-11 items-center justify-center rounded-2xl border border-border bg-background text-primary min-[50.0625rem]:flex"><ShieldCheck className="size-6" /></div>
-        <p className="mb-3 text-2xs font-semibold tracking-widest text-primary">KHÔI PHỤC TÀI KHOẢN</p>
+        <div aria-hidden="true" className="mb-6 flex size-12 items-center justify-center rounded-2xl bg-accent text-primary ring-1 ring-primary/10"><ShieldCheck className="size-6" /></div>
+        <p className="mb-2 text-sm font-semibold text-primary">Khôi phục tài khoản</p>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Quên mật khẩu<span aria-hidden="true" className="text-primary">.</span></h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
           {step === 'EMAIL' ? 'Nhập email tài khoản để nhận mã xác minh.' : step === 'OTP' ? 'Nhập mã 6 chữ số đã gửi tới email của bạn.' : 'Đặt mật khẩu mới cho tài khoản.'}
         </p>
+        <StepProgress step={step} />
       </header>
 
-      {error && <Alert variant="destructive" role="alert" className="mb-5">{error}</Alert>}
-      {notice && <Alert variant="success" role="status" className="mb-5">{notice}</Alert>}
+      <AlertPresence presenceKey={error ?? undefined}>{error && <Alert variant="destructive" role="alert" className="mb-5">{error}</Alert>}</AlertPresence>
+      <AlertPresence presenceKey={notice ?? undefined}>{notice && <Alert variant="success" role="status" className="mb-5">{notice}</Alert>}</AlertPresence>
+
+      <LazyMotion features={domAnimation} strict>
+      <AnimatePresence mode="wait" initial={false} custom={direction}>
+      <m.div key={step} custom={direction}
+        initial={reduce ? false : { opacity: 0, x: 28 * direction }}
+        animate={{ opacity: 1, x: 0, transition: { duration: reduce ? 0 : 0.28, ease: EASE } }}
+        exit={reduce ? { opacity: 1, transition: { duration: 0 } } : { opacity: 0, x: -22 * direction, transition: { duration: 0.16, ease: EASE } }}
+        onAnimationComplete={() => { if (moved.current) document.getElementById(FIRST_FIELD[step])?.focus(); }}>
 
       {step === 'EMAIL' && <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void requestCode(); }}>
         <LabeledInput id="forgot-email" label="Email" icon={Mail} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
@@ -181,10 +210,26 @@ export function ForgotPasswordPage() {
           {submitting ? <><LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /><span role="status">Đang cập nhật…</span></> : <><KeyRound aria-hidden="true" />Đặt lại mật khẩu</>}
         </Button>
       </form>}
+      </m.div>
+      </AnimatePresence>
+      </LazyMotion>
 
       <p className="mt-5 text-center text-xs text-muted-foreground">
         <Link to="/sign-in" className="font-semibold text-primary underline">Quay lại đăng nhập</Link>
       </p>
     </div>
   </SignInLayout>;
+}
+
+/** Three-segment progress under the heading; the filled part grows as the visitor moves through the steps. */
+function StepProgress({ step }: { step: Step }) {
+  const index = STEPS.indexOf(step);
+  return <div className="mt-5">
+    <p className="text-xs font-semibold text-muted-foreground">Bước {index + 1}/3 · <span className="text-foreground">{STEP_LABELS[step]}</span></p>
+    <div aria-hidden="true" className="mt-2 grid grid-cols-3 gap-1.5">
+      {STEPS.map((item, i) => <span key={item} className="h-1 overflow-hidden rounded-full bg-muted">
+        <span className={cn('block h-full origin-left rounded-full bg-primary transition-transform duration-500 ease-out motion-reduce:transition-none', i <= index ? 'scale-x-100' : 'scale-x-0')} />
+      </span>)}
+    </div>
+  </div>;
 }

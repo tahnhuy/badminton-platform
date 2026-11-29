@@ -9,6 +9,7 @@
     "src/components/common/labeled-input.tsx",
     "src/components/common/password-input.tsx",
     "src/components/common/focus-alert.tsx",
+    "src/components/common/alert-presence.tsx",
     "src/components/common/pagination.tsx",
     "src/components/common/empty-state.tsx",
     "src/components/common/page-layout.tsx",

@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, CircleCheck, Store, UserRound } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
+import { AlertPresence } from '@/components/common/alert-presence';
 import { FocusAlert } from '@/components/common/focus-alert';
 import { ShuttlecockIcon } from '@/components/common/Icons';
 import { SignInLayout } from './sign-in-layout';
@@ -21,14 +22,14 @@ export function SignInPage() {
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Đăng nhập<span aria-hidden="true" className="text-primary">.</span></h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">Một tài khoản để kết nối và cùng ra sân.</p>
       </header>
-      {notice && !error && <Alert variant="success" role="status" className="mb-5">{notice}</Alert>}
-      {passwordChanged && !error && <Alert variant="success" role="status" className="mb-5 flex items-start gap-3">
+      <AlertPresence presenceKey={notice}>{notice && !error && <Alert variant="success" role="status" className="mb-5">{notice}</Alert>}</AlertPresence>
+      <AlertPresence>{passwordChanged && !error && <Alert variant="success" role="status" className="mb-5 flex items-start gap-3">
         <CircleCheck aria-hidden="true" className="mt-1 size-4 shrink-0" /><span>Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.</span>
-      </Alert>}
-      {justRegistered && !passwordChanged && !error && <Alert variant="success" role="status" className="mb-5 flex items-start gap-3">
+      </Alert>}</AlertPresence>
+      <AlertPresence>{justRegistered && !passwordChanged && !error && <Alert variant="success" role="status" className="mb-5 flex items-start gap-3">
         <CircleCheck aria-hidden="true" className="mt-1 size-4 shrink-0" /><span>Tạo tài khoản thành công. Đăng nhập để bắt đầu.</span>
-      </Alert>}
-      {sessionMessage && <Alert variant="warning" role="status" className="mb-5">Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.</Alert>}
+      </Alert>}</AlertPresence>
+      <AlertPresence>{sessionMessage && <Alert variant="warning" role="status" className="mb-5">Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.</Alert>}</AlertPresence>
       <FocusAlert message={error} className="mb-5" />
       <SignInForm form={form} submit={submit} />
       <p className="mt-3 text-right text-xs">
