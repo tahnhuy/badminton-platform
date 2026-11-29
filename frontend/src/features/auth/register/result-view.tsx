@@ -30,7 +30,7 @@ export function ResultView({ result, fullName, fresh, signInEmail = '' }: { resu
   return <RegisterShell signInLink={false}>
     <LazyMotion features={domAnimation} strict>
       <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <main aria-labelledby="result-heading" className="min-w-0 rounded-panel border border-border bg-card px-4 py-6.5 shadow-panel sm:p-10">
+        <main aria-labelledby="result-heading" className="min-w-0 rounded-panel border border-border/80 bg-card px-4 py-6.5 shadow-float sm:p-10">
           {fresh && <p className="mb-6.5 inline-flex items-center gap-2 rounded-full bg-accent py-1.5 pl-2 pr-3 text-xs font-bold text-primary">
             <CheckCheck aria-hidden="true" className="size-4" />Tài khoản đã sẵn sàng
           </p>}

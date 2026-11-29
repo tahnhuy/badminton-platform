@@ -46,7 +46,7 @@ function Stage({ wizard }: { wizard: RegisterWizard }) {
   const copy = onAccount ? ACCOUNT_STEP.copy : stepCopy(survey.steps[step]);
   const timeLeft = minutesLeftLabel(survey, Math.min(step, accountStep), questions, answers);
   const nextLabel = onAccount ? 'Tạo tài khoản' : step === accountStep - 1 ? 'Đến bước cuối' : 'Tiếp tục';
-  return <section aria-labelledby={STEP_HEADING_ID} className="relative rounded-panel border border-border bg-card shadow-panel">
+  return <section aria-labelledby={STEP_HEADING_ID} className="relative rounded-panel border border-border/80 bg-card shadow-float">
     <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-10 sm:pt-7">
       <span className="rounded-full bg-accent px-3 py-1.5 text-xs font-bold tracking-wider text-primary">
         Bước {pad(step + 1)} / {pad(accountStep + 1)}

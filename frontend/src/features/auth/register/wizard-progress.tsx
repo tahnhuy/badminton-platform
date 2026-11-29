@@ -15,7 +15,7 @@ function wizardSteps(wizard: RegisterWizard) {
 /** Desktop step rail: completed steps can be reopened. */
 export function WizardRail({ wizard }: { wizard: RegisterWizard }) {
   const steps = wizardSteps(wizard);
-  return <aside aria-label="Các bước đăng ký" className="sticky top-5 hidden rounded-panel border border-border bg-linear-to-b from-muted to-background px-6 py-7 lg:block">
+  return <aside aria-label="Các bước đăng ký" className="sticky top-5 hidden rounded-panel border border-border/80 bg-card/70 px-6 py-7 shadow-sm backdrop-blur-sm lg:block">
     <p className="text-2xs font-bold uppercase tracking-widest text-primary">Hành trình của bạn</p>
     <p className="mt-3 text-2xl font-extrabold leading-tight tracking-tight">Bắt đầu từ<br />điều làm nên bạn<span className="text-primary">.</span></p>
     <p className="mt-2.5 text-sm text-muted-foreground">Khoảng 3 phút. Câu trả lời giúp xếp bạn vào những trận cầu phù hợp hơn.</p>
@@ -39,7 +39,7 @@ export function WizardRail({ wizard }: { wizard: RegisterWizard }) {
         const rowClass = 'relative flex min-h-12 w-full items-center gap-3.5 rounded-lg px-1.5 py-2';
         return <li key={step.title} aria-current={current ? 'step' : undefined}>
           {reachable
-            ? <button type="button" onClick={() => wizard.goToStep(index)} className={cn(rowClass, 'transition-colors hover:bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}>{inner}</button>
+            ? <button type="button" onClick={() => wizard.goToStep(index)} className={cn(rowClass, 'transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}>{inner}</button>
             : <div className={rowClass}>{inner}</div>}
         </li>;
       })}
