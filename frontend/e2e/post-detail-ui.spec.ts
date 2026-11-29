@@ -29,10 +29,37 @@ for (const width of [390, 1280]) test(`detail ${width}: match card and host acti
   await expect(page.getByRole('status').filter({ hasText: 'Bài tìm kèo chưa công khai' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Bình luận' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Chốt kèo sớm' })).toBeVisible();
-  const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' });
-  await expect(crumbs.getByRole('link', { name: 'Tìm đối thủ', exact: true })).toHaveAttribute('href', '/matchmaking');
-  await expect(crumbs.getByRole('link', { name: 'Cộng đồng', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Đường dẫn' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await page.getByRole('button', { name: 'Quay lại' }).click(); // opened directly: back falls back to the list
+  await expect(page).toHaveURL(/\/matchmaking$/);
+});
+
+test('detail page: compact back bar aligned with the card, back returns to the previous page', async ({ page }) => {
+  await openPost(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Bài viết của Lê Hoàng An' })).toBeVisible();
+  const back = await page.getByRole('button', { name: 'Quay lại' }).boundingBox();
+  const card = await page.getByRole('article').first().boundingBox();
+  expect(Math.abs(back!.x - card!.x)).toBeLessThan(1);
+  await page.getByRole('link', { name: '1 bình luận' }).click();
+  await expect(page).toHaveURL(/#comments$/);
+  await page.getByRole('button', { name: 'Quay lại' }).click();
+  await expect(page).toHaveURL(/\/posts\/10$/);
+});
+
+test('arriving at #comments scrolls to the comment box and focuses it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/posts/10': route => route.fulfill({ json: { data: post } }),
+    '/api/v1/posts/10/comments': route => route.fulfill({ json: envelope([comment]) }),
+    '/api/v1/media/5': route => route.fulfill({ path: 'e2e/profile-live/fixtures/avatar.png', contentType: 'image/png' }),
+  } });
+  await page.goto('/posts/10#comments');
+  const box = page.getByRole('textbox', { name: 'Viết bình luận' });
+  await expect(box).toBeFocused(); await expect(box).toBeInViewport();
+  await page.goto('/posts/10'); await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Viết bình luận' })).not.toBeFocused();
 });
 
 test('invalid and unavailable posts keep their original recovery actions', async ({ page }) => {

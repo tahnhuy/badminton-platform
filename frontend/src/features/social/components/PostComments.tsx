@@ -12,12 +12,14 @@ import { AuthorRow, Notice } from './SocialUi';
 import { useVisibilityRefresh } from '../../../shared/hooks/useVisibilityRefresh';
 import { ApiError } from '../../../shared/api/http-client';
 
-export function PostComments({ postId, viewerId, onCountChanged }: { postId: number; viewerId: number; onCountChanged: () => void }) {
+/** `focusInput`: once the first page of comments is in, bring the comment box into view and focus it. */
+export function PostComments({ postId, viewerId, onCountChanged, focusInput = false }: { postId: number; viewerId: number; onCountChanged: () => void; focusInput?: boolean }) {
   const [comments, setComments] = useState<PostComment[]>([]); const [meta, setMeta] = useState<PageMeta | null>(null);
   const [revision, setRevision] = useState(0); const [loading, setLoading] = useState(true); const [loadError, setLoadError] = useState('');
   const [body, setBody] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [disabled, setDisabled] = useState(false);
   const [deleting, setDeleting] = useState<PostComment | null>(null); const [reporting, setReporting] = useState<PostComment | null>(null); const pending = useRef(false); const loadingMore = useRef(false); const generation = useRef(0);
   const request = useRef<{ body: string; key: string } | null>(null);
+  const input = useRef<HTMLTextAreaElement>(null); const focused = useRef(false);
   const reload = () => setRevision(value => value + 1);
   useVisibilityRefresh(reload);
   useEffect(() => {
@@ -27,6 +29,14 @@ export function PostComments({ postId, viewerId, onCountChanged }: { postId: num
       .finally(() => { if (current === generation.current) { setLoading(false); loadingMore.current = false; } });
     return () => { generation.current = current + 1; controller.abort(); };
   }, [postId, revision]);
+  // Waits for the list so the box does not slide down under the arriving comments.
+  useEffect(() => {
+    if (!focusInput || loading || focused.current || !input.current) return;
+    focused.current = true;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    input.current.focus({ preventScroll: true });
+    input.current.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+  }, [focusInput, loading]);
   const more = async () => {
     if (!meta || loadingMore.current || meta.page >= meta.totalPages) return;
     const current = generation.current; loadingMore.current = true; setLoading(true); setLoadError('');
@@ -56,7 +66,7 @@ export function PostComments({ postId, viewerId, onCountChanged }: { postId: num
     {meta && meta.page < meta.totalPages && <Button type="button" variant="outline" className="h-11 self-start" disabled={loading} onClick={() => void more()}>Xem thêm bình luận</Button>}
     <form className="flex flex-col gap-2 border-t border-border pt-4" onSubmit={e => { e.preventDefault(); const text = body.trim(); if (!text) return; if (request.current?.body !== text) request.current = { body: text, key: crypto.randomUUID() }; void act(() => socialApi.comment(postId, text, request.current!.key), true); }}>
       <Label htmlFor={`comment-${postId}`} className="text-xs font-semibold text-muted-foreground">Viết bình luận</Label>
-      <Textarea id={`comment-${postId}`} maxLength={500} rows={3} value={body} disabled={busy || disabled} onChange={e => setBody(e.target.value)} placeholder="Chia sẻ ý kiến của bạn…" required />
+      <Textarea ref={input} id={`comment-${postId}`} maxLength={500} rows={3} value={body} disabled={busy || disabled} onChange={e => setBody(e.target.value)} placeholder="Chia sẻ ý kiến của bạn…" required />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <small className="text-xs leading-5 text-muted-foreground">{[...body].length}/500 ký tự · Bình luận không giữ chỗ tham gia kèo.</small>
         <Button className="h-11" disabled={busy || disabled || !body.trim()} type="submit"><Send aria-hidden="true" />{busy ? 'Đang xử lý…' : 'Gửi bình luận'}</Button>
