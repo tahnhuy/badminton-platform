@@ -69,12 +69,64 @@ test('non-author menu offers report and never author actions', async ({ page }) 
   await expect(page.getByRole('menuitem', { name: 'Xóa bài viết' })).toHaveCount(0);
 });
 
-test('reaction toggle and skill catalogue failure keep their behavior', async ({ page }) => {
+test('skill catalogue failure keeps its retry', async ({ page }) => {
   let failing = true;
   await openFeed(page, [free], { '/api/v1/skill-levels': route => failing ? route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR' } } }) : route.fulfill({ json: { data: [skill] } }) });
   await expect(page.getByRole('alert')).toContainText('Không thể tải danh mục trình độ.'); failing = false; await page.getByRole('button', { name: 'Tải lại trình độ' }).click(); await expect(page.getByRole('alert')).toHaveCount(0);
-  const like = page.getByRole('button', { name: '👍 Thích', exact: true }); await expect(like).toHaveAttribute('aria-expanded', 'false');
-  await like.click(); await expect(page.getByRole('group', { name: 'Cảm xúc bài viết' })).toBeVisible(); await expect(like).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('reactions work like Facebook: click likes or removes, hover or ArrowUp opens the bar, updates are optimistic', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sent: (string | null)[] = [];
+  await openFeed(page, [{ ...free, reactions: { counts: {}, total: 0, viewerReaction: null } }], {
+    '/api/v1/posts/10/reaction': route => { sent.push(route.request().method() === 'DELETE' ? null : route.request().postDataJSON().type); return route.fulfill({ status: 204, body: '' }); },
+  });
+  const article = page.getByRole('article');
+  const like = article.getByRole('button', { name: 'Thích', exact: true });
+  await like.click();
+  await expect(article.getByRole('button', { name: 'Thích', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(article).toContainText('1 cảm xúc');
+  await expect.poll(() => sent).toEqual(['LIKE']);
+
+  // Hover opens the bar above the button; picking Love replaces Like.
+  await page.mouse.move(0, 0);
+  await like.hover();
+  const bar = page.getByRole('group', { name: 'Cảm xúc bài viết' });
+  await expect(bar).toBeVisible();
+  await bar.getByRole('button', { name: 'Yêu thích' }).click();
+  await expect(bar).toHaveCount(0);
+  const love = article.getByRole('button', { name: 'Yêu thích', exact: true });
+  await expect(love).toHaveAttribute('aria-pressed', 'true');
+  await expect(article).toContainText('1 cảm xúc');
+  await expect.poll(() => sent).toEqual(['LIKE', 'LOVE']);
+
+  // A click on a chosen reaction removes it.
+  await page.mouse.move(0, 0);
+  await love.click();
+  await expect(article.getByRole('button', { name: 'Thích', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(article).toContainText('0 cảm xúc');
+  await expect.poll(() => sent).toEqual(['LIKE', 'LOVE', null]);
+
+  // Keyboard: ArrowUp opens the bar, arrows move, Escape closes and returns focus.
+  await article.getByRole('button', { name: 'Thích', exact: true }).focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(bar.getByRole('button', { name: 'Thích', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(bar.getByRole('button', { name: 'Yêu thích' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(bar).toHaveCount(0);
+  await expect(article.getByRole('button', { name: 'Thích', exact: true })).toBeFocused();
+});
+
+test('a failed reaction restores the previous state', async ({ page }) => {
+  await openFeed(page, [{ ...free, reactions: { counts: { LIKE: 2 }, total: 2, viewerReaction: null } }], {
+    '/api/v1/posts/10/reaction': route => route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR' } } }),
+  });
+  const article = page.getByRole('article');
+  await article.getByRole('button', { name: 'Thích', exact: true }).click();
+  await expect(article.getByRole('alert')).toBeVisible();
+  await expect(article).toContainText('2 cảm xúc');
+  await expect(article.getByRole('button', { name: 'Thích', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('community home: result tab, open matches, open tournaments and the singles leaderboard come from the API', async ({ page }) => {
