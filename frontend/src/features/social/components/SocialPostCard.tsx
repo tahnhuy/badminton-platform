@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
+import { RollingNumber } from '@/components/common/rolling-number';
 import { Ellipsis, Flag, MessageCircle, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -69,10 +71,16 @@ export function SocialPostCard({ post, skills, detail = false, onChanged, onDele
     {post.isEdited && <small className="text-xs text-muted-foreground">Đã chỉnh sửa</small>}
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
       <span className="inline-flex items-center gap-2">
-        {topReactions.length > 0 && <span aria-hidden="true" className="flex">
-          {topReactions.map(r => <span key={r.type} className="-ml-1 flex size-6 items-center justify-center rounded-full bg-card text-sm ring-2 ring-card first:ml-0">{r.emoji}</span>)}
-        </span>}
-        <span>{reactions.total} cảm xúc</span>
+        <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion="user">
+          <span aria-hidden="true" className="flex empty:hidden">
+            <AnimatePresence initial={false} mode="popLayout">
+              {topReactions.map(r => <m.span key={r.type} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 20 }}
+                className="-ml-1 flex size-6 items-center justify-center rounded-full bg-card text-sm ring-2 ring-card first:ml-0">{r.emoji}</m.span>)}
+            </AnimatePresence>
+          </span>
+        </MotionConfig></LazyMotion>
+        <span><RollingNumber value={reactions.total} /> cảm xúc</span>
       </span>
       <Link className="rounded-md hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to={`/posts/${post.id}#comments`}>{post.commentCount} bình luận</Link>
     </div>
