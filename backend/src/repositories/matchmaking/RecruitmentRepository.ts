@@ -1,3 +1,4 @@
+import { accentInsensitiveLike } from '../../shared/search';
 import { and, eq, inArray, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import {
   db,
@@ -188,8 +189,8 @@ export class RecruitmentRepository {
     if (filter.date) conditions.push(sql`(fr.start_at AT TIME ZONE ${TZ})::date = ${filter.date}::date`);
     if (filter.timeFrom) conditions.push(sql`(fr.start_at AT TIME ZONE ${TZ})::time >= ${filter.timeFrom}::time`);
     if (filter.timeTo) conditions.push(sql`(fr.start_at AT TIME ZONE ${TZ})::time <= ${filter.timeTo}::time`);
-    if (filter.city) conditions.push(sql`fr.external_court_city = ${filter.city}`);
-    if (filter.district) conditions.push(sql`fr.external_court_district = ${filter.district}`);
+    if (filter.city) conditions.push(accentInsensitiveLike(sql`fr.external_court_city`, filter.city.replace(/[\\%_]/g, c => "\\" + c)));
+    if (filter.district) conditions.push(accentInsensitiveLike(sql`fr.external_court_district`, filter.district.replace(/[\\%_]/g, c => "\\" + c)));
     if (filter.skillLevelId !== undefined) {
       conditions.push(sql`EXISTS (
         SELECT 1 FROM skill_levels target, skill_levels smin, skill_levels smax

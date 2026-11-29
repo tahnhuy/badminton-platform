@@ -9,13 +9,17 @@ Nền tảng số hóa hệ sinh thái cầu lông.
 - Docker & Docker Compose
 - Git
 
-## CI (trial)
+## CI/CD
 
-The current `ci.yml` checks pull requests targeting `main` and supports manual runs: backend migration
-verification, build and tests; frontend lint and build. Playwright runs nightly
-at 02:00 Vietnam time and manually once the workflow is on the default branch.
-This does not deploy the application. Setup, review and branch-protection steps
-are in the [CI plan](docs/plans/ke-hoach-cicd-github-actions.md).
+The current `ci.yml` checks pull requests targeting `main`, pushes to `main`, and manual runs:
+backend migration verification, build and tests; frontend lint and build. After both jobs
+pass, pushes and manual runs on `main` build a release and deploy it to the iNET server
+via SSH. Pull requests do not deploy. The server and five `DEPLOY_*` repository secrets
+must first be configured using the [CD guide](docs/guides/cd-github-actions-inet.md).
+
+Playwright runs nightly at 02:00 Vietnam time and manually once the workflow is on the
+default branch. Original CI setup, review and branch-protection steps are in the
+[CI plan](docs/plans/ke-hoach-cicd-github-actions.md); deployment extends that initial CI-only scope.
 
 Local checks from the repository root (backend tests need the isolated test DB
 and test environment described in the plan):

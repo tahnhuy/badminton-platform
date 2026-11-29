@@ -1,9 +1,10 @@
+import { accentInsensitiveLike } from '../../shared/search';
 import { db } from '../../db';
 import { users, playerProfiles, courtOwnerProfiles } from '../../db/schema/users';
 import { facilities } from '../../db/schema/facilities';
 import { tournaments } from '../../db/schema/tournaments';
 import { reports } from '../../db/schema/reports';
-import { or, ilike, eq, isNull, and } from 'drizzle-orm';
+import { or, eq, isNull, and } from 'drizzle-orm';
 
 const RESULT_LIMIT = 5;
 
@@ -70,10 +71,10 @@ export class AdminGlobalSearchService {
 
   private async searchUsers(pattern: string, idSearch: number | null): Promise<GlobalSearchUserResult[]> {
     const conditions = [
-      ilike(users.email, pattern),
-      ilike(playerProfiles.fullName, pattern),
-      ilike(courtOwnerProfiles.businessName, pattern),
-      ilike(courtOwnerProfiles.phone, pattern),
+      accentInsensitiveLike(users.email, pattern),
+      accentInsensitiveLike(playerProfiles.fullName, pattern),
+      accentInsensitiveLike(courtOwnerProfiles.businessName, pattern),
+      accentInsensitiveLike(courtOwnerProfiles.phone, pattern),
     ];
     if (idSearch !== null) {
       conditions.push(eq(users.id, idSearch));
@@ -109,11 +110,11 @@ export class AdminGlobalSearchService {
 
   private async searchFacilities(pattern: string, idSearch: number | null): Promise<GlobalSearchFacilityResult[]> {
     const conditions = [
-      ilike(facilities.name, pattern),
-      ilike(facilities.address, pattern),
-      ilike(facilities.district, pattern),
-      ilike(facilities.city, pattern),
-      ilike(facilities.phone, pattern),
+      accentInsensitiveLike(facilities.name, pattern),
+      accentInsensitiveLike(facilities.address, pattern),
+      accentInsensitiveLike(facilities.district, pattern),
+      accentInsensitiveLike(facilities.city, pattern),
+      accentInsensitiveLike(facilities.phone, pattern),
     ];
     if (idSearch !== null) {
       conditions.push(eq(facilities.id, idSearch));
@@ -135,8 +136,8 @@ export class AdminGlobalSearchService {
 
   private async searchTournaments(pattern: string, idSearch: number | null): Promise<GlobalSearchTournamentResult[]> {
     const conditions = [
-      ilike(tournaments.name, pattern),
-      ilike(tournaments.format, pattern),
+      accentInsensitiveLike(tournaments.name, pattern),
+      accentInsensitiveLike(tournaments.format, pattern),
     ];
     if (idSearch !== null) {
       conditions.push(eq(tournaments.id, idSearch));
@@ -156,8 +157,8 @@ export class AdminGlobalSearchService {
 
   private async searchReports(pattern: string, idSearch: number | null): Promise<GlobalSearchReportResult[]> {
     const conditions = [
-      ilike(reports.reasonCode, pattern),
-      ilike(reports.description, pattern),
+      accentInsensitiveLike(reports.reasonCode, pattern),
+      accentInsensitiveLike(reports.description, pattern),
     ];
     if (idSearch !== null) {
       conditions.push(eq(reports.id, idSearch));

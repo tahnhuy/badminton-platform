@@ -1,3 +1,4 @@
+import { normalizeSearchText } from '@/shared/utils/search';
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,7 +21,6 @@ const CITY_SUGGESTIONS = ['Hồ Chí Minh', 'Hà Nội', 'Đà Nẵng', 'Cần T
 const DISTRICT_SUGGESTIONS = ['Gò Vấp', 'Tân Bình', 'Bình Thạnh', 'Phú Nhuận', 'Quận 1', 'Quận 3', 'Quận 7', 'Quận 10', 'Quận 12', 'Tân Phú', 'Bình Tân', 'Thủ Đức', 'Cầu Giấy', 'Đống Đa', 'Thanh Xuân', 'Hai Bà Trưng'];
 type Form = UseFormReturn<CourtFilterValues>;
 
-const normalizeText = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
 interface CourtSearchFiltersProps {
   applied: CourtSearchState;
@@ -65,8 +65,8 @@ function AreaField({ form, name, label, icon: Icon, suggestions, className, ...p
   const [active, setActive] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const registration = form.register(name);
-  const needle = normalizeText(value.trim());
-  const options = (needle ? suggestions.filter(option => normalizeText(option).includes(needle)) : suggestions).slice(0, 8);
+  const needle = normalizeSearchText(value.trim());
+  const options = (needle ? suggestions.filter(option => normalizeSearchText(option).includes(needle)) : suggestions).slice(0, 8);
   const optionId = (index: number) => `court-${name}-option-${index}`;
 
   const select = (option: string) => {

@@ -4,6 +4,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/shared/utils/cn';
+import { nameInitial } from '@/shared/utils/name-initial';
 import { useSignOut } from './use-sign-out';
 
 export interface AccountMenuLink {
@@ -31,7 +32,7 @@ export function AccountMenu({ triggerLabel, name, detail, avatarUrl, links, show
       className="flex min-h-11 items-center gap-2 rounded-full p-1 pr-2 text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
       {avatarUrl
         ? <img src={avatarUrl} alt="" className="size-9 rounded-full object-cover" />
-        : <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{name.charAt(0).toUpperCase()}</span>}
+        : <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{nameInitial(name)}</span>}
       {showName && <span className="hidden max-w-40 flex-col text-left leading-tight xl:flex">
         <span className="truncate text-sm font-semibold text-foreground">{name}</span>
         <span className="truncate text-xs">{detail}</span>

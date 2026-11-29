@@ -1,3 +1,4 @@
+import { accentInsensitiveLike } from '../../shared/search';
 import { and, asc, eq, gte, inArray, isNull, lte, sql, SQL } from 'drizzle-orm';
 import { db } from '../../db';
 import { playerProfiles, skillLevels } from '../../db/schema/users';
@@ -108,7 +109,7 @@ export const tournamentRepository = {
     // Column operators map the Date like the column (raw params would shift by the server offset).
     if (filter.from) conditions.push(gte(tournaments.tournamentStart, filter.from));
     if (filter.to) conditions.push(lte(tournaments.tournamentStart, filter.to));
-    if (filter.q) conditions.push(sql`${tournaments.name} ILIKE ${'%' + filter.q.replace(/[\\%_]/g, c => '\\' + c) + '%'}`);
+    if (filter.q) conditions.push(accentInsensitiveLike(tournaments.name, '%' + filter.q.replace(/[\\%_]/g, c => '\\' + c) + '%'));
     if (filter.eligibleRank !== undefined) {
       conditions.push(sql`(${tournaments.minSkillLevelId} IS NULL OR (SELECT rank FROM skill_levels WHERE id = ${tournaments.minSkillLevelId}) <= ${filter.eligibleRank})`);
       conditions.push(sql`(${tournaments.maxSkillLevelId} IS NULL OR (SELECT rank FROM skill_levels WHERE id = ${tournaments.maxSkillLevelId}) >= ${filter.eligibleRank})`);

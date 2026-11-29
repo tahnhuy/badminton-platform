@@ -1,6 +1,7 @@
+import { accentInsensitiveLike } from '../../shared/search';
 import { db, users, playerProfiles, courtOwnerProfiles } from '../../db';
 import type { TransactionContext } from '../../contracts/TransactionContext';
-import { eq, ne, and, or, ilike, count, asc, desc, inArray, isNull, sql, SQL } from 'drizzle-orm';
+import { eq, ne, and, or, count, asc, desc, inArray, isNull, sql, SQL } from 'drizzle-orm';
 
 export interface UserStatsData {
   total: number;
@@ -104,9 +105,9 @@ export class UserRepository {
       const searchPattern = `%${search.trim()}%`;
       conditions.push(
         or(
-          ilike(users.email, searchPattern),
-          ilike(playerProfiles.fullName, searchPattern),
-          ilike(courtOwnerProfiles.businessName, searchPattern)
+          accentInsensitiveLike(users.email, searchPattern),
+          accentInsensitiveLike(playerProfiles.fullName, searchPattern),
+          accentInsensitiveLike(courtOwnerProfiles.businessName, searchPattern)
         )
       );
     }

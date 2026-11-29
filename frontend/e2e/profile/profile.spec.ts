@@ -36,6 +36,11 @@ test('loads real contract fields, saves a trimmed name, and excludes unsupported
   await expect(page.getByRole('heading', { name: 'Tên mới' })).toBeVisible();
   await expect(page.getByTestId('shared-profile-name')).toHaveText('Tên mới');
 });
+test('uses the given-name initial for the default avatar', async ({ page }) => {
+  await page.route('**/api/v1/players/me', route => route.fulfill({ json: { data: { ...profile, fullName: 'Nguyen Nhat Huy' } } }));
+  await page.goto('/e2e/profile/profile.html');
+  await expect(page.locator('[aria-label="Chưa có ảnh đại diện"]')).toHaveText('H');
+});
 test('retains name input on an ambiguous save failure and allows explicit reconciliation', async ({ page }) => {
   await page.route('**/api/v1/players/me', route => route.request().method() === 'PATCH'
     ? route.abort() : route.fulfill({ json: { data: profile } }));

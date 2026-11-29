@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/common/empty-state';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { formatDate } from '@/shared/utils/formatDate';
+import { nameInitial } from '@/shared/utils/name-initial';
 import { UserStatusBadge } from './UserStatusBadge';
 interface UserTableProps {
   users: User[];
@@ -40,27 +41,23 @@ export function UserTable({ users, isLoading, selectedIds, onSelectToggle, onSel
     return null;
   };
 
-  const getAvatarUrl = (user: User, index: number): string => {
-    if (user.role === 'PLAYER' && user.profile && 'avatarUrl' in user.profile && (user.profile as PlayerProfile).avatarUrl) {
-      return (user.profile as PlayerProfile).avatarUrl || '/images/avatar_player1-56586a.png';
+  const getAvatarUrl = (user: User): string | null => {
+    if (user.role === 'PLAYER' && user.profile && 'avatarUrl' in user.profile) {
+      return (user.profile as PlayerProfile).avatarUrl ?? null;
     }
-    const fallbackAvatars = [
-      '/images/avatar_player1-56586a.png',
-      '/images/avatar_owner1-56586a.png',
-      '/images/avatar_player2-4a0be7.png',
-      '/images/avatar_owner2-6064bd.png',
-      '/images/avatar_player3-7ca715.png',
-    ];
-    return fallbackAvatars[index % fallbackAvatars.length];
+    return null;
   };
 
   const columns: ColumnDef<User>[] = [
     {
-      key: 'userInfo', header: 'NGƯỜI DÙNG / ĐỊNH DANH', minWidth: 320, render: (user, index) => {
+      key: 'userInfo', header: 'NGƯỜI DÙNG / ĐỊNH DANH', minWidth: 320, render: user => {
         const isDeactivated = user.status === 'DEACTIVATED' || user.deletedAt !== null;
         const subBadge = getSubBadge(user);
+        const avatarUrl = getAvatarUrl(user);
         return <div className="flex items-center gap-3">
-          <img alt="" src={getAvatarUrl(user, index)} className="size-11 shrink-0 rounded-full border border-border object-cover" />
+          {avatarUrl
+            ? <img alt="" src={avatarUrl} className="size-11 shrink-0 rounded-full border border-border object-cover" />
+            : <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-primary text-sm font-semibold text-primary-foreground">{nameInitial(getDisplayName(user))}</span>}
           <div className="min-w-0 space-y-1">
             <p className="flex flex-wrap items-center gap-2 font-semibold">{getDisplayName(user)}{isDeactivated && <Badge>Đã vô hiệu hóa</Badge>}</p>{subBadge && <p className="text-xs text-muted-foreground">{subBadge}</p>}<p className="break-all text-sm text-muted-foreground">{user.email}</p>
             <span className="text-xs text-muted-foreground">#UID-{user.id + 10000}</span>
