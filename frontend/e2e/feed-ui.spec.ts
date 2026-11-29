@@ -172,3 +172,53 @@ test('community home hides the rail widgets and the tournament strip when there 
   await expect(page.getByRole('heading', { name: 'Giải đấu đang mở đăng ký' })).toHaveCount(0);
 });
 
+
+test('comments open inside the feed card: latest three, Enter sends, the count rolls up', async ({ page }) => {
+  const people = [1, 2, 3, 4].map(n => ({ id: 100 + n, postId: 10, body: `Bình luận số ${n}`, author: { id: 20 + n, displayName: `Người chơi ${n}`, avatarUrl: null }, createdAt: asOf, canDelete: false }));
+  const sent: { body: string; clientRequestId: string }[] = [];
+  await openFeed(page, [{ ...free, commentCount: 4 }], {
+    '/api/v1/posts/10/comments': route => {
+      if (route.request().method() === 'POST') {
+        const payload = route.request().postDataJSON(); sent.push(payload);
+        return route.fulfill({ status: 201, json: { data: { id: 200, postId: 10, body: payload.body, author: { id: 1, displayName: 'D01 Player', avatarUrl: null }, createdAt: asOf, canDelete: true } } });
+      }
+      // Oldest first, two per page: the card must read the last page for the latest ones.
+      const pageNo = Number(new URL(route.request().url()).searchParams.get('page'));
+      return route.fulfill({ json: { data: people.slice((pageNo - 1) * 2, pageNo * 2), meta: { page: pageNo, limit: 2, total: 4, totalPages: 2, asOf } } });
+    },
+  });
+  const article = page.getByRole('article');
+  const toggle = article.getByRole('button', { name: 'Bình luận', exact: true });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click(); await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const box = article.getByRole('textbox', { name: 'Viết bình luận' });
+  await expect(box).toBeFocused();
+  const thread = article.getByRole('region', { name: 'Bình luận' });
+  await expect(thread.getByRole('listitem')).toHaveText([/Bình luận số 2/, /Bình luận số 3/, /Bình luận số 4/]);
+  await expect(thread.getByRole('link', { name: 'Xem tất cả 4 bình luận' })).toHaveAttribute('href', '/posts/10#comments');
+
+  await box.fill('Dòng một'); await box.press('Shift+Enter'); await box.pressSequentially('Dòng hai');
+  await expect(box).toHaveValue('Dòng một\nDòng hai');
+  await box.press('Enter');
+  await expect(box).toHaveValue(''); await expect(box).toBeFocused();
+  expect(sent).toHaveLength(1); expect(sent[0].body).toBe('Dòng một\nDòng hai');
+  await expect(thread.getByRole('listitem')).toHaveText([/Bình luận số 3/, /Bình luận số 4/, /Dòng một\s*Dòng hai/]);
+  await expect(article.getByRole('button', { name: /5 bình luận/ })).toBeVisible();
+  await expect(thread.getByRole('link', { name: 'Xem tất cả 5 bình luận' })).toBeVisible();
+
+  await toggle.click(); await expect(thread).toHaveCount(0);
+});
+
+test('feed comment send failure keeps the draft and shows the error', async ({ page }) => {
+  await openFeed(page, [{ ...free, commentCount: 0 }], {
+    '/api/v1/posts/10/comments': route => route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR' } } })
+      : route.fulfill({ json: { data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 1, asOf } } }),
+  });
+  const article = page.getByRole('article');
+  await article.getByRole('button', { name: /0 bình luận/ }).click();
+  const box = article.getByRole('textbox', { name: 'Viết bình luận' });
+  await box.fill('Hẹn sáng mai'); await article.getByRole('button', { name: 'Gửi bình luận' }).click();
+  await expect(article.getByRole('alert')).toBeVisible(); await expect(box).toHaveValue('Hẹn sáng mai');
+  await expect(article.getByRole('button', { name: /0 bình luận/ })).toBeVisible();
+});
