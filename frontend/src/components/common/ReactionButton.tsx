@@ -4,7 +4,7 @@ import { ThumbsUp } from 'lucide-react';
 import { cn } from '@/shared/utils/cn';
 import { REACTIONS, type ReactionType } from './reactions';
 
-const OPEN_DELAY_MS = 400;
+const OPEN_DELAY_MS = 250;
 const CLOSE_DELAY_MS = 300;
 const LONG_PRESS_MS = 500;
 
@@ -31,7 +31,7 @@ interface ReactionButtonProps {
 /**
  * Facebook-style reaction control.
  * - Click / tap / Enter: like, or remove the current reaction.
- * - Hover (0.4 s) or long-press (0.5 s): a bar of six reactions floats above the button; pick one.
+ * - Hover (0.25 s) or long-press (0.5 s): a bar of six reactions floats above the button; pick one.
  * - Keyboard: ArrowUp opens the bar, ArrowLeft/Right move, Enter picks, Escape closes.
  * Motion (motion/react, transforms off under reduced motion): the bar springs up and its emojis pop in one
  * after another; the hovered emoji grows while the others shrink; a new reaction bounces in on the button
