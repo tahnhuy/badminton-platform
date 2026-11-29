@@ -1071,6 +1071,13 @@ Tiêu đề: `h1` đầu tiên trên trang là tiêu đề của việc người
 - Component dùng chung `CourtRallyArt`: `tone="light"` trên nền sáng (đăng nhập), `tone="dark"` trên dải xanh đậm (landing). `rally={false}` chỉ vẽ sân và lưới. `drawOn="load"` vẽ nét một lần bằng CSS; `drawOn="view"` vẽ lại mỗi lần cuộn tới bằng Motion (cần `LazyMotion`). `paused` để tạm dừng từ bên ngoài, `pauseOnFormFocus` để dừng khi đang gõ form, `slot` đặt `data-slot` cho svg.
 - File sân tô màu đặc cũ `badminton-court.svg` và hook `use-pointer-parallax.ts` đã bị xóa (2026-11-29).
 
+### Luồng đăng ký và ô nhập mã (2026-11-29)
+
+- **Mỗi bước khảo sát vừa một màn hình** ở 1440×900 và 1920×960 (đã đo). Giữ nguyên khi thêm câu hỏi: số thứ tự câu nằm cùng dòng với nội dung, lựa chọn gọn (`timeline`, `dots`, `toggle` thấp; `rally` 6 cột, `energy` 5 cột ở `xl`), form bước 5 chia 2 cột. Thanh hành động dính đáy (`lg:sticky lg:bottom-0`) nên nút "Tiếp tục" luôn thấy được trên màn hình thấp hơn; toast của bước kỹ năng hiện ở trên để không che nút.
+- Thanh bước bên trái: đường nối lấp đầy tới bước hiện tại (spring), dấu bước nảy khi đổi trạng thái; phần giới thiệu và thẻ mẹo ẩn khi màn hình thấp (`[@media(max-height:52rem)]:hidden`).
+- **Ô nhập mã xác minh dùng `components/common/otp-input.tsx`** (6 ô hiển thị trên một input thật: autofill `one-time-code`, dán, trình đọc màn hình và test `getByLabel('Mã xác minh').fill()` vẫn chạy). Báo mã sai bằng `errorKey` (tăng sau mỗi lần bị từ chối) hoặc `error`. Đang dùng ở xác minh đăng ký, quên mật khẩu, đổi mật khẩu.
+- Trang kết quả: sân nét mảnh tông tối (`CourtRallyArt rally={false} drawOn="view"`) phía sau huy hiệu, số bậc đếm lên.
+
 ### Khi làm một trang mới trong nhóm này
 
 1. Gốc `AUTH_SCENE_CLASS` + `<AuthBackdrop />`, cột `AUTH_CONTAINER_CLASS`, header như bảng trên, không footer.
