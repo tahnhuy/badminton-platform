@@ -1127,7 +1127,7 @@ Mẫu thiết kế chỉ để tham khảo; **chỉ hiển thị dữ liệu th�
 - **Một cột:**
   - bài chia sẻ: thanh trên, bài viết và bình luận rộng 50rem (`PageContainer max-w-212` gồm cả lề);
   - kèo có bảng quản lý (`RecruitmentActions`): giữ `max-w-6xl`.
-- **`#comments`** (nút "Bình luận", "N bình luận" trên thẻ): khi trang bình luận đầu tiên tải xong, ô nhập được cuộn vào giữa màn hình và đặt sẵn con trỏ (`PostComments focusInput`). Chờ tải xong để ô nhập không bị đẩy xuống. Cuộn mượt, trừ khi người dùng tắt chuyển động.
+- **Nút "Bình luận" / "N bình luận" trên trang chi tiết** không chuyển trang: cuộn ô nhập vào giữa màn hình và đặt con trỏ, lần nào bấm cũng vậy (`PostComments focusKey`). Link cũ `/posts/:id#comments` vẫn chạy như vậy khi mở trang. Chờ tải xong trang bình luận đầu tiên để ô nhập không bị đẩy xuống; cuộn mượt trừ khi giảm chuyển động.
 
 ### Khi làm một trang mới trong nhóm này
 
