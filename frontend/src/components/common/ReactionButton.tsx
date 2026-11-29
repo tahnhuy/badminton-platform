@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { ThumbsUp } from 'lucide-react';
 import { cn } from '@/shared/utils/cn';
 import { REACTIONS, type ReactionType } from './reactions';
 
@@ -94,7 +95,10 @@ export function ReactionButton({ value, disabled, onChange }: ReactionButtonProp
       onContextMenu={event => { if (open || longPressed.current) event.preventDefault(); }}
       className={cn('inline-flex h-11 w-full select-none items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-[background-color,scale] motion-safe:active:scale-97',
         current ? TONE[current.type] : 'text-muted-foreground')}>
-      <span key={current?.type ?? 'none'} aria-hidden="true" className={cn('text-lg leading-none', current && 'motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-300')}>{current?.emoji ?? '👍'}</span>
+      {/* Not reacted yet: plain outline thumb (lucide); reacted: the coloured emoji pops in. */}
+      {current
+        ? <span key={current.type} aria-hidden="true" className="text-lg leading-none motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-300">{current.emoji}</span>
+        : <ThumbsUp aria-hidden="true" className="size-5" strokeWidth={1.75} />}
       {current?.label ?? 'Thích'}
     </button>
     <span id={hintId} className="sr-only">Rê chuột, nhấn giữ hoặc nhấn mũi tên lên để chọn cảm xúc khác.</span>
