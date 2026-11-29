@@ -31,6 +31,6 @@ export function SignInHero() {
         </li>)}
       </ul>
     </div>
-    <SignInCourtArt className="-mb-4 mt-2 w-full lg:-mb-10 lg:-mt-6 lg:w-[160%] lg:max-w-none" />
+    <SignInCourtArt className="-mb-2 mt-4 w-full lg:-mb-6 lg:-mt-2" />
   </section>;
 }

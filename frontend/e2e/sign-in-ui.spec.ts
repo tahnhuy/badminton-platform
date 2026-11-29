@@ -166,27 +166,32 @@ for (const width of [320, 390, 768, 1024, 1280, 1440, 1920]) {
   });
 }
 
-test('court art draws in, the shuttle flies once, and reduced motion keeps the scene still', async ({ page }) => {
+test('court art draws in, the rackets keep a looping rally, and reduced motion keeps the scene still', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await mockAuth(page); await page.goto('/sign-in');
   const art = page.locator('[data-slot="hero-art"]');
   await expect(art).toHaveAttribute('aria-hidden', 'true');
-  await expect(art.locator('animateMotion')).toHaveCount(1);
+  await expect(art.locator('animateMotion')).toHaveAttribute('repeatCount', 'indefinite');
+  await expect(art.locator('animateTransform')).toHaveCount(2);
   await expect(art.locator('path.motion-safe\\:animate-draw').first()).toHaveCSS('animation-name', 'draw');
   await expect(page.locator('main')).toHaveCSS('animation-name', 'rise');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(art.locator('animateMotion')).toHaveCount(0);
+  await expect(art.locator('animateMotion, animateTransform, animate')).toHaveCount(0);
   await expect(art.locator('path.motion-safe\\:animate-draw').first()).toHaveCSS('animation-name', 'none');
   await expect(page.locator('main')).toHaveCSS('animation-name', 'none');
 });
 
-test('the floating shuttle pauses while the form has focus', async ({ page }) => {
+test('the rally pauses while a form control has focus and resumes after', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await mockAuth(page); await page.goto('/sign-in');
-  const float = page.locator('[data-slot="hero-art"] g.motion-safe\\:animate-float');
-  await expect(float).toHaveCSS('animation-play-state', 'running');
+  const paused = () => page.locator('[data-slot="hero-art"]').evaluate(svg => (svg as SVGSVGElement).animationsPaused());
+  await expect.poll(paused).toBe(false);
   await page.getByLabel('Email', { exact: true }).focus();
-  await expect(float).toHaveCSS('animation-play-state', 'paused');
+  await expect.poll(paused).toBe(true);
+  await page.getByLabel('Mật khẩu', { exact: true }).focus();
+  await expect.poll(paused).toBe(true);
+  await page.getByRole('link', { name: 'Về trang chủ' }).focus();
+  await expect.poll(paused).toBe(false);
 });
 
 test('touch devices show the illustration and keep the form controls usable', async ({ browser }) => {
