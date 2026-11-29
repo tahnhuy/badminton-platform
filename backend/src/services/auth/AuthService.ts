@@ -62,6 +62,11 @@ function otpExpired(): AppError {
   return new AppError('AUTH_OTP_EXPIRED', 400, 'Verification code has expired');
 }
 
+/** The pending registration (the registration session) has ended: the visitor must submit the account form again. */
+function registrationExpired(): AppError {
+  return new AppError('AUTH_REGISTRATION_EXPIRED', 410, 'Registration session has expired');
+}
+
 function otpLocked(lockedUntil: Date): AppError {
   const retryAfterSeconds = Math.max(1, Math.ceil((lockedUntil.getTime() - Date.now()) / 1000));
   const error = new AppError('AUTH_OTP_LOCKED', 429, 'Too many incorrect verification attempts', [
@@ -84,25 +89,27 @@ function rateLimited(): AppError {
   return new AppError('AUTH_RATE_LIMITED', 429, 'Too many verification code requests');
 }
 
-function challengeResponse(challenge: ChallengeRecord) {
+function challengeResponse(challenge: ChallengeRecord, sessionExpiresAt?: Date) {
   return {
     challengeId: challenge.id,
     expiresAt: challenge.expiresAt,
     resendAvailableAt: challenge.resendAvailableAt,
+    ...(sessionExpiresAt ? { sessionExpiresAt } : {}),
   };
 }
 
 async function requireChallenge(
   challengeId: string,
   purpose: OtpPurpose,
-  userId?: number
+  userId?: number,
+  options: { allowExpiredCode?: boolean } = {}
 ): Promise<ChallengeRecord> {
   const challenge = await challengeRepository.findChallenge(challengeId);
   if (!challenge || challenge.purpose !== purpose) throw otpInvalid();
   if (userId !== undefined && challenge.userId !== userId) throw otpInvalid();
   if (challenge.consumedAt) throw otpInvalid();
   if (challenge.lockedUntil && challenge.lockedUntil > new Date()) throw otpLocked(challenge.lockedUntil);
-  if (challenge.expiresAt <= new Date()) throw otpExpired();
+  if (!options.allowExpiredCode && challenge.expiresAt <= new Date()) throw otpExpired();
   return challenge;
 }
 
@@ -150,15 +157,27 @@ const TEMPLATE_BY_PURPOSE = {
   WITHDRAWAL_PIN_RESET: 'WITHDRAWAL_PIN_RESET_OTP',
 } as const;
 
+/**
+ * Issues a new code on the same challenge. Every resend renews the code's lifetime (OTP_TTL_MINUTES from now).
+ * Registration passes its session (the pending registration's expiry): within it an expired code can still be
+ * resent, and the new code never outlives the session. Other purposes have no session: resend only while the
+ * current code is valid.
+ */
 async function resendChallenge(
   challenge: ChallengeRecord,
-  config: { resendSeconds: number; maxSendsPerHour: number; ttlMinutes: number }
+  config: { resendSeconds: number; maxSendsPerHour: number; ttlMinutes: number; sessionExpiresAt?: Date }
 ): Promise<ReturnType<typeof challengeResponse>> {
   const now = new Date();
   if (challenge.consumedAt) throw otpInvalid();
-  if (challenge.expiresAt <= now) throw otpExpired();
+  if (config.sessionExpiresAt) {
+    if (config.sessionExpiresAt <= now) throw registrationExpired();
+  } else if (challenge.expiresAt <= now) {
+    throw otpExpired();
+  }
   if (challenge.resendAvailableAt > now) throw tooSoon(challenge.resendAvailableAt);
   if (challenge.sendCount >= config.maxSendsPerHour) throw rateLimited();
+  const renewed = new Date(now.getTime() + config.ttlMinutes * 60_000);
+  const expiresAt = config.sessionExpiresAt && config.sessionExpiresAt < renewed ? config.sessionExpiresAt : renewed;
 
   // A fake challenge (no digest) goes through the same claim so its resend window
   // and response match a real one, but no mail is queued for it.
@@ -177,6 +196,8 @@ async function resendChallenge(
           })
         : null,
       resendAvailableAt,
+      expiresAt,
+      allowExpiredCode: Boolean(config.sessionExpiresAt),
     }
   );
   if (!updated) {
@@ -199,7 +220,7 @@ async function resendChallenge(
     emailOutboxService.processSoon();
   }
 
-  return challengeResponse(updated);
+  return challengeResponse(updated, config.sessionExpiresAt);
 }
 
 function parseChallengeOtp(body: unknown): { challengeId: string; otp: string } {
@@ -278,6 +299,8 @@ export const authService = {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + otpConfig.otpTtlMinutes * 60_000);
     const resendAvailableAt = new Date(now.getTime() + otpConfig.otpResendSeconds * 1000);
+    // The registration session: the pending registration lives this long; expired codes can be resent until then.
+    const sessionExpiresAt = new Date(now.getTime() + otpConfig.pendingRegistrationTtlMinutes * 60_000);
     const result = toSkillSurveyResult(survey.version, score, levels, true);
 
     await db.transaction(async (tx) => {
@@ -310,7 +333,7 @@ export const authService = {
             appliedGuardrails: score.appliedGuardrails,
             result,
           } as Record<string, unknown>,
-          expiresAt: new Date(now.getTime() + otpConfig.pendingRegistrationTtlMinutes * 60_000),
+          expiresAt: sessionExpiresAt,
         },
         tx
       );
@@ -322,7 +345,8 @@ export const authService = {
           email: normalizedEmail,
           pendingRegistrationId: pendingId,
           otpDigest: computeOtpDigest({ challengeId, purpose: 'REGISTER', generation: 1, otp }),
-          expiresAt,
+          // A code never outlives its registration session.
+          expiresAt: expiresAt < sessionExpiresAt ? expiresAt : sessionExpiresAt,
           resendAvailableAt,
         },
         tx
@@ -344,7 +368,7 @@ export const authService = {
       skillSurveyVersion: survey.version,
     });
 
-    return { challengeId, expiresAt, resendAvailableAt };
+    return { challengeId, expiresAt: expiresAt < sessionExpiresAt ? expiresAt : sessionExpiresAt, resendAvailableAt, sessionExpiresAt };
   },
 
   /**
@@ -363,7 +387,7 @@ export const authService = {
     if (pending.expiresAt <= new Date()) {
       await challengeRepository.consumeChallenge(challenge.id, challenge.generation);
       await challengeRepository.deletePendingRegistration(pending.id);
-      throw otpExpired();
+      throw registrationExpired();
     }
 
     const existingUser = await authRepository.findUserByEmail(pending.email);
@@ -423,15 +447,21 @@ export const authService = {
     }
   },
 
-  /** Resends the registration OTP; invalidates the previous code via generation. */
+  /** Resends the registration OTP within the registration session; invalidates the previous code via generation. */
   async resendRegistrationOtp(body: unknown) {
     const input = parseChallengeId(body);
     const otpConfig = await systemConfig.getOtpConfig();
-    const challenge = await requireChallenge(input.challengeId, 'REGISTER');
+    // An expired code is fine here: what limits a resend is the registration session (the pending registration).
+    const challenge = await requireChallenge(input.challengeId, 'REGISTER', undefined, { allowExpiredCode: true });
+    const pending = challenge.pendingRegistrationId
+      ? await challengeRepository.findPendingRegistration(challenge.pendingRegistrationId)
+      : null;
+    if (!pending || pending.expiresAt <= new Date()) throw registrationExpired();
     return resendChallenge(challenge, {
       resendSeconds: otpConfig.otpResendSeconds,
       maxSendsPerHour: otpConfig.otpMaxSendsPerHour,
       ttlMinutes: otpConfig.otpTtlMinutes,
+      sessionExpiresAt: pending.expiresAt,
     });
   },
 

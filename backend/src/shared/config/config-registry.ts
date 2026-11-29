@@ -220,7 +220,7 @@ export const configDefinitions = {
   // time/attempt limits are managed by Admins and read through `systemConfig`.
   OTP_TTL_MINUTES: {
     domain: 'auth', type: 'integer', defaultValue: 5, min: 1, max: 60,
-    description: 'Email OTP lifetime in minutes',
+    description: 'Email OTP lifetime in minutes, counted from the latest send (a resend restarts it)',
   },
   OTP_MAX_ATTEMPTS: {
     domain: 'auth', type: 'integer', defaultValue: 5, min: 1, max: 20,
@@ -236,7 +236,7 @@ export const configDefinitions = {
   },
   PENDING_REGISTRATION_TTL_MINUTES: {
     domain: 'auth', type: 'integer', defaultValue: 30, min: 1, max: 1440,
-    description: 'Lifetime of a pending registration before cleanup, in minutes',
+    description: 'Registration session length in minutes from account submission; expired codes can be resent within it',
   },
   RESET_TOKEN_TTL_MINUTES: {
     domain: 'auth', type: 'integer', defaultValue: 10, min: 1, max: 120,
