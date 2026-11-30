@@ -3,7 +3,7 @@ import { ownerBookingReadRepository as bookings, OwnerBookingRead } from '../../
 import { ownerPricingRepository as prices } from '../../repositories/owner/OwnerPricingRepository';
 import { courtSlotBlockRepository as blocks } from '../../repositories/owner/CourtSlotBlockRepository';
 import { bookingConfig } from '../../shared/config/booking-config';
-import { addDaysToDateString, todayInAppTimezone, dateTimeToInstant, timeToMinutes, BOOKING_SLOT_STEP_MINUTES } from '../booking/availability.service';
+import { addDaysToDateString, todayInAppTimezone, dateTimeToInstant, timeToMinutes } from '../booking/availability.service';
 import { ownerMissing } from './owner-errors';
 import { playerContact } from './OwnerBookingReadService';
 
@@ -11,7 +11,7 @@ type Facility = NonNullable<Awaited<ReturnType<typeof facilities.find>>>;
 type Court = Awaited<ReturnType<typeof facilities.courts>>[number];
 type Price = Awaited<ReturnType<typeof prices.list>>[number];
 type Block = Awaited<ReturnType<typeof blocks.active>>[number];
-interface DayContext { facility: Facility; court: Court; date: string; pricing: Price[]; bookings: OwnerBookingRead[]; blocks: Block[]; bookingEnabled: boolean; advanceDays: number }
+interface DayContext { facility: Facility; court: Court; date: string; pricing: Price[]; bookings: OwnerBookingRead[]; blocks: Block[]; bookingEnabled: boolean; advanceDays: number; slotStepMinutes: number }
 export interface OwnerSlot { startTime: string; endTime: string; state: 'FREE' | 'BOOKED' | 'BLOCKED' | 'UNAVAILABLE'; unavailableReasons?: string[]; pricePerHour?: number; bookingId?: number; bookingStatus?: string; bookingKind?: string; player?: ReturnType<typeof playerContact>; tournamentId?: number; matchId?: number | null; blockId?: number; reason?: string }
 function clock(minutes: number) { return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`; }
 function covers(start: string, end: string, from: number, to: number) { return timeToMinutes(start) < to && timeToMinutes(end) > from; }
@@ -44,7 +44,7 @@ function unavailableSlotReasons(
 
 function slots(ctx: DayContext) {
   const boundaries = new Set<number>([0, 1440]);
-  for (let time = 0; time < 1440; time += BOOKING_SLOT_STEP_MINUTES) boundaries.add(time);
+  for (let time = 0; time < 1440; time += ctx.slotStepMinutes) boundaries.add(time);
   for (const row of [...ctx.pricing, ...ctx.bookings, ...ctx.blocks]) { boundaries.add(timeToMinutes(row.startTime)); boundaries.add(timeToMinutes(row.endTime)); }
   boundaries.add(timeToMinutes(ctx.facility.openingTime)); boundaries.add(timeToMinutes(ctx.facility.closingTime));
   const sorted = [...boundaries].sort((a, b) => a - b);
@@ -65,7 +65,7 @@ export const ownerScheduleService = {
     const [courtRows, bookingRows, config] = await Promise.all([facilities.courts(facilityId), bookings.active(ownerId, facilityId, date), bookingConfig.get()]);
     const courts = await Promise.all(courtRows.map(async court => {
       const [pricing, blocked] = await Promise.all([prices.list(court.id, date), blocks.active(court.id, date)]);
-      return { courtId: court.id, courtName: court.name, status: court.status, slots: slots({ facility, court, date, pricing, bookings: bookingRows.filter(row => row.courtId === court.id), blocks: blocked, bookingEnabled: config.bookingEnabled, advanceDays: config.advanceWindowDays }) };
+      return { courtId: court.id, courtName: court.name, status: court.status, slots: slots({ facility, court, date, pricing, bookings: bookingRows.filter(row => row.courtId === court.id), blocks: blocked, bookingEnabled: config.bookingEnabled, advanceDays: config.advanceWindowDays, slotStepMinutes: config.slotStepMinutes }) };
     }));
     return { facilityId, date, courts };
   },

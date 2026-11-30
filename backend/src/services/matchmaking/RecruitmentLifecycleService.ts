@@ -468,7 +468,7 @@ export class RecruitmentLifecycleService {
       const court = input.court;
       if (request.externalCourtName) {
         const same = request.externalCourtName === court.name && request.externalCourtCity === court.city
-          && request.externalCourtDistrict === court.district && request.externalCourtAddress === court.address;
+          && request.externalCourtWardCode === court.wardCode && request.externalCourtDistrict === court.district && request.externalCourtAddress === court.address;
         if (same && !request.bookingId) return { id: request.id, matchId: ctx.matchId, externalCourt: court };
         throw courtChangeNotAllowed();
       }

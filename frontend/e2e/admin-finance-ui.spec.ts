@@ -797,3 +797,18 @@ test('refund notes retain the existing 500-character API limit', async ({ page }
   await expect(dialog).toHaveCount(0);
   expect(body.note).toBe(note);
 });
+
+test('finance tabs remain clickable through repeated animated navigation', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openFinance(page, 'overview');
+  const nav = page.getByRole('navigation', { name: 'Mục quản lý tài chính' });
+  for (let pass = 0; pass < 3; pass += 1) {
+    for (const [label, section] of [['Chi trả', 'payouts'], ['Hoàn tiền', 'refunds'], ['Đối soát', 'reconciliation']] as const) {
+      await nav.getByRole('link', { name: label, exact: true }).click({ timeout: 5000 });
+      await expect(page).toHaveURL(new RegExp(`/admin/finance/${section}$`));
+      // Fixed shell navigation must never become relative to the animated page.
+      expect(await page.locator('header.fixed').evaluate(element => element.getBoundingClientRect().top)).toBe(0);
+    }
+  }
+});

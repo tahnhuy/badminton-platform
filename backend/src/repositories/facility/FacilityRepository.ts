@@ -1,8 +1,9 @@
+import { findProvince } from '../../shared/locations/catalog';
 import { accentInsensitiveLike } from '../../shared/search';
 import { AppError } from '../../errors/AppError';
 import { db, facilities, courts, users, courtOwnerProfiles, playerProfiles, facilityStatusAudits } from '../../db';
 import { eq, and, or, count, asc, desc, isNull, sql, SQL, inArray } from 'drizzle-orm';
-import { cityFilterPatterns, normalizeCityName } from '../../shared/facility/city';
+import { normalizeCityName } from '../../shared/facility/city';
 import { vietnamQuarterBounds } from '../../shared/facility/quarter';
 
 export interface FacilityStatsData {
@@ -39,6 +40,8 @@ export interface CreateFacilityData {
   city: string;
   district?: string;
   ward?: string;
+  provinceCode?: string;
+  wardCode?: string;
   phone?: string;
   description?: string;
   ownerName: string;
@@ -58,6 +61,8 @@ export interface FacilityWithDetails {
   status: string;
   address: string;
   ward: string | null;
+  provinceCode?: string | null;
+  wardCode?: string | null;
   district: string;
   city: string;
   openingTime: string;
@@ -116,10 +121,10 @@ export class FacilityRepository {
       .from(facilities);
 
     const cityRows = await db
-      .selectDistinct({ city: facilities.city })
+      .selectDistinct({ city: facilities.city, provinceCode: facilities.provinceCode })
       .from(facilities)
       .where(isNull(facilities.deletedAt));
-    const provinces = new Set(cityRows.map((row) => normalizeCityName(row.city)).filter(Boolean)).size;
+    const provinces = new Set(cityRows.map((row) => (row.provinceCode ?? normalizeCityName(row.city))).filter(Boolean)).size;
 
     const quarter = vietnamQuarterBounds();
     const [courtStats] = await db
@@ -207,10 +212,7 @@ export class FacilityRepository {
     }
 
     if (city) {
-      const patterns = cityFilterPatterns(city);
-      if (patterns.length > 0) {
-        conditions.push(or(...patterns.map((pattern) => accentInsensitiveLike(facilities.city, pattern)))!);
-      }
+      conditions.push(eq(facilities.provinceCode, findProvince(city)?.code ?? city));
     }
   }
 
@@ -237,6 +239,8 @@ export class FacilityRepository {
         status: facilities.status,
         address: facilities.address,
         ward: facilities.ward,
+        provinceCode: facilities.provinceCode,
+        wardCode: facilities.wardCode,
         district: facilities.district,
         city: facilities.city,
         openingTime: facilities.openingTime,
@@ -294,6 +298,8 @@ export class FacilityRepository {
       status: r.status,
       address: r.address,
       ward: r.ward,
+      provinceCode: r.provinceCode,
+      wardCode: r.wardCode,
       district: r.district,
       city: r.city,
       openingTime: r.openingTime,
@@ -363,6 +369,8 @@ export class FacilityRepository {
         status: facilities.status,
         address: facilities.address,
         ward: facilities.ward,
+        provinceCode: facilities.provinceCode,
+        wardCode: facilities.wardCode,
         district: facilities.district,
         city: facilities.city,
         openingTime: facilities.openingTime,
@@ -403,6 +411,8 @@ export class FacilityRepository {
       status: r.status,
       address: r.address,
       ward: r.ward,
+      provinceCode: r.provinceCode,
+      wardCode: r.wardCode,
       district: r.district,
       city: r.city,
       openingTime: r.openingTime,
@@ -618,8 +628,10 @@ export class FacilityRepository {
           phone: data.phone || data.ownerPhone,
           status: 'ACTIVE',
           address: data.address,
-          ward: data.ward || 'Phường Trung Tâm',
-          district: data.district || 'Quận Trung Tâm',
+          ward: data.ward || null,
+          district: '',
+          provinceCode: data.provinceCode,
+          wardCode: data.wardCode,
           city: data.city,
           openingTime: data.openingTime || '05:30:00',
           closingTime: data.closingTime || '23:00:00',

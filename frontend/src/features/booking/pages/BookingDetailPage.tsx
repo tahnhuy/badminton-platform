@@ -60,7 +60,7 @@ export function BookingDetailPage() {
         <ContentPanel title="Thông tin lịch đặt" icon={CalendarDays}>
           <div>
             <InfoRow label="Cơ sở" value={booking.facility.name} />
-            <InfoRow label="Địa chỉ" value={`${booking.facility.address}, ${booking.facility.district}, ${booking.facility.city}`} />
+            <InfoRow label="Địa chỉ" value={[booking.facility.address, booking.facility.ward, booking.facility.district, booking.facility.city].filter(Boolean).join(', ')} />
             <InfoRow label="Sân" value={booking.court.name} />
             <InfoRow label="Ngày thi đấu" value={formatDisplayDate(booking.bookingDate)} />
             <InfoRow label="Khung giờ" value={`${formatTimeRange(booking.startTime, booking.endTime)} (${formatDuration(booking.durationMinutes)})`} />

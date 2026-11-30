@@ -230,3 +230,36 @@ test('feed comment send failure keeps the draft and shows the error', async ({ p
   await expect(article.getByRole('alert')).toBeVisible(); await expect(box).toHaveValue('Hẹn sáng mai');
   await expect(article.getByRole('button', { name: /0 bình luận/ })).toBeVisible();
 });
+
+for (const width of [390, 1280]) test(`feed ${width}: scrolling loads more, pauses on error and retries the same page`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const requests: URLSearchParams[] = [];
+  let fail = true;
+  await openFeed(page, [], {
+    '/api/v1/posts': route => {
+      const query = new URL(route.request().url()).searchParams;
+      if (query.has('hasOpenSlots')) return route.fulfill({ json: envelope([]) });
+      requests.push(query);
+      const current = Number(query.get('page') ?? 1);
+      if (current === 2 && fail) return route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR' } } });
+      const posts = current === 1
+        ? Array.from({ length: 10 }, (_, index) => ({ ...free, id: 100 + index, body: `Bài chia sẻ số ${index}` }))
+        : [{ ...free, id: 200, body: 'Bài viết ở trang thứ hai' }];
+      return route.fulfill({ json: { data: posts, meta: { page: current, limit: 10, total: 11, totalPages: 2, asOf } } });
+    },
+  });
+  await expect(page.getByText('Bài chia sẻ số 0', { exact: true })).toBeVisible();
+  expect(requests.every(query => query.get('page') === '1')).toBe(true);
+  await expect(page.getByRole('button', { name: 'Xem thêm bài viết' })).toHaveCount(0);
+  await page.getByText('Bài chia sẻ số 9', { exact: true }).scrollIntoViewIfNeeded();
+  const retry = page.getByRole('button', { name: 'Thử tải lại bảng tin', exact: true });
+  await expect(retry).toBeVisible();
+  expect(requests.filter(query => query.get('page') !== '1').map(query => query.get('page'))).toEqual(['2']);
+  fail = false;
+  await retry.click();
+  await expect(page.getByText('Bài viết ở trang thứ hai', { exact: true })).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(11);
+  const nextRequests = requests.filter(query => query.get('page') !== '1');
+  expect(nextRequests.map(query => query.get('page'))).toEqual(['2', '2']);
+  expect(nextRequests.every(query => query.get('asOf') === asOf)).toBe(true);
+});

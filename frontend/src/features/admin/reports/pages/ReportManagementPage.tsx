@@ -211,33 +211,33 @@ export const ReportManagementPage: React.FC = () => {
 
   const columns: ColumnDef<AdminReport>[] = [
     {
-      key: 'id', header: 'MÃ', width: 90,
+      key: 'id', header: 'MÃ', minWidth: 90, className: 'whitespace-nowrap',
       render: report => <strong>#{report.id}</strong>,
     },
     {
-      key: 'target', header: 'ĐỐI TƯỢNG', minWidth: 160,
+      key: 'target', header: 'ĐỐI TƯỢNG', minWidth: 160, headerClassName: 'whitespace-nowrap',
       render: report => <div>
         <p className="font-semibold">{TARGET_TYPE_LABELS[report.targetType]}</p>
         <p className="text-xs text-muted-foreground">ID: {reportTargetId(report)}</p>
       </div>,
     },
     {
-      key: 'reason', header: 'LÝ DO', minWidth: 160,
+      key: 'reason', header: 'LÝ DO', minWidth: 180, headerClassName: 'whitespace-nowrap',
       render: report => REASON_LABELS[report.reasonCode] ?? report.reasonCode,
     },
     {
-      key: 'status', header: 'TRẠNG THÁI', width: 140,
+      key: 'status', header: 'TRẠNG THÁI', minWidth: 150, className: 'whitespace-nowrap',
       render: report => <Badge className={STATUS_BADGE[report.status]}>
         {report.status === 'OPEN' ? 'Chờ xử lý' : 'Đã xử lý'}
       </Badge>,
     },
     {
-      key: 'createdAt', header: 'GỬI LÚC', width: 180,
+      key: 'createdAt', header: 'GỬI LÚC', minWidth: 210, className: 'whitespace-nowrap',
       render: report => <span className="text-muted-foreground">{formatDate(report.createdAt)}</span>,
     },
     {
-      key: 'action', header: '', width: 160,
-      render: report => <Button type="button" variant="outline" className="h-9 px-3"
+      key: 'action', header: '', minWidth: 160, className: 'whitespace-nowrap',
+      render: report => <Button type="button" variant="outline" className="h-11 whitespace-nowrap px-3"
         onClick={event => { event.stopPropagation(); openDetail(report); }}>
         Xem &amp; xử lý
       </Button>,
@@ -331,6 +331,7 @@ export const ReportManagementPage: React.FC = () => {
               keyExtractor={report => report.id}
               isLoading={isLoading}
               onRowClick={openDetail}
+              rowClassName={() => '[&>td]:align-middle'}
               emptyState={(
                 <div className="flex flex-col items-center gap-2 text-muted-foreground">
                   <Inbox aria-hidden="true" className="size-6" />
@@ -355,13 +356,13 @@ export const ReportManagementPage: React.FC = () => {
 
       {selectedId && (
         <Dialog open onOpenChange={open => { if (!open && !actionBusy) closeDetail(); }}>
-          <DialogContent variant="side" className="max-w-4xl" closeDisabled={actionBusy} aria-describedby={undefined}>
+          <DialogContent variant="side" className="max-w-4xl [overflow-wrap:anywhere]" closeDisabled={actionBusy} aria-describedby={undefined}>
             <DialogTitle className="mb-4">Báo cáo #{selectedId}</DialogTitle>
             {detailLoading && <p role="status" className="text-sm text-muted-foreground">Đang tải chi tiết báo cáo…</p>}
             {detailError && (
               <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-danger-bg p-3 text-sm text-danger">
                 <span>{detailError}</span>
-                <Button type="button" variant="danger-soft" className="h-9 px-3" onClick={() => void loadDetail(selectedId)}>
+                <Button type="button" variant="danger-soft" className="h-11 whitespace-nowrap px-3" onClick={() => void loadDetail(selectedId)}>
                   Thử lại
                 </Button>
               </div>

@@ -1,3 +1,4 @@
+import { LOCATION_CATALOG } from './location-helpers';
 import type { Page, Route } from '@playwright/test';
 import { SURVEY_V1 } from './register-ui-fixtures';
 
@@ -27,6 +28,7 @@ export async function mockAuthApi(page: Page, options: { user?: Account | null; 
     const path = new URL(route.request().url()).pathname;
     const custom = options.handlers?.[path];
     if (custom) return custom(route, state);
+    if (path === '/api/v1/locations') return route.fulfill({ json: { data: LOCATION_CATALOG } });
     if (path === '/api/v1/auth/me') {
       state.meCalls++;
       if (state.calls > 0) state.refreshCalls++;

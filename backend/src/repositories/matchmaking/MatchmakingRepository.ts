@@ -111,6 +111,9 @@ const requestColumns = {
   costNote: matchmakingRequests.costNote,
   externalCourtName: matchmakingRequests.externalCourtName,
   externalCourtCity: matchmakingRequests.externalCourtCity,
+  externalCourtWard: matchmakingRequests.externalCourtWard,
+  externalCourtProvinceCode: matchmakingRequests.externalCourtProvinceCode,
+  externalCourtWardCode: matchmakingRequests.externalCourtWardCode,
   externalCourtDistrict: matchmakingRequests.externalCourtDistrict,
   externalCourtAddress: matchmakingRequests.externalCourtAddress,
   bookingId: matchmakingRequests.bookingId,
@@ -123,6 +126,9 @@ export type RecruitmentCancellationReason =
   | 'HOST_CANCELLED' | 'HOST_LEFT' | 'COURT_NOT_BOOKED' | 'INSUFFICIENT_PLAYERS' | 'BOOKING_CANCELLED' | 'PLAYER_LEFT' | 'AUTHOR_DELETED';
 
 export interface ExternalCourtFields {
+  ward?: string;
+  provinceCode?: string;
+  wardCode?: string;
   name: string;
   city: string;
   district: string;
@@ -684,6 +690,9 @@ export class MatchmakingRepository {
       .set({
         externalCourtName: court.name,
         externalCourtCity: court.city,
+        externalCourtWard: court.ward ?? null,
+        externalCourtProvinceCode: court.provinceCode ?? null,
+        externalCourtWardCode: court.wardCode ?? null,
         externalCourtDistrict: court.district,
         externalCourtAddress: court.address,
         updatedAt: new Date(),

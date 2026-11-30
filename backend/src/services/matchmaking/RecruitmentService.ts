@@ -1,3 +1,4 @@
+import { currentLocationSchema } from '../../validation/location';
 import { db } from '../../db';
 import { AppError, NotFoundError, ValidationError } from '../../errors/AppError';
 import { matchmakingRepository } from '../../repositories/matchmaking/MatchmakingRepository';
@@ -33,8 +34,8 @@ const FIXED_SLOTS: Record<'SINGLES' | 'DOUBLES', number> = { SINGLES: 2, DOUBLES
 /** Casual group duration (matrix §3.12, approved 2026-10-31): 60–180, default 90. */
 const GROUP_DURATION = { min: 60, max: 180, default: 90 } as const;
 const COST_NOTE_MAX = 200;
-/** database-schema.md §13.3 lengths; city/district bounded like the feed filters (100). */
-const COURT_LIMITS = { name: 120, city: 100, district: 100, address: 200 } as const;
+/** Free-text venue fields; geographic fields are validated against the current catalog. */
+const COURT_LIMITS = { name: 120, address: 200 } as const;
 
 const badRequest = (code: string, message: string) => new AppError(code, 400, message);
 const conflict = (code: string, message: string) => new AppError(code, 409, message);
@@ -84,20 +85,22 @@ export function recruitmentAccess(relation: RecruitmentViewerRelation, published
 }
 
 /**
- * MM-28 external court validation, shared by creation and PUT /:id/court. All four fields
- * are required and trimmed (all-or-none CHECK, §13.3); invalid → 400 MATCHMAKING_INVALID_COURT.
+ * MM-28 external court validation, shared by creation and PUT /:id/court. Venue name/address and current province/ward
+ * are required; historical district is empty on new writes. Invalid → 400 MATCHMAKING_INVALID_COURT.
  */
 export function normalizeExternalCourt(input: unknown): NormalizedExternalCourt {
   const source = (input ?? {}) as Record<string, unknown>;
   const court: Record<string, string> = {};
-  for (const field of ['name', 'city', 'district', 'address'] as const) {
+  for (const field of ['name', 'address'] as const) {
     const value = typeof source[field] === 'string' ? (source[field] as string).trim() : '';
     if (!value || [...value].length > COURT_LIMITS[field]) {
-      throw badRequest('MATCHMAKING_INVALID_COURT', 'Thông tin sân không hợp lệ: cần tên sân, tỉnh/thành, quận/huyện và địa chỉ');
+      throw badRequest('MATCHMAKING_INVALID_COURT', 'Thông tin sân không hợp lệ: cần tên sân và địa chỉ');
     }
     court[field] = value;
   }
-  return { name: court.name, city: court.city, district: court.district, address: court.address };
+  const location = currentLocationSchema.safeParse(source);
+  if (!location.success) throw badRequest('MATCHMAKING_INVALID_COURT', 'Chọn tỉnh/thành phố và phường/xã hợp lệ trong danh mục');
+  return { name: court.name, address: court.address, ...location.data };
 }
 
 function pickFields(source: Record<string, unknown>, allowed: readonly string[]): Record<string, unknown> {
@@ -464,7 +467,7 @@ export class RecruitmentService implements RecruitmentPort {
         Object.assign(candidate, {
           acceptedCount: accepted,
           externalCourt: row.external_court_name
-            ? { name: row.external_court_name, city: row.external_court_city, district: row.external_court_district, address: row.external_court_address, verified: false }
+            ? { name: row.external_court_name, city: row.external_court_city, ward: row.external_court_ward, provinceCode: row.external_court_province_code, wardCode: row.external_court_ward_code, district: row.external_court_district, address: row.external_court_address, verified: false }
             : null,
           members: members
             .filter((m: any) => m.requestId === requestId)

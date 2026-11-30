@@ -9,6 +9,7 @@ export interface CourtSearchState {
   name: string;
   city: string;
   district: string;
+  ward: string;
   date: string;
   from: string;
   to: string;
@@ -30,6 +31,7 @@ export function readCourtSearch(params: URLSearchParams, today: string): CourtSe
     name: text(params.get('name')),
     city: text(params.get('city')),
     district: text(params.get('district')),
+    ward: text(params.get('ward')),
     date: DATE.test(date) && date >= today ? date : today,
     from: validWindow ? from : '',
     to: validWindow ? to : '',
@@ -44,6 +46,7 @@ export function writeCourtSearch(state: CourtSearchState, base: URLSearchParams,
   set('name', state.name.trim());
   set('city', state.city.trim());
   set('district', state.district.trim());
+  set('ward', state.ward.trim());
   set('date', state.date && state.date !== today ? state.date : '');
   set('from', state.from);
   set('to', state.to);
@@ -57,6 +60,7 @@ export function toCourtSearchParams(state: CourtSearchState): CourtSearchParams 
     name: state.name || undefined,
     city: state.city || undefined,
     district: state.district || undefined,
+    ward: state.ward || undefined,
     date: state.date,
     startTime: hasWindow ? state.from : undefined,
     endTime: hasWindow ? state.to : undefined,
@@ -71,6 +75,7 @@ export function courtFilterSchema(today: string) {
     name: z.string().trim().max(100, 'Tối đa 100 ký tự.'),
     city: z.string().trim().max(100, 'Tối đa 100 ký tự.'),
     district: z.string().trim().max(100, 'Tối đa 100 ký tự.'),
+    ward: z.string(),
     date: z.string().regex(DATE, 'Vui lòng chọn ngày chơi.').refine(value => value >= today, 'Không thể chọn ngày đã qua.'),
     from: z.string(),
     to: z.string(),

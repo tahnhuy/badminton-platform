@@ -12,7 +12,7 @@ const TIMING: KeyframeAnimationOptions = { duration: 280, easing: 'cubic-bezier(
  * - Search-parameter changes (filters, tabs kept in the URL) do not replay it.
  * The animation leaves no `translate` behind, so fixed children stay fixed.
  */
-export function RouteTransition({ children }: { children: ReactNode }) {
+export function RouteTransition({ children, slide = true }: { children: ReactNode; slide?: boolean }) {
   const { pathname, hash } = useLocation();
   const ref = useRef<HTMLDivElement>(null);
   const previous = useRef(pathname);
@@ -21,8 +21,11 @@ export function RouteTransition({ children }: { children: ReactNode }) {
     if (previous.current === pathname) return;
     previous.current = pathname;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduce) ref.current?.animate?.(KEYFRAMES, TIMING);
-  }, [pathname]);
+    // Shells containing fixed navigation must keep their viewport containing block.
+    const keyframes = slide ? KEYFRAMES : [{ opacity: 0 }, { opacity: 1 }];
+    const animation = !reduce ? ref.current?.animate?.(keyframes, TIMING) : undefined;
+    return () => animation?.cancel();
+  }, [pathname, slide]);
 
   useEffect(() => {
     if (hash) return; // in-page anchors scroll themselves

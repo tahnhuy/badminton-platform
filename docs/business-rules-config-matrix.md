@@ -258,6 +258,12 @@ Example:
 
 These two bookings are valid.
 
+For the current day, the earliest offered start is rounded up to the next
+`BOOKING_SLOT_STEP_MINUTES` boundary strictly after the current time in
+`Asia/Ho_Chi_Minh`. Past dates offer no intervals; future dates are not rounded.
+This only shapes the offered start time — creating a Booking still only rejects
+a start in the past.
+
 ## 2.3 Booking Price
 
 The final Booking amount is calculated from the applicable pricing
@@ -1311,6 +1317,11 @@ received an `expires_at` or equivalent deadline.
   `BOOKING_ADVANCE_WINDOW_DAYS`                                     `7` Maximum advance
                                                                         booking window
 
+  `BOOKING_SLOT_STEP_MINUTES`                                       `5` Current-day start
+                                                                        rounding step
+                                                                        (ENUM 5/10/15/20/
+                                                                        30/60)
+
   `MAINTENANCE_ADVANCE_WINDOW_DAYS`                                `90` Independent advance
                                                                         maintenance window
 
@@ -1342,6 +1353,12 @@ received an `expires_at` or equivalent deadline.
 
    `REFUND_PROCESSING_TIMEOUT_MINUTES`                            `1440` Refund processing timeout
   -------------------------------------------------------------------------------------------
+
+Decision recorded 2026-11-30 (Human owner): `BOOKING_SLOT_STEP_MINUTES` is an
+ENUM of `5`, `10`, `15`, `20`, `30`, `60` minutes, default `5`, and controls
+only the current-day start-time rounding described in §2.2. It does not add a
+start-time alignment rule to Booking creation. Shared-document edits await
+teammate PR review before merge.
 
 ------------------------------------------------------------------------
 

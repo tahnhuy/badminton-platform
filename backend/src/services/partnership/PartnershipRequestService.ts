@@ -1,3 +1,4 @@
+import { currentLocationSchema } from '../../validation/location';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, users } from '../../db';
@@ -35,6 +36,7 @@ export class PartnershipRequestService {
       logger.warn('Owner partnership request rejected by honeypot', { code: 'OWNER_REQUEST_HONEYPOT' });
       return;
     }
+    const location = currentLocationSchema.parse(input);
     // One role per account: the email of an existing account cannot become a Court Owner (PRD §6.1).
     const [account] = await db.select({ id: users.id }).from(users).where(eq(users.email, input.email)).limit(1);
     if (account) {
@@ -50,8 +52,7 @@ export class PartnershipRequestService {
         phone: input.phone,
         facilityName: input.facilityName,
         addressLine: input.addressLine,
-        district: input.district,
-        city: input.city,
+        ...location,
         expectedCourts: input.expectedCourts,
         note: input.note ?? null,
         submittedIp: ip?.slice(0, 45) ?? null,

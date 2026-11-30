@@ -143,6 +143,9 @@ export class MatchService {
       ? {
         name: recruitment.externalCourtName,
         city: recruitment.externalCourtCity,
+        ward: recruitment.externalCourtWard,
+        provinceCode: recruitment.externalCourtProvinceCode,
+        wardCode: recruitment.externalCourtWardCode,
         district: recruitment.externalCourtDistrict,
         address: recruitment.externalCourtAddress,
         verified: false,

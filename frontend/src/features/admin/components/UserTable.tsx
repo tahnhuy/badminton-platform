@@ -92,5 +92,5 @@ export function UserTable({ users, isLoading, selectedIds, onSelectToggle, onSel
       </div>
     },
   ];
-  return <DataTable<User> data={users} columns={columns} keyExtractor={u => u.id} isLoading={isLoading} selectable selectedIds={selectedIds} onSelectAll={onSelectAllToggle} onSelectItem={id => onSelectToggle(Number(id))} emptyState={<EmptyState icon={Users} title="Không tìm thấy người dùng" description="Không có tài khoản nào phù hợp với bộ lọc hoặc từ khóa tìm kiếm của bạn." />} />;
+  return <DataTable<User> data={users} columns={columns} keyExtractor={u => u.id} rowClassName={() => '[&>td]:align-middle'} isLoading={isLoading} selectable selectedIds={selectedIds} onSelectAll={onSelectAllToggle} onSelectItem={id => onSelectToggle(Number(id))} emptyState={<EmptyState icon={Users} title="Không tìm thấy người dùng" description="Không có tài khoản nào phù hợp với bộ lọc hoặc từ khóa tìm kiếm của bạn." />} />;
 }
