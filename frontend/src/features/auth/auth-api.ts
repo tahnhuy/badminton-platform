@@ -22,8 +22,11 @@ export interface RegisterPayload {
 
 export interface RegistrationChallenge {
   challengeId: string;
+  /** The current code's expiry. */
   expiresAt: string;
   resendAvailableAt: string;
+  /** Registration only: the pending registration's expiry; until then an expired code can still be resent. */
+  sessionExpiresAt?: string;
 }
 
 export interface ResetAuthorization {

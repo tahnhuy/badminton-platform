@@ -18,11 +18,11 @@ export function RegisterPage() {
     staleTime: Infinity,
     retry: (count, error) => !(error instanceof ApiError && error.code === SURVEY_UNAVAILABLE) && shouldRetryRequest(count, error),
   });
-  return <RegisterShell note="Khảo sát trình độ ban đầu" className="pb-24 lg:pb-0">
+  return <RegisterShell className="pb-24 lg:pb-0">
     <main aria-label="Đăng ký người chơi">
       {survey.data
         ? <RegisterWizardView survey={survey.data} />
-        : <div className="mx-auto max-w-110 rounded-panel border border-border bg-card px-6 py-10 text-center shadow-panel sm:px-10">
+        : <div className="mx-auto max-w-110 rounded-panel border border-border/80 bg-card px-6 py-10 text-center shadow-float sm:px-10">
           <h1 className="text-2xl font-extrabold tracking-tight">Đăng ký người chơi</h1>
           {survey.isPending
             ? <p role="status" className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />Đang tải khảo sát trình độ…</p>

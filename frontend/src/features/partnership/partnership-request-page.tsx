@@ -8,11 +8,12 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import courtScene from '@/assets/illustrations/badminton-court.svg';
 import { BrandLogo } from '@/components/common/brand-logo';
 import { LabeledInput } from '@/components/common/labeled-input';
 import { ApiError } from '@/shared/api/http-client';
-import { AUTH_SURFACE_CLASS, BRAND_HOME_LINK_CLASS } from '@/features/auth/auth-theme';
+import { AUTH_CARD_CLASS, AUTH_CONTAINER_CLASS, AUTH_SCENE_CLASS, BRAND_HOME_LINK_CLASS } from '@/features/auth/auth-theme';
+import { AuthBackdrop } from '@/features/auth/auth-backdrop';
+import { cn } from '@/shared/utils/cn';
 import { AuthHomeLink } from '@/features/auth/auth-home-link';
 import { useAuth } from '@/features/auth/use-auth';
 import { partnershipApi } from './partnership-api';
@@ -89,19 +90,16 @@ export function PartnershipRequestPage() {
     }
   });
 
-  return <div data-slot="partnership-page" className={AUTH_SURFACE_CLASS}>
-    <div className="mx-auto max-w-360">
-      <header className="flex h-18 items-center justify-between gap-5 min-[50.0625rem]:h-23">
+  return <div data-slot="partnership-page" className={AUTH_SCENE_CLASS}>
+    <AuthBackdrop />
+    <div className={cn(AUTH_CONTAINER_CLASS, 'flex min-h-svh flex-col')}>
+      <header className="flex h-18 items-center justify-between gap-5 lg:h-24">
         <Link to="/" aria-label="Về trang giới thiệu SmashPro" className={BRAND_HOME_LINK_CLASS}><BrandLogo compactOnMobile /></Link>
-        <p className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex">
-          <span aria-hidden="true" className="size-1 rounded-full bg-primary" />Hợp tác chủ sân
-        </p>
         <AuthHomeLink />
       </header>
-      <div className="grid overflow-hidden rounded-panel border border-border bg-card shadow-panel lg:min-h-[max(45rem,calc(100svh-10.5rem))] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
+      <div className="grid flex-1 items-center gap-8 pb-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.25fr)] lg:gap-12 lg:pb-10 xl:gap-16">
         <PartnershipHero />
-        <main className="relative flex min-w-0 items-center overflow-hidden px-5 py-7 sm:px-9 sm:py-9 xl:px-14">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 size-56 rounded-full border border-primary/5 ring-28 ring-primary/2" />
+        <main className={cn(AUTH_CARD_CLASS, 'relative z-10 min-w-0 px-5 py-7 motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:px-9 sm:py-9 xl:px-11')}>
           <div className="relative mx-auto w-full max-w-190">
             {view === 'success' ? <SuccessState /> : disabled ? <DisabledState /> : <>
               <h2 className="text-xl font-bold tracking-tight">Gửi yêu cầu hợp tác</h2>
@@ -165,38 +163,31 @@ export function PartnershipRequestPage() {
           </div>
         </main>
       </div>
-      <footer className="px-1 py-5 text-xs text-muted-foreground">
-        <p>SmashPro <span aria-hidden="true" className="px-2 opacity-50">/</span> Cộng đồng cầu lông</p>
-      </footer>
     </div>
   </div>;
 }
 
-/** Forest brand panel (same surface as the sign-in hero): pitch, benefits, the three steps and the court art. */
+/** Left half of the light Auth scene: pitch, benefits and the three steps, in the Sign-in hero's type. */
 function PartnershipHero() {
-  return <section aria-labelledby="partnership-title" className="relative isolate overflow-hidden bg-brand-forest px-6 py-7 text-white sm:px-9 sm:py-9 lg:flex lg:flex-col xl:px-11 xl:py-11">
-    <div aria-hidden="true" className="absolute inset-0 -z-2 bg-[radial-gradient(ellipse_at_45%_62%,var(--color-brand-glow),transparent_60%),linear-gradient(145deg,var(--color-brand-moss),var(--color-brand-forest-deep)_75%)]" />
-    <div aria-hidden="true" className="absolute inset-0 -z-1 bg-[radial-gradient(var(--color-brand-grid)_0.7px,transparent_0.7px)] bg-size-[13px_13px] opacity-70" />
-    <img src={courtScene} alt="" aria-hidden="true" width={720} height={480} draggable={false}
-      className="pointer-events-none absolute -bottom-6 -right-16 -z-1 hidden w-[115%] max-w-none opacity-25 min-[90rem]:block" />
-    <p className="flex items-center gap-2 text-2xs font-semibold tracking-[0.18em] text-brand-mint">
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-brand-lime" />DÀNH CHO CHỦ SÂN
+  return <section aria-labelledby="partnership-title" className="relative min-w-0 motion-safe:animate-rise">
+    <p className="flex items-center gap-3 text-2xs font-bold tracking-[0.24em] text-brand-forest">
+      <span aria-hidden="true" className="h-0.5 w-10 rounded-full bg-brand-leaf" />DÀNH CHO CHỦ SÂN
     </p>
-    <h1 id="partnership-title" className="mt-4 text-balance text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl xl:text-5xl">
-      Đưa sân của bạn lên <span className="text-brand-lime">SmashPro.</span>
+    <h1 id="partnership-title" className="mt-4 text-balance text-4xl font-extrabold leading-[1.05] tracking-tighter text-brand-forest sm:text-5xl lg:mt-6">
+      Đưa sân của bạn lên <span className="bg-linear-to-r from-brand-accent to-brand-leaf bg-clip-text text-transparent">SmashPro.</span>
     </h1>
-    <p className="mt-4 max-w-110 text-sm leading-6 text-brand-mint lg:text-base lg:leading-7">
+    <p className="mt-4 max-w-110 text-sm leading-6 text-muted-foreground lg:mt-5 lg:text-base lg:leading-7">
       Người chơi tìm sân, đặt giờ và ghép kèo ngay trên SmashPro. Bạn lo sân, phần lịch đặt và thanh toán để SmashPro lo.
     </p>
-    <ul className="mt-5 grid gap-2.5 pb-8 text-sm text-white/90 lg:pb-10">
-      {BENEFITS.map(({ Icon, text }) => <li key={text} className="flex items-center gap-2.5">
-        <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-lime/12 text-brand-lime"><Icon className="size-4" /></span>{text}
+    <ul className="mt-6 grid gap-3 text-sm text-foreground">
+      {BENEFITS.map(({ Icon, text }) => <li key={text} className="flex items-center gap-3">
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-card text-primary shadow-sm ring-1 ring-primary/10"><Icon className="size-4" /></span>{text}
       </li>)}
     </ul>
-    <ol className="relative hidden gap-4 rounded-2xl border border-white/10 bg-brand-forest-deep/55 p-5 backdrop-blur-sm lg:mt-auto lg:grid">
+    <ol aria-label="Quy trình hợp tác" className="mt-8 hidden gap-4 rounded-2xl border border-border/80 bg-card/70 p-5 shadow-sm backdrop-blur-sm lg:grid">
       {STEPS.map((step, index) => <li key={step.title} className="flex gap-3.5">
-        <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-lime text-xs font-extrabold text-brand-forest">{index + 1}</span>
-        <div><p className="text-sm font-semibold">{step.title}</p><p className="mt-0.5 text-sm leading-5.5 text-brand-mint">{step.text}</p></div>
+        <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground">{index + 1}</span>
+        <div><p className="text-sm font-semibold">{step.title}</p><p className="mt-0.5 text-sm leading-5.5 text-muted-foreground">{step.text}</p></div>
       </li>)}
     </ol>
   </section>;

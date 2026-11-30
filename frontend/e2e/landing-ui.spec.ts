@@ -218,3 +218,26 @@ test('the logo on Sign-in and on Register returns to the landing page', async ({
   await expect(page).toHaveURL('/');
   await expect(page.locator('[data-slot="landing-page"]')).toBeVisible();
 });
+
+test('hero loops and the flying shuttle pause once the hero is scrolled away', async ({ page }) => {
+  await openLanding(page);
+  const flight = page.locator('[data-slot="hero-art"] svg').first();
+  const paused = () => flight.evaluate(svg => (svg as SVGSVGElement).animationsPaused());
+  await expect.poll(paused).toBe(false);
+  await page.locator('#levels').scrollIntoViewIfNeeded();
+  await expect.poll(paused).toBe(true);
+  await expect(page.locator('#top')).toHaveClass(/animation-play-state:paused/);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(paused).toBe(false);
+});
+
+test('scroll reveals replay every time a section comes back into view', async ({ page }) => {
+  await openLanding(page);
+  const firstStep = page.locator('#how li').first();
+  await page.locator('#how').scrollIntoViewIfNeeded();
+  await expect(firstStep).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => firstStep.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(0.5);
+  await page.locator('#how').scrollIntoViewIfNeeded();
+  await expect(firstStep).toHaveCSS('opacity', '1');
+});

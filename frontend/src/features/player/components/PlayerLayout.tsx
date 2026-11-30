@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { RouteTransition } from '@/components/common/route-transition';
 import { Outlet } from 'react-router-dom';
 import { SkipLink } from '@/components/common/skip-link';
 import { GlobalChatDock } from '../../messaging/components/GlobalChatDock';
@@ -15,7 +16,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
     <div className="flex min-h-svh flex-col bg-background pb-[calc(4rem+env(safe-area-inset-bottom))] font-sans text-foreground lg:pb-0">
       <SkipLink />
       <PlayerHeader unreadMessages={unreadMessages} />
-      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">{children ?? <Outlet />}</main>
+      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">{children ?? <RouteTransition><Outlet /></RouteTransition>}</main>
       <PlayerFooter />
       <PlayerBottomNav unreadMessages={unreadMessages} />
       <GlobalChatDock />

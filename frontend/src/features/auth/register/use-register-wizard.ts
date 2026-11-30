@@ -22,6 +22,8 @@ export const questionHeadingId = (id: string) => `question-${id}`;
 export const STEP_HEADING_ID = 'register-step-heading';
 export const NEXT_BUTTON_ID = 'register-next';
 
+const remainingHint = (count: number) => `Còn ${count} kỹ năng chưa chọn, chọn tiếp nhé.`;
+
 function initialState(survey: SkillSurvey) {
   const questions = questionMap(survey);
   const draft = readRegisterDraft();
@@ -68,6 +70,10 @@ export function useRegisterWizard(survey: SkillSurvey) {
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
   const [existingEmail, setExistingEmail] = useState(false);
   const [attention, setAttention] = useState(false);
+  /** Skills the visitor has left; only these can show as "skipped" (an unseen skill is never flagged). */
+  const [visitedSkills, setVisitedSkills] = useState<ReadonlySet<string>>(() => new Set());
+  /** Soft reminder on the skill step ("Còn 8 kỹ năng…"), replacing red errors while the visitor is still going. */
+  const [skillHint, setSkillHint] = useState<string | null>(null);
   /** Focus moves to the new step/skill heading only after the user navigates, not on first render. */
   const [focusOnEnter, setFocusOnEnter] = useState(false);
   const advanceTimer = useRef<number | undefined>(undefined);
@@ -115,17 +121,25 @@ export function useRegisterWizard(survey: SkillSurvey) {
     return () => window.clearTimeout(timer);
   }, [missingFocus]);
 
+  const markVisited = useCallback((id: string | undefined) => {
+    if (!id) return;
+    setVisitedSkills(current => current.has(id) ? current : new Set(current).add(id));
+  }, []);
+
   const goToSkill = useCallback((index: number) => {
     if (index < 0 || index >= skillIds.length || index === safeSkillIndex) return;
     window.clearTimeout(advanceTimer.current);
+    markVisited(skillIds[safeSkillIndex]);
     setDirection(index > safeSkillIndex ? 1 : -1);
     setFocusOnEnter(true);
     setSkillIndex(index);
-  }, [skillIds.length, safeSkillIndex]);
+  }, [skillIds, safeSkillIndex, markVisited]);
 
   const goToStep = useCallback((index: number, options: { missing?: string[] } = {}) => {
     if (index < 0 || index > accountStep || index === step) return;
     window.clearTimeout(advanceTimer.current);
+    if (isSkillStep(survey, step, questions)) markVisited(skillIds[safeSkillIndex]);
+    setSkillHint(null);
     setResumed(false);
     setDirection(index > step ? 1 : -1);
     setFocusOnEnter(true);
@@ -140,16 +154,17 @@ export function useRegisterWizard(survey: SkillSurvey) {
     }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-  }, [accountStep, step, survey, questions, answers]);
+  }, [accountStep, step, survey, questions, answers, markVisited, skillIds, safeSkillIndex]);
 
   const showMissing = useCallback((ids: string[]) => {
-    setMissing(ids);
     if (isSkillStep(survey, step, questions)) {
+      // Not an error yet: guide to the first open skill with a soft reminder, no red flags.
+      setSkillHint(remainingHint(ids.length));
       const index = skillIds.indexOf(ids[0]);
-      if (index === safeSkillIndex) setMissingFocus({ id: ids[0] });
-      else goToSkill(index);
+      if (index !== safeSkillIndex) goToSkill(index);
       return;
     }
+    setMissing(ids);
     setMissingFocus({ id: ids[0] });
   }, [survey, step, questions, skillIds, safeSkillIndex, goToSkill]);
 
@@ -162,6 +177,26 @@ export function useRegisterWizard(survey: SkillSurvey) {
 
   const back = useCallback(() => goToStep(step - 1), [goToStep, step]);
 
+  /**
+   * Skill step primary action: the next open skill (after the current one, then from the start), or the
+   * next step once all skills are answered. The only forward button on that step, so it never blocks.
+   */
+  const nextSkill = useCallback(() => {
+    const open = skillIds.filter(id => answers[id] === undefined);
+    if (open.length === 0) { next(); return; }
+    const after = skillIds.findIndex((id, index) => index > safeSkillIndex && answers[id] === undefined);
+    const target = after >= 0 ? after : skillIds.findIndex(id => answers[id] === undefined);
+    const leaving = answers[skillIds[safeSkillIndex]] === undefined;
+    if (target === safeSkillIndex || leaving) setSkillHint(remainingHint(open.length));
+    if (target !== safeSkillIndex) goToSkill(target);
+  }, [skillIds, answers, safeSkillIndex, next, goToSkill]);
+
+  /** Skill step back action: the previous skill, or the previous step from the first skill. */
+  const previousSkill = useCallback(() => {
+    if (safeSkillIndex > 0) goToSkill(safeSkillIndex - 1);
+    else back();
+  }, [safeSkillIndex, goToSkill, back]);
+
   const scheduleAdvance = useCallback((current: number, nextAnswers: SurveyAnswers, wasComplete: boolean) => {
     window.clearTimeout(advanceTimer.current);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -170,7 +205,8 @@ export function useRegisterWizard(survey: SkillSurvey) {
       const any = after >= 0 ? after : skillIds.findIndex(id => nextAnswers[id] === undefined);
       if (any >= 0) { goToSkill(any); return; }
       if (wasComplete) return; // editing an already complete set: no repeated "done" cue
-      toast(`Đã xong ${skillIds.length} kỹ năng · bấm Tiếp tục`);
+      // Top of the screen: the bottom-right toast would cover the sticky "Tiếp tục" button it points to.
+      toast.success(`Đã xong ${skillIds.length} kỹ năng`, { description: 'Bấm Tiếp tục để sang bước tiếp theo.', position: 'top-center' });
       document.getElementById(NEXT_BUTTON_ID)?.focus({ preventScroll: true });
       setAttention(true);
       window.clearTimeout(attentionTimer.current);
@@ -182,6 +218,7 @@ export function useRegisterWizard(survey: SkillSurvey) {
     const wasComplete = skillIds.length > 0 && skillIds.every(skillId => answers[skillId] !== undefined);
     const nextAnswers = clearHiddenAnswers(questions, { ...answers, [id]: value });
     setAnswers(nextAnswers);
+    setSkillHint(null);
     setMissing(current => current.filter(item => item !== id && nextAnswers[item] === undefined));
     if (options.advance && questions[id]?.type === 'SKILL') scheduleAdvance(skillIds.indexOf(id), nextAnswers, wasComplete);
   }, [answers, questions, scheduleAdvance, skillIds]);
@@ -199,7 +236,7 @@ export function useRegisterWizard(survey: SkillSurvey) {
   const onValid = async (values: AccountValues) => {
     const incomplete = survey.steps.findIndex((_, index) => stepMissing(survey, index, questions, answers).length > 0);
     if (incomplete >= 0) {
-      toast(`Bước ${incomplete + 1} còn câu chưa trả lời`);
+      toast.warning(`Bước ${incomplete + 1} còn câu chưa trả lời`, { description: 'Hoàn thành các câu còn thiếu rồi tạo tài khoản.' });
       goToStep(incomplete, { missing: stepMissing(survey, incomplete, questions, answers) });
       return;
     }
@@ -257,7 +294,7 @@ export function useRegisterWizard(survey: SkillSurvey) {
           setAnswers(nextAnswers);
           const target = survey.steps.findIndex(item => item.questionIds.some(id => invalidQuestions.includes(id)));
           goToStep(target, { missing: stepMissing(survey, target, questions, nextAnswers) });
-          toast('Một số câu trả lời chưa hợp lệ, vui lòng chọn lại.');
+          toast.error('Một số câu trả lời chưa hợp lệ', { description: 'Vui lòng chọn lại các câu được đánh dấu.' });
           return;
         }
         if (fields.some(isAccountField)) return;
@@ -277,7 +314,7 @@ export function useRegisterWizard(survey: SkillSurvey) {
   return {
     survey, questions, accountStep, step, maxStep, skillIds, skillIndex: safeSkillIndex, answers, direction, missing, shakeId,
     resumed, dismissResume: () => setResumed(false), resetDraft, submitError, existingEmail, attention, focusOnEnter,
-    form, submit, next, back, goToStep, goToSkill, answer,
+    visitedSkills, skillHint, form, submit, next, back, nextSkill, previousSkill, goToStep, goToSkill, answer,
   };
 }
 

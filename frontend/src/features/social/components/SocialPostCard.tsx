@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useId, useRef, useState } from 'react';
+import { AnimatePresence, domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
+import { RollingNumber } from '@/components/common/rolling-number';
 import { Ellipsis, Flag, MessageCircle, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -7,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from '@/shared/utils/cn';
 import { ReportDialog } from '../../../components/common/ReportDialog';
 import { AuthorizedImage } from '../../../components/common/AuthorizedImage';
-import { ReactionPicker } from '../../../components/common/ReactionPicker';
+import { ReactionButton } from '../../../components/common/ReactionButton';
 import { REACTIONS, type ReactionType } from '../../../components/common/reactions';
 import type { PostCard } from '../types';
 import type { SkillLevel } from '../../matchmaking/types/matchmaking';
@@ -16,14 +17,24 @@ import { dateTime, socialError } from '../utils';
 import { AuthorRow, Notice } from './SocialUi';
 import { backgroundClass } from './post-backgrounds';
 import { PostComposer } from './PostComposer';
+import { FeedComments } from './FeedComments';
 import { Textarea } from '@/components/ui/textarea';
 import { ResultPostCard } from '../../tournaments/components/ResultPostCard';
 
-export function SocialPostCard({ post, skills, detail = false, onChanged, onDeleted }: { post: PostCard; skills: SkillLevel[]; detail?: boolean; onChanged: (post: PostCard) => void; onDeleted: (id: number) => void }) {
+/**
+ * `detail`: on the post page. "Bình luận" then goes to the page's own comment box (`onComment`); in the feed it
+ * opens the comments inside the card.
+ */
+export function SocialPostCard({ post, skills, detail = false, onChanged, onDeleted, onComment }: { post: PostCard; skills: SkillLevel[]; detail?: boolean; onChanged: (post: PostCard) => void; onDeleted: (id: number) => void; onComment?: () => void }) {
   const [editing, setEditing] = useState(false); const [deleting, setDeleting] = useState(false); const [reporting, setReporting] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const pending = useRef(false);
-  const [showReactions, setShowReactions] = useState(detail);
+  /** Reactions shown while a reaction request is in flight (optimistic); null = the post's own. */
+  const [optimistic, setOptimistic] = useState<PostCard['reactions'] | null>(null);
   const [disabled, setDisabled] = useState(false);
+  /** Feed only: the comments open inside the card (the post page has its own full thread). */
+  const [commenting, setCommenting] = useState(false); const commentsId = useId();
+  const comment = () => { if (detail) onComment?.(); else setCommenting(value => !value); };
+  const latest = useRef(post); useEffect(() => { latest.current = post; }, [post]); // a comment sent while a reaction lands must not undo it
   const nextAction = useRef<'edit' | 'delete' | 'report' | null>(null); const menuTrigger = useRef<HTMLButtonElement>(null);
   const act = async (command: () => Promise<unknown>, remove = false) => {
     if (pending.current) return; pending.current = true; setBusy(true); setError('');
@@ -31,8 +42,17 @@ export function SocialPostCard({ post, skills, detail = false, onChanged, onDele
     catch (reason) { setError(socialError(reason)); if (reason instanceof Error && 'code' in reason && reason.code === 'SOCIAL_DISABLED') setDisabled(true); }
     finally { pending.current = false; setBusy(false); }
   };
-  const react = (type: ReactionType | null) => { void act(() => socialApi.reaction(post.id, type)); };
-  const current = REACTIONS.find(item => item.type === post.reactions.viewerReaction);
+  const reactions = optimistic ?? post.reactions;
+  // Optimistic: the count and the button change at once; a failure restores the previous state.
+  const react = async (type: ReactionType | null) => {
+    if (pending.current) return;
+    const next = applyReaction(post.reactions, type);
+    pending.current = true; setOptimistic(next); setError('');
+    try { await socialApi.reaction(post.id, type); onChanged({ ...post, reactions: next }); }
+    catch (reason) { setError(socialError(reason)); if (reason instanceof Error && 'code' in reason && reason.code === 'SOCIAL_DISABLED') setDisabled(true); }
+    finally { pending.current = false; setOptimistic(null); }
+  };
+  const topReactions = REACTIONS.filter(r => (reactions.counts[r.type] ?? 0) > 0).sort((a, b) => reactions.counts[b.type] - reactions.counts[a.type]).slice(0, 3);
   const images = [...post.images].sort((a, b) => a.position - b.position);
   return <article className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm wrap-anywhere sm:p-6" aria-label={`Bài viết của ${post.author.displayName ?? 'người chơi'}`}>
     <AuthorRow person={post.author} subtitle={`${post.author.skillLevel?.name ?? 'Người chơi'} · ${dateTime(post.createdAt)}`}>
@@ -57,17 +77,26 @@ export function SocialPostCard({ post, skills, detail = false, onChanged, onDele
       <AuthorizedImage src={image.url} alt={`Ảnh bài viết ${i + 1}`} expandable />
     </div>)}</div>}
     {post.isEdited && <small className="text-xs text-muted-foreground">Đã chỉnh sửa</small>}
-    <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
-      <span>{REACTIONS.filter(r => post.reactions.counts[r.type] > 0).map(r => r.emoji).join(' ')} {post.reactions.total} cảm xúc</span>
-      <Link className="rounded-md hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to={`/posts/${post.id}#comments`}>{post.commentCount} bình luận</Link>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
+      <span className="inline-flex items-center gap-2">
+        <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion="user">
+          <span aria-hidden="true" className="flex empty:hidden">
+            <AnimatePresence initial={false} mode="popLayout">
+              {topReactions.map(r => <m.span key={r.type} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 20 }}
+                className="-ml-1 flex size-6 items-center justify-center rounded-full bg-card text-sm ring-2 ring-card first:ml-0">{r.emoji}</m.span>)}
+            </AnimatePresence>
+          </span>
+        </MotionConfig></LazyMotion>
+        <span><RollingNumber value={reactions.total} /> cảm xúc</span>
+      </span>
+      <button type="button" aria-expanded={detail ? undefined : commenting} aria-controls={detail ? undefined : commentsId} className="rounded-md hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={comment}><RollingNumber value={post.commentCount} /> bình luận</button>
     </div>
-    {showReactions && <ReactionPicker value={post.reactions.viewerReaction} onChange={react} disabled={busy || disabled} />}
     <div className="grid grid-cols-2 gap-2">
-      <Button type="button" variant="ghost" className={cn('h-11', current && 'bg-success-bg text-success hover:bg-success-bg-hover hover:text-success')} aria-expanded={showReactions} aria-pressed={!!current} disabled={disabled} onClick={() => setShowReactions(value => !value)}>
-        {current ? `${current.emoji} ${current.label}` : '👍 Thích'}
-      </Button>
-      <Button asChild variant="ghost" className="h-11"><Link to={`/posts/${post.id}#comments`}><MessageCircle aria-hidden="true" />Bình luận</Link></Button>
+      <ReactionButton value={reactions.viewerReaction} onChange={type => void react(type)} disabled={busy || disabled} />
+      <Button type="button" variant="ghost" className={cn('h-11', commenting && 'text-primary')} aria-expanded={detail ? undefined : commenting} aria-controls={detail ? undefined : commentsId} onClick={comment}><MessageCircle aria-hidden="true" />Bình luận</Button>
     </div>
+    {!detail && commenting && <FeedComments id={commentsId} postId={post.id} onCountChanged={total => onChanged({ ...latest.current, commentCount: total })} />}
     {error && <Notice error>{error}</Notice>}
     {editing && post.type !== 'TOURNAMENT_RESULT' && <PostComposer post={post} type="FREE" skills={skills} onClose={() => setEditing(false)} onSaved={saved => { onChanged(saved); setEditing(false); }} />}
     {editing && post.type === 'TOURNAMENT_RESULT' && <ResultBodyEditor post={post} onClose={() => setEditing(false)} onSaved={saved => { onChanged(saved); setEditing(false); }} />}
@@ -110,3 +139,13 @@ function ResultBodyEditor({ post, onClose, onSaved }: { post: PostCard; onClose:
     </DialogContent>
   </Dialog>;
 }
+
+/** The post's reactions after the viewer sets `type` (null removes): counts and total stay consistent. */
+function applyReaction(before: PostCard['reactions'], type: ReactionType | null): PostCard['reactions'] {
+  const counts = { ...before.counts };
+  let total = before.total;
+  if (before.viewerReaction) { counts[before.viewerReaction] = Math.max(0, (counts[before.viewerReaction] ?? 0) - 1); total = Math.max(0, total - 1); }
+  if (type) { counts[type] = (counts[type] ?? 0) + 1; total += 1; }
+  return { counts, total, viewerReaction: type };
+}
+

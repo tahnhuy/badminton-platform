@@ -10,20 +10,21 @@ import type { SurveyCriterion } from '../auth-api';
  * text or scoring lives here.
  */
 
-export interface StepCopy { eyebrow: string; heading: string; lead: string; hint: string }
+/** `highlight`: a phrase of `heading` shown in the brand color (it must occur in the heading verbatim). */
+export interface StepCopy { eyebrow: string; heading: string; lead: string; hint: string; highlight?: string }
 
 /** Copy around the API step title, keyed by the step's first question id. Unknown steps show the API title only. */
 const SURVEY_STEP_COPY: Record<string, StepCopy> = {
-  yearsPlaying: { eyebrow: 'Hiểu hành trình của bạn', heading: 'Bạn đã gắn bó với cầu lông thế nào?', lead: 'Vài câu về thời gian chơi và cách bạn học. Không có câu trả lời đúng hay sai.', hint: 'Khởi đầu câu chuyện của bạn' },
-  'skill.service': { eyebrow: 'Hiểu cách bạn chơi', heading: 'Bạn tự tin với đường cầu nào?', lead: 'Chọn mô tả gần nhất với cách bạn thường chơi hiện tại.', hint: 'Cách bạn làm chủ đường cầu' },
-  rallyConsistency: { eyebrow: 'Nhịp độ trên sân', heading: 'Khi vào trận, bạn trụ được đến đâu?', lead: 'Nghĩ về những buổi chơi gần đây với người cùng trình độ.', hint: 'Nhịp độ trên sân' },
+  yearsPlaying: { eyebrow: 'Hiểu hành trình của bạn', heading: 'Bạn đã gắn bó với cầu lông thế nào?', highlight: 'gắn bó với cầu lông', lead: 'Vài câu về thời gian chơi và cách bạn học. Không có câu trả lời đúng hay sai.', hint: 'Khởi đầu câu chuyện của bạn' },
+  'skill.service': { eyebrow: 'Hiểu cách bạn chơi', heading: 'Bạn tự tin với đường cầu nào?', highlight: 'đường cầu', lead: 'Chọn mô tả gần nhất với cách bạn thường chơi hiện tại.', hint: 'Cách bạn làm chủ đường cầu' },
+  rallyConsistency: { eyebrow: 'Nhịp độ trên sân', heading: 'Khi vào trận, bạn trụ được đến đâu?', highlight: 'trụ được', lead: 'Nghĩ về những buổi chơi gần đây với người cùng trình độ.', hint: 'Nhịp độ trên sân' },
   // No lead: Q16's own API description already says which prizes count.
-  tournamentAchievement: { eyebrow: 'Những cột mốc đã qua', heading: 'Thành tích cao nhất của bạn là gì?', lead: '', hint: 'Những cột mốc đã qua' },
+  tournamentAchievement: { eyebrow: 'Những cột mốc đã qua', heading: 'Thành tích cao nhất của bạn là gì?', highlight: 'cao nhất', lead: '', hint: 'Những cột mốc đã qua' },
 };
 
 export const ACCOUNT_STEP = {
   title: 'Tạo tài khoản',
-  copy: { eyebrow: 'Bước cuối cùng', heading: 'Tạo tài khoản SmashPro', lead: 'Xem lại câu trả lời, sau đó tạo tài khoản để nhận trình độ ban đầu.', hint: 'Sẵn sàng kết nối' } satisfies StepCopy,
+  copy: { eyebrow: 'Bước cuối cùng', heading: 'Tạo tài khoản SmashPro', highlight: 'SmashPro', lead: 'Xem lại câu trả lời, sau đó tạo tài khoản để nhận trình độ ban đầu.', hint: 'Sẵn sàng kết nối' } satisfies StepCopy,
 };
 
 export const stepCopy = (step: { title: string; questionIds: string[] }): StepCopy =>
@@ -52,9 +53,10 @@ const QUESTION_VISUALS: Record<string, QuestionVisual> = {
 export const questionVisual = (id: string, type: string): QuestionVisual =>
   QUESTION_VISUALS[id] ?? (type === 'BOOLEAN' ? 'toggle' : 'list');
 
+
 /** Compact label above the timeline node; the full API label stays the accessible name. */
 export const TIMELINE_SHORT: Record<string, string> = {
-  LESS_THAN_6M: '< 6 th', '6M_TO_1Y': '6 th–1 năm', '1Y_TO_2Y': '1–2 năm', '2Y_TO_4Y': '2–4 năm', '4Y_TO_7Y': '4–7 năm', '7Y_PLUS': '7+ năm',
+  LESS_THAN_6M: '< 6 tháng', '6M_TO_1Y': '6 tháng – 1 năm', '1Y_TO_2Y': '1 – 2 năm', '2Y_TO_4Y': '2 – 4 năm', '4Y_TO_7Y': '4 – 7 năm', '7Y_PLUS': '7+ năm',
 };
 
 /** Filled bars (of 4) for sessions per week. */

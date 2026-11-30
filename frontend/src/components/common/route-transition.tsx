@@ -1,0 +1,33 @@
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
+
+const KEYFRAMES: Keyframe[] = [{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }];
+const TIMING: KeyframeAnimationOptions = { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+
+/**
+ * Page transition of the app shells. When the pathname changes inside the app, the content fades and rises
+ * in (Web Animations API, skipped under reduced motion) and the window scrolls back to the top.
+ * - The page is never remounted: state kept by a page across its own sub-paths (filters, drafts) survives.
+ * - The first render (a load or a typed URL) does not animate; pages bring their own entrance.
+ * - Search-parameter changes (filters, tabs kept in the URL) do not replay it.
+ * The animation leaves no `translate` behind, so fixed children stay fixed.
+ */
+export function RouteTransition({ children }: { children: ReactNode }) {
+  const { pathname, hash } = useLocation();
+  const ref = useRef<HTMLDivElement>(null);
+  const previous = useRef(pathname);
+
+  useLayoutEffect(() => {
+    if (previous.current === pathname) return;
+    previous.current = pathname;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) ref.current?.animate?.(KEYFRAMES, TIMING);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (hash) return; // in-page anchors scroll themselves
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname, hash]);
+
+  return <div ref={ref} className="flex min-w-0 flex-1 flex-col">{children}</div>;
+}

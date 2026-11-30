@@ -92,7 +92,9 @@ export const challengeRepository = {
     expectedGeneration: number,
     // A null digest is a fake challenge (password recovery for an unknown email):
     // it advances the same counters as a real one but never sends mail.
-    input: { otpDigest: string | null; resendAvailableAt: Date },
+    // `expiresAt`: the new code's expiry (every resend renews it). `allowExpiredCode`: registration may resend an
+    // expired code within its session; the caller has already checked the session.
+    input: { otpDigest: string | null; resendAvailableAt: Date; expiresAt: Date; allowExpiredCode?: boolean },
     executor: DbExecutor = db
   ) {
     const now = new Date();
@@ -102,6 +104,7 @@ export const challengeRepository = {
         otpDigest: input.otpDigest,
         generation: sql`${authChallenges.generation} + 1`,
         resendAvailableAt: input.resendAvailableAt,
+        expiresAt: input.expiresAt,
         sendCount: sql`${authChallenges.sendCount} + 1`,
         sendStatus: input.otpDigest ? 'PENDING_SEND' : 'FAILED',
         updatedAt: now,
@@ -111,7 +114,7 @@ export const challengeRepository = {
           eq(authChallenges.id, id),
           eq(authChallenges.generation, expectedGeneration),
           isNull(authChallenges.consumedAt),
-          gt(authChallenges.expiresAt, now),
+          input.allowExpiredCode ? undefined : gt(authChallenges.expiresAt, now),
           lte(authChallenges.resendAvailableAt, now)
         )
       )
@@ -182,7 +185,7 @@ export const challengeRepository = {
         and(
           eq(authChallenges.email, email),
           eq(authChallenges.purpose, purpose),
-          sql`${authChallenges.createdAt} >= ${since}`
+          sql`${authChallenges.createdAt} >= ${since.toISOString()}`
         )
       );
     return Number(row?.count ?? 0);
@@ -256,15 +259,23 @@ export const challengeRepository = {
   },
 
   async deleteExpired(now = new Date()): Promise<void> {
+    // UTC ISO string: correct even without the global `pg` UTC setting in db/index.ts (see the time zone policy there).
+    const cutoff = now.toISOString();
+    // A challenge is dead once its code has expired, except a registration challenge whose session (the pending
+    // registration) is still running: its code can still be resent, so it must survive until the session ends.
+    const dead = sql`
+      SELECT c.id FROM auth_challenges c
+      WHERE c.expires_at < ${cutoff}
+        AND NOT EXISTS (
+          SELECT 1 FROM pending_registrations p
+          WHERE c.purpose = 'REGISTER' AND p.id = c.pending_registration_id AND p.expires_at >= ${cutoff}
+        )`;
     await db.execute(sql`
       DELETE FROM auth_reset_tokens
-      WHERE expires_at < ${now}
-         OR challenge_id IN (SELECT id FROM auth_challenges WHERE expires_at < ${now});
+      WHERE expires_at < ${cutoff} OR challenge_id IN (${dead});
     `);
-    await db.execute(sql`
-      UPDATE auth_challenges SET pending_registration_id = NULL WHERE expires_at < ${now};
-    `);
-    await db.execute(sql`DELETE FROM auth_challenges WHERE expires_at < ${now};`);
-    await db.execute(sql`DELETE FROM pending_registrations WHERE expires_at < ${now};`);
+    await db.execute(sql`UPDATE auth_challenges SET pending_registration_id = NULL WHERE id IN (${dead});`);
+    await db.execute(sql`DELETE FROM auth_challenges WHERE id IN (${dead});`);
+    await db.execute(sql`DELETE FROM pending_registrations WHERE expires_at < ${cutoff};`);
   },
 };

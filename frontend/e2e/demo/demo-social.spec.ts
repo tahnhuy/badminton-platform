@@ -50,18 +50,31 @@ test.describe('Demo: social feed', () => {
     await binhPage.goto('/feed');
     const binhView = binhPage.getByRole('article', { name: 'Bài viết của An Social' });
     await expect(binhView).toBeVisible();
-    await binhView.getByRole('button', { name: /👍 Thích/ }).click();
-    await binhView.getByRole('button', { name: 'Yêu thích', exact: true }).click();
-    await expect(binhView.getByRole('button', { name: /❤️ Yêu thích/ })).toBeVisible();
-    await binhView.getByRole('button', { name: 'Yêu thích', exact: true }).click();
-    await expect(binhView.getByRole('button', { name: /👍 Thích/ })).toBeVisible();
+    // Facebook-style control: a click likes, ArrowUp opens the reaction bar to switch, a click on the chosen reaction removes it.
+    const like = binhView.getByRole('button', { name: 'Thích', exact: true });
+    await like.click();
+    await expect(like).toHaveAttribute('aria-pressed', 'true');
+    await expect(binhView).toContainText('1 cảm xúc');
+    await like.press('ArrowUp');
+    const bar = binhView.getByRole('group', { name: 'Cảm xúc bài viết' });
+    await bar.getByRole('button', { name: 'Yêu thích', exact: true }).click();
+    await expect(bar).toHaveCount(0); // the bar plays a short exit animation before leaving the DOM
+    const love = binhView.getByRole('button', { name: 'Yêu thích', exact: true });
+    await expect(love).toHaveAttribute('aria-pressed', 'true');
+    await love.click();
+    await expect(binhView.getByRole('button', { name: 'Thích', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(binhView).toContainText('0 cảm xúc');
 
-    // Comment through the post detail page.
-    await binhView.getByRole('link', { name: 'Bình luận', exact: true }).click();
-    const commentRegion = binhPage.getByRole('region', { name: 'Bình luận' });
-    await commentRegion.getByLabel('Viết bình luận').fill('Bình luận E2E');
-    await commentRegion.getByRole('button', { name: 'Gửi bình luận', exact: true }).click();
+    // Comment inside the feed card: Enter sends.
+    await binhView.getByRole('button', { name: 'Bình luận', exact: true }).click();
+    const commentRegion = binhView.getByRole('region', { name: 'Bình luận' });
+    const commentBox = commentRegion.getByRole('textbox', { name: 'Viết bình luận' });
+    await commentBox.fill('Bình luận E2E');
+    await commentBox.press('Enter');
     await expect(commentRegion.getByText('Bình luận E2E', { exact: true })).toBeVisible();
+    await expect(binhView.getByRole('button', { name: '1 bình luận', exact: true })).toBeVisible();
+    const comments = await apiRequest<{ data: Array<{ body: string }> }>(binhCtx, 'GET', `/posts/${postId}/comments`);
+    expect(comments.data.map((row) => row.body)).toContain('Bình luận E2E');
 
     // View another player's profile.
     await binhPage.goto('/feed');

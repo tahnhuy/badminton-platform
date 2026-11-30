@@ -70,11 +70,10 @@
    */
   --animate-shine: shine 5s cubic-bezier(0.2, 0.8, 0.2, 1) 2.2s infinite;
   --animate-float: float 6s ease-in-out infinite;
-  --animate-float-late: float 7s ease-in-out 1.8s infinite;
   --animate-drift: drift 14s ease-in-out infinite alternate;
   --animate-drift-slow: drift 18s ease-in-out infinite alternate;
-  --animate-beacon: beacon 2.4s infinite;
-  --animate-beckon: beckon 1.6s ease-in-out 2.4s infinite;
+  /* Landing CTA sweep: moves `translate` (compositor-only), unlike `shine` which moves `left`. */
+  --animate-shine-x: shine-x 5s cubic-bezier(0.2, 0.8, 0.2, 1) 2.2s infinite;
   @keyframes shine {
     0% { left: -60%; }
     22%, 100% { left: 130%; }
@@ -87,13 +86,34 @@
     from { translate: 0 0; }
     to { translate: -60px 30px; }
   }
-  @keyframes beacon {
-    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand-lime) 55%, transparent); }
-    70%, 100% { box-shadow: 0 0 0 9px transparent; }
+  @keyframes shine-x {
+    0% { translate: 0 0; }
+    22%, 100% { translate: 475% 0; }
   }
-  @keyframes beckon {
-    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand-lime-deep) 60%, transparent); }
-    60% { box-shadow: 0 0 0 7px transparent; }
+
+  /*
+   * Sign-in redesign (light court scene). `draw` reveals strokes drawn with pathLength="1"; `rise`
+   * moves `translate` so it never fights Motion's `transform`. Both run once and only via motion-safe:.
+   */
+  --color-brand-leaf: #4f9d2d;
+  --shadow-float: 0 40px 90px -48px rgba(17, 58, 38, 0.38), 0 12px 32px -24px rgba(17, 58, 38, 0.18);
+  --animate-draw: draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+  /* `backwards`, not `both`: once finished the element drops `translate`, so it never becomes the containing
+     block of `position: fixed` children (the register action bar on phones). */
+  /* Loading skeletons: a soft light band sweeps across (motion-safe only; static muted block otherwise). */
+  --animate-shimmer: shimmer 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-rise: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  @keyframes draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes shimmer {
+    from { translate: -100% 0; }
+    to { translate: 100% 0; }
+  }
+  @keyframes rise {
+    from { opacity: 0; translate: 0 14px; }
+    to { opacity: 1; translate: 0 0; }
   }
 
   --text-2xs: 0.6875rem;
