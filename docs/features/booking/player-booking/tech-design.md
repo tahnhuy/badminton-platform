@@ -1,5 +1,8 @@
 # Court Booking — Player Flow — Technical Design
 
+> Cập nhật được người dùng phê duyệt 2026-11-30: địa chỉ mới chọn tỉnh/thành → phường/xã từ danh mục, lưu mã, không nhập quận/huyện mới; quận/huyện cũ giữ tham khảo. Bộ lọc mới dùng mã tỉnh/phường; đề xuất lịch sử còn hiệu lực. Phần mô tả địa chỉ tự do/quận bắt buộc bên dưới được thay thế bởi `docs/features/platform/locations/tech-design.md` và phần Administrative locations của schema toàn cục.
+
+
 ## 1. Metadata
 
 ```text
@@ -381,10 +384,10 @@ errors use `{ error: { code, message, details? } }`.
   free intervals; each interval reports the applicable per-segment prices and a
   computed price for `durationMinutes` when supplied (Q8). For the current date,
   intervals that have already ended are omitted and a partially elapsed interval
-  starts at the next `BOOKING_SLOT_STEP_MINUTES` (5-minute) boundary, so an
-  offered start is always in the future and stable within the step window; past
-  dates return no intervals. A requested start-time is validated strictly (no
-  start in the past), which the rounding guarantees in normal use.
+  starts at the next `BOOKING_SLOT_STEP_MINUTES` boundary (ENUM 5/10/15/20/30/60,
+  default 5), so an offered start is always in the future and stable within the
+  step window; past dates return no intervals. A requested start-time is validated
+  strictly (no start in the past), which the rounding guarantees in normal use.
 - Auth: public (Q5).
 - Status: `200`; `400 VALIDATION_FAILED`; `404 COURT_NOT_FOUND`.
 - App codes: `COURT_NOT_FOUND`, `COURT_NOT_BOOKABLE`, `VALIDATION_FAILED`.

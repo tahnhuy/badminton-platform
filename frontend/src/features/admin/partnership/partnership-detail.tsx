@@ -44,7 +44,7 @@ export function PartnershipRequestDetail({ request, busy, onClose, onSaveNote, o
       <DetailRow label="Người liên hệ" value={request.contactName} />
       <DetailRow label="Email" value={request.email} />
       <DetailRow label="Số điện thoại" value={<a className="text-primary underline" href={`tel:${request.phone}`}>{request.phone}</a>} />
-      <DetailRow label="Địa chỉ" value={`${request.addressLine}, ${request.district}, ${request.city}`} />
+      <DetailRow label="Địa chỉ" value={[request.addressLine, request.ward, request.district, request.city].filter(Boolean).join(', ')} />
       <DetailRow label="Số sân dự kiến" value={request.expectedCourts} />
       <DetailRow label="Ghi chú của người gửi" value={<span className="whitespace-pre-wrap">{request.note || '—'}</span>} />
       <DetailRow label="Địa chỉ IP" value={request.submittedIp ?? '—'} />

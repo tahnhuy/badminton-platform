@@ -18,3 +18,9 @@
 - Không thêm artifact chạy vào Git; test/log/ảnh kiểm chứng lưu ngoài repo. D18 hoàn tất kỹ thuật theo ủy quyền tuần tự; không giả nhận người dùng đã nghiệm thu thủ công.
 
 Tiếp theo D19: quản lý sân/cơ sở và hồ sơ duyệt; giữ nguyên trạng thái, điều kiện thao tác, API/payload và logic review.
+
+## Bổ sung responsive popup trạng thái — 2026-11-30
+
+Người dùng yêu cầu chỉnh responsive popup đổi trạng thái. Rà soát: RadioGroup mặc định flex ngang làm ba thẻ bị ép hẹp; email dài có thể tràn; footer chưa có bố cục mobile riêng. Đổi riêng popup này sang các lựa chọn dọc, văn bản xuống dòng, dấu chọn radio rõ và nút full-width xếp dọc trên mobile, ngang từ `sm`. AdminDialogFooter nhận className tùy chọn; consumer khác giữ nguyên mặc định. Không đổi handler, payload, mặc định trạng thái, giới hạn tài khoản Admin hay cách đóng popup.
+
+Build/lint/check:ui và 16 kiểm thử Admin users đạt. Bổ sung ca 320×568, 390×600, 1280×900 với email dài: không tràn ngang, các lựa chọn không chồng nhau, cuộn tới nút lưu được và request vẫn PATCH status như cũ. Kiểm chứng bằng dữ liệu giả lập; bước xuất dữ liệu người dùng thật ra file tạm bị bộ duyệt tự động từ chối nên không thực hiện. Không thay đổi backend/database hoặc tiến trình dev hiện có; ảnh/log ở /tmp.

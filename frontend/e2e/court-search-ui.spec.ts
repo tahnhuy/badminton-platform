@@ -1,3 +1,4 @@
+import { chooseLocation, HCM_WARD } from './location-helpers';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { account, errorBody, mockAuthApi } from './auth-ui-mocks';
 
@@ -27,10 +28,12 @@ function facilitiesApi(log: SearchLog, override?: (route: Route) => Promise<void
     const query = new URL(route.request().url()).searchParams;
     log.requests.push(query);
     if (override) return override(route);
-    const city = query.get('city') ?? ''; const district = query.get('district') ?? '';
+    const city = query.get('city') === '79' ? 'Hồ Chí Minh' : query.get('city') === '01' ? 'Hà Nội' : query.get('city') ?? ''; const district = query.get('district') ?? '';
+    const ward = query.get('ward');
     const name = (query.get('name') ?? '').toLowerCase();
     const page = Number(query.get('page') ?? 1); const limit = Number(query.get('limit') ?? 10);
     let rows = ITEMS.filter(i => i.facility.city.includes(city) && i.facility.district.includes(district));
+    if (ward) rows = rows.filter(i => ward === HCM_WARD.code && i.facility.district.includes('Gò Vấp'));
     if (name) rows = rows.filter(i => i.facility.name.toLowerCase().includes(name) || i.courts.some(c => c.name.toLowerCase().includes(name)));
     if (query.get('startTime')) rows = rows.filter(i => i.facility.id !== 3); // Gamma is busy in any window
     const data = rows.slice((page - 1) * limit, page * limit);
@@ -75,11 +78,11 @@ test.describe('desktop', () => {
   test('searching by area alone works with the default date', async ({ page }) => {
     const log = await openCourts(page);
     await expect(summary(page)).toContainText('12 cơ sở');
-    await field(page, 'Tỉnh / Thành phố').fill('Hà Nội'); await search(page).click();
+    await chooseLocation(page, 'city', 'Hà Nội'); await search(page).click();
     await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
     const last = log.requests.at(-1)!;
-    expect(last.get('city')).toBe('Hà Nội'); expect(last.get('date')).toBe(today); expect(last.has('startTime')).toBe(false);
-    await expect(page).toHaveURL(/city=H%C3%A0\+N%E1%BB%99i|city=H%C3%A0%20N%E1%BB%99i/);
+    expect(last.get('city')).toBe('01'); expect(last.get('date')).toBe(today); expect(last.has('startTime')).toBe(false);
+    await expect(page).toHaveURL(/city=01/);
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
@@ -107,18 +110,27 @@ test.describe('desktop', () => {
     await expect(page).toHaveURL(/name=Beta/);
     await page.getByRole('button', { name: 'Xóa tên sân đang tìm' }).click();
     await expect(summary(page)).toContainText('Tìm thấy 12 cơ sở phù hợp');
-    await field(page, 'Quận / Huyện').fill('Gò Vấp');
+    await chooseLocation(page, 'city', 'Hồ Chí Minh');
+    await chooseLocation(page, 'ward', 'Phường Gò Vấp');
     await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
-    expect(log.requests.at(-1)!.get('district')).toBe('Gò Vấp');
+    expect(log.requests.at(-1)!.get('ward')).toBe(HCM_WARD.code);
   });
 
-  test('area typeahead suggests while typing and fills the free-text field', async ({ page }) => {
-    await openCourts(page);
+  test('area search only applies a selection, supports aliases and resets the ward with its province', async ({ page }) => {
+    const log = await openCourts(page);
     await expect(summary(page)).toContainText('12 cơ sở');
-    await field(page, 'Quận / Huyện').fill('Gò');
-    await page.getByRole('option', { name: 'Gò Vấp', exact: true }).click();
-    await expect(field(page, 'Quận / Huyện')).toHaveValue('Gò Vấp');
+    const city = field(page, 'Tỉnh / thành phố');
+    await city.click();
+    await page.getByRole('textbox', { name: 'Tìm tỉnh / thành phố' }).fill('HN');
+    await expect(page.getByRole('option', { name: 'Hà Nội', exact: true })).toBeVisible();
+    expect(log.requests.at(-1)!.has('city')).toBe(false);
+    await page.getByRole('option', { name: 'Hà Nội', exact: true }).click();
     await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
+    await chooseLocation(page, 'ward', 'Phường Ba Đình');
+    await expect(page).toHaveURL(/ward=00004/);
+    await chooseLocation(page, 'city', 'Hồ Chí Minh');
+    await expect(page).not.toHaveURL(/ward=/);
+    await expect(field(page, 'Phường / xã')).toContainText('Chọn địa phương');
   });
 
   test('desktop dialog confirms time and removable chips retain match context', async ({ page }) => {
@@ -176,15 +188,15 @@ test.describe('desktop', () => {
 
   test('back and reload restore filters and page', async ({ page }) => {
     const log = await openCourts(page, `/courts?district=G%C3%B2+V%E1%BA%A5p&date=${tomorrow}`);
-    await expect(field(page, 'Quận / Huyện')).toHaveValue('Gò Vấp');
+    await expect(page.getByRole('button', { name: 'Bỏ lọc Gò Vấp', exact: true })).toBeVisible();
     await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
     await facilityCard(page, 'Sân Beta Gò Vấp').getByRole('link', { name: /^Sân 03/ }).click();
     await expect(page).toHaveURL(`/courts/203?date=${tomorrow}`);
     await page.goBack();
-    await expect(field(page, 'Quận / Huyện')).toHaveValue('Gò Vấp'); await expect(page.getByRole('button', { name: 'Ngày & giờ', exact: true })).toContainText(tomorrow.split('-').reverse().join('/'));
+    await expect(page.getByRole('button', { name: 'Bỏ lọc Gò Vấp', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Ngày & giờ', exact: true })).toContainText(tomorrow.split('-').reverse().join('/'));
     await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
     await page.reload();
-    await expect(field(page, 'Quận / Huyện')).toHaveValue('Gò Vấp'); await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
+    await expect(page.getByRole('button', { name: 'Bỏ lọc Gò Vấp', exact: true })).toBeVisible(); await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
     expect(log.requests.every(r => r.get('limit') === '10')).toBe(true);
   });
 
@@ -227,7 +239,7 @@ test.describe('desktop', () => {
   test('match booking context survives searching and court links', async ({ page }) => {
     await openCourts(page, '/courts?matchId=12');
     await expect(page.getByRole('complementary', { name: 'Ngữ cảnh đặt sân cho trận' })).toBeVisible();
-    await field(page, 'Tỉnh / Thành phố').fill('Hồ Chí Minh'); await search(page).click();
+    await chooseLocation(page, 'city', 'Hồ Chí Minh'); await search(page).click();
     await expect(page).toHaveURL(/matchId=12/);
     await expect(facilityCard(page, 'CLB Alpha Quận 7').getByRole('link', { name: /^Sân 01/ })).toHaveAttribute('href', new RegExp(`/courts/101\\?date=${today}&matchId=12`));
   });
@@ -241,10 +253,9 @@ test.describe('desktop', () => {
 
   test('filter fields show keyboard focus', async ({ page }) => {
     await openCourts(page); await expect(summary(page)).toContainText('12 cơ sở');
-    await field(page, 'Quận / Huyện').focus();
-    await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Shift+Tab');
-    await expect(field(page, 'Tỉnh / Thành phố')).toBeFocused(); await page.waitForTimeout(300);
-    expect(await field(page, 'Tỉnh / Thành phố').evaluate(el => getComputedStyle(el).boxShadow)).not.toBe('none');
+    await field(page, 'Tỉnh / thành phố').focus();
+    await expect(field(page, 'Tỉnh / thành phố')).toBeFocused(); await page.waitForTimeout(300);
+    expect(await field(page, 'Tỉnh / thành phố').evaluate(el => getComputedStyle(el).boxShadow)).not.toBe('none');
   });
 });
 
@@ -278,3 +289,36 @@ for (const width of [390, 768, 1280]) {
     await page.screenshot({ path: `/tmp/smashpro-d03/courts-${width}.png`, fullPage: true });
   });
 }
+
+test('catalog failures offer retry and never unlock arbitrary text entry', async ({ page }) => {
+  let fails = true;
+  await openCourts(page);
+  await page.route('**/api/v1/locations', async route => {
+    if (fails) return route.fulfill({ status: 503, json: errorBody('UNAVAILABLE') });
+    const { LOCATION_CATALOG } = await import('./location-helpers');
+    return route.fulfill({ json: { data: LOCATION_CATALOG } });
+  });
+  await page.reload();
+  await expect(page.getByText('Không tải được danh mục địa phương.')).toBeVisible({ timeout: 15000 });
+  expect(await page.getByRole('textbox', { name: 'Tỉnh / thành phố', exact: true }).count()).toBe(0);
+  fails = false;
+  await page.getByRole('button', { name: 'Tải lại danh mục' }).click();
+  await chooseLocation(page, 'city', 'Hà Nội');
+  await expect(page).toHaveURL(/city=01/);
+});
+
+test('catalog choices support keyboard selection and restore focus', async ({ page }) => {
+  await openCourts(page);
+  const trigger = field(page, 'Tỉnh / thành phố');
+  await expect(trigger).toBeEnabled();
+  await trigger.click();
+  const input = page.getByRole('textbox', { name: 'Tìm tỉnh / thành phố' });
+  await input.fill('HN');
+  await input.press('ArrowDown');
+  // The optional clear action precedes the matching province.
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(trigger).toContainText('Hà Nội');
+  await expect(trigger).toBeFocused();
+  await expect(page).toHaveURL(/city=01/);
+});

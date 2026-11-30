@@ -84,8 +84,12 @@ async function applyReviewDecision(
     if (courtId === undefined) await repo.facilityStatus(facilityId, approve ? 'ACTIVE' : 'REJECTED', tx);
     else await repo.courtStatus(courtId, approve ? 'ACTIVE' : 'REJECTED', tx);
   } else if (approve) {
-    const proposed = ownerLocationBody.parse(review.submittedValues);
-    await repo.location(facilityId, proposed, tx);
+    const values = review.submittedValues;
+    const proposed = ownerLocationBody.parse({ address: values.address, ward: values.ward, district: values.district, city: values.city });
+    // Historical pending reviews retain their original geography; current proposals carry catalog codes.
+    const codes = typeof values.provinceCode === 'string' && typeof values.wardCode === 'string'
+      ? { provinceCode: values.provinceCode, wardCode: values.wardCode } : { provinceCode: null, wardCode: null };
+    await repo.location(facilityId, { ...proposed, district: proposed.district ?? '', ...codes }, tx);
   }
 }
 

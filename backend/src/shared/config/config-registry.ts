@@ -68,6 +68,10 @@ export const configDefinitions = {
     domain: 'booking', type: 'integer', defaultValue: 7, min: 1, max: 365,
     description: 'Maximum advance booking window in days',
   },
+  BOOKING_SLOT_STEP_MINUTES: {
+    domain: 'booking', type: 'enum', defaultValue: '5', allowedValues: ['5', '10', '15', '20', '30', '60'],
+    description: 'Minute step used to round up current-day booking start times',
+  },
   MAINTENANCE_ADVANCE_WINDOW_DAYS: {
     domain: 'booking', type: 'integer', defaultValue: 90, min: 1,
     description: 'Independent advance maintenance window in days',

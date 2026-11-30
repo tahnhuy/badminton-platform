@@ -1,9 +1,10 @@
+import { LocationFields } from '@/components/common/location-fields';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, CalendarDays, CircleCheck, Hash, LayoutGrid, LoaderCircle, Mail, MapPin, Phone, Send, Store, Tags, UserRound, Wallet } from 'lucide-react';
+import { CalendarDays, CircleCheck, Hash, LoaderCircle, Mail, MapPin, Phone, Send, Store, Tags, UserRound, Wallet } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -56,7 +57,7 @@ export function PartnershipRequestPage() {
     try {
       await partnershipApi.submit({
         contactName: values.contactName, email: values.email.toLowerCase(), phone: normalizePhone(values.phone),
-        facilityName: values.facilityName, addressLine: values.addressLine, district: values.district, city: values.city,
+        facilityName: values.facilityName, addressLine: values.addressLine, district: '', city: values.city, ward: values.ward,
         expectedCourts: Number(values.expectedCourts), note: values.note || undefined, consent: true, website: values.website,
       });
       setView('success');
@@ -130,8 +131,12 @@ export function PartnershipRequestPage() {
                     <div className="sm:col-span-2 xl:col-span-1">
                       <LabeledInput id="partner-address" label="Địa chỉ (số nhà, đường) *" icon={MapPin} autoComplete="street-address" error={errors.addressLine?.message} {...form.register('addressLine')} />
                     </div>
-                    <LabeledInput id="partner-district" label="Quận/huyện *" icon={Building2} error={errors.district?.message} {...form.register('district')} />
-                    <LabeledInput id="partner-city" label="Tỉnh/thành phố *" icon={LayoutGrid} placeholder="Hồ Chí Minh" error={errors.city?.message} {...form.register('city')} />
+                    <LocationFields value={{ city: form.watch('city'), ward: form.watch('ward') }} required disabled={isSubmitting}
+                      errors={{ city: errors.city?.message, ward: errors.ward?.message }} onChange={value => {
+                        form.setValue('city', value.city, { shouldValidate: true });
+                        form.setValue('ward', value.ward, { shouldValidate: true });
+                        form.setValue('district', '');
+                      }} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="partner-note" className="text-xs font-semibold">Ghi chú <span className="font-normal text-muted-foreground">(không bắt buộc)</span></Label>

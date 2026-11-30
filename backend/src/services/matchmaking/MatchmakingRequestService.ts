@@ -197,7 +197,7 @@ export class MatchmakingRequestService {
         members: publicMembers.map((m: any) => ({ playerId: m.playerId, displayName: m.displayName })),
         // Same PUBLIC field set as the Social projection: the declared court, never verified.
         externalCourt: request.externalCourtName
-          ? { name: request.externalCourtName, city: request.externalCourtCity, district: request.externalCourtDistrict, address: request.externalCourtAddress, verified: false }
+          ? { name: request.externalCourtName, city: request.externalCourtCity, ward: request.externalCourtWard, provinceCode: request.externalCourtProvinceCode, wardCode: request.externalCourtWardCode, district: request.externalCourtDistrict, address: request.externalCourtAddress, verified: false }
           : null,
       };
     }
@@ -229,7 +229,7 @@ export class MatchmakingRequestService {
       cancellationReason: request.cancellationReason ?? null,
       closedEarlyAt: request.closedEarlyAt ?? null,
       externalCourt: request.externalCourtName
-        ? { name: request.externalCourtName, city: request.externalCourtCity, district: request.externalCourtDistrict, address: request.externalCourtAddress, verified: false }
+        ? { name: request.externalCourtName, city: request.externalCourtCity, ward: request.externalCourtWard, provinceCode: request.externalCourtProvinceCode, wardCode: request.externalCourtWardCode, district: request.externalCourtDistrict, address: request.externalCourtAddress, verified: false }
         : null,
       minSkillLevelId: request.minSkillLevelId,
       maxSkillLevelId: request.maxSkillLevelId,

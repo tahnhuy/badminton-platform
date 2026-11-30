@@ -24,10 +24,17 @@ const TEST_DATE = addDaysToDateString(todayInAppTimezone(), 1);
 
 describe('Availability time-window rounding', () => {
   it('rounds the current-day not-before up to the next step boundary (strictly future)', () => {
-    expect(notBeforeMinutesForDate('2026-10-06', new Date('2026-10-06T19:45:28+07:00'))).toBe(19 * 60 + 50);
-    expect(notBeforeMinutesForDate('2026-10-06', new Date('2026-10-06T19:50:00+07:00'))).toBe(19 * 60 + 55);
-    expect(notBeforeMinutesForDate('2026-10-07', new Date('2026-10-06T19:45:28+07:00'))).toBe(0);
-    expect(notBeforeMinutesForDate('2026-10-05', new Date('2026-10-06T19:45:28+07:00'))).toBe(24 * 60);
+    expect(notBeforeMinutesForDate('2026-10-06', new Date('2026-10-06T19:45:28+07:00'), 5)).toBe(19 * 60 + 50);
+    expect(notBeforeMinutesForDate('2026-10-06', new Date('2026-10-06T19:50:00+07:00'), 5)).toBe(19 * 60 + 55);
+    expect(notBeforeMinutesForDate('2026-10-07', new Date('2026-10-06T19:45:28+07:00'), 5)).toBe(0);
+    expect(notBeforeMinutesForDate('2026-10-05', new Date('2026-10-06T19:45:28+07:00'), 5)).toBe(24 * 60);
+  });
+
+  it('uses the configured step for the current-day rounding', () => {
+    expect(notBeforeMinutesForDate('2026-10-06', new Date('2026-10-06T19:41:00+07:00'), 10)).toBe(19 * 60 + 50);
+    expect(notBeforeMinutesForDate('2026-10-06', new Date('2026-10-06T19:50:00+07:00'), 10)).toBe(20 * 60);
+    expect(notBeforeMinutesForDate('2026-10-06', new Date('2026-10-06T19:41:00+07:00'), 60)).toBe(20 * 60);
+    expect(notBeforeMinutesForDate('2026-10-06', new Date('2026-10-06T23:58:00+07:00'), 10)).toBe(24 * 60);
   });
 
   it('starts the current-day interval at the rounded boundary', () => {

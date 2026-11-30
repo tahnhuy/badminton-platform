@@ -1,7 +1,7 @@
 import { AdminDialog, AdminDialogFooter } from '../AdminDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { LocationFields } from '@/components/common/location-fields';
 import { Alert } from '@/components/ui/alert';
 import React, { useState } from 'react';
 
@@ -9,6 +9,8 @@ export interface CreateFacilityFormData {
   name: string;
   address: string;
   city: string;
+  ward: string;
+  district: string;
   ownerName: string;
   ownerPhone: string;
   ownerEmail: string;
@@ -30,7 +32,7 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
   const [formData, setFormData] = useState<CreateFacilityFormData>({
     name: '',
     address: '',
-    city: 'Hồ Chí Minh',
+    city: '', ward: '', district: '',
     ownerName: '',
     ownerPhone: '',
     ownerEmail: '',
@@ -81,6 +83,8 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
       nextErrors.courtCount = 'Số sân tối đa là 50';
     }
 
+    if (!formData.city) nextErrors.city = 'Chọn tỉnh/thành phố';
+    if (!formData.ward) nextErrors.ward = 'Chọn phường/xã';
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -97,7 +101,7 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
       setFormData({
         name: '',
         address: '',
-        city: 'Hồ Chí Minh',
+        city: '', ward: '', district: '',
         ownerName: '',
         ownerPhone: '',
         ownerEmail: '',
@@ -127,9 +131,9 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-3 text-sm font-bold">1. THÔNG TIN CƠ SỞ</legend>
         <label className="space-y-2 text-sm font-semibold sm:col-span-2">Tên cụm sân / cơ sở *<Input value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="VD: CLB Cầu Lông SmashPro Star Tân Bình" aria-invalid={!!errors.name} />{errors.name && <span className="text-destructive">{errors.name}</span>}</label>
-        <label className="space-y-2 text-sm font-semibold">Tỉnh / Thành phố *<Select value={formData.city} onChange={value => setFormData({ ...formData, city: value })} options={['Hồ Chí Minh', 'Hà Nội', 'Đà Nẵng', 'Bình Dương', 'Cần Thơ', 'Hải Phòng'].map(city => ({ value: city, label: city === 'Hồ Chí Minh' ? 'TP. Hồ Chí Minh' : city }))} />
-        </label>
-        <label className="space-y-2 text-sm font-semibold">Địa chỉ chi tiết *<Input value={formData.address} onChange={e => setFormData({ ...formData, address: e.target.value })} placeholder="Số nhà, tên đường, Phường/Xã, Quận/Huyện" aria-invalid={!!errors.address} />{errors.address && <span className="text-destructive">{errors.address}</span>}</label>
+        <LocationFields value={formData} required disabled={isSubmitting} errors={errors}
+          onChange={value => setFormData(current => ({ ...current, ...value, district: '' }))} />
+        <label className="space-y-2 text-sm font-semibold">Địa chỉ chi tiết *<Input value={formData.address} onChange={e => setFormData({ ...formData, address: e.target.value })} placeholder="Số nhà, tên đường" aria-invalid={!!errors.address} />{errors.address && <span className="text-destructive">{errors.address}</span>}</label>
       </fieldset>
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-3 text-sm font-bold">2. CHỦ SỞ HỮU & ĐẠI DIỆN</legend>

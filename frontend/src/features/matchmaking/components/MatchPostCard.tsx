@@ -34,7 +34,7 @@ export function MatchPostCard({ post, skills, detail = false, onChanged, onDelet
       <ul className={cn('grid rounded-lg text-sm sm:grid-cols-2', detail ? 'gap-5 border-b border-border pb-5 pt-2' : 'gap-3 bg-muted/60 p-4')}>
         <Fact icon={CalendarClock} label={detail ? 'Thời gian' : undefined}><span className="font-semibold">{playTime(recruitment.startAt, recruitment.durationMinutes)}</span></Fact>
         {recruitment.access !== 'INVITEE' && <Fact icon={MapPin} label={detail ? 'Địa điểm' : undefined}>{recruitment.externalCourt ? <>
-          <span className="font-semibold">{recruitment.externalCourt.name} · {recruitment.externalCourt.district}, {recruitment.externalCourt.city}</span>
+          <span className="font-semibold">{recruitment.externalCourt.name} · {[recruitment.externalCourt.ward, recruitment.externalCourt.district, recruitment.externalCourt.city].filter(Boolean).join(', ')}</span>
           <small className="text-xs text-muted-foreground">{recruitment.externalCourt.address}</small>
           <small className="text-xs text-muted-foreground">Thông tin sân do chủ kèo cung cấp</small>
         </> : <span>Chưa có sân</span>}</Fact>}

@@ -57,6 +57,9 @@ export class RecruitmentRepository {
         // MM-28: optional external court at creation (all four fields or none, §13.3).
         externalCourtName: externalCourt?.name ?? null,
         externalCourtCity: externalCourt?.city ?? null,
+        externalCourtWard: externalCourt?.ward ?? null,
+        externalCourtProvinceCode: externalCourt?.provinceCode ?? null,
+        externalCourtWardCode: externalCourt?.wardCode ?? null,
         externalCourtDistrict: externalCourt?.district ?? null,
         externalCourtAddress: externalCourt?.address ?? null,
         status: 'OPEN',
@@ -116,7 +119,7 @@ export class RecruitmentRepository {
     const result = await executor.execute(sql`
       SELECT r.id, r.post_id, r.player_id, r.match_type, r.status, r.expires_at, r.start_at,
         r.duration_minutes, r.capacity, r.min_players, r.companion_count, r.cost_note,
-        r.external_court_name, r.external_court_city, r.external_court_district, r.external_court_address,
+        r.external_court_ward, r.external_court_province_code, r.external_court_ward_code, r.external_court_name, r.external_court_city, r.external_court_district, r.external_court_address,
         r.min_skill_level_id, smin.name AS min_skill_name, r.max_skill_level_id, smax.name AS max_skill_name,
         ${acceptedCountSql('r')} AS accepted_count,
         ${effectiveRecruitmentStatusSql('r')} AS effective_status,
@@ -189,7 +192,8 @@ export class RecruitmentRepository {
     if (filter.date) conditions.push(sql`(fr.start_at AT TIME ZONE ${TZ})::date = ${filter.date}::date`);
     if (filter.timeFrom) conditions.push(sql`(fr.start_at AT TIME ZONE ${TZ})::time >= ${filter.timeFrom}::time`);
     if (filter.timeTo) conditions.push(sql`(fr.start_at AT TIME ZONE ${TZ})::time <= ${filter.timeTo}::time`);
-    if (filter.city) conditions.push(accentInsensitiveLike(sql`fr.external_court_city`, filter.city.replace(/[\\%_]/g, c => "\\" + c)));
+    if (filter.city) conditions.push(sql`fr.external_court_province_code = ${filter.city}`);
+    if (filter.ward) conditions.push(sql`fr.external_court_ward_code = ${filter.ward}`);
     if (filter.district) conditions.push(accentInsensitiveLike(sql`fr.external_court_district`, filter.district.replace(/[\\%_]/g, c => "\\" + c)));
     if (filter.skillLevelId !== undefined) {
       conditions.push(sql`EXISTS (

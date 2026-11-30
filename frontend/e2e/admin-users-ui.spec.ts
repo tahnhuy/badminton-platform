@@ -10,7 +10,7 @@ async function setup(page: Page, rows = [player, admin], fail = false) {
     writes.push({ path: suffix, method: route.request().method(), body: route.request().postData() ? route.request().postDataJSON() : null }); return route.fulfill({ status: suffix === '/2' ? 204 : 200, ...(suffix === '/2' ? {} : { json: suffix === '/2/password' ? { data: player, temporaryPassword: 'TempPass-ABCDEFGH1234' } : { data: player, affectedCount: 1 } }) });
   }]));
   await mockAuthApi(page, { user: account('ADMIN'), handlers }); await page.goto('/admin/users'); await expect(page.getByRole('heading', { name: 'Quản lý người dùng hệ thống', level: 1 })).toBeVisible();
-  if (!fail && rows.length) await expect(page.getByText('two@example.test', { exact: true })).toBeVisible(); return { reads, writes };
+  if (!fail && rows.length) await expect(page.getByText(rows[0].email, { exact: true })).toBeVisible(); return { reads, writes };
 }
 async function menu(page: Page, email = player.email) { await page.getByRole('button', { name: `Thao tác với ${email}`, exact: true }).click(); }
 for (const width of [390, 1280]) test(`real fields, table scroll and explicit dialog dismissal at ${width}`, async ({ page }) => {
@@ -62,12 +62,12 @@ test('shared filter and pager preserve the pending Court page query contract', a
     return route.fulfill({ json: { data: { items: [], meta: { page: 1, total: 12, totalPages: 2, limit: 10 }, stats: {} } } });
   } } });
   await page.goto('/admin/courts');
-  await chooseSelectOption(page.getByLabel('Lọc theo tỉnh thành', { exact: true }), 'Hà Nội');
+  await chooseSelectOption(page.getByLabel('Lọc theo tỉnh thành', { exact: true }), '01');
   await chooseSelectOption(page.getByLabel('Lọc theo tình trạng sân', { exact: true }), 'NORMAL');
   await page.getByRole('button', { name: 'Trang 2', exact: true }).click();
   await expect.poll(() => queries.at(-1)?.get('page')).toBe('2');
   await chooseSelectOption(page.getByLabel('Hiển thị', { exact: true }), '20');
-  await expect.poll(() => Object.fromEntries(queries.at(-1)!)).toEqual({ page: '2', limit: '20', city: 'Hà Nội', condition: 'NORMAL', sort: 'courtCount_desc' });
+  await expect.poll(() => Object.fromEntries(queries.at(-1)!)).toEqual({ page: '2', limit: '20', city: '01', condition: 'NORMAL', sort: 'courtCount_desc' });
   await page.getByRole('button', { name: 'Xóa tất cả', exact: true }).click();
   await expect.poll(() => Object.fromEntries(queries.at(-1)!)).toEqual({ page: '1', limit: '20', sort: 'courtCount_desc' });
 });
@@ -88,7 +88,37 @@ test('malformed handover data shows an error while Court page controls remain us
   } });
   await page.goto('/admin/courts');
   await expect(page.getByRole('alert')).toContainText('Không tải được danh sách yêu cầu tiếp nhận cơ sở.');
-  await chooseSelectOption(page.getByLabel('Lọc theo tỉnh thành', { exact: true }), 'Hà Nội');
+  await chooseSelectOption(page.getByLabel('Lọc theo tỉnh thành', { exact: true }), '01');
   await page.getByRole('button', { name: 'Xuất Excel', exact: true }).click();
   await expect(page.getByText('Không có dữ liệu cơ sở nào để xuất', { exact: true })).toBeVisible();
 });
+
+for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 600 }, { width: 1280, height: 900 }]) {
+  test(`status popup wraps long emails and keeps actions reachable at ${viewport.width}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const email = `${'long-account-name'.repeat(5)}@example.test`;
+    const { writes } = await setup(page, [{ ...player, email }]);
+    await menu(page, email);
+    await page.getByRole('menuitem', { name: 'Đổi trạng thái', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Thay đổi trạng thái tài khoản' });
+    await expect(dialog.getByText(email, { exact: true })).toBeVisible();
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const bounds = await dialog.boundingBox();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width);
+    const choices = await dialog.getByRole('radio').evaluateAll(radios => radios.map(radio => {
+      const rect = radio.closest('label')!.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
+    }));
+    expect(choices).toHaveLength(3);
+    expect(choices[1].top).toBeGreaterThanOrEqual(choices[0].bottom);
+    expect(choices[2].top).toBeGreaterThanOrEqual(choices[1].bottom);
+    await dialog.getByRole('radio', { name: /SUSPENDED/ }).click();
+    const save = dialog.getByRole('button', { name: 'Lưu thay đổi', exact: true });
+    await save.scrollIntoViewIfNeeded();
+    await expect(save).toBeInViewport();
+    await save.click();
+    await expect.poll(() => writes).toEqual([{ path: '/2/status', method: 'PATCH', body: { status: 'SUSPENDED' } }]);
+    await expect(dialog).toHaveCount(0);
+  });
+}

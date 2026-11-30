@@ -1,3 +1,4 @@
+export * from './locations';
 export * from './users';
 export * from './facilities';
 export * from './bookings';

@@ -185,7 +185,7 @@ async function createRecruitment(ctx: SeedContext, spec: Spec, startAt: Date, lo
   const draft: Record<string, unknown> = {
     matchType: spec.type, startAt: startAt.toISOString(), minSkillLevelId: lowest, maxSkillLevelId: highest,
     costNote: spec.type === 'SINGLES' ? 'Chia đôi tiền sân.' : 'Dự kiến 60.000–80.000đ/người, chia đều tiền sân.',
-    court: spec.venue ? { kind: 'EXTERNAL', name: spec.venue.name, city: 'Hồ Chí Minh', district: spec.venue.district, address: spec.venue.address } : null,
+    court: spec.venue ? { kind: 'EXTERNAL', name: spec.venue.name, city: 'Hồ Chí Minh', district: '', ward: 'Phường Gò Vấp', address: spec.venue.address } : null,
     ...(spec.type === 'GROUP' ? { capacity: CAPACITY.GROUP, minPlayers: 4, companionCount: 0, durationMinutes: DURATION.GROUP } : {}),
   };
   const result = await stampAt(spec.postedAt, () => socialPostService.create({ id: spec.host.id, role: 'PLAYER' }, {

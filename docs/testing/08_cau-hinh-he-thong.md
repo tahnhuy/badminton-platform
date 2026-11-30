@@ -318,7 +318,7 @@ enforce `BOOKING_ADVANCE_WINDOW_DAYS`. Vì vậy kiểm tra bằng thao tác đ�
 
 - [ ] Player/Owner không vào được `/admin/configs`.
 - [ ] Admin thấy trang, sidebar **Cấu hình hệ thống**.
-- [ ] Danh sách có 50 cấu hình; lọc `Đặt sân` = 12, `Xác thực` = 8, `Đội thi đấu` = 1.
+- [ ] Danh sách cấu hình hiển thị đủ nhóm; lọc `Đặt sân` = 13, `Xác thực` = 8, `Đội thi đấu` = 1.
 - [ ] Tìm kiếm theo nhãn chức năng/mô tả hoạt động; xoá lọc hoạt động.
 - [ ] Boolean dùng radio có nhãn nội dung, không hiện `true`/`false`.
 - [ ] Sửa **Cho phép đặt sân** → **Tạm tắt đặt sân** → reload giữ giá trị.
@@ -334,6 +334,7 @@ enforce `BOOKING_ADVANCE_WINDOW_DAYS`. Vì vậy kiểm tra bằng thao tác đ�
 - [ ] `MATCHMAKING_INVITATION_TIMEOUT_MINUTES` = `1440`.
 - [ ] Thay đổi tạo đúng 1 audit row; lưu lại cùng giá trị không tạo audit.
 - [ ] Đổi `BOOKING_ADVANCE_WINDOW_DAYS` có hiệu lực trong ≤60 giây.
+- [ ] Đổi **Bước giờ đặt sân** sang 10 phút: availability hôm nay chỉ chào mốc chia hết 10 phút.
 
 ---
 

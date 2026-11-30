@@ -25,7 +25,7 @@ export function MatchDiscoveryCard({ post, skills, onChanged, onDeleted }: { pos
     <h2 className="text-lg font-bold tracking-tight"><Link className="rounded-md hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to={`/posts/${post.id}`}>{title}</Link></h2>
     <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
       <li className="flex items-center gap-1.5"><CalendarClock aria-hidden="true" className="size-4 text-primary" />{playTime(recruitment.startAt, recruitment.durationMinutes)}</li>
-      <li className="flex items-center gap-1.5"><MapPin aria-hidden="true" className="size-4 text-primary" />{recruitment.externalCourt ? `${recruitment.externalCourt.name} · ${recruitment.externalCourt.district}, ${recruitment.externalCourt.city}` : 'Chưa có sân'}</li>
+      <li className="flex items-center gap-1.5"><MapPin aria-hidden="true" className="size-4 text-primary" />{recruitment.externalCourt ? `${recruitment.externalCourt.name} · ${[recruitment.externalCourt.ward, recruitment.externalCourt.district, recruitment.externalCourt.city].filter(Boolean).join(', ')}` : 'Chưa có sân'}</li>
       <li className="flex items-center gap-1.5"><Gauge aria-hidden="true" className="size-4 text-primary" />{recruitment.skillRange.min.name ?? 'Chưa rõ'} – {recruitment.skillRange.max.name ?? 'Chưa rõ'}</li>
       <li className="flex items-center gap-1.5"><Users aria-hidden="true" className="size-4 text-primary" />{recruitment.filledSlots}/{recruitment.capacity} chỗ</li>
       {recruitment.costNote && <li className="flex items-center gap-1.5"><Wallet aria-hidden="true" className="size-4 text-primary" />{recruitment.costNote}</li>}

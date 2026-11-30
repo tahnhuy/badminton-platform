@@ -11,6 +11,9 @@ export interface OwnerRequestSubmission {
   facilityName: string;
   addressLine: string;
   district: string;
+  ward?: string;
+  provinceCode?: string;
+  wardCode?: string;
   city: string;
   expectedCourts: number;
   note?: string;
@@ -29,6 +32,9 @@ export interface OwnerRequest {
   facilityName: string;
   addressLine: string;
   district: string;
+  ward?: string;
+  provinceCode?: string;
+  wardCode?: string;
   city: string;
   expectedCourts: number;
   note: string | null;

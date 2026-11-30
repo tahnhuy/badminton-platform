@@ -36,6 +36,9 @@ export interface ExternalCourtInput {
   name: string;
   city: string;
   district: string;
+  ward?: string;
+  provinceCode?: string;
+  wardCode?: string;
   address: string;
 }
 
@@ -51,6 +54,9 @@ export interface NormalizedExternalCourt {
   name: string;
   city: string;
   district: string;
+  ward?: string;
+  provinceCode?: string;
+  wardCode?: string;
   address: string;
 }
 
@@ -139,7 +145,7 @@ export interface RecruitmentResponseContext extends RecruitmentProjectionBase {
 
 export interface RecruitmentCardFields extends RecruitmentResponseContext {
   acceptedCount: number;
-  externalCourt: { name: string; city: string; district: string; address: string; verified: false } | null;
+  externalCourt: { name: string; city: string; district: string; ward?: string | null; provinceCode?: string | null; wardCode?: string | null; address: string; verified: false } | null;
   members: RecruitmentMemberCard[];
 }
 
@@ -159,6 +165,7 @@ export interface RecruitmentFeedFilter {
   timeTo?: string;
   city?: string;
   district?: string;
+  ward?: string;
   skillLevelId?: number;
   hasOpenSlots?: boolean;
   includeEnded: boolean;

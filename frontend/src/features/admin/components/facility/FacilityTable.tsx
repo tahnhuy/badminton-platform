@@ -25,7 +25,8 @@ key: 'facility', header: 'CƠ SỞ / CỤM SÂN', minWidth: 280, render: facilit
         <div className="space-y-1">
           <p className="font-bold">{facility.name}</p>
           <p className="text-xs font-semibold text-primary">{facility.facilityCode}</p>
-          <p className="text-sm text-muted-foreground">{facility.address}, {facility.city}</p>
+          <p className="text-sm text-muted-foreground">{[facility.address, facility.ward, facility.city].filter(Boolean).join(', ')}</p>
+          {!facility.wardCode && <p className="text-xs text-muted-foreground">Địa chỉ cũ — cần xác nhận phường/xã hiện hành</p>}
           {isUnconfirmedSample(facility) && <Badge variant="neutral">Dữ liệu nhập mẫu (chưa xác nhận)</Badge>}
           <Link className={buttonVariants({ variant: 'ghost', className: 'mt-1 px-0 text-primary' })} to={`/admin/courts/${facility.id}/reviews`}>Hồ sơ duyệt</Link>
         </div>,

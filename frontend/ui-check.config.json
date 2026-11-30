@@ -237,7 +237,9 @@
     "src/features/partnership/*.tsx",
     "src/features/partnership/*.ts",
     "src/features/admin/partnership/*.tsx",
-    "src/features/admin/partnership/*.ts"
+    "src/features/admin/partnership/*.ts",
+    "src/components/common/location-select.tsx",
+    "src/components/common/location-fields.tsx"
   ],
   "legacyStylesheets": [
     "src/index.css"

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Building2, CalendarDays, ChevronDown, MapPin, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { CalendarDays, ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import type { SkillLevel } from '../types/matchmaking';
 
-import { DiscoveryAreaField, citySuggestions, districtSuggestions } from './DiscoveryAreaField';
+import { LocationFields } from '@/components/common/location-fields';
 import { DiscoverySkillField } from './DiscoverySkillField';
 
 export type DiscoveryFilters = Record<string, string>;
@@ -30,10 +30,10 @@ export function MatchDiscoveryFilters({ value, skills, onApply }: { value: Disco
   useEffect(() => { setDraft(latest.current.value); }, [appliedKey]);
   useEffect(() => {
     const city = (draft.city ?? '').trim();
-    const district = (draft.district ?? '').trim();
+    const ward = draft.ward ?? '';
     const skillLevelId = draft.skillLevelId ?? '';
     if (city === (latest.current.value.city ?? '')
-      && district === (latest.current.value.district ?? '')
+      && ward === (latest.current.value.ward ?? '')
       && skillLevelId === (latest.current.value.skillLevelId ?? '')) return;
     const timer = window.setTimeout(() => {
       // Apply the whole draft: the sync effect above replaces the draft with the applied
@@ -44,7 +44,7 @@ export function MatchDiscoveryFilters({ value, skills, onApply }: { value: Disco
       latest.current.onApply(next, { replace: true });
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [draft.city, draft.district, draft.skillLevelId]);
+  }, [draft.city, draft.ward, draft.skillLevelId]);
   const id = useId();
   const desktop = useMediaQuery('(min-width: 48rem)');
   const formId = `${id}-form`;
@@ -69,8 +69,7 @@ export function MatchDiscoveryFilters({ value, skills, onApply }: { value: Disco
     onApply(clean);
   }}>
     <div className="grid min-w-0 items-stretch gap-2 rounded-2xl border border-border bg-card p-2.5 shadow-sm focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/10 min-[861px]:grid-cols-[1fr_1fr_1fr_1.2fr] min-[861px]:gap-0 min-[861px]:rounded-full min-[861px]:p-1 [&>div]:min-h-16 [&>div]:justify-center [&>div]:min-w-0 [&>div]:rounded-lg [&>div]:bg-soft [&>div]:px-4 [&>div]:py-1.5 min-[861px]:[&>div]:rounded-none min-[861px]:[&>div]:bg-transparent min-[861px]:[&>div]:border-r min-[861px]:[&>div]:border-border">
-      <DiscoveryAreaField id={`${id}-city`} label="Tỉnh / thành phố" value={draft.city ?? ''} onChange={text => change('city', text)} suggestions={citySuggestions} placeholder="Hồ Chí Minh" icon={MapPin} />
-      <DiscoveryAreaField id={`${id}-district`} label="Quận / huyện" value={draft.district ?? ''} onChange={text => change('district', text)} suggestions={districtSuggestions} placeholder="Gò Vấp" icon={Building2} />
+      <LocationFields value={{ city: draft.city ?? '', ward: draft.ward ?? '' }} onChange={location => setDraft(current => ({ ...current, ...location, district: '' }))} />
       <DiscoverySkillField id={`${id}-skillLevelId`} value={draft.skillLevelId ?? ''} skills={skills} onChange={text => change('skillLevelId', text)} />
       <Dialog open={expanded} onOpenChange={next => { setExpanded(next); setError(''); }}>
         <DialogTrigger asChild><button type="button" className="flex min-w-0 flex-col min-h-16 justify-center gap-1 rounded-lg bg-soft px-5 py-1.5 text-left outline-none hover:bg-soft focus-visible:ring-2 focus-visible:ring-ring min-[861px]:rounded-full min-[861px]:bg-transparent"><span className="text-xs font-semibold text-muted-foreground">Ngày giờ & bộ lọc khác</span><span className="flex items-center gap-2 text-sm font-semibold"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-primary" /><span className="min-w-0 flex-1">{value.date ? value.date.split('-').reverse().join('/') : 'Tất cả ngày'}</span><ChevronDown aria-hidden="true" className="size-4 shrink-0" /></span></button></DialogTrigger>

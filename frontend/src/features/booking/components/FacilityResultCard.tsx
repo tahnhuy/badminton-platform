@@ -16,7 +16,7 @@ interface FacilityResultCardProps {
 export function FacilityResultCard({ item, date, window, linkTo }: FacilityResultCardProps) {
   const { facility, courts, priceFrom } = item;
   const headingId = `facility-${facility.id}`;
-  const address = facility.address.includes(facility.city) ? facility.address : `${facility.address}, ${facility.city}`;
+  const address = facility.address.includes(facility.city) ? facility.address : [facility.address, facility.ward, facility.district, facility.city].filter(Boolean).join(', ');
   return <article aria-labelledby={headingId} className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">

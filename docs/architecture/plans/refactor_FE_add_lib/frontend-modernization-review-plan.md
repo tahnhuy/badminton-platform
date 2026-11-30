@@ -273,3 +273,23 @@ Theo yêu cầu người dùng, đổi tên/mô tả 7 cấu hình `SKILL_RATING
 
 
 27/11/2026 — Chú thích cấu hình: bỏ giới hạn dòng ở card đơn và card nhóm để hiển thị đầy đủ mô tả dài, giữ nguyên nội dung và hành vi. Lint/check:ui PASS.
+
+### Bổ sung D18 — popup đổi trạng thái, 2026-11-30
+
+Theo yêu cầu riêng của người dùng: sửa responsive popup trạng thái, chỉ trình bày. Các lựa chọn dọc, email xuống dòng, footer mobile; giữ handler/API/quyền và các consumer footer khác. Build/lint/check:ui + 16 ca Admin users đạt, gồm 320/390/1280 và email dài. Chi tiết/giới hạn kiểm chứng trong [D18](reviews/D18-user-management.md). Không commit/push; không đổi trạng thái các đợt lịch sử.
+
+### Responsive báo cáo — 2026-11-30
+
+Yêu cầu riêng đã hoàn tất: minWidth cột, cuộn ngang trong bảng, ngày giờ/nút không bẻ chữ, căn giữa dọc và drawer ngắt chuỗi dài. Build/lint/check:ui và 15/15 Playwright đạt, gồm 320/390/768/1280px. Phạm vi/giới hạn kiểm chứng: [review](reviews/admin-reports-responsive.md). Không đổi nghiệp vụ/API, không commit/push.
+
+### Việt hóa cấu hình còn thiếu — 2026-11-30
+
+Yêu cầu riêng: bổ sung nhãn/mô tả/đơn vị cho 2 cấu hình xếp hạng và bật/tắt tiếp nhận hợp tác chủ sân; Việt hóa chú thích còn sót. Đối chiếu registry không còn khóa thiếu nhãn. Build/lint/check:ui đạt; kiểm chứng UI bằng API giả lập. [Review](reviews/admin-configs-vietnamese.md). Không đổi giá trị/API/nghiệp vụ, không commit/push.
+
+### Accordion cấu hình — 2026-11-30
+
+Yêu cầu riêng: chuyển nhóm nghiệp vụ thành Radix Accordion, mở nhiều nhóm, mở/thu gọn tất cả; giữ bản nháp khi đóng, tự mở kết quả tìm kiếm/lọc. Giữ thao tác và API hiện có. [Review](reviews/admin-configs-accordion.md). Kiểm chứng responsive 390/1280 bằng API giả lập, build/lint/check:ui; không commit/push.
+
+### Tự tải thêm bảng tin — 2026-11-30
+
+Yêu cầu riêng: thay nút tải thêm `/feed` bằng IntersectionObserver gần cuối danh sách; giữ skeleton/thử lại khi lỗi, phân trang/asOf/API và nghiệp vụ. [Review](reviews/feed-lazyload.md). Kiểm chứng UI bằng API giả lập 390/1280, hồi quy feed và build/lint/check:ui; không commit/push.

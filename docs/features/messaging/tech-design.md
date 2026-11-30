@@ -142,6 +142,7 @@ row, a reader polling `afterSeq` cannot observe `n+1` before `n`.
   While `hasMore = true`, return `nextSinceVersion = sinceVersion` unchanged;
   when caught up, return the snapshot activity version as `nextSinceVersion`.
   Never advance the seq cursor to `last_seq` when only a page was returned.
+  Initial room loading merges history, socket-delivered messages and the initial sync messages by sequence; an empty history starts sync at `afterSeq=0`, never at the detail response's `lastSeq`. A stale initial request must not replace messages or finish loading for a newer request.
   Client adopts only these returned cursors. When loading older history lowers
   `minLoadedSeq`, reset `sinceVersion` to 0 to refresh reactions over the
   enlarged loaded range. Presence/typing are permission-filtered in this snapshot.

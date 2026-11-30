@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseLocation, HCM_WARD } from './location-helpers';
 import { mockOwnerUi, ownedFacility, type OwnerHandler } from './owner-ui-mocks';
 import type { Facility } from '../src/features/court-owner/types/owner';
 const reviews = '/api/v1/owner/facilities/11/reviews';
@@ -69,13 +70,17 @@ test('pending facility and pending court retain disabled edit forms', async ({ p
   await openTab(page, /^Sân/); await page.getByRole('button', { name: 'Chi tiết / Sửa sân', exact: true }).click(); await expect(page.getByRole('dialog', { name: 'Sửa sân: Sân chờ duyệt' }).getByLabel('Tên sân', { exact: true })).toBeDisabled();
 });
 
-test('address proposal keeps the effective address and nullable ward payload', async ({ page }) => {
+test('address proposal keeps the effective address and requires catalog location codes', async ({ page }) => {
   let body: unknown; await setup(page, ownedFacility(11), { '/api/v1/owner/facilities/11/address-change-requests': route => { body = route.request().postDataJSON(); return route.fulfill({ status: 201, json: { data: {} } }); } });
   const address = section(page, 'Địa chỉ đã lưu');
   await address.getByLabel('Địa chỉ', { exact: true }).fill('  22 Đường Mới  ');
   await address.getByRole('button', { name: 'Gửi đề xuất địa chỉ', exact: true }).click();
+  expect(body).toBeUndefined();
+  await chooseLocation(page, 'city', 'Hồ Chí Minh', address);
+  await chooseLocation(page, 'ward', HCM_WARD.name, address);
+  await address.getByRole('button', { name: 'Gửi đề xuất địa chỉ', exact: true }).click();
   await expect(address.getByText('11 Đường Mẫu, Quận 7, Hồ Chí Minh', { exact: true })).toBeVisible();
-  await expect.poll(() => body).toEqual({ address: '22 Đường Mới', ward: null, district: 'Quận 7', city: 'Hồ Chí Minh' });
+  await expect.poll(() => body).toEqual({ address: '22 Đường Mới', ward: HCM_WARD.code, district: '', city: HCM_WARD.provinceCode });
 });
 
 test('pending address proposal locks its form while showing the submitted address', async ({ page }) => {
@@ -109,9 +114,11 @@ test('empty workspace creates a facility with the original defaults and selects 
     return route.fulfill({ json: { data: created ? [created] : [], meta: { page: 1, totalPages: 1, total: created ? 1 : 0, limit: 100 } } });
   }, '/api/v1/owner/facilities/33': route => route.fulfill({ json: { data: created } }) }, []);
   await page.goto('/owner/facilities'); const submit = page.getByRole('button', { name: 'Gửi cơ sở để duyệt', exact: true }); await submit.click(); expect(body).toBeUndefined();
-  for (const [label, value] of [['Tên cơ sở', ' Cơ sở mới '], ['Điện thoại cơ sở', '0900000000'], ['Giờ mở cửa', '06:00'], ['Giờ đóng cửa', '23:00'], ['Địa chỉ', '1 Đường Mẫu'], ['Quận/huyện', 'Quận 7'], ['Tỉnh/thành phố', 'Hồ Chí Minh']]) await page.getByLabel(label, { exact: true }).fill(value);
+  for (const [label, value] of [['Tên cơ sở', ' Cơ sở mới '], ['Điện thoại cơ sở', '0900000000'], ['Giờ mở cửa', '06:00'], ['Giờ đóng cửa', '23:00'], ['Địa chỉ', '1 Đường Mẫu']]) await page.getByLabel(label, { exact: true }).fill(value);
+  await chooseLocation(page, 'city', 'Hồ Chí Minh');
+  await chooseLocation(page, 'ward', HCM_WARD.name);
   await submit.click(); await expect(page.getByLabel('Chọn cơ sở', { exact: true })).toHaveAttribute('data-value', '33'); await expect(page).toHaveURL('/owner/facilities?facilityId=33');
-  expect(body).toEqual({ name: 'Cơ sở mới', description: '', phone: '0900000000', openingTime: '06:00', closingTime: '23:00', address: '1 Đường Mẫu', ward: null, district: 'Quận 7', city: 'Hồ Chí Minh' });
+  expect(body).toEqual({ name: 'Cơ sở mới', description: '', phone: '0900000000', openingTime: '06:00', closingTime: '23:00', address: '1 Đường Mẫu', ward: HCM_WARD.code, district: '', city: HCM_WARD.provinceCode });
 });
 
 test('review history keeps server pagination and displays rejection details', async ({ page }) => {
@@ -150,7 +157,9 @@ test('an Owner with facilities adds another facility from the page header drawer
   }, '/api/v1/owner/facilities/44': route => route.fulfill({ json: { data: created } }), [reviews]: route => route.fulfill({ json: { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } } }) }, [base]);
   await page.goto('/owner/facilities?facilityId=11'); await page.getByRole('banner').getByRole('button', { name: 'Chọn cơ sở' }).count();
   await page.getByRole('main').getByRole('button', { name: 'Thêm cơ sở', exact: true }).click(); const drawer = page.getByRole('dialog', { name: 'Gửi cơ sở mới để duyệt' });
-  for (const [label, value] of [['Tên cơ sở', 'Cơ sở bốn'], ['Điện thoại cơ sở', '0900000000'], ['Giờ mở cửa', '06:00'], ['Giờ đóng cửa', '23:00'], ['Địa chỉ', '4 Đường Mẫu'], ['Quận/huyện', 'Quận 7'], ['Tỉnh/thành phố', 'Hồ Chí Minh']]) await drawer.getByLabel(label, { exact: true }).fill(value);
+  for (const [label, value] of [['Tên cơ sở', 'Cơ sở bốn'], ['Điện thoại cơ sở', '0900000000'], ['Giờ mở cửa', '06:00'], ['Giờ đóng cửa', '23:00'], ['Địa chỉ', '4 Đường Mẫu']]) await drawer.getByLabel(label, { exact: true }).fill(value);
+  await chooseLocation(page, 'city', 'Hồ Chí Minh', drawer);
+  await chooseLocation(page, 'ward', HCM_WARD.name, drawer);
   await drawer.getByRole('button', { name: 'Gửi cơ sở để duyệt', exact: true }).click(); await expect(page).toHaveURL('/owner/facilities?facilityId=44'); await expect(page.getByLabel('Chọn cơ sở', { exact: true })).toHaveAttribute('data-value', '44');
-  expect(body).toMatchObject({ name: 'Cơ sở bốn', phone: '0900000000', ward: null });
+  expect(body).toMatchObject({ name: 'Cơ sở bốn', phone: '0900000000', ward: HCM_WARD.code, city: HCM_WARD.provinceCode, district: '' });
 });

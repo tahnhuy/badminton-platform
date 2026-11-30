@@ -25,7 +25,7 @@ function form(overrides: Record<string, unknown> = {}) {
     phone: '+84 901 234 567',
     facilityName: 'Sân cầu lông Phú Nhuận',
     addressLine: '12 Phan Xích Long',
-    district: 'Phú Nhuận',
+    district: '', ward: 'Phường Phú Nhuận',
     city: 'TP. Hồ Chí Minh',
     expectedCourts: 6,
     note: 'Có 6 sân thảm',

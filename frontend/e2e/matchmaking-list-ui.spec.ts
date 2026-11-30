@@ -1,3 +1,4 @@
+import { chooseLocation } from './location-helpers';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { chooseSelectOption } from './e2e-helpers';
 import { account, mockAuthApi } from './auth-ui-mocks';
@@ -38,9 +39,8 @@ for (const width of [390, 1280]) test(`discovery ${width}: cards show recruitmen
 
 test('filters, sort and page live in the URL and reach the server', async ({ page }) => {
   const reads = await openDiscovery(page);
-  const city = page.getByRole('combobox', { name: 'Tỉnh / thành phố' });
-  await city.fill('Hồ Chí Minh');
-  await expect.poll(() => reads.at(-1)?.get('city')).toBe('Hồ Chí Minh');
+  await chooseLocation(page, 'city', 'Hồ Chí Minh');
+  await expect.poll(() => reads.at(-1)?.get('city')).toBe('79');
   expect(reads.at(-1)?.get('type')).toBe('MATCH_FINDING');
   await chooseSelectOption(page.getByLabel('Sắp xếp'), 'newest');
   await expect.poll(() => reads.at(-1)?.get('sort')).toBe('newest');

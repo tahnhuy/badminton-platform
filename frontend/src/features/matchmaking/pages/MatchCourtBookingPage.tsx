@@ -1,3 +1,4 @@
+import { LocationFields } from '@/components/common/location-fields';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/http-client';
@@ -14,10 +15,10 @@ interface CourtOption {
   id: number;
   name: string;
   priceFrom: number | null;
-  facility: { name: string; address: string; district: string; city: string };
+  facility: { name: string; address: string; district: string; city: string; ward?: string | null };
 }
 
-function useCourts(match: MatchDetail | null, city: string, district: string, page: number) {
+function useCourts(match: MatchDetail | null, city: string, ward: string, page: number) {
   const [courts, setCourts] = useState<CourtOption[]>([]);
   const [meta, setMeta] = useState<{ page: number; totalPages: number; total: number } | null>(null);
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
@@ -38,7 +39,7 @@ function useCourts(match: MatchDetail | null, city: string, district: string, pa
         startTime,
         endTime,
         city: city.trim() || undefined,
-        district: district.trim() || undefined,
+        ward: ward || undefined,
         page,
         limit: 9,
       });
@@ -51,6 +52,7 @@ function useCourts(match: MatchDetail | null, city: string, district: string, pa
           name: item.facility.name,
           address: item.facility.address,
           district: item.facility.district,
+          ward: item.facility.ward,
           city: item.facility.city,
         },
       }))));
@@ -61,7 +63,7 @@ function useCourts(match: MatchDetail | null, city: string, district: string, pa
       setStatus('error');
       setError(err instanceof ApiError ? err.message : 'Không thể tải danh sách sân.');
     }
-  }, [date, startTime, endTime, city, district, page]);
+  }, [date, startTime, endTime, city, ward, page]);
 
   useEffect(() => {
     void load();
@@ -78,9 +80,9 @@ export function MatchCourtBookingPage() {
   const { data: match, loading, error, refresh } = usePollingResource(loadMatch, Number.isSafeInteger(matchId) && matchId > 0);
 
   const [city, setCity] = useState('');
-  const [district, setDistrict] = useState('');
+  const [ward, setWard] = useState('');
   const [page, setPage] = useState(1);
-  const { courts, meta, status: courtStatus, error: courtError, reload } = useCourts(match, city, district, page);
+  const { courts, meta, status: courtStatus, error: courtError, reload } = useCourts(match, city, ward, page);
 
   const [selected, setSelected] = useState<CourtOption | null>(null);
   const [preview, setPreview] = useState<MatchBookingPreview | null>(null);
@@ -211,14 +213,7 @@ export function MatchCourtBookingPage() {
         <span className="match-muted text-xs leading-5 text-muted-foreground">{summaryWindow}</span>
       </div>
       <div className="flex flex-wrap gap-3 mb-4.5">
-        <label className="flex flex-col gap-1.5 text-xs font-semibold text-muted-foreground">
-          THÀNH PHỐ
-          <input value={city} onChange={event => { setCity(event.target.value); setPage(1); }} placeholder="VD: TP. Hồ Chí Minh" className="h-11 rounded-lg border border-input bg-muted px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-        </label>
-        <label className="flex flex-col gap-1.5 text-xs font-semibold text-muted-foreground">
-          QUẬN / HUYỆN
-          <input value={district} onChange={event => { setDistrict(event.target.value); setPage(1); }} placeholder="VD: Quận 1" className="h-11 rounded-lg border border-input bg-muted px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-        </label>
+        <LocationFields value={{ city, ward }} onChange={value => { setCity(value.city); setWard(value.ward); setPage(1); }} />
       </div>
 
       {courtStatus === 'loading' && <p role="status" className="match-muted text-xs leading-5 text-muted-foreground">Đang tìm sân phù hợp...</p>}
@@ -228,7 +223,7 @@ export function MatchCourtBookingPage() {
         {courts.map(court => <article key={court.id} className="match-panel min-w-0 rounded-2xl border border-border bg-card p-4.5 shadow-sm wrap-anywhere sm:p-6 [&_h2]:text-base p-4.5!" >
           <h3 className="text-base font-bold">{court.facility.name}</h3>
           <p className="match-muted text-xs leading-5 text-muted-foreground">{court.name}</p>
-          <p className="match-muted text-xs leading-5 text-muted-foreground mt-1.5" >{[court.facility.address, court.facility.district, court.facility.city].filter(Boolean).join(', ')}</p>
+          <p className="match-muted text-xs leading-5 text-muted-foreground mt-1.5" >{[court.facility.address, court.facility.ward, court.facility.district, court.facility.city].filter(Boolean).join(', ')}</p>
           <p className="mt-2 font-bold">{court.priceFrom === null ? 'Chưa có giá' : `${formatCurrency(court.priceFrom)} /giờ`}</p>
           <button className="match-button inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 py-3 text-center text-sm font-semibold disabled:opacity-50 match-button-primary border-primary bg-primary text-primary-foreground hover:bg-primary/90 w-full mt-3.5"  onClick={() => void openPreview(court)}>Chọn sân này</button>
         </article>)}

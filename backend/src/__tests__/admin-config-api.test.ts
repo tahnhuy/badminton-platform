@@ -12,6 +12,7 @@ const MANAGED_KEYS = [
   'BOOKING_MAX_ACTIVE_PER_PLAYER',
   'BOOKING_MIN_DURATION_MINUTES',
   'BOOKING_MAX_DURATION_MINUTES',
+  'BOOKING_SLOT_STEP_MINUTES',
   'MATCHMAKING_GROUP_MIN_SLOTS',
   'MATCHMAKING_GROUP_MAX_SLOTS',
   'MATCHMAKING_REQUEST_EXPIRATION_MINUTES',
@@ -50,7 +51,7 @@ describe('Admin configuration API', () => {
       .set('x-user-id', String(adminId));
 
     expect(res.status).toBe(200);
-    expect(res.body.meta).toMatchObject({ page: 1, limit: 5, total: 12, totalPages: 3 });
+    expect(res.body.meta).toMatchObject({ page: 1, limit: 5, total: 13, totalPages: 3 });
     expect(res.body.data).toHaveLength(5);
     const bookingEnabled = res.body.data.find((item: { configKey: string }) => item.configKey === 'BOOKING_ENABLED');
     expect(bookingEnabled).toMatchObject({
@@ -122,6 +123,35 @@ describe('Admin configuration API', () => {
     const after = await db.select().from(systemConfigAudit)
       .where(eq(systemConfigAudit.configKey, 'BOOKING_MAX_ACTIVE_PER_PLAYER'));
     expect(after).toHaveLength(1);
+  });
+
+  it('accepts a configured slot step and rejects values outside the allowed enum', async () => {
+    const accepted = await request(app)
+      .patch('/api/v1/admin/configs/BOOKING_SLOT_STEP_MINUTES')
+      .set('x-user-id', String(adminId))
+      .send({ value: '10' });
+
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.data).toMatchObject({
+      configKey: 'BOOKING_SLOT_STEP_MINUTES', configValue: '10', valueType: 'enum',
+      allowedValues: ['5', '10', '15', '20', '30', '60'],
+    });
+
+    const rejected = await request(app)
+      .patch('/api/v1/admin/configs/BOOKING_SLOT_STEP_MINUTES')
+      .set('x-user-id', String(adminId))
+      .send({ value: '7' });
+
+    expect(rejected.status).toBe(400);
+    expect(rejected.body.error.code).toBe('CONFIG_VALUE_INVALID');
+
+    const rows = await db.select().from(systemConfigs)
+      .where(eq(systemConfigs.configKey, 'BOOKING_SLOT_STEP_MINUTES'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].configValue).toBe('10');
+    const audits = await db.select().from(systemConfigAudit)
+      .where(eq(systemConfigAudit.configKey, 'BOOKING_SLOT_STEP_MINUTES'));
+    expect(audits).toHaveLength(1);
   });
 
   it('validates enum, range and cross-key rules without writing', async () => {

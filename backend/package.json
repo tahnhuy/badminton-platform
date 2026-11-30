@@ -16,7 +16,8 @@
     "start:e2e": "npx tsx src/__tests__/e2e-server.ts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:unit": "vitest run --config vitest.unit.config.ts"
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "locations:audit": "tsx src/scripts/audit-locations.ts"
   },
   "keywords": [],
   "author": "",

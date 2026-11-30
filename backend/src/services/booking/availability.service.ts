@@ -3,11 +3,11 @@ const TIME_PATTERN = /^(\d{1,2}):(\d{2})(?::\d{2})?$/;
 export const APP_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
 /**
- * Booking start-time granularity, in minutes. The "not before now" floor for the
- * current day is rounded up to the next multiple of this step so an offered
- * start is always in the future and stays stable for the whole step window.
+ * Booking start-time granularity, in minutes, from `BOOKING_SLOT_STEP_MINUTES`.
+ * The "not before now" floor for the current day is rounded up to the next
+ * multiple of this step so an offered start is always in the future and stays
+ * stable for the whole step window.
  */
-export const BOOKING_SLOT_STEP_MINUTES = 5;
 
 export interface PricingInterval {
   id?: number;
@@ -105,12 +105,12 @@ export function nowMinutesInAppTimezone(now: Date = new Date()): number {
  * boundary (strictly after `now`), so the offered start is always in the future
  * and does not shift every minute.
  */
-export function notBeforeMinutesForDate(date: string, now: Date = new Date()): number {
+export function notBeforeMinutesForDate(date: string, now: Date, stepMinutes: number): number {
   const today = todayInAppTimezone(now);
   if (date < today) return 24 * 60;
   if (date > today) return 0;
   const nowMinutes = nowMinutesInAppTimezone(now);
-  const rounded = Math.ceil((nowMinutes + 1) / BOOKING_SLOT_STEP_MINUTES) * BOOKING_SLOT_STEP_MINUTES;
+  const rounded = Math.ceil((nowMinutes + 1) / stepMinutes) * stepMinutes;
   return Math.min(24 * 60, rounded);
 }
 

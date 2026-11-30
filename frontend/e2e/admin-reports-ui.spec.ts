@@ -203,3 +203,32 @@ for (const width of [390, 1280]) test(`sorting reports keeps filters and fits ${
   await chooseSelectOption(sort, 'newest');
   await expect.poll(() => log.list.at(-1)?.get('sort')).toBe('newest');
 });
+
+for (const width of [320, 390, 768, 1280]) {
+  test(`report columns remain readable and actions reachable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openReports(page);
+    const firstRow = row(page, '#101');
+    await expect(firstRow).toBeVisible();
+    const dimensions = await firstRow.evaluate(element => {
+      const cells = element.querySelectorAll('td');
+      return {
+        rowHeight: element.getBoundingClientRect().height,
+        dateHeight: cells[4].querySelector('span')!.getBoundingClientRect().height,
+        actionHeight: cells[5].querySelector('button')!.getBoundingClientRect().height,
+      };
+    });
+    expect(dimensions.rowHeight).toBeLessThan(110);
+    expect(dimensions.dateHeight).toBeLessThan(30);
+    expect(dimensions.actionHeight).toBeGreaterThanOrEqual(44);
+    expect(dimensions.actionHeight).toBeLessThan(50);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const region = page.getByRole('region', { name: 'Bảng dữ liệu', exact: true });
+    await region.evaluate(element => { element.scrollLeft = element.scrollWidth; });
+    const action = firstRow.getByRole('button', { name: 'Xem & xử lý' });
+    await expect(action).toBeInViewport();
+    await action.click();
+    await expect(dialog(page).getByRole('heading', { name: 'Báo cáo #101' })).toBeVisible();
+    expect(await dialog(page).evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+}

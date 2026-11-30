@@ -1,5 +1,6 @@
+import { administrativeProvinces, administrativeWards } from './locations';
 import { sql } from 'drizzle-orm';
-import { pgTable, bigint, integer, varchar, text, timestamp, decimal, time, date, jsonb, index, check, customType } from 'drizzle-orm/pg-core';
+import { foreignKey, pgTable, bigint, integer, varchar, text, timestamp, decimal, time, date, jsonb, index, check, customType } from 'drizzle-orm/pg-core';
 import { users } from './users';
 
 const int4range = customType<{ data: string }>({ dataType: () => 'int4range' });
@@ -19,6 +20,9 @@ export const facilities = pgTable('facilities', {
   ward: varchar('ward'),
   district: varchar('district').notNull(),
   city: varchar('city').notNull(),
+  provinceCode: varchar('province_code', { length: 2 }).references(() => administrativeProvinces.code),
+  wardCode: varchar('ward_code', { length: 5 }),
+  legacyAddress: jsonb('legacy_address').$type<Record<string, unknown>>(),
   openingTime: time('opening_time').notNull(),
   closingTime: time('closing_time').notNull(),
   dataSource: varchar('data_source'),
@@ -29,6 +33,9 @@ export const facilities = pgTable('facilities', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, t => ({
+  locationCodeCheck: check('facilities_ward_requires_province', sql`${t.wardCode} IS NULL OR ${t.provinceCode} IS NOT NULL`),
+  locationIndex: index('facilities_location_idx').on(t.provinceCode, t.wardCode),
+  locationWard: foreignKey({ columns: [t.provinceCode, t.wardCode], foreignColumns: [administrativeWards.provinceCode, administrativeWards.code], name: 'facilities_province_ward_fk' }),
   statusCheck: check('chk_facility_status', sql`${t.status} IN ('ACTIVE', 'SUSPENDED', 'PENDING_APPROVAL', 'REJECTED')`),
   dataSourceCheck: check('chk_facility_data_source', sql`${t.dataSource} IS NULL OR ${t.dataSource} IN ('OWNER_DECLARED', 'ADMIN_ENTERED', 'GOOGLE_PLACES_IMPORT', 'DEMO_SEED')`),
   idxFacilitiesStatusCreated: index('facilities_status_created_idx').on(t.status, t.createdAt),

@@ -1,6 +1,7 @@
 // Reviewed pure suites: no database, HTTP server, or persistence fixtures.
 // Shared by standalone unit config and the full-suite cleanup guard.
 export const PURE_UNIT_TEST_PATHS = [
+  'src/__tests__/location-catalog.test.ts',
   'src/__tests__/search.test.ts',
   'src/__tests__/bracketGenerator.test.ts',
   'src/__tests__/scheduleGenerator.test.ts',

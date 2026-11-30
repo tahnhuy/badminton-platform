@@ -26,7 +26,8 @@ export const partnershipSchema = z.object({
   phone: phoneField,
   facilityName: text('tên cơ sở', 2, 150),
   addressLine: text('địa chỉ', 5, 255),
-  district: text('quận/huyện', 2, 100),
+  district: z.string(),
+  ward: text('phường/xã', 1, 100),
   city: text('tỉnh/thành phố', 2, 100),
   expectedCourts: z.string().trim().min(1, 'Vui lòng nhập số sân.')
     .refine(value => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 50, 'Số sân từ 1 đến 50.'),
@@ -39,7 +40,7 @@ export type PartnershipValues = z.infer<typeof partnershipSchema>;
 export type PartnershipField = keyof PartnershipValues;
 
 export const PARTNERSHIP_DEFAULTS: PartnershipValues = {
-  contactName: '', email: '', phone: '', facilityName: '', addressLine: '', district: '', city: '',
+  contactName: '', email: '', phone: '', facilityName: '', addressLine: '', district: '', city: '', ward: '',
   expectedCourts: '', note: '', consent: false, website: '',
 };
 

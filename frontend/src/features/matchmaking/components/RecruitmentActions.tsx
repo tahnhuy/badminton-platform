@@ -1,3 +1,4 @@
+import { LocationFields } from '@/components/common/location-fields';
 import { type SetStateAction, type Dispatch, useId, useRef, useState, type ReactNode, type RefObject, type ReactPortal, type ReactElement, type JSXElementConstructor } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarClock, MapPin, MessageCircle, Plus, Swords } from 'lucide-react';
@@ -25,19 +26,21 @@ import { RecruitmentEdit } from './RecruitmentEdit';
 import { ApiError } from '../../../shared/api/http-client';
 import { useBeforeInstant } from '../../../shared/hooks/useBeforeInstant';
 
-type Court = { name: string; city: string; district: string; address: string };
+type Court = { name: string; city: string; district: string; ward: string; address: string };
 
 function Block({ title, children }: { title?: string; children: ReactNode }) {
   return <div className="flex min-w-0 flex-col gap-3 border-t border-border pt-4">{title && <h3 className="text-base font-bold tracking-tight">{title}</h3>}{children}</div>;
 }
 
 function CourtDialog({ court, setCourt, busy, error, onClose, onSave }: { court: Court; setCourt: (update: (current: Court) => Court) => void; busy: boolean; error: string; onClose: () => void; onSave: () => void }) {
+  const [locationError, setLocationError] = useState('');
   const id = useId(); const returnFocus = useReturnFocus();
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
     <DialogContent closeDisabled={busy} aria-describedby={undefined} onCloseAutoFocus={returnFocus}>
       <DialogTitle className="mb-5">Khai báo sân chơi</DialogTitle>
-      <form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); onSave(); }}>
-        <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-3 disabled:opacity-75 sm:grid-cols-2">{(['name', 'city', 'district', 'address'] as const).map(key => <div key={key} className="flex min-w-0 flex-col gap-1.5">
+      <form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); if (!court.city || !court.ward) { setLocationError('Chọn tỉnh/thành phố và phường/xã.'); return; } onSave(); }}>
+        <LocationFields value={court} required disabled={busy} errors={{ ward: locationError }} onChange={value => { setLocationError(''); setCourt(current => ({ ...current, ...value, district: '' })); }} />
+        <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-3 disabled:opacity-75 sm:grid-cols-2">{(['name', 'address'] as const).map(key => <div key={key} className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor={`${id}-${key}`} className="text-xs font-semibold text-muted-foreground">{{ name: 'Tên sân', city: 'Tỉnh / thành phố', district: 'Quận / huyện', address: 'Địa chỉ' }[key]}</Label>
           <Input id={`${id}-${key}`} className="h-11 rounded-lg bg-card px-3 text-sm motion-safe:focus-visible:translate-y-0" required maxLength={key === 'address' ? 500 : 100} value={court[key]} onChange={e => setCourt(current => ({ ...current, [key]: e.target.value }))} />
         </div>)}</fieldset>
@@ -63,7 +66,7 @@ export function RecruitmentActions({ requestId, published, skills, onChanged, ov
   const [peopleTab, setPeopleTab] = useState('members');
   const peopleId = useId();
   const [editing, setEditing] = useState(false); const [courtOpen, setCourtOpen] = useState(false);
-  const [court, setCourt] = useState({ name: '', city: '', district: '', address: '' });
+  const [court, setCourt] = useState({ name: '', city: '', district: '', ward: '', address: '' });
   const invitations = useApiResource<Paginated<Invitation>>(detail?.access === 'HOST' ? '/api/v1/matchmaking-invitations?direction=SENT&status=PENDING&limit=50' : null);
   const act = async (command: () => Promise<unknown>) => {
     if (pending.current) return; pending.current = true; setBusy(true); setError(''); setNotice('');
@@ -110,7 +113,7 @@ export function RecruitmentActions({ requestId, published, skills, onChanged, ov
         {renderRecruitmentCapacity(detail)}
       </div>}
       {detail.status === 'OPEN' && filled >= detail.capacity && <Notice>Đã đủ người chơi, đang chờ chủ kèo chốt danh sách.</Notice>}
-      {!overview && detail.externalCourt && <div className="flex gap-2.5 rounded-lg bg-muted/60 p-4"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><div className="flex min-w-0 flex-col gap-1"><h3 className="text-sm font-bold">{detail.externalCourt.name}</h3><p className="text-sm">{detail.externalCourt.address} · {detail.externalCourt.district}, {detail.externalCourt.city}</p><small className="text-xs text-muted-foreground">Thông tin sân do chủ kèo cung cấp, chưa được xác minh.</small></div></div>}
+      {!overview && detail.externalCourt && <div className="flex gap-2.5 rounded-lg bg-muted/60 p-4"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><div className="flex min-w-0 flex-col gap-1"><h3 className="text-sm font-bold">{detail.externalCourt.name}</h3><p className="text-sm">{detail.externalCourt.address} · {[detail.externalCourt.ward, detail.externalCourt.district, detail.externalCourt.city].filter(Boolean).join(', ')}</p><small className="text-xs text-muted-foreground">Thông tin sân do chủ kèo cung cấp, chưa được xác minh.</small></div></div>}
       {detail.cancellationReason && <Notice warning>{{ NO_COURT: 'Kèo đã hủy vì chưa có sân khi đến giờ chơi.', INSUFFICIENT_PLAYERS: 'Kèo đã hủy vì không đủ người. Booking vẫn được giữ nguyên.', HOST_CANCELLED: 'Chủ kèo đã hủy kèo.', HOST_LEFT: 'Chủ kèo đã rời kèo.', AUTHOR_DELETED: 'Bài viết đã được tác giả xóa.' }[detail.cancellationReason] ?? 'Kèo đã đóng.'}</Notice>}
       {detail.matchId && <Button asChild variant="info-soft" className="h-11 self-start"><Link to={`/matchmaking/matches/${detail.matchId}`}><Swords aria-hidden="true" />Xem trận đấu</Link></Button>}
       {detail.access === 'HOST' && (detail.conversationId || detail.status === 'MATCHED') && <div className="flex flex-col items-start gap-2">

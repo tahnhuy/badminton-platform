@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/common/empty-state';
 import { FilterToolbar } from '@/components/common/filter-toolbar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,7 +37,7 @@ function formatDate(value: string | null): string {
 }
 
 function updatedLabel(item: ConfigItem): string {
-  if (item.updatedBy) return `${formatDate(item.updatedAt)} · Admin #${item.updatedBy}`;
+  if (item.updatedBy) return `${formatDate(item.updatedAt)} · Quản trị viên #${item.updatedBy}`;
   return item.updatedAt ? formatDate(item.updatedAt) : 'Chưa có thay đổi';
 }
 
@@ -128,7 +129,7 @@ const ConfigCard: React.FC<ConfigCardProps> = ({ item, onSave }) => {
 
       {validationError && <div className="rounded-lg bg-caution-bg p-2.5 text-xs font-semibold text-caution" role="alert">{validationError}</div>}
 
-      {!item.editable && <p className="rounded-lg bg-muted/40 p-2.5 text-xs font-semibold text-muted-foreground">Cấu hình này là legacy/chỉ đọc và không thể chỉnh sửa.</p>}
+      {!item.editable && <p className="rounded-lg bg-muted/40 p-2.5 text-xs font-semibold text-muted-foreground">Cấu hình này chỉ dùng để tham khảo và không thể chỉnh sửa.</p>}
 
       {error && <div className="rounded-lg bg-danger-bg p-2.5 text-xs font-semibold text-danger" role="alert">{error}</div>}
 
@@ -154,6 +155,8 @@ export const SystemConfigPage: React.FC = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
+  const [expandedDomains, setExpandedDomains] = useState<string[]>([]);
+
   const [configs, setConfigs] = useState<ConfigItem[]>([]);
   const [domain, setDomain] = useState<ConfigDomain | ''>('');
   const [search, setSearch] = useState(focusedKey);
@@ -167,6 +170,10 @@ export const SystemConfigPage: React.FC = () => {
     setToasts(current => [...current, { id, type, message }]);
     window.setTimeout(() => setToasts(current => current.filter(toast => toast.id !== id)), 4000);
   };
+
+  useEffect(() => {
+    if (search || domain) setExpandedDomains([...CONFIG_DOMAINS]);
+  }, [search, domain]);
 
   useEffect(() => {
     if (focusedKey) setSearch(focusedKey);
@@ -316,38 +323,48 @@ export const SystemConfigPage: React.FC = () => {
             <EmptyState icon={SearchX} title="Không có cấu hình phù hợp"
               description="Thử xóa bộ lọc hoặc tìm với từ khóa khác." action={{ label: 'Xóa bộ lọc', onClick: clearFilters }} />
           ) : (
-            sections.map(section => (
-              <section key={section.domain} className="flex flex-col gap-3">
-                <header className="flex items-start justify-between gap-3 border-b border-border pb-2">
-                  <div>
-                    <h2 className="text-lg font-bold tracking-tight">{DOMAIN_LABELS[section.domain]}</h2>
-                    <p className="text-sm text-muted-foreground">{DOMAIN_DESCRIPTIONS[section.domain]}</p>
-                  </div>
-                  <Badge>{section.units.reduce(
-                    (sum, unit) => sum + (unit.kind === 'group' ? unit.items.length : 1),
-                    0,
-                  )}</Badge>
-                </header>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  {section.units.map(unit => (
-                    unit.kind === 'group' ? (
-                      <ConfigGroupCard
-                        key={`${unit.group.id}:${unit.items.map(item => item.configValue).join('|')}`}
-                        group={unit.group}
-                        items={unit.items}
-                        onSave={saveMany}
-                      />
-                    ) : (
-                      <ConfigCard
-                        key={`${unit.item.configKey}:${unit.item.configValue}:${unit.item.updatedAt ?? ''}`}
-                        item={unit.item}
-                        onSave={saveConfig}
-                      />
-                    )
-                  ))}
-                </div>
-              </section>
-            ))
+            <div className="flex min-w-0 flex-col gap-3">
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setExpandedDomains([...CONFIG_DOMAINS])}>Mở tất cả</Button>
+                <Button type="button" variant="outline" onClick={() => setExpandedDomains([])}>Thu gọn tất cả</Button>
+              </div>
+              <Accordion type="multiple" value={expandedDomains} onValueChange={setExpandedDomains} className="flex min-w-0 flex-col gap-3">
+                {sections.map(section => (
+                  <AccordionItem key={section.domain} value={section.domain}>
+                    <AccordionTrigger aria-label={DOMAIN_LABELS[section.domain]}>
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="text-lg font-bold tracking-tight">{DOMAIN_LABELS[section.domain]}</span>
+                        <span className="text-sm font-normal text-muted-foreground">{DOMAIN_DESCRIPTIONS[section.domain]}</span>
+                      </span>
+                      <Badge>{section.units.reduce(
+                        (sum, unit) => sum + (unit.kind === 'group' ? unit.items.length : 1),
+                        0,
+                      )}</Badge>
+                    </AccordionTrigger>
+                    <AccordionContent forceMount>
+                      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        {section.units.map(unit => (
+                          unit.kind === 'group' ? (
+                            <ConfigGroupCard
+                              key={`${unit.group.id}:${unit.items.map(item => item.configValue).join('|')}`}
+                              group={unit.group}
+                              items={unit.items}
+                              onSave={saveMany}
+                            />
+                          ) : (
+                            <ConfigCard
+                              key={`${unit.item.configKey}:${unit.item.configValue}:${unit.item.updatedAt ?? ''}`}
+                              item={unit.item}
+                              onSave={saveConfig}
+                            />
+                          )
+                        ))}
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </div>
           )}
         </main>
       </AdminMain>

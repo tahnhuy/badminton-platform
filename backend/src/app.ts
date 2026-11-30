@@ -1,3 +1,4 @@
+import { locationCatalog } from './shared/locations/catalog';
 import playerContactRoutes from './routes/players/playerContactRoutes';
 import ownerRoutes from './routes/owner/ownerRoutes';
 import { uploadsRoot } from './shared/storage/avatar-storage';
@@ -63,6 +64,10 @@ export function createApp(): Express {
 
   // Global CSRF protection for /api/v1
   app.use('/api/v1', csrfProtection);
+
+  app.get('/api/v1/locations', (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=86400').json({ data: locationCatalog });
+  });
 
   // Auth & platform modules
   app.use('/api/v1/auth', authRouter);

@@ -41,7 +41,7 @@ export function CourtDetailHeader({ availability, date, linkTo }: CourtDetailHea
           {availability.facility.name}
         </Link>
         <p className="flex items-start gap-2 text-primary-foreground/85"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {availability.facility.address}, {availability.facility.district}, {availability.facility.city}
+          {[availability.facility.address, availability.facility.ward, availability.facility.district, availability.facility.city].filter(Boolean).join(', ')}
         </p>
         <p className="flex w-fit items-center gap-2 rounded-lg border border-primary-foreground/20 bg-primary-foreground/10 px-3 py-2 text-xs font-medium text-primary-foreground">
           <Clock3 aria-hidden="true" className="size-4" />Giờ mở cửa: {formatTimeRange(availability.openingTime, availability.closingTime)}

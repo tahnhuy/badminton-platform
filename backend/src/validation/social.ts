@@ -1,3 +1,4 @@
+import { provinceFilter, wardFilter, checkLocationFilter } from './location';
 import { z } from 'zod';
 
 // Request-boundary schemas for Social (Social Tech Design §9). Content rules that have
@@ -61,13 +62,14 @@ export const feedQuerySchema = z.object({
   date: z.string().refine(isCalendarDate, 'Ngày không hợp lệ, phải là ngày có thật theo định dạng YYYY-MM-DD').optional(),
   timeFrom: z.string().regex(TIME_REGEX).optional(),
   timeTo: z.string().regex(TIME_REGEX).optional(),
-  city: z.string().trim().min(1).max(100).optional(),
+  city: provinceFilter.optional(),
+  ward: wardFilter.optional(),
   district: z.string().trim().min(1).max(100).optional(),
   skillLevelId: id.optional(),
   hasOpenSlots: boolQuery.optional(),
   includeEnded: boolQuery.optional(),
   sort: z.enum(['newest', 'upcoming']).optional(),
-}).strict();
+}).strict().superRefine(checkLocationFilter);
 export type FeedQuery = z.infer<typeof feedQuerySchema>;
 
 export const commentsQuerySchema = z.object({

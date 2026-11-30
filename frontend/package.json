@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "test:e2e:tournament": "playwright test --config playwright.tournament.config.ts",
-    "check:ui": "node scripts/check-ui.mjs"
+    "check:ui": "node scripts/check-ui.mjs",
+    "test:e2e:locations": "playwright test --config playwright.locations.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.6",

@@ -43,7 +43,7 @@ export async function seedPartnership(ctx: SeedContext): Promise<void> {
   for (const demo of REQUESTS) {
     const sentAt = clock.at(demo.sentDay, demo.sentTime);
     const { outcome, adminNote, reason } = demo;
-    const form = { contactName: demo.contactName, email: demo.email, phone: demo.phone, facilityName: demo.facilityName, addressLine: demo.addressLine, district: demo.district, city: demo.city, expectedCourts: demo.expectedCourts, note: demo.note };
+    const form = { contactName: demo.contactName, email: demo.email, phone: demo.phone, facilityName: demo.facilityName, addressLine: demo.addressLine, district: '', city: demo.city, ward: demo.city === 'Đà Nẵng' ? 'Phường Hải Châu' : 'Phường Gò Vấp', expectedCourts: demo.expectedCourts, note: demo.note };
     await stampAt(sentAt, () => partnershipRequestService.submit({ ...form, consent: true, website: '' }, '113.161.0.1'));
     const [{ id }] = (await db.execute(sql`SELECT id FROM owner_partnership_requests WHERE email = ${demo.email}`)).rows as Array<{ id: string }>;
     const requestId = Number(id);

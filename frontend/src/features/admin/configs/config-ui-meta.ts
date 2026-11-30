@@ -14,7 +14,7 @@ export const DOMAIN_DESCRIPTIONS: Record<ConfigDomain, string> = {
   team: 'Cấu hình đội thi đấu đôi và lời mời thành viên.',
   matchmaking: 'Cấu hình tìm kèo, ghép trận và giới hạn bài đăng.',
   social: 'Cấu hình bảng tin, bài đăng và bình luận cộng đồng.',
-  messaging: 'Cấu hình trò chuyện, nhóm chat và giới hạn tin nhắn.',
+  messaging: 'Cấu hình trò chuyện, nhóm trò chuyện và giới hạn tin nhắn.',
   auth: 'Cấu hình đăng nhập, khoá tài khoản và thời hạn phiên.',
   refund: 'Cấu hình xử lý hoàn tiền.',
   finance: 'Cấu hình thời hạn nạp/rút ví, tự động duyệt và quyết toán doanh thu chủ sân.',
@@ -42,6 +42,18 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
     label: 'Số ngày được đặt trước',
     description: 'Người chơi chỉ được đặt sân trong khoảng số ngày này tính từ hôm nay.',
     unit: 'ngày',
+  },
+  BOOKING_SLOT_STEP_MINUTES: {
+    label: 'Bước giờ đặt sân',
+    description: 'Giờ bắt đầu trong ngày hiện tại được làm tròn lên mốc số phút này. Ví dụ chọn 10 phút thì các mốc là 08:00, 08:10, 08:20…',
+    optionLabels: {
+      '5': '5 phút',
+      '10': '10 phút',
+      '15': '15 phút',
+      '20': '20 phút',
+      '30': '30 phút',
+      '60': '60 phút',
+    },
   },
   MAINTENANCE_ADVANCE_WINDOW_DAYS: {
     label: 'Số ngày lên lịch bảo trì trước',
@@ -98,8 +110,8 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
   },
   OWNER_EARNING_AUTO_CREDIT_ENABLED: {
     label: 'Tự động cộng ví chủ sân',
-    description: 'Bật để cộng doanh thu vào ví chủ sân ngay khi người chơi thanh toán thành công. Tắt để khoản thu vào hàng chờ Admin duyệt trước khi cộng ví.',
-    booleanLabels: { true: 'Tự động cộng ví', false: 'Chờ Admin duyệt' },
+    description: 'Bật để cộng doanh thu vào ví chủ sân ngay khi người chơi thanh toán thành công. Tắt để khoản thu vào hàng chờ quản trị viên duyệt trước khi cộng ví.',
+    booleanLabels: { true: 'Tự động cộng ví', false: 'Chờ quản trị viên duyệt' },
   },
   WALLET_REQUEST_TIMEOUT_MINUTES: {
     label: 'Thời hạn yêu cầu nạp/rút ví',
@@ -108,8 +120,8 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
   },
   WALLET_AUTO_APPROVE_PAYOUTS: {
     label: 'Tự động duyệt yêu cầu rút ví',
-    description: 'Bật để yêu cầu rút tiền được duyệt tự động (sandbox/demo). Admin vẫn phải bấm Đã chi sau khi chuyển khoản. Tắt để mọi yêu cầu chờ Admin duyệt.',
-    booleanLabels: { true: 'Tự động duyệt', false: 'Chờ Admin duyệt' },
+    description: 'Bật để yêu cầu rút tiền được duyệt tự động (môi trường thử nghiệm hoặc trình diễn). Quản trị viên vẫn phải bấm Đã chi sau khi chuyển khoản. Tắt để mọi yêu cầu chờ quản trị viên duyệt.',
+    booleanLabels: { true: 'Tự động duyệt', false: 'Chờ quản trị viên duyệt' },
   },
   TOURNAMENT_ENABLED: {
     label: 'Bật giải đấu',
@@ -136,6 +148,21 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
     description: 'Thời gian chờ trước khi trận đấu được xử thắng do đối thủ vắng mặt.',
     unit: 'phút',
   },
+  TOURNAMENT_RANKING_BEST_N: {
+    label: 'Số kết quả tốt nhất để tính xếp hạng',
+    description: 'Chỉ cộng điểm từ số kết quả giải đấu tốt nhất của mỗi người trong khoảng thời gian tính xếp hạng. Ví dụ: 4 nghĩa là cộng điểm của 4 kết quả tốt nhất.',
+    unit: 'kết quả',
+  },
+  TOURNAMENT_RANKING_WINDOW_MONTHS: {
+    label: 'Khoảng thời gian tính xếp hạng',
+    description: 'Chỉ xét kết quả giải đấu trong số tháng gần nhất này. Ví dụ: 12 nghĩa là xét kết quả trong 12 tháng gần nhất, rồi chọn các kết quả tốt nhất để cộng điểm.',
+    unit: 'tháng',
+  },
+  OWNER_PARTNERSHIP_ENABLED: {
+    label: 'Tiếp nhận đăng ký hợp tác chủ sân',
+    description: 'Bật để nhận yêu cầu mới từ biểu mẫu đăng ký hợp tác chủ sân công khai. Tắt để tạm ngừng tiếp nhận yêu cầu mới.',
+    booleanLabels: { true: 'Nhận đăng ký hợp tác', false: 'Tạm ngừng nhận đăng ký' },
+  },
   TEAM_INVITATION_TIMEOUT_MINUTES: {
     label: 'Hạn lời mời vào đội',
     description: 'Lời mời vào đội hết hạn sau số phút này nếu chưa được phản hồi.',
@@ -148,12 +175,12 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
   },
   REPORT_HIGH_RISK_THRESHOLD: {
     label: 'Ngưỡng báo cáo rủi ro cao',
-    description: 'Số người report khác nhau trên cùng một nội dung trước khi cảnh báo Admin.',
+    description: 'Số người báo cáo khác nhau trên cùng một nội dung trước khi cảnh báo quản trị viên.',
     unit: 'người',
   },
   REPORT_HIGH_RISK_WINDOW_HOURS: {
     label: 'Cửa sổ báo cáo rủi ro',
-    description: 'Khoảng thời gian dùng để đếm số người report cùng một nội dung.',
+    description: 'Khoảng thời gian dùng để đếm số người báo cáo cùng một nội dung.',
     unit: 'giờ',
   },
   AUTH_FAILED_LOGIN_LOCKOUT_THRESHOLD: {
@@ -203,7 +230,7 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
   },
   OTP_MAX_ATTEMPTS: {
     label: 'Số lần nhập sai OTP tối đa',
-    description: 'Một challenge OTP bị khóa sau số lần nhập sai này.',
+    description: 'Một lượt xác thực bằng mã OTP bị khóa sau số lần nhập sai này.',
     unit: 'lần',
   },
   OTP_RESEND_SECONDS: {
@@ -213,7 +240,7 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
   },
   OTP_MAX_SENDS_PER_HOUR: {
     label: 'Số lần gửi OTP tối đa mỗi giờ',
-    description: 'Giới hạn số challenge/lần gửi OTP cho mỗi email và mục đích trong một giờ.',
+    description: 'Giới hạn số lượt xác thực/lần gửi mã OTP cho mỗi email và mục đích trong một giờ.',
     unit: 'lần/giờ',
   },
   PENDING_REGISTRATION_TTL_MINUTES: {
@@ -233,8 +260,8 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
   },
   EMAIL_OUTBOX_TICK_MS: {
     label: 'Chu kỳ xử lý hàng đợi email',
-    description: 'Khoảng thời gian giữa hai lần worker kiểm tra hàng đợi email.',
-    unit: 'ms',
+    description: 'Khoảng thời gian giữa hai lần tiến trình kiểm tra hàng đợi email.',
+    unit: 'mili giây',
   },
   SKILL_RATING_ENABLED: {
     label: 'Cập nhật trình độ từ kết quả giải',
@@ -275,7 +302,7 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
     booleanLabels: { true: 'Bật tự động điều chỉnh', false: 'Tắt tự động điều chỉnh' },
   },
   PLAYER_SKILL_ADJUSTMENT_MIN_RATINGS: {
-    label: 'Số đánh giá tối thiểu (legacy)',
+    label: 'Số đánh giá tối thiểu (cũ)',
     description: 'Số đánh giá gần đây tối thiểu trước khi xét điều chỉnh trình độ.',
     unit: 'đánh giá',
   },
@@ -300,8 +327,8 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
     booleanLabels: { true: 'Cho phép tìm kèo', false: 'Tắt tìm kèo' },
   },
   MATCHMAKING_REQUEST_EXPIRATION_MINUTES: {
-    label: 'Hạn bài tìm kèo (legacy)',
-    description: 'Bài tìm kèo hết hạn sau số phút này. Key legacy, sẽ được thay thế.',
+    label: 'Hạn bài tìm kèo (cũ)',
+    description: 'Bài tìm kèo hết hạn sau số phút này. Cấu hình cũ, sẽ được thay thế.',
     unit: 'phút',
   },
   MATCHMAKING_MIN_LEAD_TIME_MINUTES: {

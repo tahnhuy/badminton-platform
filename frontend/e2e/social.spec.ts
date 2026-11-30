@@ -37,7 +37,7 @@ test('feed keeps asOf, de-duplicates pages and retries a failed next page', asyn
     return route.fulfill({ json: envelope([base], 1, 2) });
   });
   await page.goto('/feed'); await expect(page.getByText(base.body)).toBeVisible();
-  await page.getByRole('button', { name: 'Xem thêm bài viết' }).click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(page.getByRole('alert')).toBeVisible(); await page.getByRole('button', { name: 'Thử tải lại bảng tin' }).click();
   await expect(page.getByText('Bài viết ở trang tiếp theo.')).toBeVisible(); await expect(page.getByText(base.body)).toHaveCount(1);
 });

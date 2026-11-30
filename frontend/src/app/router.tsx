@@ -207,7 +207,7 @@ export const router = createBrowserRouter([
       <RequireAuth allowedRoles={['ADMIN']}>
         <AdminTimeRangeProvider>
           <NotificationsProvider>
-            <Suspense fallback={<p role="status" className="p-6 text-muted-foreground">Đang tải trang quản trị…</p>}><RouteTransition><Outlet /></RouteTransition></Suspense>
+            <Suspense fallback={<p role="status" className="p-6 text-muted-foreground">Đang tải trang quản trị…</p>}><RouteTransition slide={false}><Outlet /></RouteTransition></Suspense>
           </NotificationsProvider>
         </AdminTimeRangeProvider>
       </RequireAuth>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ImagePlus, Newspaper, Palette, PenLine, RefreshCw, Trophy } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
@@ -42,6 +42,19 @@ export function FeedPage() {
   const skills = useApiResource<{ data: SkillLevel[] }>('/api/v1/skill-levels');
   const [composer, setComposer] = useState(false);
   const [withBackground, setWithBackground] = useState(false);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const hasMore = Boolean(feed.meta && feed.meta.page < feed.meta.totalPages);
+  const { loading, error, more } = feed;
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || !hasMore || loading || error) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) void more();
+    }, { rootMargin: '0px 0px 400px 0px' });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loading, error, more, feed.meta]);
 
   // Old feed URLs could carry match-finding filters/type. Drop them so a link never
   // brings MATCH_FINDING back into Community.
@@ -104,7 +117,7 @@ export function FeedPage() {
           {!feed.loading && !feed.error && !feed.posts.length && (tab === 'FREE'
             ? <EmptyState icon={PenLine} title="Cộng đồng đang chờ câu chuyện của bạn" description="Chia sẻ buổi tập, khoảnh khắc hoặc kinh nghiệm chơi cầu lông." action={{ label: 'Viết bài đầu tiên', onClick: () => openComposer() }} />
             : <EmptyState icon={Trophy} title="Chưa có kết quả giải nào" description="Kết quả được chia sẻ sau khi các giải đấu kết thúc." />)}
-          {feed.meta && feed.meta.page < feed.meta.totalPages && <Button type="button" variant="outline" className="h-11 self-center" disabled={feed.loading} onClick={() => void feed.more()}>Xem thêm bài viết</Button>}
+          {hasMore && <div ref={loadMoreRef} aria-hidden="true" className="h-px" />}
         </section>
       </main>
 
