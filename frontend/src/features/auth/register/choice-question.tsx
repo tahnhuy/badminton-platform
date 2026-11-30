@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { CircleAlert, Check, Medal, Zap } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ShuttlecockIcon } from '@/components/common/Icons';
+import { ShuttlecockIcon } from '@/components/common/shuttlecock-icon';
 import { cn } from '@/shared/utils/cn';
 import type { SkillSurvey, SkillSurveyQuestion, SurveyAnswerValue } from '../auth-api';
 import {

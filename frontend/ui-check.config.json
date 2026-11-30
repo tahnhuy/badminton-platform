@@ -5,6 +5,7 @@
     "src/components/ui/*.ts",
     "src/components/ui/*.tsx",
     "src/components/common/brand-logo.tsx",
+    "src/components/common/shuttlecock-icon.tsx",
     "src/components/common/site-footer.tsx",
     "src/components/common/labeled-input.tsx",
     "src/components/common/password-input.tsx",

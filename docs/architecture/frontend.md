@@ -10,7 +10,7 @@ Người dùng đã xác nhận quyết định của nhóm và cho phép thực
 | --- | --- | --- |
 | Style | Tailwind CSS v4 (`@tailwindcss/vite`) | Viết style bằng class Tailwind. Không hard-code màu/khoảng cách; dùng token trong `@theme`. CSS thuần chỉ cho trường hợp Tailwind không làm được (ghi chú lý do). |
 | Component | shadcn/ui trên Radix UI; `class-variance-authority`, `clsx`, `tailwind-merge` | Component sinh bởi shadcn đặt ở `src/components/ui/`, được sửa trực tiếp cho hợp thiết kế. Biến thể (variant) khai báo bằng `cva`; ghép class bằng hàm `cn()` ở `src/shared/utils/cn.ts`. Không tự viết lại dialog/menu/radio/tabs khi đã có bản Radix. |
-| Icon | `lucide-react` | Chỉ dùng một bộ icon. Icon cầu lông đặc thù (cầu, sân) giữ trong `components/common/Icons.tsx`. |
+| Icon | `lucide-react` | Chỉ dùng một bộ icon. Riêng logo quả cầu vẽ tay trong `components/common/shuttlecock-icon.tsx` (`Icons.tsx` đã bỏ ở đợt giao diện 2, 2026-11-30). |
 | Chuyển động | `motion` | Chuyển bước/hiện ẩn khi có nhu cầu. Thời lượng 150–300 ms; CSS animation dùng cho hiệu ứng nhỏ, không cùng điều khiển thuộc tính với Motion. Luôn tôn trọng `prefers-reduced-motion` (`useReducedMotion` hoặc `MotionConfig reducedMotion="user"`). |
 | Thông báo nổi | `sonner` | Một `<Toaster />` duy nhất ở `app/`; dùng cho phản hồi tạm thời, không thay cho thông báo lỗi ngay tại trường nhập. |
 | Form | `react-hook-form` + `zod` | Mỗi form có một schema `zod` trong thư mục tính năng; wizard kiểm tra theo từng bước. Thông báo lỗi chọn theo `error.code` của API như hiện nay. |
@@ -55,7 +55,7 @@ Từ D02, mỗi đợt bắt đầu bằng bước rà soát hiện trạng (pla
 **Quy tắc nền và dữ liệu:**
 
 - Alias `@/*` → `src/*` ở TypeScript và Vite; shadcn utils alias trỏ `@/shared/utils/cn`.
-- Layer thứ tự `theme, base, legacy, components, utilities`; CSS cũ trong `legacy`, không thêm rule mới vào đó. Preflight có thể ảnh hưởng heading/list/image; phải kiểm tra trang cũ và focus, không coi layer là bảo đảm giao diện giữ nguyên.
+- Layer thứ tự `theme, base, components, utilities` (lớp `legacy` đã bỏ ngày 2026-11-30); không thêm CSS trang vào `index.css`. Preflight có thể ảnh hưởng heading/list/image; phải kiểm tra trang cũ và focus, không coi layer là bảo đảm giao diện giữ nguyên.
 - Một QueryClient; feature queries tiếp tục gọi `http-client`. Trước khi cache dữ liệu riêng, triển khai account-scoped keys, cleanup khi logout/đổi phiên, cancellation và invalidation. D00 chỉ kiểm tra providers hiện có, chưa chuyển feature.
 - Retry chỉ lỗi mạng/5xx có thể phục hồi, không retry 401/403/abort/lỗi lập trình; mutation không tự retry. CSRF refresh một lần thuộc HTTP client. Chọn freshness/polling theo feature; Social không thêm fixed polling và Messaging giữ WebSocket/catch-up.
 - Một Toaster cho thao tác tạm thời; field errors ở form. AuthProvider tiếp tục quản lý auth state; không đồng nhất auth context với server session storage.
@@ -184,7 +184,7 @@ frontend/
 │   │   └── common/           # shared composed UI
 │   │       ├── data-table.tsx
 │   │       ├── filter-toolbar.tsx
-│   │       └── Icons.tsx
+│   │       └── shuttlecock-icon.tsx
 │   ├── features/
 │   │   ├── admin/            # pages, components, services, types, utils
 │   │   ├── auth/             # pages, auth-api, auth-provider, auth-context
@@ -352,7 +352,7 @@ The approved transport boundary for auth, booking, and (target) all features.
   state, optional selection (select-all + indeterminate), optional row click.
 - `filter-toolbar.tsx` / `FilterToolbar` — search input, `FilterSelectConfig[]`, active-filter chips,
   clear-all, result count, and a `rightActions` slot.
-- `Icons.tsx` — badminton vectors and exports still consumed by legacy UI; new generic icons use lucide.
+- `shuttlecock-icon.tsx` — the hand-drawn SmashPro shuttlecock mark (lucide has none); every other icon uses lucide.
 - `TimeRangeFilter` — global time-range filter shared by Admin/analytics screens.
   Presets: `day` (Ngày này), `month` (Tháng này), `year` (Năm này), and `custom`
   (Khoảng) with `Từ ngày`/`Đến ngày` inputs. Emits a `TimeRangeValue`
@@ -367,7 +367,7 @@ or filter UI.
 
 ### 6.1 Source of truth for tokens
 
-Figma “Badminton SmashPro” provides style references. Runtime tokens live in `frontend/src/index.css`: `@theme static` emits brand/font/radius/shadow values, base `:root` retains surfaces/legacy names, and `@theme inline` maps shadcn semantic colors. New UI uses the shared tokens/scale rather than hard-coded design values; the palette below is the starting point.
+Figma “Badminton SmashPro” provides style references. Runtime tokens live in `frontend/src/index.css`: `@theme static` emits brand/font/radius/shadow values, base `:root` holds the surface/ink/border values of the semantic tokens (the legacy names were removed on 2026-11-30), and `@theme inline` maps shadcn semantic colors. New UI uses the shared tokens/scale rather than hard-coded design values; the palette below is the starting point.
 
 ### 6.2 Typography
 
@@ -753,7 +753,7 @@ unilaterally decide them.
    `frontend/src/App.tsx` for route registration have been corrected to the
    feature-folder convention and `frontend/src/app/router.tsx` (C2).
    The Court Owner folder is standardized on `features/court-owner/` (C3).
-6. **Remaining legacy styling.** Migrated UI uses the DS01 token/type/radius and Tailwind spacing scales. The unconverted date/facility and placeholder content still contain legacy inline styles (Register was rebuilt in AUTH-31, 2026-11-22); these require separately scoped work, not additional overriding rules.
+6. **Remaining legacy styling.** Resolved 2026-11-30 (UI wave 2): the date picker and facility pages were rebuilt on the design system, the placeholders removed and the `legacy` CSS layer dropped.
 7. **API response-shape drift (docs fixed 2026-10-10).** The Admin User
    Management Tech Design is aligned to the global `meta: { page, limit, total,
    totalPages }` shape, and the Admin court/report Tech Designs are aligned to
@@ -1081,7 +1081,7 @@ Tiêu đề: `h1` đầu tiên trên trang là tiêu đề của việc người
 ### Thông báo, logo và OTP (2026-11-29)
 
 - **Thông báo:** dùng `toast.success/error/warning/info` của Sonner; giao diện đặt một chỗ ở `components/ui/sonner.tsx` (thẻ trắng, icon lucide theo loại, nút đóng bên phải). Có mô tả thì truyền `description`. Không dùng `richColors` hay style riêng từng chỗ.
-- **Logo:** `ShuttlecockIcon` trong `components/common/Icons.tsx` (quả cầu đứng, nét kiểu lucide); `public/favicon.svg` dùng cùng hình trên ô xanh thương hiệu. lucide không có icon cầu lông, nên icon cầu lông vẽ tay trong `Icons.tsx`.
+- **Logo:** `ShuttlecockIcon` trong `components/common/shuttlecock-icon.tsx` (quả cầu đứng, nét kiểu lucide); `public/favicon.svg` dùng cùng hình trên ô xanh thương hiệu. lucide không có icon cầu lông, nên chỉ hình này vẽ tay.
 - **OTP đăng ký:** hai cấu hình admin. `OTP_TTL_MINUTES` là hạn của mỗi mã, tính từ lần gửi gần nhất. `PENDING_REGISTRATION_TTL_MINUTES` là phiên đăng ký: trong thời gian này mã hết hạn vẫn gửi lại được; hết phiên thì API trả `AUTH_REGISTRATION_EXPIRED` và trang xác minh đưa về bước nhập thông tin. Trang xác minh hiện giờ hết hạn thật, không ghi cứng số phút.
 - **Giờ trong backend:** cột thời gian lưu UTC; `db/index.ts` bật `pg.defaults.parseInputDatesAsUTC` để `Date` truyền vào SQL thô cũng là UTC trên mọi máy. Giao diện hiển thị `Asia/Ho_Chi_Minh`.
 
@@ -1170,11 +1170,11 @@ The shared `Select` encodes Radix item values internally and keeps an invisible 
 
 ### Cleanup and remaining legacy
 
-Obsolete feature stylesheets, uppercase table/filter adapters, the unused common Dialog/`useModalA11y`/community stylesheet and 11 unused SVG exports were removed after checking all consumers. `Icons.tsx` retains badminton vectors and exports still used by Auth/Booking; new generic icons use lucide.
+Obsolete feature stylesheets, uppercase table/filter adapters, the unused common Dialog/`useModalA11y`/community stylesheet and 11 unused SVG exports were removed after checking all consumers. `Icons.tsx` was removed in UI wave 2 (2026-11-30): the dashboard icons moved to lucide and the shuttlecock mark to `shuttlecock-icon.tsx`.
 
 The unused Player home, app role-home placeholders and old request-form validator were removed after checking imports/test consumers. Unused LoadingCards, two icon exports, two feature type declarations, the DialogClose alias and animate-fade-in class were also removed.
 
-Only `src/index.css` remains as a stylesheet: DS01 tokens/base plus `@layer legacy` for the unconverted date/facility screens and existing routed placeholder content (Register's legacy rules were removed by AUTH-31, 2026-11-22). Do not delete those consumers or infer that all product UI is complete from stage completion.
+Only `src/index.css` remains as a stylesheet: DS01 tokens plus a few element defaults in `base`. UI wave 2 (2026-11-30) rebuilt the last inline-styled screens (date picker, facility page), removed the routed placeholders, the `legacy` layer and the old CSS variables, and the dead `dashboard-*` class names of the Admin dashboard.
 
 The UI-only constraint, earlier approved behavior exceptions and remaining API/logic work are recorded in plan §2.1/§4. No library, transport or backend migration is implied by these presentation boundaries.
 
