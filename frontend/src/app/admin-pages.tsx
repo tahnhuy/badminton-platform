@@ -5,7 +5,6 @@ export const FacilityApprovalPage = lazy(() => import('../features/admin/pages/F
 export const StandardClaimReviewPage = lazy(() => import('../features/admin/pages/StandardClaimReviewPage').then(module => ({ default: module.StandardClaimReviewPage })));
 export const UserManagementPage = lazy(() => import('../features/admin/pages/UserManagementPage').then(module => ({ default: module.UserManagementPage })));
 export const CourtManagementPage = lazy(() => import('../features/admin/pages/CourtManagementPage').then(module => ({ default: module.CourtManagementPage })));
-export const AdminPlaceholderPage = lazy(() => import('../features/admin/pages/AdminPlaceholderPage').then(module => ({ default: module.AdminPlaceholderPage })));
 export const AdminDashboardPage = lazy(() => import('../features/admin/dashboard/pages/AdminDashboardPage').then(module => ({ default: module.AdminDashboardPage })));
 export const ReportManagementPage = lazy(() => import('../features/admin/reports/pages/ReportManagementPage').then(module => ({ default: module.ReportManagementPage })));
 export const SystemConfigPage = lazy(() => import('../features/admin/configs/pages/SystemConfigPage').then(module => ({ default: module.SystemConfigPage })));

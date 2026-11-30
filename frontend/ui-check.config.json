@@ -13,6 +13,7 @@
     "src/components/common/court-rally-art.tsx",
     "src/components/common/otp-input.tsx",
     "src/components/common/rolling-number.tsx",
+    "src/components/common/ReactionButton.tsx",
     "src/features/social/components/FeedComments.tsx",
     "src/components/common/route-transition.tsx",
     "src/components/common/pagination.tsx",

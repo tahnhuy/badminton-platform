@@ -275,7 +275,7 @@ server remains the authority.
 | `/admin/courts` | `ADMIN` | `CourtManagementPage` | A04 (A05, A16) | `docs/features/admin/court-management/` |
 | `/admin/partnership-requests` | `ADMIN` + Admin shell | `PartnershipRequestsPage` (`features/admin/partnership/`; status tabs with counts, search, detail panel, approve/reject dialogs; `?id=` opens a request from an Admin notification; sidebar badge = pending count) | — | `docs/features/court-owner/partnership-request/` (OPR-06) |
 | `/admin/courts/:facilityId/reviews` | `ADMIN` | `FacilityReviewPage` (onboarding/address decisions and history) | CM-05 | `docs/features/admin/court-management/` |
-| `/admin/dashboard` | `ADMIN` | `AdminPlaceholderPage` | A01 | `docs/features/admin/dashboard/` |
+| `/admin/dashboard` | `ADMIN` | `AdminDashboardPage` | A01 | `docs/features/admin/dashboard/` |
 | `/admin/tournaments` | `ADMIN` | `AdminTournamentsPage` (list all, cancel with refunds; TRN-12) | A06 (A07, A14) | `docs/features/tournament/` + `PROJECT-BRIEF.md` §4 |
 | `/admin/reports` | `ADMIN` | `ReportManagementPage` (list/filter/detail evidence/resolve/hide; base UI-REDO; `?reportId=` opens detail from an Admin notification) | A08 (A09) | `docs/features/admin/report-management/` |
 | `/admin/configs` | `ADMIN` + Admin shell | `SystemConfigPage` (`?key=` filters from an Admin notification) | A19 | `docs/plans/08_cau-hinh-he-thong.md` |
@@ -493,7 +493,7 @@ feature’s Tech Design. This section maps the implemented/planned frontend surf
   frontend shell. Profile behavior is governed by `docs/features/player/profile/`
   (Ready); notifications by `docs/features/platform/notifications/` (Ready; in-app polling).
 - Shell: `PlayerLayout`, `PlayerHeader`, `PlayerBottomNav`, `PlayerFooter`; five working areas: Courts / Matchmaking / Community / Messages / Tournaments (TRN-07, 2026-11-25: Tournaments replaced Ratings; `/ratings/given` moved to the account menu and footer as "Đánh giá đã gửi"). Desktop navigation starts at 1024 px; smaller screens use the five-tab bottom navigation. `nav-tabs.ts` is the single source for labels, icons and active-area mapping. `PlayerFooter` renders the shared `SiteFooter` (`components/common/site-footer.tsx`) with the player nav tabs plus My Bookings and Ratings given as working links, the current year and no placeholder destinations. `PlayerSidebar` was removed.
-- Pages: `PlayerPlaceholderPage.tsx` is the reusable placeholder for unimplemented tabs. The unused designed `PlayerHomePage.tsx` and old app-level role-home placeholders were removed during the user-requested cleanup on 2026-11-20; the Player index continues to redirect to `/feed`.
+- Pages: the placeholder page for unimplemented tabs was removed on 2026-11-30 (UI wave 2) once every tab had a real page. The unused designed `PlayerHomePage.tsx` and old app-level role-home placeholders were removed during the user-requested cleanup on 2026-11-20; the Player index continues to redirect to `/feed`.
 - Target Figma: P04 (home/dashboard), P05/P45 (notifications), P42/P44 (account),
   P46 (activity), P39/P40/P41 (history), P77–P86 (generic/empty/error states).
 - Not in scope (Figma-only content, do not implement): extra editable profile
@@ -528,7 +528,7 @@ feature’s Tech Design. This section maps the implemented/planned frontend surf
 
 - Governing spec: `docs/features/admin/{user-management,court-management,dashboard,report-management}/`
   (Ready) and `PROJECT-BRIEF.md` §4 (admin scope).
-- Pages: `UserManagementPage`, `CourtManagementPage`, `AdminPlaceholderPage`
+- Pages: `UserManagementPage`, `CourtManagementPage` (the unused `AdminPlaceholderPage` was removed on 2026-11-30)
   (dashboard/tournaments/reports placeholders).
 - Shell components: `AdminSidebar`, `AdminHeader` (breadcrumbs + debounced global
   search), `TablePagination`, `Toast`.
