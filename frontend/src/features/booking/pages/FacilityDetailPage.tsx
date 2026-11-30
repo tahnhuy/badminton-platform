@@ -1,14 +1,20 @@
-import { useBookingMatchContext } from '../hooks/useBookingMatchContext';
-import { MatchBookingContext } from '../components/MatchBookingContext';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { bookingService } from '../services/bookingService';
+import { ArrowLeft, ChevronRight, Clock3, CloudOff, LayoutGrid, MapPin, Phone } from 'lucide-react';
+import { EmptyState } from '@/components/common/empty-state';
+import { PageContainer } from '@/components/common/page-layout';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { staggerClass } from '@/shared/utils/stagger';
 import { ApiError } from '../../../shared/api/http-client';
-import { StateBlock } from '../components/StateBlocks';
-import { ArrowLeftIcon, CourtIcon, ChevronRightIcon } from '../../../components/common/Icons';
+import { useBookingMatchContext } from '../hooks/useBookingMatchContext';
+import { MatchBookingContext } from '../components/MatchBookingContext';
+import { bookingService } from '../services/bookingService';
 import { formatCurrency, formatTimeRange, todayIso } from '../utils/booking';
-import type { FacilityDetail } from '../types/booking';
+import type { FacilityCourt, FacilityDetail } from '../types/booking';
 
+/** Facility page: who runs the courts, where and when, and a card per court leading to its schedule. */
 export function FacilityDetailPage() {
   const { forMatch } = useBookingMatchContext();
   const { facilityId: facilityIdParam } = useParams();
@@ -21,7 +27,7 @@ export function FacilityDetailPage() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!Number.isFinite(facilityId)) return;
+    if (!Number.isFinite(facilityId)) { setStatus('error'); setError('Đường dẫn không hợp lệ.'); return; }
     setStatus('loading');
     try {
       setFacility(await bookingService.getFacilityDetail(facilityId, date));
@@ -32,86 +38,87 @@ export function FacilityDetailPage() {
     }
   }, [facilityId, date]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
-  const backLink = <Link to={forMatch('/courts')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--color-brand)' }}>
-    <ArrowLeftIcon size={16} color="var(--color-brand)" />
-    Quay lại danh sách sân
-  </Link>;
+  const back = <Button asChild variant="outline" className="h-11 w-fit bg-card">
+    <Link to={forMatch('/courts')}><ArrowLeft aria-hidden="true" />Quay lại danh sách sân</Link>
+  </Button>;
 
-  if (status === 'loading') {
-    return <div style={{ maxWidth: 1100, margin: '0 auto', padding: 32 }}>{backLink}<StateBlock title="Đang tải..." description="Đang tải thông tin cơ sở." /></div>;
-  }
-  if (status === 'error' || !facility) {
-    return <div style={{ maxWidth: 1100, margin: '0 auto', padding: 32 }}>{backLink}<StateBlock title="Không tải được cơ sở" description={error ?? 'Cơ sở không tồn tại.'} actionLabel="Thử lại" onAction={() => void load()} /></div>;
-  }
-
-  return (
-    <div style={{ width: '100%', maxWidth: 1100, margin: '0 auto', padding: '32px 24px 64px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <MatchBookingContext />
-      {backLink}
-
-      <header style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <h1 style={{ fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 26, letterSpacing: '-0.025em', color: 'var(--text-primary)' }}>{facility.name}</h1>
-        <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-          {[facility.address, facility.ward, facility.district, facility.city].filter(Boolean).join(', ')}
-        </p>
-        <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          Giờ mở cửa: {formatTimeRange(facility.openingTime, facility.closingTime)} · Hotline: {facility.phone || 'Đang cập nhật'}
-        </p>
-      </header>
-
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h2 style={{ fontFamily: 'Inter, sans-serif', fontWeight: 700, fontSize: 18, color: 'var(--text-primary)' }}>
-          Danh sách sân ({facility.courts.length})
-        </h2>
-        {facility.courts.length === 0 && (
-          <StateBlock title="Chưa có sân" description="Cơ sở này chưa có sân khả dụng." />
-        )}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
-          {facility.courts.map((court) => {
-            const bookable = court.status === 'ACTIVE';
-            return (
-              <article key={court.id} style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 18, borderRadius: 14, backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)', boxShadow: 'var(--shadow-sm)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: 'var(--bg-tag-green)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-brand)' }}>
-                    <CourtIcon size={18} color="var(--color-brand)" />
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)' }}>{court.name}</span>
-                    <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Giá từ {formatCurrency(court.priceFrom)}/giờ</span>
-                    {court.standards?.length > 0 && <span style={{ fontSize: 11, color: 'var(--color-brand)', fontWeight: 600 }}>{court.standards.map(standard => standard.name).join(' · ')}</span>}
-                  </div>
-                  {!bookable && (
-                    <span style={{ marginLeft: 'auto', padding: '3px 10px', borderRadius: 9999, fontSize: 11, fontWeight: 700, backgroundColor: 'var(--bg-tag-red)', color: 'var(--color-danger)' }}>
-                      Tạm ngưng
-                    </span>
-                  )}
-                </div>
-                {bookable ? (
-                  <Link
-                    to={forMatch(`/courts/${court.id}?date=${date}`)}
-                    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 14px', borderRadius: 8, backgroundColor: 'var(--color-brand)', color: '#FFFFFF', fontWeight: 600, fontSize: 13 }}
-                  >
-                    Xem lịch trống
-                    <ChevronRightIcon size={14} color="#FFFFFF" />
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    style={{ padding: '9px 14px', borderRadius: 8, backgroundColor: 'var(--bg-table-header)', color: 'var(--text-secondary)', fontWeight: 600, fontSize: 13 }}
-                  >
-                    Tạm ngưng đặt sân
-                  </button>
-                )}
-              </article>
-            );
-          })}
-        </div>
-      </section>
+  if (status === 'loading') return <PageContainer>
+    {back}
+    <div role="status" className="flex flex-col gap-6">
+      <span className="sr-only">Đang tải thông tin cơ sở…</span>
+      <Skeleton className="h-52 rounded-panel" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map(index => <Skeleton key={index} className="h-44 rounded-2xl" />)}</div>
     </div>
-  );
+  </PageContainer>;
+
+  if (status === 'error' || !facility) return <PageContainer>
+    {back}
+    <EmptyState icon={CloudOff} title="Không tải được cơ sở" description={error ?? 'Cơ sở không tồn tại.'}
+      action={Number.isFinite(facilityId) ? { label: 'Thử lại', onClick: () => void load() } : undefined} />
+  </PageContainer>;
+
+  const address = [facility.address, facility.ward, facility.district, facility.city].filter(Boolean).join(', ');
+
+  return <PageContainer>
+    <MatchBookingContext />
+    <section aria-labelledby="facility-name" className="relative isolate flex flex-col gap-5 overflow-hidden rounded-panel border border-primary bg-primary bg-linear-to-br from-primary to-brand-hover p-6 text-primary-foreground shadow-panel motion-safe:animate-rise sm:p-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-3">
+          <Badge className="w-fit border border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">CƠ SỞ</Badge>
+          <h1 id="facility-name" className="text-2xl font-extrabold tracking-tight sm:text-3xl">{facility.name}</h1>
+        </div>
+        <Button asChild variant="outline" className="h-11 w-fit shrink-0 bg-card/95 text-foreground">
+          <Link to={forMatch('/courts')}><ArrowLeft aria-hidden="true" />Quay lại danh sách sân</Link>
+        </Button>
+      </div>
+      {facility.description && <p className="max-w-2xl text-sm leading-6 text-primary-foreground/90">{facility.description}</p>}
+      <div className="flex max-w-2xl flex-col gap-3 text-sm">
+        <p className="flex items-start gap-2 text-primary-foreground/85"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{address}</p>
+        <div className="flex flex-wrap gap-2">
+          <p className="flex w-fit items-center gap-2 rounded-lg border border-primary-foreground/20 bg-primary-foreground/10 px-3 py-2 text-xs font-medium">
+            <Clock3 aria-hidden="true" className="size-4" />Giờ mở cửa: {formatTimeRange(facility.openingTime, facility.closingTime)}
+          </p>
+          <p className="flex w-fit items-center gap-2 rounded-lg border border-primary-foreground/20 bg-primary-foreground/10 px-3 py-2 text-xs font-medium">
+            <Phone aria-hidden="true" className="size-4" />Hotline:{' '}
+            {facility.phone ? <a href={`tel:${facility.phone}`} className="rounded-md font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground">{facility.phone}</a> : 'Đang cập nhật'}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="facility-courts" className="flex flex-col gap-4">
+      <h2 id="facility-courts" className="text-lg font-bold">Danh sách sân ({facility.courts.length})</h2>
+      {facility.courts.length === 0
+        ? <EmptyState icon={LayoutGrid} title="Chưa có sân" description="Cơ sở này chưa có sân khả dụng." />
+        : <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {facility.courts.map((court, index) => <li key={court.id} className={staggerClass(index)}>
+            <CourtCard court={court} to={forMatch(`/courts/${court.id}?date=${date}`)} />
+          </li>)}
+        </ul>}
+    </section>
+  </PageContainer>;
+}
+
+function CourtCard({ court, to }: { court: FacilityCourt; to: string }) {
+  const bookable = court.status === 'ACTIVE';
+  return <article aria-label={court.name} className="flex h-full flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-float">
+    <div className="flex items-start gap-3">
+      <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-success-bg text-primary"><LayoutGrid className="size-5" /></span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h3 className="truncate text-base font-bold">{court.name}</h3>
+        <p className="text-sm text-muted-foreground">Giá từ <span className="font-semibold text-foreground">{formatCurrency(court.priceFrom)}</span>/giờ</p>
+      </div>
+      {!bookable && <Badge variant="caution" className="shrink-0">Tạm ngưng</Badge>}
+    </div>
+    {court.standards?.length > 0 && <ul aria-label="Tiêu chuẩn sân" className="flex flex-wrap gap-1.5">
+      {court.standards.map(standard => <li key={standard.code}><Badge variant="success">{standard.name}</Badge></li>)}
+    </ul>}
+    <div className="mt-auto">
+      {bookable
+        ? <Button asChild className="h-11 w-full"><Link to={to}>Xem lịch trống<ChevronRight aria-hidden="true" /></Link></Button>
+        : <Button type="button" variant="outline" className="h-11 w-full" disabled>Tạm ngưng đặt sân</Button>}
+    </div>
+  </article>;
 }

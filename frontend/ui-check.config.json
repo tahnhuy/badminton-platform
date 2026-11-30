@@ -59,6 +59,8 @@
     "src/app/role-home.ts",
     "src/app/lazy-routes.tsx",
     "src/features/booking/pages/CourtDetailPage.tsx",
+    "src/features/booking/pages/SelectDatePage.tsx",
+    "src/features/booking/pages/FacilityDetailPage.tsx",
     "src/features/booking/components/AvailabilityGrid.tsx",
     "src/features/booking/components/CourtDetailHeader.tsx",
     "src/features/booking/components/CourtTimeFilters.tsx",
