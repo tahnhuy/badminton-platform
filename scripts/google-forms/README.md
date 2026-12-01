@@ -1,4 +1,22 @@
-# Tạo Google Form khảo sát nhu cầu cầu lông
+# Tạo Google Forms khảo sát cầu lông
+
+## Khảo sát trải nghiệm trước cải tiến
+
+Dùng [tao-feedback-truoc-cai-tien.gs](tao-feedback-truoc-cai-tien.gs) cho [bộ câu hỏi feedback đã chốt](../../docs/research/bo-cau-hoi-feedback-sau-trai-nghiem.md): 4 phần, 11 câu phản hồi và 10 câu SUS. Có link https://smashpro.cloud/ và thông báo dữ liệu sân mẫu, chưa thể nạp/rút ví, liên hệ admin để được cấp số dư dùng thử. Không có câu xác nhận, mã người tham gia, chọn vòng hoặc số lần sử dụng.
+
+1. Mở [script.google.com](https://script.google.com/), tạo dự án mới dành riêng cho khảo sát feedback.
+2. Thay toàn bộ mã trong `Code.gs` bằng nội dung `tao-feedback-truoc-cai-tien.gs`, lưu lại.
+3. Chọn hàm **taoFeedbackTruocCaiTien**, nhấn **Run / Chạy** và cấp quyền Google Forms khi được yêu cầu. Không cần Deploy.
+4. Lấy **Link chỉnh sửa** trong **Execution log / Nhật ký thực thi**. Script tạo bản nháp chưa xuất bản; mở để xem trước, kiểm tra nội dung và bảng tác vụ trên điện thoại.
+5. Nhấn **Publish / Xuất bản** trong Google Forms, kiểm tra quyền người trả lời rồi chia sẻ link trả lời. Thử bằng cửa sổ ẩn danh trước khi gửi rộng rãi; chính sách tài khoản Workspace có thể giới hạn truy cập ngoài tổ chức.
+
+Script tắt thu email, giới hạn một phản hồi mỗi tài khoản, xáo trộn câu hỏi và công khai tổng hợp. Các đáp án “Chỉ chọn mục này” được hướng dẫn bằng chữ, không tự chặn tổ hợp checkbox mâu thuẫn. Bảng tác vụ yêu cầu một đáp án mỗi dòng, cho phép nhiều dòng chọn cùng cột.
+
+Chạy lại trong cùng dự án chỉ trả về form đã tạo, không ghi đè chỉnh sửa thủ công hoặc tạo trùng. ID và trạng thái lưu riêng bằng khóa `SMASHPRO_FEEDBACK_BEFORE_V1_FORM_ID`/`SMASHPRO_FEEDBACK_BEFORE_V1_STATUS`. Nếu lỗi giữa chừng, script giữ bản nháp và báo chưa hoàn tất ở lần chạy lại; mở link đã ghi để kiểm tra, hoặc dùng dự án mới để tạo lại. Không tự xóa form hay phản hồi cũ. Sửa Markdown sau này không tự cập nhật script hoặc form.
+
+Đã kiểm tra cú pháp và mô phỏng tạo/chạy lại cục bộ. Chưa chạy trong tài khoản Google; cần xác nhận cấp quyền, hiển thị và xuất bản thực tế trên Google Apps Script.
+
+## Khảo sát nhu cầu ban đầu
 
 Script [tao-khao-sat.gs](tao-khao-sat.gs) chứa sẵn 22 câu hỏi và 6 phần từ [bộ câu hỏi](../../docs/research/bo-cau-hoi-khao-sat-nhu-cau.md). Không cần tải file Markdown lên Google hoặc cài thư viện. Đây là bản dữ liệu chụp tại thời điểm viết; sửa Markdown sau này không tự cập nhật script hay form đã tạo.
 
