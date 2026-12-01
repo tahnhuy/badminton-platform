@@ -31,7 +31,7 @@ function latestUpdated(items: ConfigItem[]): string {
     .sort((left, right) => new Date(right.updatedAt!).getTime() - new Date(left.updatedAt!).getTime())[0];
   if (!latest) return 'Chưa có thay đổi';
   return latest.updatedBy
-    ? `${formatDate(latest.updatedAt)} · Admin #${latest.updatedBy}`
+    ? `${formatDate(latest.updatedAt)} · Quản trị viên #${latest.updatedBy}`
     : formatDate(latest.updatedAt);
 }
 

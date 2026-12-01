@@ -44,6 +44,7 @@ export interface CourtSearchInput {
   name?: string;
   city?: string;
   district?: string;
+  ward?: string;
   date?: string;
   startTime?: string;
   endTime?: string;
@@ -337,6 +338,7 @@ export class BookingService {
       name: input.name,
       city: input.city,
       district: input.district,
+      ward: input.ward,
       pricingDate,
     });
 
@@ -365,10 +367,12 @@ export class BookingService {
     }
     this.assertBookable(court.courtStatus, court.courtDeletedAt, court.facilityStatus, court.facilityDeletedAt);
 
-    const [pricingRows, occupied, blocked] = await Promise.all([
+    const now = new Date();
+    const [pricingRows, occupied, blocked, config] = await Promise.all([
       courtRepository.findPricingsForDate(courtId, date),
       bookingRepository.findActiveIntervals(courtId, date),
       courtOccupancyRepository.activeBlocks([courtId], date),
+      bookingConfig.get(),
     ]);
 
     const intervals = computeFreeIntervals({
@@ -377,7 +381,7 @@ export class BookingService {
       pricings: toPricingIntervals(pricingRows),
       occupied: [...occupied, ...blocked],
       durationMinutes: durationMinutes ?? null,
-      notBeforeMinutes: notBeforeMinutesForDate(date),
+      notBeforeMinutes: notBeforeMinutesForDate(date, now, config.slotStepMinutes),
     });
 
     return {
@@ -1346,10 +1350,11 @@ export class BookingService {
     endTime: string
   ): Promise<CourtSummaryDTO[]> {
     const courtIds = rows.map((row) => row.courtId);
-    const [pricingRows, occupiedRows, blockedRows] = await Promise.all([
+    const [pricingRows, occupiedRows, blockedRows, config] = await Promise.all([
       courtRepository.findPricingsForCourts(courtIds, date),
       bookingRepository.findActiveIntervalsForCourts(courtIds, date),
       courtOccupancyRepository.activeBlocks(courtIds, date),
+      bookingConfig.get(),
     ]);
 
     const pricingsByCourt = new Map<number, { id: number; startTime: string; endTime: string; price: string }[]>();
@@ -1366,7 +1371,7 @@ export class BookingService {
       occupiedByCourt.set(slot.courtId, list);
     }
 
-    const notBeforeMinutes = notBeforeMinutesForDate(date);
+    const notBeforeMinutes = notBeforeMinutesForDate(date, new Date(), config.slotStepMinutes);
     const matching: CourtSummaryDTO[] = [];
     for (const row of rows) {
       const intervals = computeFreeIntervals({

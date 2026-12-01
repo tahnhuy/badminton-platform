@@ -1,3 +1,4 @@
+import { chooseLocation } from '../location-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { createE2EUser, loginViaUi, resetDatabase, vnDate } from '../e2e-helpers';
 
@@ -8,8 +9,8 @@ async function createFacility(page: Page) {
   await page.getByLabel('Giờ mở cửa').fill('06:00');
   await page.getByLabel('Giờ đóng cửa').fill('22:00');
   await page.getByLabel('Địa chỉ').fill('1 Duong E2E');
-  await page.getByLabel('Quận/huyện').fill('Quận 7');
-  await page.getByLabel('Tỉnh/thành phố').fill('Hồ Chí Minh');
+  await chooseLocation(page, 'city', 'Hồ Chí Minh');
+  await chooseLocation(page, 'ward', 'Phường Gò Vấp');
   const response = page.waitForResponse(
     (res) => res.url().endsWith('/api/v1/owner/facilities') && res.request().method() === 'POST'
   );

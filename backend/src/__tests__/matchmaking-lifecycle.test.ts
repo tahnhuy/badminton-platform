@@ -22,7 +22,7 @@ const linkOf = async (requestId: number) => (await db.select().from(matchmakingM
 const notesFor = async (userId: number, type?: string) => (await db.select().from(notifications).where(eq(notifications.userId, userId)))
   .filter(n => !type || n.type === type);
 
-const COURT = { kind: 'EXTERNAL', name: 'Sân Phú Thọ', city: 'Hồ Chí Minh', district: 'Quận 11', address: '1 Lữ Gia' };
+const COURT = { kind: 'EXTERNAL', name: 'Sân Phú Thọ', city: 'Hồ Chí Minh', district: '', ward: 'Phường Phú Thọ', address: '1 Lữ Gia' };
 
 async function createPost(host: number, recruitment: Record<string, unknown>, extra: Record<string, unknown> = {}) {
   const levels = await skillIds();
@@ -404,7 +404,7 @@ describe('MM-28 external court', () => {
     const set = await as(host, 'put', `/api/v1/matchmaking-requests/${requestId}/court`).send(COURT);
     expect(set.status, JSON.stringify(set.body)).toBe(200);
     const after = await requestRow(requestId);
-    expect(after).toMatchObject({ externalCourtName: 'Sân Phú Thọ', externalCourtDistrict: 'Quận 11' });
+    expect(after).toMatchObject({ externalCourtName: 'Sân Phú Thọ', externalCourtDistrict: '', externalCourtWard: 'Phường Phú Thọ' });
     expect(after.startAt).toEqual(before.startAt);
     expect(after.durationMinutes).toBe(before.durationMinutes);
     expect(await matchOf(matchId!)).toMatchObject({ status: 'CONFIRMED', courtId: null, bookingId: null });

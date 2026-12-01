@@ -2485,3 +2485,16 @@ initial request across later edits. §13 is Ready as the target schema, not an a
 migration, except the registration skill survey item of §13.8, which was rewritten on
 2026-11-15 and approved as Ready on 2026-11-22. BK-15 and Booking/Payment dependencies still gate booking integration.
 Shared-document/schema teammate PR review remains required before merge.
+
+
+## Administrative locations — approved change 2026-11-30
+
+Current addresses use province → ward (including commune/special administrative zone); new district input is retired. Governing scope and API behavior: `docs/features/platform/locations/tech-design.md`.
+
+- `administrative_provinces`: `code varchar(2)` PK, `name varchar(100)` NOT NULL, `catalog_version varchar(30)` NOT NULL.
+- `administrative_wards`: `code varchar(5)` PK, `province_code varchar(2)` NOT NULL FK provinces; `name varchar(100)` NOT NULL; UNIQUE `(province_code, code)`.
+- `facilities` and `owner_partnership_requests`: nullable `province_code varchar(2)`, `ward_code varchar(5)`, `legacy_address jsonb`; partnership additionally has nullable `ward varchar(100)`. Existing city/ward display strings and historical district remain.
+- `matchmaking_requests`: nullable `external_court_province_code varchar(2)`, `external_court_ward_code varchar(5)`, `external_court_ward varchar`, `legacy_address jsonb`. Existing all-or-none external venue fields remain; current venues store empty district.
+- Each address table has a province FK, composite `(province_code, ward_code)` FK to wards, CHECK ward requires province, and an index on the code pair (external-prefixed columns for recruitments). Nullable codes preserve unmapped historical data. API current address writes require both levels and validate the parent relation.
+- Migration `0046_administrative_locations.sql` seeds the frozen versioned catalog; preserves original addresses; maps only exact province aliases; never infers a current ward from an old ward. `location_province_code(text)` maps known province aliases; triggers canonicalize display names from supplied current codes and derive only province codes for legacy imports. Historical pending review snapshots stay intact; approving one keeps ward code NULL.
+- New form values use `city`/`ward` to carry selected codes; persisted display names remain canonical, references use separate code columns. Old district is reference data. Proposal JSON includes codes for current addresses, with historical proposals still supported. No pricing, booking, payment or authorization rule changes.

@@ -1,3 +1,4 @@
+import { findProvince } from '../../shared/locations/catalog';
 import { accentInsensitiveLike } from '../../shared/search';
 import { db, facilities, courts, courtPricings } from '../../db';
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
@@ -29,6 +30,7 @@ interface SearchCourtsFilter {
   name?: string;
   city?: string;
   district?: string;
+  ward?: string;
   pricingDate: string;
 }
 
@@ -116,8 +118,9 @@ export class CourtRepository {
       conditions.push(or(accentInsensitiveLike(facilities.name, term), accentInsensitiveLike(courts.name, term))!);
     }
     if (filter.city) {
-      conditions.push(accentInsensitiveLike(facilities.city, `%${filter.city}%`));
+      conditions.push(eq(facilities.provinceCode, findProvince(filter.city)?.code ?? filter.city));
     }
+    if (filter.ward) conditions.push(eq(facilities.wardCode, filter.ward));
     if (filter.district) {
       conditions.push(accentInsensitiveLike(facilities.district, `%${filter.district}%`));
     }

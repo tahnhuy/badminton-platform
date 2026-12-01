@@ -65,6 +65,7 @@ export interface CourtSearchParams {
   name?: string;
   city?: string;
   district?: string;
+  ward?: string;
   date?: string;
   startTime?: string;
   endTime?: string;

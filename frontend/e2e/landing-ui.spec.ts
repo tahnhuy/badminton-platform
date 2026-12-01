@@ -156,10 +156,19 @@ test('on a phone the bottom action bar appears after the hero actions and hides 
   await expect(mobileBar(page)).toHaveAttribute('data-state', 'hidden');
 });
 
-for (const width of [390, 1280]) {
+for (const width of [320, 390, 640, 720, 1280]) {
   test(`${width} px: no horizontal overflow and every action reachable`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await openLanding(page);
+    for (const label of ['Đăng nhập', 'Tạo tài khoản']) {
+      const action = header(page).getByRole('link', { name: label, exact: true });
+      await expect(action).toBeVisible();
+      await expect(action.getByText(label, { exact: true })).toBeInViewport();
+      const box = (await action.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.height).toBeGreaterThanOrEqual(43.5);
+    }
     await expect(ladder(page)).toBeVisible();
     expect(await noHorizontalOverflow(page)).toBe(true);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -217,4 +226,27 @@ test('the logo on Sign-in and on Register returns to the landing page', async ({
   await page.getByRole('link', { name: 'Về trang giới thiệu SmashPro' }).click();
   await expect(page).toHaveURL('/');
   await expect(page.locator('[data-slot="landing-page"]')).toBeVisible();
+});
+
+test('hero loops and the flying shuttle pause once the hero is scrolled away', async ({ page }) => {
+  await openLanding(page);
+  const flight = page.locator('[data-slot="hero-art"] svg').first();
+  const paused = () => flight.evaluate(svg => (svg as SVGSVGElement).animationsPaused());
+  await expect.poll(paused).toBe(false);
+  await page.locator('#levels').scrollIntoViewIfNeeded();
+  await expect.poll(paused).toBe(true);
+  await expect(page.locator('#top')).toHaveClass(/animation-play-state:paused/);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(paused).toBe(false);
+});
+
+test('scroll reveals replay every time a section comes back into view', async ({ page }) => {
+  await openLanding(page);
+  const firstStep = page.locator('#how li').first();
+  await page.locator('#how').scrollIntoViewIfNeeded();
+  await expect(firstStep).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => firstStep.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(0.5);
+  await page.locator('#how').scrollIntoViewIfNeeded();
+  await expect(firstStep).toHaveCSS('opacity', '1');
 });

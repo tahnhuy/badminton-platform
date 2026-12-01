@@ -8,7 +8,7 @@ export interface Court {
 }
 export interface Facility {
   id: number; name: string; description: string | null; phone: string; address: string; ward: string | null;
-  district: string; city: string; openingTime: string; closingTime: string;
+  district: string; city: string; provinceCode?: string | null; wardCode?: string | null; openingTime: string; closingTime: string;
   status: string; updatedAt: string; courtCount?: number; courts?: Court[]; latestOnboardingReview?: Review | null; pendingAddressReview?: Review | null;
 }
 export interface StandardDefinition { code: string; name: string; requiresExpiry: boolean }

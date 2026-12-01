@@ -316,6 +316,7 @@ describe('Admin Facility & Court Management Tests (Tasks 1, 2, 3)', () => {
           name: 'Sân Cầu Lông Cầu Giấy Arena New',
           address: '35 Trần Thái Tông, Dịch Vọng Hậu',
           city: 'Hà Nội',
+          ward: '00004',
           ownerName: 'Nguyễn Văn Bách',
           ownerPhone: '0987654321',
           ownerEmail: 'bach.caugiay@badminton.com',

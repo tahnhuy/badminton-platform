@@ -6,6 +6,7 @@ import {
   validateConfigValue, isConfigEditable, loadConfigValues, clearConfigCache, ConfigKey,
 } from '../shared/config/config-registry';
 import { matchmakingConfig } from '../shared/config/matchmaking-config';
+import { bookingConfig } from '../shared/config/booking-config';
 import { socialConfig } from '../shared/config/social-config';
 import { ratingsConfig } from '../shared/config/ratings-config';
 import { logger } from '../shared/logging/logger';
@@ -72,7 +73,7 @@ describe('SC-06 full registry and management validation', () => {
     expect(configKeysForDomain('booking').sort()).toEqual([
       'BOOKING_ACTIVE_LIMIT_MODE', 'BOOKING_ADVANCE_WINDOW_DAYS', 'BOOKING_ENABLED',
       'BOOKING_MAX_ACTIVE_PER_PLAYER', 'BOOKING_MAX_DURATION_MINUTES', 'BOOKING_MIN_DURATION_MINUTES',
-      'BOOKING_PAYMENT_TIMEOUT_MINUTES', 'MAINTENANCE_ADVANCE_WINDOW_DAYS',
+      'BOOKING_PAYMENT_TIMEOUT_MINUTES', 'BOOKING_SLOT_STEP_MINUTES', 'MAINTENANCE_ADVANCE_WINDOW_DAYS',
       'OWNER_CANCELLATION_DEADLINE_MINUTES', 'OWNER_CAN_CANCEL_BOOKING',
       'PLAYER_CANCELLATION_DEADLINE_MINUTES', 'PLAYER_CAN_CANCEL_BOOKING',
     ]);
@@ -119,6 +120,11 @@ describe('SC-06 full registry and management validation', () => {
     expect(validateConfigValue('BOOKING_MAX_ACTIVE_PER_PLAYER', 51)).toMatchObject({ ok: false, code: 'OUT_OF_RANGE' });
     expect(validateConfigValue('BOOKING_ACTIVE_LIMIT_MODE', 'UNLIMITED')).toEqual({ ok: true, value: 'UNLIMITED' });
     expect(validateConfigValue('BOOKING_ACTIVE_LIMIT_MODE', 'limited')).toMatchObject({ ok: false, code: 'VALUE_NOT_ALLOWED' });
+    expect(configDefinitions.BOOKING_SLOT_STEP_MINUTES).toMatchObject({
+      type: 'enum', defaultValue: '5', allowedValues: ['5', '10', '15', '20', '30', '60'],
+    });
+    expect(validateConfigValue('BOOKING_SLOT_STEP_MINUTES', '10')).toEqual({ ok: true, value: '10' });
+    expect(validateConfigValue('BOOKING_SLOT_STEP_MINUTES', '7')).toMatchObject({ ok: false, code: 'VALUE_NOT_ALLOWED' });
 
     expect(isConfigEditable(configDefinitions.MATCHMAKING_REQUEST_EXPIRATION_MINUTES)).toBe(false);
     expect(isConfigEditable(configDefinitions.PLAYER_SKILL_ADJUSTMENT_MIN_RATINGS)).toBe(false);
@@ -165,6 +171,11 @@ describe('SC-12 typed readers', () => {
     expect((await matchmakingConfig.get())).toMatchObject({ invitationTimeoutMinutes: 15, minLeadTimeMinutes: 0 });
     expect(await socialConfig.get()).toMatchObject({ feedEnabled: false, freePostsPerDay: 10 });
     expect(error).toHaveBeenCalledWith('Invalid system config; using default', expect.objectContaining({ configKey: 'SOCIAL_FREE_POSTS_PER_DAY', storedValue: '101' }));
+  });
+
+  it('reads the booking slot step as a number', async () => {
+    await setConfig('BOOKING_SLOT_STEP_MINUTES', '10');
+    expect((await bookingConfig.get()).slotStepMinutes).toBe(10);
   });
 
   it('exposes typed Messaging values through the shared loader without a separate reader', async () => {

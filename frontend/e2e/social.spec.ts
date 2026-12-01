@@ -37,7 +37,7 @@ test('feed keeps asOf, de-duplicates pages and retries a failed next page', asyn
     return route.fulfill({ json: envelope([base], 1, 2) });
   });
   await page.goto('/feed'); await expect(page.getByText(base.body)).toBeVisible();
-  await page.getByRole('button', { name: 'Xem thêm bài viết' }).click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(page.getByRole('alert')).toBeVisible(); await page.getByRole('button', { name: 'Thử tải lại bảng tin' }).click();
   await expect(page.getByText('Bài viết ở trang tiếp theo.')).toBeVisible(); await expect(page.getByText(base.body)).toHaveCount(1);
 });
@@ -86,8 +86,11 @@ test('reaction switches and removes without optimistic false success', async ({ 
   await page.route('**/api/v1/posts/10/reaction', route => {
     methods.push(route.request().method()); post = { ...post, reactions: { ...post.reactions, viewerReaction: route.request().method() === 'DELETE' ? null : route.request().postDataJSON().type } }; return route.fulfill({ json: { data: { postId: 10, type: post.reactions.viewerReaction } } });
   });
-  await page.goto('/posts/10'); await page.getByRole('button', { name: 'Yêu thích', exact: true }).click(); await expect(page.getByRole('button', { name: 'Yêu thích', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Yêu thích', exact: true }).click(); await expect(page.getByRole('button', { name: 'Yêu thích', exact: true })).toHaveAttribute('aria-pressed', 'false'); expect(methods).toEqual(['PUT', 'DELETE']);
+  // Facebook-style control: ArrowUp opens the reaction bar, then pick one; the main button then names the reaction.
+  await page.goto('/posts/10'); await page.getByRole('button', { name: 'Thích', exact: true }).press('ArrowUp');
+  await page.getByRole('group', { name: 'Cảm xúc bài viết' }).getByRole('button', { name: 'Yêu thích', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Cảm xúc bài viết' })).toHaveCount(0); await expect(page.getByRole('button', { name: 'Yêu thích', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Yêu thích', exact: true }).click(); await expect(page.getByRole('button', { name: 'Thích', exact: true })).toHaveAttribute('aria-pressed', 'false'); expect(methods).toEqual(['PUT', 'DELETE']);
 });
 
 test('rate limit preserves a comment, exposes Retry-After, and retries the same key', async ({ page }) => {
@@ -182,8 +185,8 @@ test('author edits preserve image IDs and send only Social content fields', asyn
 test('Social gate blocks writes without removing read or author deletion', async ({ page }) => {
   await page.route('**/api/v1/posts/10', route => route.fulfill({ json: { data: { ...base, isAuthor: true } } }));
   await page.route('**/api/v1/posts/10/reaction', route => route.fulfill({ status: 409, json: { error: { code: 'SOCIAL_DISABLED', message: 'Tính năng cộng đồng đang tạm khóa' } } }));
-  await page.goto('/posts/10'); await page.getByRole('button', { name: 'Yêu thích', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('tạm khóa'); await expect(page.getByText(base.body)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Yêu thích', exact: true })).toBeDisabled(); await page.getByLabel('Thao tác bài viết').click(); await expect(page.getByRole('menuitem', { name: 'Xóa bài viết', exact: true })).toBeEnabled();
+  await page.goto('/posts/10'); await page.getByRole('button', { name: 'Thích', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('tạm khóa'); await expect(page.getByText(base.body)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thích', exact: true })).toBeDisabled(); await page.getByLabel('Thao tác bài viết').click(); await expect(page.getByRole('menuitem', { name: 'Xóa bài viết', exact: true })).toBeEnabled();
 });
 
 test('pending invitee can accept a published post without a self-Apply action', async ({ page }) => {

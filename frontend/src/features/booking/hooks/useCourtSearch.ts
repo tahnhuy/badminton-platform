@@ -32,7 +32,7 @@ export function useCourtSearch() {
     results,
     hasWindow: Boolean(state.from && state.to),
     apply: (values: CourtFilterValues, options?: { replace?: boolean }) => navigate({ ...values, page: 1 }, options),
-    reset: () => navigate({ name: '', city: '', district: '', date: today, from: '', to: '', page: 1 }),
+    reset: () => navigate({ name: '', city: '', district: '', ward: '', date: today, from: '', to: '', page: 1 }),
     goToPage: (page: number) => navigate({ ...state, page }),
   };
 }

@@ -5,6 +5,7 @@ const bookingKeys = [
   'BOOKING_MIN_DURATION_MINUTES',
   'BOOKING_MAX_DURATION_MINUTES',
   'BOOKING_ADVANCE_WINDOW_DAYS',
+  'BOOKING_SLOT_STEP_MINUTES',
   'BOOKING_ACTIVE_LIMIT_MODE',
   'BOOKING_MAX_ACTIVE_PER_PLAYER',
   'PLAYER_CAN_CANCEL_BOOKING',
@@ -17,6 +18,7 @@ export const BOOKING_CONFIG_DEFAULTS = {
   BOOKING_MIN_DURATION_MINUTES: configDefinitions.BOOKING_MIN_DURATION_MINUTES.defaultValue,
   BOOKING_MAX_DURATION_MINUTES: configDefinitions.BOOKING_MAX_DURATION_MINUTES.defaultValue,
   BOOKING_ADVANCE_WINDOW_DAYS: configDefinitions.BOOKING_ADVANCE_WINDOW_DAYS.defaultValue,
+  BOOKING_SLOT_STEP_MINUTES: configDefinitions.BOOKING_SLOT_STEP_MINUTES.defaultValue,
   BOOKING_ACTIVE_LIMIT_MODE: configDefinitions.BOOKING_ACTIVE_LIMIT_MODE.defaultValue,
   BOOKING_MAX_ACTIVE_PER_PLAYER: configDefinitions.BOOKING_MAX_ACTIVE_PER_PLAYER.defaultValue,
   PLAYER_CAN_CANCEL_BOOKING: configDefinitions.PLAYER_CAN_CANCEL_BOOKING.defaultValue,
@@ -29,6 +31,7 @@ export interface BookingConfig {
   minDurationMinutes: number;
   maxDurationMinutes: number;
   advanceWindowDays: number;
+  slotStepMinutes: number;
   activeLimitMode: string;
   maxActivePerPlayer: number;
   playerCanCancelBooking: boolean;
@@ -46,6 +49,7 @@ export const bookingConfig = {
       minDurationMinutes: values.BOOKING_MIN_DURATION_MINUTES,
       maxDurationMinutes: values.BOOKING_MAX_DURATION_MINUTES,
       advanceWindowDays: values.BOOKING_ADVANCE_WINDOW_DAYS,
+      slotStepMinutes: Number(values.BOOKING_SLOT_STEP_MINUTES),
       activeLimitMode: values.BOOKING_ACTIVE_LIMIT_MODE,
       maxActivePerPlayer: values.BOOKING_MAX_ACTIVE_PER_PLAYER,
       playerCanCancelBooking: values.PLAYER_CAN_CANCEL_BOOKING,

@@ -1,3 +1,4 @@
+import { provinceFilter, wardFilter, checkLocationFilter } from './location';
 import { z } from 'zod';
 
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -29,7 +30,8 @@ export const courtIdParamSchema = z.object({
 export const courtSearchQuerySchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
-    city: z.string().trim().min(1).optional(),
+    city: provinceFilter.optional(),
+    ward: wardFilter.optional(),
     district: z.string().trim().min(1).optional(),
     date: dateStringSchema.optional(),
     startTime: timeStringSchema.optional(),
@@ -38,6 +40,7 @@ export const courtSearchQuerySchema = z
     limit: z.coerce.number().int().min(1).max(50).default(10),
   })
   .superRefine((value, ctx) => {
+    checkLocationFilter(value, ctx);
     const hasStart = value.startTime !== undefined;
     const hasEnd = value.endTime !== undefined;
 

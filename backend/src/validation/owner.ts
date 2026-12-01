@@ -5,7 +5,7 @@ const date = z.iso.date();
 export const ownerIdParams = z.object({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) });
 export const ownerPage = z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20), status: z.enum(['ACTIVE', 'SUSPENDED', 'PENDING_APPROVAL', 'REJECTED']).optional() });
 export const ownerCourtBody = z.object({ name, description: z.string().trim().max(5000).optional() }).strict();
-export const ownerLocationBody = z.object({ address: name, ward: name.nullable().optional(), district: name, city: name, }).strict();
+export const ownerLocationBody = z.object({ address: name, ward: name.nullable().optional(), district: z.string().trim().max(255).optional(), city: name, }).strict();
 const facilityFields = ownerLocationBody.extend({ name, description: z.string().trim().max(5000).optional(), phone: z.string().trim().min(1).max(40), openingTime: clock, closingTime: clock });
 export const ownerFacilityBody = facilityFields.refine(v => v.openingTime < v.closingTime, { path: ['closingTime'], message: 'Closing time must be after opening time' });
 export const ownerFacilityUpdate = facilityFields.partial().strict().refine(v => Object.keys(v).length > 0, 'At least one field is required');

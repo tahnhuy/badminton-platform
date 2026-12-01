@@ -1,3 +1,4 @@
+import { RouteTransition } from '@/components/common/route-transition';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,6 @@ export function PublicTournamentLayout() {
         </nav>
       </div>
     </header>
-    <main id="main-content" className="flex-1 pt-6"><Outlet /></main>
+    <main id="main-content" className="flex flex-1 flex-col pt-6"><RouteTransition><Outlet /></RouteTransition></main>
   </div>;
 }

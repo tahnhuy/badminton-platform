@@ -27,7 +27,7 @@ export function CourtSearchPage() {
   const { data, isPending, isError, isFetching, isPlaceholderData, refetch } = results;
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const filtered = Boolean(state.name || state.city || state.district || hasWindow);
+  const filtered = Boolean(state.name || state.city || state.ward || state.district || hasWindow);
 
   const changePage = (page: number) => {
     goToPage(page);

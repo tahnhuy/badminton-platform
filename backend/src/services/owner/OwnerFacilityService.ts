@@ -1,3 +1,4 @@
+import { currentLocationSchema } from '../../validation/location';
 import { reviewDto } from '../../repositories/owner/OwnerReviewRepository';
 import { z } from 'zod';
 import { db } from '../../db';
@@ -33,8 +34,9 @@ export const ownerFacilityService = {
     };
   },
   async create(ownerId: number, input: FacilityBody) {
+    const location = currentLocationSchema.parse(input);
     return db.transaction(async tx => {
-      const row = await repo.create({ ...input, ward: input.ward ?? null, ownerId, status: 'PENDING_APPROVAL' }, tx);
+      const row = await repo.create({ ...input, ...location, ownerId, status: 'PENDING_APPROVAL' }, tx);
       const review = await reviews.create({ facilityId: row.id, kind: 'ONBOARDING', submittedValues: row, status: 'PENDING', submittedBy: ownerId }, tx);
       await notifyAdmins(tx, {
         type: 'ADMIN_FACILITY_SUBMITTED',
@@ -56,7 +58,9 @@ export const ownerFacilityService = {
       const closing = input.closingTime ?? row.closingTime;
       if (timeToMinutes(opening) >= timeToMinutes(closing)) ownerConflict('OPENING_HOURS_CONFLICT', 'Invalid opening hours');
       if ((input.openingTime || input.closingTime) && await ownerBookingRepository.conflictsWithHours(id, opening, closing, tx)) ownerConflict('OPENING_HOURS_CONFLICT', 'Opening hours exclude an effective booking');
-      return repo.update(ownerId, id, input, tx);
+      const location = locationKeys.some(key => input[key] !== undefined)
+        ? currentLocationSchema.parse({ ...row, ...input }) : {};
+      return repo.update(ownerId, id, { ...input, ...location }, tx);
     });
   },
   async resubmit(ownerId: number, id: number) {
@@ -77,12 +81,13 @@ export const ownerFacilityService = {
     });
   },
   async addressChange(ownerId: number, id: number, input: z.infer<typeof ownerLocationBody>) {
+    const location = currentLocationSchema.parse(input);
     return db.transaction(async tx => {
       const row = await repo.lock(ownerId, id, tx);
       if (!row) ownerMissing('FACILITY');
       if (!['ACTIVE', 'SUSPENDED'].includes(row.status)) ownerConflict('ADDRESS_CHANGE_REQUIRES_REVIEW', 'Facility must have completed onboarding');
       if (await reviews.pending({ facilityId: id }, 'ADDRESS_CHANGE', tx)) ownerConflict('REVIEW_ALREADY_PENDING', 'An address proposal is already pending');
-      const review = await reviews.create({ facilityId: id, kind: 'ADDRESS_CHANGE', submittedValues: { ...input, ward: input.ward ?? null }, status: 'PENDING', submittedBy: ownerId }, tx);
+      const review = await reviews.create({ facilityId: id, kind: 'ADDRESS_CHANGE', submittedValues: { ...input, ...location }, status: 'PENDING', submittedBy: ownerId }, tx);
       await notifyAdmins(tx, {
         type: 'ADMIN_FACILITY_SUBMITTED',
         title: 'Yêu cầu đổi địa chỉ chờ duyệt',

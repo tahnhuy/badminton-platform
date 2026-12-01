@@ -96,6 +96,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
 
   const [activeConversation, setActiveConversation] = useState<ConversationItem | null>(null);
   const [messages, setMessages] = useState<MessageItem[]>([]);
+  const roomLoadRef = useRef(0);
   const [nextBeforeSeq, setNextBeforeSeq] = useState<number | null>(null);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -215,6 +216,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
 
   const loadConversationRoom = useCallback(
     async (convId: number) => {
+      const loadId = ++roomLoadRef.current;
       setLoadingMessages(true);
       setActionBanner(null);
       setReplyingTo(null);
@@ -227,16 +229,18 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
           messagingApi.getConversationDetail(convId),
           messagingApi.listMessagesHistory(convId, undefined, 30),
         ]);
+        if (loadId !== roomLoadRef.current) return;
 
         setActiveConversation(detail);
         setRenameTitleInput(detail.title || '');
         const ascending = [...historyRes.data].reverse();
-        setMessages(ascending);
+        // History may have been read before a message delivered by the socket.
+        setMessages(prev => mergeRoomMessages(ascending, prev));
         setNextBeforeSeq(historyRes.meta.nextBeforeSeq);
 
-        const maxSeq = ascending.length > 0 ? ascending[ascending.length - 1].seq : detail.lastSeq;
+        const maxSeq = ascending.length > 0 ? ascending[ascending.length - 1].seq : 0;
         const minSeq = ascending.length > 0 ? ascending[0].seq : 1;
-        afterSeqRef.current = maxSeq;
+        afterSeqRef.current = Math.max(afterSeqRef.current, maxSeq);
         minLoadedSeqRef.current = minSeq;
         sinceVersionRef.current = detail.activityVersion;
 
@@ -246,6 +250,10 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
           detail.activityVersion,
           minSeq
         );
+        if (loadId !== roomLoadRef.current) return;
+        setMessages(prev => mergeRoomMessages(prev, syncSnap.messages));
+        afterSeqRef.current = Math.max(afterSeqRef.current, syncSnap.nextAfterSeq);
+        sinceVersionRef.current = Math.max(sinceVersionRef.current, syncSnap.nextSinceVersion);
         if (syncSnap.presence) {
           const pMap: Record<number, PresenceEntry> = {};
           for (const p of syncSnap.presence) pMap[p.userId] = p;
@@ -255,12 +263,11 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
           setTypingEntries(syncSnap.typing);
         }
 
-        if (ascending.length > 0) {
-          if (detail.unreadCount > 0) {
-            await maybeMarkRead(convId, ascending);
-          } else {
-            lastMarkedReadSeqRef.current = maxSeq;
-          }
+        const loaded = mergeRoomMessages(ascending, syncSnap.messages);
+        if (detail.unreadCount > 0 || syncSnap.messages.length > 0) {
+          await maybeMarkRead(convId, loaded);
+        } else {
+          lastMarkedReadSeqRef.current = Math.max(lastMarkedReadSeqRef.current, maxSeq);
         }
 
         requestAnimationFrame(() => {
@@ -273,7 +280,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
           onConversationRemovedRef.current(convId);
         }
       } finally {
-        setLoadingMessages(false);
+        if (loadId === roomLoadRef.current) setLoadingMessages(false);
       }
     },
     [maybeMarkRead]
@@ -283,6 +290,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
     if (conversationId > 0) {
       loadConversationRoom(conversationId);
     }
+    return () => { roomLoadRef.current += 1; };
   }, [conversationId, loadConversationRoom]);
 
   const runCatchUpSync = useCallback(async () => {
@@ -906,6 +914,12 @@ const checked = selectedMemberIds.includes(p.id); return <label key={p.id} class
     {profileModalPlayerId !== null && typeof document !== 'undefined' && createPortal(<PlayerProfileModal playerId={profileModalPlayerId} onClose={() => setProfileModalPlayerId(null)} />, document.body)}
   </div>;
 };
+
+function mergeRoomMessages(existing: MessageItem[], incoming: MessageItem[]): MessageItem[] {
+  const bySeq = new Map(existing.map(message => [message.seq, message]));
+  for (const message of incoming) bySeq.set(message.seq, message);
+  return [...bySeq.values()].sort((a, b) => a.seq - b.seq);
+}
 
 function processIncomingMessage(
   envelope: MessagingWsEnvelope<unknown>,

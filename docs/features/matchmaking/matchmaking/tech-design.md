@@ -1,5 +1,8 @@
 # Matchmaking (Invitation-based) — Technical Design
 
+> Cập nhật được người dùng phê duyệt 2026-11-30: địa chỉ mới chọn tỉnh/thành → phường/xã từ danh mục, lưu mã, không nhập quận/huyện mới; quận/huyện cũ giữ tham khảo. Bộ lọc mới dùng mã tỉnh/phường; đề xuất lịch sử còn hiệu lực. Phần mô tả địa chỉ tự do/quận bắt buộc bên dưới được thay thế bởi `docs/features/platform/locations/tech-design.md` và phần Administrative locations của schema toàn cục.
+
+
 ## API đồng bộ theo working tree — 2026-11-08
 
 - POST /api/v1/matchmaking-requests/:id/close: host chốt Singles/Doubles đủ người hoặc GROUP đạt tối thiểu; trả id/status/matchId/closedEarlyAt. Không còn GROUP-only.

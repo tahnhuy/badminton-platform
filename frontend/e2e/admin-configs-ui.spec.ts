@@ -32,7 +32,7 @@ function updateHandler(key: string, state: Map<string, ConfigItem>, log: Log) {
   };
 }
 
-async function openConfigs(page: Page, path = '/admin/configs', override?: (route: Route) => Promise<void> | void) {
+async function openConfigs(page: Page, path = '/admin/configs', override?: (route: Route) => Promise<void> | void, expand = true) {
   const log: Log = { list: [], updates: [] };
   const state = new Map(BASE.map(item => [item.configKey, item]));
   const handlers = Object.fromEntries(['BOOKING_ENABLED', 'BOOKING_MIN_DURATION_MINUTES', 'BOOKING_MAX_DURATION_MINUTES']
@@ -49,6 +49,13 @@ async function openConfigs(page: Page, path = '/admin/configs', override?: (rout
   } });
   await page.goto(path);
   await expect(page.getByRole('heading', { name: 'Cấu hình hệ thống', level: 1 })).toBeVisible();
+  if (expand) {
+    await page.getByRole('button', { name: 'Mở tất cả', exact: true })
+      .or(page.getByRole('heading', { name: 'Không có cấu hình phù hợp' }))
+      .or(page.getByRole('alert')).first().waitFor();
+    const expandButton = page.getByRole('button', { name: 'Mở tất cả', exact: true });
+    if (await expandButton.isVisible()) await expandButton.click();
+  }
   return log;
 }
 
@@ -100,8 +107,8 @@ test.describe('admin configs desktop', () => {
   test('renders domain sections, grouped cards and standalone cards', async ({ page }) => {
     const log = await openConfigs(page);
     await expect(page.getByText('5 cấu hình', { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Đặt sân', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Giải đấu', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Đặt sân', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Giải đấu', exact: true })).toBeVisible();
     await expect(article(page, 'Thời lượng đặt sân')).toBeVisible();
     await expect(article(page, 'Cho phép đặt sân')).toBeVisible();
     await expect(article(page, 'Bật giải đấu')).toBeVisible();
@@ -145,7 +152,7 @@ test.describe('admin configs desktop', () => {
     await expect.poll(() => log.updates.length).toBe(1);
     expect(log.updates[0]).toEqual({ key: 'BOOKING_ENABLED', body: { value: false } });
     await expect(page.getByText('Đã lưu "Cho phép đặt sân". Giá trị mới áp dụng trong tối đa 60 giây.')).toBeVisible();
-    await expect(card).toContainText('Admin #7');
+    await expect(card).toContainText('Quản trị viên #7');
   });
 
   test('validates a pair and persists the upper bound first when the new lower exceeds it', async ({ page }) => {
@@ -180,9 +187,10 @@ test.describe('admin configs desktop', () => {
     await openConfigs(page, '/admin/configs', async route => {
       await gate;
       return route.fulfill({ json: { data: BASE, meta: { page: 1, limit: 500, total: BASE.length, totalPages: 1 } } });
-    });
+    }, false);
     await expect(page.getByRole('status').filter({ hasText: 'Đang tải cấu hình' })).toBeAttached();
     release();
+    await page.getByRole('button', { name: 'Mở tất cả', exact: true }).click();
     await expect(article(page, 'Cho phép đặt sân')).toBeVisible();
   });
 
@@ -194,6 +202,7 @@ test.describe('admin configs desktop', () => {
     await expect(page.getByRole('alert')).toContainText('Không tải được danh sách cấu hình');
     fail = false;
     await page.getByRole('button', { name: 'Thử lại' }).click();
+    await page.getByRole('button', { name: 'Mở tất cả', exact: true }).click();
     await expect(article(page, 'Cho phép đặt sân')).toBeVisible();
   });
 
@@ -217,4 +226,57 @@ test.describe('admin configs mobile', () => {
     await expect(article(page, 'Thời lượng đặt sân')).toBeVisible();
     await expect(page.getByText('5 cấu hình', { exact: true })).toBeVisible();
   });
+});
+
+for (const width of [390, 1280]) {
+  test(`localizes ranking and partnership settings at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const items = [
+      config({ configKey: 'TOURNAMENT_RANKING_BEST_N', configValue: '4', domain: 'tournament', description: 'Best results counted for the ranking' }),
+      config({ configKey: 'TOURNAMENT_RANKING_WINDOW_MONTHS', configValue: '12', domain: 'tournament', description: 'Ranking window in months' }),
+      config({ configKey: 'OWNER_PARTNERSHIP_ENABLED', configValue: 'true', domain: 'auth', valueType: 'boolean', description: 'The public Court Owner partnership form accepts new requests' }),
+    ];
+    await openConfigs(page, '/admin/configs', route => route.fulfill({ json: { data: items, meta: { page: 1, limit: 500, total: items.length, totalPages: 1 } } }));
+    await expect(page.getByRole('spinbutton', { name: 'Số kết quả tốt nhất để tính xếp hạng', exact: true })).toHaveValue('4');
+    await expect(page.getByRole('spinbutton', { name: 'Khoảng thời gian tính xếp hạng', exact: true })).toHaveValue('12');
+    await expect(article(page, 'Số kết quả tốt nhất để tính xếp hạng')).toContainText('4 kết quả tốt nhất');
+    await expect(page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Khoảng thời gian tính xếp hạng', exact: true }) })).toContainText('12 tháng gần nhất');
+    await expect(page.getByRole('radiogroup', { name: 'Tiếp nhận đăng ký hợp tác chủ sân' })).toContainText('Tạm ngừng nhận đăng ký');
+    await expect(page.getByText('Ranking window in months', { exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`accordion keeps unsaved drafts and reveals search matches at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openConfigs(page);
+    const booking = page.getByRole('button', { name: /^Đặt sân/ });
+    const field = page.getByRole('spinbutton', { name: 'Thời lượng đặt sân tối thiểu', exact: true });
+    await field.fill('90');
+    await booking.click();
+    await expect(booking).toHaveAttribute('aria-expanded', 'false');
+    await expect(field).toBeHidden();
+    await booking.focus();
+    await page.keyboard.press('Enter');
+    await expect(field).toHaveValue('90');
+    await page.getByRole('button', { name: 'Thu gọn tất cả', exact: true }).click();
+    await expect(field).toBeHidden();
+    await search(page).fill('Thời lượng');
+    await expect(field).toBeVisible();
+    await expect(field).toHaveValue('90');
+    await search(page).fill('');
+    await page.getByRole('button', { name: 'Mở tất cả', exact: true }).click();
+    await expect(page.getByRole('button', { name: /^Giải đấu/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
+test('configuration groups are collapsed by default', async ({ page }) => {
+  await openConfigs(page, '/admin/configs', undefined, false);
+  const booking = page.getByRole('button', { name: 'Đặt sân', exact: true });
+  await expect(booking).toHaveAttribute('aria-expanded', 'false');
+  await expect(article(page, 'Cho phép đặt sân')).toBeHidden();
+  await booking.click();
+  await expect(article(page, 'Cho phép đặt sân')).toBeVisible();
 });

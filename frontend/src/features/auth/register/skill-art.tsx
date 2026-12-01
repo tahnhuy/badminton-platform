@@ -10,6 +10,7 @@ import { m, useReducedMotion } from 'motion/react';
  */
 
 const FLOOR = 128;
+/* Net: post at x 160, tape at y 86. Every side-view path must cross x 160 above y 86 (checked with a script, 2026-11-29). */
 
 function useArtId(prefix: string) {
   return `${prefix}${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -123,14 +124,14 @@ function Doubles() {
 }
 
 const SIDE_ART: Partial<Record<string, () => ReactNode>> = {
-  'skill.service': () => <><Court /><Figure x={58} /><Shot d="M72 98 Q130 58 186 126" label={[178, 118, 'ngắn']} />
-    <Shot d="M72 98 Q186 -12 298 126" delay={1.2} ghost label={[262, 116, 'cao sâu']} /><StaticShuttle x={186} y={124} /><Landing x={186} /><Landing x={298} /></>,
+  'skill.service': () => <><Court /><Figure x={58} /><Shot d="M72 98 Q144 24 194 126" label={[204, 118, 'ngắn']} />
+    <Shot d="M72 98 Q186 -12 298 126" delay={1.2} ghost label={[262, 116, 'cao sâu']} /><StaticShuttle x={194} y={124} /><Landing x={194} /><Landing x={298} /></>,
   'skill.clear': () => <><Court /><Figure x={40} jump={8} /><Shot d="M52 58 Q172 -34 298 126" dur={1.6} /><StaticShuttle x={296} y={124} /><Landing x={296} /></>,
   'skill.smash': () => <><Court /><Figure x={92} jump={16} lean={6} /><Shot d="M104 34 L222 126" dur={0.8} /><StaticShuttle x={222} y={124} /><Landing x={222} /></>,
-  'skill.netPlay': () => <><Court /><Figure x={126} lean={14} racketUp={false} /><Shot d="M144 104 Q158 74 174 126" dur={1} /><StaticShuttle x={174} y={124} /><Landing x={174} /></>,
+  'skill.netPlay': () => <><Court /><Figure x={104} lean={10} racketUp={false} /><Shot d="M140 88 Q158 40 178 126" dur={1} label={[186, 118, 'sát lưới']} /><StaticShuttle x={178} y={124} /><Landing x={178} /></>,
   'skill.defense': () => <><Court /><Figure x={62} crouch={8} racketUp={false} /><Shot d="M262 28 L84 108" ghost delay={0.1} />
     <Shot d="M78 106 Q178 -24 296 126" delay={0.6} dur={1.6} /><StaticShuttle x={296} y={124} /><Landing x={296} /></>,
-  'skill.drive': () => <><Court /><Figure x={108} racketUp={false} /><Shot d="M124 82 L300 94" dur={0.7} /><StaticShuttle x={298} y={94} /></>,
+  'skill.drive': () => <><Court /><Figure x={108} racketUp={false} /><Shot d="M124 78 L300 90" dur={0.7} /><StaticShuttle x={298} y={90} /></>,
   'skill.backhand': () => <><Court /><Figure x={44} mirror lean={-8} /><Shot d="M36 66 Q160 6 272 126" dur={1.5} label={[22, 40, 'trái tay']} /><StaticShuttle x={272} y={124} /><Landing x={272} /></>,
 };
 

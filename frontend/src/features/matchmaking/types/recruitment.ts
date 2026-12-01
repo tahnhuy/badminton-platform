@@ -1,5 +1,5 @@
 export type RecruitmentMatchType = 'SINGLES' | 'DOUBLES' | 'GROUP';
-export interface ExternalCourt { name: string; city: string; district: string; address: string; verified?: false }
+export interface ExternalCourt { name: string; city: string; district: string; ward?: string | null; provinceCode?: string | null; wardCode?: string | null; address: string; verified?: false }
 export interface RecruitmentDraft {
   matchType: RecruitmentMatchType; startAt: string; durationMinutes?: number;
   capacity?: number; minPlayers?: number; companionCount?: number;

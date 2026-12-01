@@ -1,3 +1,5 @@
+import { useLocationCatalog } from '@/shared/hooks/use-location-catalog';
+import { LocationFields } from '@/components/common/location-fields';
 import { type RefObject, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Check, Globe2, ImagePlus, Info, MapPin, Users, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -42,7 +44,8 @@ export function PostComposer({ type, post, skills, onClose, onSaved, initialBack
   const [capacity, setCapacity] = useState(8); const [minimum, setMinimum] = useState(4); const [companions, setCompanions] = useState(0); const [duration, setDuration] = useState(90);
   const [minSkill, setMinSkill] = useState(String(skills[0]?.id ?? '')); const [maxSkill, setMaxSkill] = useState(String(skills.at(-1)?.id ?? ''));
   const [cost, setCost] = useState(''); const [hasCourt, setHasCourt] = useState(false);
-  const [court, setCourt] = useState({ name: '', city: '', district: '', address: '' });
+  const locations = useLocationCatalog();
+  const [court, setCourt] = useState({ name: '', city: '', district: '', ward: '', address: '' });
   const request = useRef<{ signature: string; files: File[]; key: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const id = useId(); const returnFocus = useReturnFocus();
@@ -62,6 +65,7 @@ export function PostComposer({ type, post, skills, onClose, onSaved, initialBack
       if (!recruitment) return;
     }
     function validateRecruitmentDraft(): RecruitmentDraft | undefined {
+      if (hasCourt && (!court.city || !court.ward)) { setError('Chọn tỉnh/thành phố và phường/xã cho sân chơi.'); return; }
       if (!date || !time || !minSkill || !maxSkill) { setError('Vui lòng nhập ngày giờ và khoảng trình độ.'); return; }
       const min = skills.find(s => s.id === Number(minSkill)); const max = skills.find(s => s.id === Number(maxSkill));
       if (!min || !max || min.rank > max.rank) { setError('Khoảng trình độ không hợp lệ.'); return; }
@@ -102,10 +106,10 @@ export function PostComposer({ type, post, skills, onClose, onSaved, initialBack
           <Panel title="Trình độ & địa điểm">
             <div className="grid grid-cols-2 gap-3">{([['min', 'Từ trình độ', minSkill, setMinSkill], ['max', 'Đến trình độ', maxSkill, setMaxSkill]] as const).map(([key, label, value, setter]) => <Field key={key} id={`${id}-${key}-skill`} label={label}><Select id={`${id}-${key}-skill`} required value={value} onChange={setter} options={[{ value: '', label: 'Chọn trình độ' }, ...skills.map(skill => ({ value: String(skill.id), label: skill.name }))]} /></Field>)}</div>
             <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm font-medium"><input type="checkbox" className="size-4.5 shrink-0 accent-primary" checked={hasCourt} onChange={e => setHasCourt(e.target.checked)} />Khai báo sân chơi</label>
-            {hasCourt && <><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{(['name', 'city', 'district', 'address'] as const).map(key => <Field key={key} id={`${id}-court-${key}`} label={{ name: 'Tên sân', city: 'Tỉnh / thành phố', district: 'Quận / huyện', address: 'Địa chỉ' }[key]}><Input id={`${id}-court-${key}`} className={control} required maxLength={key === 'address' ? 500 : 100} value={court[key]} onChange={e => setCourt(current => ({ ...current, [key]: e.target.value }))} /></Field>)}</div><small className={hint}>Thông tin sân do chủ kèo cung cấp, chưa được xác minh.</small></>}
+            {hasCourt && <><LocationFields value={court} required disabled={busy} onChange={value => setCourt(current => ({ ...current, ...value, district: '' }))} /><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{(['name', 'address'] as const).map(key => <Field key={key} id={`${id}-court-${key}`} label={{ name: 'Tên sân', city: 'Tỉnh / thành phố', district: 'Quận / huyện', address: 'Địa chỉ' }[key]}><Input id={`${id}-court-${key}`} className={control} required maxLength={key === 'address' ? 500 : 100} value={court[key]} onChange={e => setCourt(current => ({ ...current, [key]: e.target.value }))} /></Field>)}</div><small className={hint}>Thông tin sân do chủ kèo cung cấp, chưa được xác minh.</small></>}
             <Field id={`${id}-cost`} label="Ghi chú chi phí"><Input id={`${id}-cost`} className={control} maxLength={200} value={cost} onChange={e => setCost(e.target.value)} placeholder="Thống nhất trực tiếp với người chơi" /></Field>
           </Panel></>}
-        </div>{creatingMatch && renderRecruitmentPreview(matchType, title, date, time, hasCourt, court, companions, capacity, body)}</div></fieldset>
+        </div>{creatingMatch && renderRecruitmentPreview(matchType, title, date, time, hasCourt, { ...court, city: locations.data?.provinces.find(p => p.code === court.city)?.name ?? court.city, ward: locations.data?.wards.find(w => w.code === court.ward)?.name ?? court.ward }, companions, capacity, body)}</div></fieldset>
         {error && <Notice error>{error}</Notice>}{busy && <p role="status" className="text-sm text-muted-foreground">Đang lưu bài viết…</p>}
         <PostSubmitControls
   type={type}
@@ -155,7 +159,7 @@ function renderRecruitmentPreview(
   date: string,
   time: string,
   hasCourt: boolean,
-  court: { name: string; city: string; district: string; address: string; },
+  court: { name: string; city: string; district: string; ward: string; address: string; },
   companions: number,
   capacity: number,
   body: string,

@@ -1,3 +1,4 @@
+import { useLocationCatalog } from '@/shared/hooks/use-location-catalog';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ClipboardList, Plus, RefreshCw, SearchX, X } from 'lucide-react';
@@ -18,9 +19,9 @@ import { MatchDiscoveryCard } from '../components/MatchDiscoveryCard';
 import { MatchDiscoveryFilters, type DiscoveryFilters } from '../components/MatchDiscoveryFilters';
 
 const DISCOVERY_DEFAULTS: DiscoveryFilters = { hasOpenSlots: 'true', sort: 'upcoming' };
-const FILTER_KEYS = ['matchType', 'date', 'timeFrom', 'timeTo', 'city', 'district', 'skillLevelId', 'hasOpenSlots', 'includeEnded', 'sort'];
+const FILTER_KEYS = ['matchType', 'date', 'timeFrom', 'timeTo', 'city', 'ward', 'district', 'skillLevelId', 'hasOpenSlots', 'includeEnded', 'sort'];
 const PAGE_SIZE = 10;
-const chipLabels: Record<string, string> = { matchType: 'Loại kèo', date: 'Ngày', timeFrom: 'Từ giờ', timeTo: 'Đến giờ', city: 'Thành phố', district: 'Quận', skillLevelId: 'Trình độ', hasOpenSlots: 'Còn chỗ', includeEnded: 'Kèo đã kết thúc' };
+const chipLabels: Record<string, string> = { matchType: 'Loại kèo', date: 'Ngày', timeFrom: 'Từ giờ', timeTo: 'Đến giờ', city: 'Thành phố', district: 'Quận/huyện cũ', ward: 'Phường/xã', skillLevelId: 'Trình độ', hasOpenSlots: 'Còn chỗ', includeEnded: 'Kèo đã kết thúc' };
 const textLink = 'inline-flex min-h-9 items-center gap-1 rounded-md text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 function LegacyRedirect({ params }: { params: URLSearchParams }) {
@@ -38,6 +39,7 @@ export function MatchmakingPage() {
 }
 
 function MatchDiscovery() {
+  const locations = useLocationCatalog();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [composer, setComposer] = useState(false);
@@ -72,10 +74,11 @@ function MatchDiscovery() {
   const removeFilter = (key: string) => {
     const next = new URLSearchParams(filters);
     next.delete(key);
+    if (key === 'city') { next.delete('ward'); next.delete('district'); }
     if (key === 'hasOpenSlots') next.set('hasOpenSlots', 'false');
     apply(Object.fromEntries(next.entries()));
   };
-  const chipValue = (key: string, value: string) => value === 'true' ? 'Có' : value === 'false' ? 'Không' : key === 'matchType' ? matchTypeLabels[value as keyof typeof matchTypeLabels] ?? value : key === 'skillLevelId' ? skills.data?.data.find(skill => String(skill.id) === value)?.name ?? value : value;
+  const chipValue = (key: string, value: string) => key === 'city' ? locations.data?.provinces.find(p => p.code === value)?.name ?? value : key === 'ward' ? locations.data?.wards.find(w => w.code === value)?.name ?? value : value === 'true' ? 'Có' : value === 'false' ? 'Không' : key === 'matchType' ? matchTypeLabels[value as keyof typeof matchTypeLabels] ?? value : key === 'skillLevelId' ? skills.data?.data.find(skill => String(skill.id) === value)?.name ?? value : value;
   const hasFilters = Object.keys(filters).some(key => key !== 'sort');
 
   return <PageContainer className="max-w-275">

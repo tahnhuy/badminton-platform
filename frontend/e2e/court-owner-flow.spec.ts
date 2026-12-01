@@ -1,3 +1,4 @@
+import { chooseLocation, HCM_WARD } from './location-helpers';
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { resetDatabase, createE2EUser, chooseSelectOption } from './e2e-helpers';
 import { answerSurvey, completeRegistrationOtp, EXAMPLE_2_ANSWERS, fillAccount, nextButton } from './register-ui-fixtures';
@@ -28,8 +29,8 @@ test('Owner setup, Admin review/resubmit, pricing snapshots, calendar locks and 
   await page.getByLabel('Giờ mở cửa').fill('06:00');
   await page.getByLabel('Giờ đóng cửa').fill('23:00');
   await page.getByLabel('Địa chỉ', { exact: true }).fill('1 E2E Street');
-  await page.getByLabel('Quận/huyện', { exact: true }).fill('D1');
-  await page.getByLabel('Tỉnh/thành phố', { exact: true }).fill('HCM');
+  await chooseLocation(page, 'city', 'Hồ Chí Minh');
+  await chooseLocation(page, 'ward', 'Phường Gò Vấp');
   const facilityResponse = page.waitForResponse(response => response.url().endsWith('/api/v1/owner/facilities') && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Gửi cơ sở để duyệt', exact: true }).click();
   const facilityId = (await (await facilityResponse).json()).data.id;
@@ -141,7 +142,8 @@ test('Owner setup, Admin review/resubmit, pricing snapshots, calendar locks and 
   await page.getByRole('button', { name: booking.bookingCode, exact: true }).click();
   await expect(page.getByRole('dialog').getByText('Chưa cung cấp số điện thoại')).toBeVisible();
   await page.getByRole('button', { name: 'Đóng chi tiết' }).click();
-  const secondFacility = await write(page.context(), '/owner/facilities', { name: 'Owner E2E Second Club', phone: '0900000000', address: '2 E2E Street', district: 'D2', city: 'HCM', openingTime: '06:00', closingTime: '23:00' });
+  const secondFacility = await write(page.context(), '/owner/facilities', { name: 'Owner E2E Second Club', phone: '0900000000', address: '2 E2E Street', ward: HCM_WARD.code, city: HCM_WARD.provinceCode, openingTime: '06:00', closingTime: '23:00' });
+  expect(secondFacility.ok(), await secondFacility.text()).toBeTruthy();
   const secondId = (await secondFacility.json()).data.id;
   await page.goto(`/owner/facilities?facilityId=${facilityId}`);
   await page.getByRole('button', { name: 'Làm mới cơ sở' }).click();

@@ -319,3 +319,52 @@ test('manages blocked players on /settings/blocks', async ({ page }) => {
   await page.getByRole('button', { name: 'Bỏ chặn' }).click();
   await expect.poll(() => unblocked).toBe(true);
 });
+
+for (const delivery of ['sync', 'socket-before-history'] as const) {
+  test(`room initialization retains a message delivered through ${delivery}`, async ({ page }) => {
+    const message = {
+      id: 900, conversationId: 101, seq: 1, senderId: 3, senderName: 'Minh Cầu Lông',
+      senderAvatarUrl: null, parentId: null, parentMessage: null, body: 'Tin đến khi đang tải phòng',
+      clientMessageId: '11111111-1111-4111-8111-111111111111', reactionVersion: 0,
+      editedAt: null, deletedAt: null, deletedByUserId: null, attachments: [], reactions: [],
+      createdAt: '2026-11-30T04:01:20Z',
+    };
+    let releaseHistory!: () => void;
+    const historyGate = new Promise<void>(resolve => { releaseHistory = resolve; });
+    let historyRequested = false;
+    let readSeq = 0;
+    const sockets: import('@playwright/test').WebSocketRoute[] = [];
+    await page.routeWebSocket('**/api/v1/ws/messaging', socket => { sockets.push(socket); });
+    await page.route('**/api/v1/conversations?*', route => route.fulfill({
+      json: { data: [directConversation], meta: { page: 1, limit: 50, total: 1 } },
+    }));
+    await page.route('**/api/v1/conversations/101', route => route.fulfill({
+      json: { data: { ...directConversation, lastSeq: 1, activityVersion: 1 } },
+    }));
+    await page.route('**/api/v1/conversations/101/messages?*', async route => {
+      historyRequested = true;
+      if (delivery === 'socket-before-history') await historyGate;
+      await route.fulfill({ json: { data: [], meta: { limit: 30, nextBeforeSeq: null } } });
+    });
+    await page.route('**/api/v1/conversations/101/sync?*', route => route.fulfill({
+      json: { data: { messages: delivery === 'sync' ? [message] : [], nextAfterSeq: 1,
+        hasMore: false, changedReactions: [], nextSinceVersion: 1, presence: [], typing: [] } },
+    }));
+    await page.route('**/api/v1/conversations/101/read', route => {
+      readSeq = route.request().postDataJSON().seq;
+      return route.fulfill({ json: { data: { conversationId: 101, lastReadSeq: readSeq } } });
+    });
+    await page.goto('/messages/101');
+    if (delivery === 'socket-before-history') {
+      await expect.poll(() => historyRequested).toBe(true);
+      await expect.poll(() => sockets.length).toBeGreaterThan(0);
+      for (const socket of sockets) socket.send(JSON.stringify({ type: 'message.created', data: message }));
+      await expect.poll(() => readSeq).toBe(1);
+      releaseHistory();
+    }
+    const room = page.getByRole('region', { name: 'Nội dung cuộc trò chuyện' });
+    await expect(room.getByText(message.body, { exact: true })).toBeVisible();
+    await expect(room.getByText(message.body, { exact: true })).toHaveCount(1);
+    await expect.poll(() => readSeq).toBe(1);
+  });
+}

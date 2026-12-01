@@ -39,7 +39,8 @@ Quy ước:
 | **0042** | **`0042_tournament_ranking_field.sql`** | **Applied in dev + test DB (2026-11-25)** | TRN-18: exact draw snapshot; populated legacy backfill + constraints verified; dev backup `~/db-backups/badminton_db_before_0035_20261125_172228.dump` |
 | **0043**–**0044** | **`0043_wallet_request_timeout.sql`, `0044_court_deletion_reviews.sql`** | **Có trong develop (PR #46)** | Hạn yêu cầu ví, duyệt xoá sân (ghi bổ sung 2026-11-28 khi merge) |
 | **0045** | **`0045_owner_partnership_requests.sql`** | **Nhánh `feat/owner-partnership-request`** | OPR-01: bảng `owner_partnership_requests`; ban đầu tạo là `0043`, đổi thành `0045` khi merge develop |
-| 0046 | Chưa dùng — số kế tiếp | — | Task tiếp theo phải đăng ký tại đây trước khi merge |
+| 0046 | `0046_administrative_locations.sql` | Applied in dev + test DB (2026-11-30) | Current province/ward catalog, reference codes, exact province backfill; original address preserved |
+| 0047 | Chưa dùng — số kế tiếp | — | Task tiếp theo phải đăng ký tại đây trước khi merge |
 
 ## Lịch sử cấp số
 
@@ -69,3 +70,5 @@ Quy ước:
 Ghi chú lịch sử từ INF-00: DB dev từng có checksum `0011` khác file sau khi merge `feat/social`; fresh DB đã PASS 0000–0017. Không sửa migration đã áp dụng hoặc cập nhật hash thủ công để bỏ qua khác biệt.
 
 Kiểm chứng hiện tại (2026-11-25): runner đã đối chiếu thành công toàn bộ checksum 0000–0034 và áp dụng 0035 trên `badminton_db` sau khi sao lưu; không cần reset DB dev cho lần cập nhật này.
+
+2026-11-30: Codex giữ số 0046 cho danh mục địa phương theo yêu cầu người dùng; journal và snapshot 0046 được tạo bằng Drizzle, migration kiểm tra khớp schema. Backup dev đã kiểm tra: `.local-artifacts/db-backups/badminton-before-locations-20261130.dump`. Audit dev: 59 facilities + 25 external courts cần xác nhận ward, không có province chưa đối chiếu. Shared docs/schema cần teammate PR review trước merge.

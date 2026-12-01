@@ -154,6 +154,14 @@ for (const width of [320, 390, 768, 1024, 1280, 1440, 1920]) {
     await expect(submit(page)).toHaveCSS('background-color', 'rgb(0, 107, 44)');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await expect(page.locator('[data-slot="hero-art"]')).toBeVisible();
+    if (width < 1024) {
+      await expect(page.locator('[data-slot="hero-title"]')).toBeHidden();
+      await expect(page.getByLabel('Email', { exact: true })).toBeInViewport();
+      await expect(submit(page)).toBeInViewport();
+      const card = (await page.getByRole('main').boundingBox())!;
+      expect(card.y).toBeLessThan(110);
+      expect(await page.locator('[data-slot="sign-in-hero"]').evaluate(el => getComputedStyle(el).position)).toBe('absolute');
+    }
     if (width >= 1024) {
       const title = (await page.locator('[data-slot="hero-title"]').boundingBox())!;
       const art = (await page.locator('[data-slot="hero-art"]').boundingBox())!;
@@ -166,34 +174,67 @@ for (const width of [320, 390, 768, 1024, 1280, 1440, 1920]) {
   });
 }
 
-test('vector responds to the mouse, resets on leave and follows live reduced-motion changes', async ({ page }) => {
+test('court art draws in, the rackets keep a looping rally, and reduced motion keeps the scene still', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await mockAuth(page); await page.goto('/sign-in');
-  const hero = page.locator('[data-slot="sign-in-hero"]');
   const art = page.locator('[data-slot="hero-art"]');
-  const box = (await hero.boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.7);
-  await expect(art).not.toHaveCSS('transform', 'none');
-  await page.getByLabel('Email', { exact: true }).hover();
-  await expect(art).toHaveCSS('transform', 'none');
-  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.7);
-  await expect(art).not.toHaveCSS('transform', 'none');
+  await expect(art).toHaveAttribute('aria-hidden', 'true');
+  await expect(art.locator('animateMotion')).toHaveAttribute('repeatCount', 'indefinite');
+  await expect(art.locator('animateTransform')).toHaveCount(2);
+  await expect(art.locator('path.motion-safe\\:animate-draw').first()).toHaveCSS('animation-name', 'draw');
+  await expect(page.locator('main')).toHaveCSS('animation-name', 'rise');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(art).toHaveCSS('transform', 'none');
-  await page.mouse.move(box.x + 30, box.y + 30);
-  await expect(art).toHaveCSS('transform', 'none');
-  expect(await art.getAttribute('src')).toMatch(/badminton-court.*\.svg/);
+  await expect(art.locator('animateMotion, animateTransform, animate')).toHaveCount(0);
+  await expect(art.locator('path.motion-safe\\:animate-draw').first()).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('main')).toHaveCSS('animation-name', 'none');
 });
 
-test('touch devices keep the illustration still and preserve usable form controls', async ({ browser }) => {
+test('the rally pauses while a form control has focus and resumes after', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await mockAuth(page); await page.goto('/sign-in');
+  const paused = () => page.locator('[data-slot="hero-art"]').evaluate(svg => (svg as SVGSVGElement).animationsPaused());
+  await expect.poll(paused).toBe(false);
+  await page.getByLabel('Email', { exact: true }).focus();
+  await expect.poll(paused).toBe(true);
+  await page.getByLabel('Mật khẩu', { exact: true }).focus();
+  await expect.poll(paused).toBe(true);
+  await page.getByRole('link', { name: 'Về trang chủ' }).focus();
+  await expect.poll(paused).toBe(false);
+});
+
+test('touch devices show the illustration and keep the form controls usable', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   try {
     await mockAuth(page); await page.goto('/sign-in');
+    await expect(page.locator('[data-slot="hero-art"]')).toBeVisible();
     await page.getByLabel('Email', { exact: true }).tap();
     await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
-    await expect(page.locator('[data-slot="hero-art"]')).toHaveCSS('transform', 'none');
     await page.getByRole('button', { name: 'Hiện mật khẩu' }).tap();
     await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveAttribute('type', 'text');
   } finally { await context.close(); }
+});
+
+test('forgot password slides between steps, focuses the next field and animates its banners', async ({ page }) => {
+  const later = new Date(Date.now() + 600_000).toISOString();
+  await mockAuthApi(page, { handlers: {
+    '/api/v1/auth/password/forgot': route => route.fulfill({ json: { data: { challengeId: 'c1', expiresAt: later, resendAvailableAt: later } } }),
+    '/api/v1/auth/password/reset/verify': route => route.fulfill({ status: 400, json: errorBody('AUTH_OTP_INVALID') }),
+  } });
+  await page.goto('/forgot-password');
+  await expect(page.getByText('Bước 1/3 · Nhập email')).toBeVisible();
+  await page.getByLabel('Email', { exact: true }).fill('player@example.com');
+  await page.getByRole('button', { name: 'Gửi mã xác minh' }).click();
+  await expect(page.getByText('Bước 2/3 · Xác minh mã')).toBeVisible();
+  await expect(page.getByLabel('Mã xác minh')).toBeFocused();
+  await page.getByLabel('Mã xác minh').fill('123456'); await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toHaveText('Mã xác minh không đúng. Vui lòng kiểm tra lại.');
+  // The six-box field marks a rejected code until the next keystroke.
+  await expect(page.getByLabel('Mã xác minh')).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel('Mã xác minh').press('Backspace');
+  await expect(page.getByLabel('Mã xác minh')).not.toHaveAttribute('aria-invalid', 'true');
+  await page.getByRole('button', { name: 'Đổi email' }).click();
+  await expect(page.getByText('Bước 1/3 · Nhập email')).toBeVisible();
+  await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

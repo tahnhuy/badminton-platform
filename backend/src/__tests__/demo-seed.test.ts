@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { join } from 'node:path';
 import { Client } from 'pg';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { DEMO_FACILITIES } from '../db/seed/data/facilities';
 
 // The demo seed (docs/plans/demo-seed-plan.md) runs end to end on its own scratch database:
 // any schema or service change that breaks it fails here instead of on demo day. The seed's
@@ -53,6 +54,16 @@ describe('demo seed', { timeout: 300_000 }, () => {
       expect(await count(`SELECT COUNT(DISTINCT status) AS n FROM tournaments`)).toBe(7);
       expect(await count(`SELECT COUNT(DISTINCT status) AS n FROM owner_partnership_requests`)).toBe(4);
       expect(await count(`SELECT COUNT(*) AS n FROM email_outbox`)).toBe(0);
+      const demoFacilities = await db.query(
+        `SELECT province_code, ward_code, district FROM facilities WHERE name = ANY($1::text[])`,
+        [DEMO_FACILITIES.map(facility => facility.name)],
+      );
+      expect(demoFacilities.rows).toHaveLength(DEMO_FACILITIES.length);
+      for (const facility of demoFacilities.rows) {
+        expect(facility.province_code).toBe('79');
+        expect(facility.ward_code).toMatch(/^\d{5}$/);
+        expect(facility.district).toBe('');
+      }
       expect(await count(`SELECT COUNT(*) AS n FROM pg_trigger WHERE tgname = 'trg_player_ratings_immutable' AND tgenabled = 'O'`)).toBe(1);
     } finally {
       await db.end();

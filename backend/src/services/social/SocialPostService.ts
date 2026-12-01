@@ -129,7 +129,7 @@ export class SocialPostService {
   async listFeed(viewer: SocialViewer, query: FeedQuery) {
     const asOf = query.asOf ? new Date(query.asOf) : new Date();
     const recruitmentFilterActive = Boolean(query.matchType || query.date || query.timeFrom || query.timeTo
-      || query.city || query.district || query.skillLevelId !== undefined || query.hasOpenSlots);
+      || query.city || query.ward || query.district || query.skillLevelId !== undefined || query.hasOpenSlots);
     const recruitmentCondition = recruitmentPort.feedFilterSql(posts.id, {
       matchType: query.matchType,
       date: query.date,
@@ -137,6 +137,7 @@ export class SocialPostService {
       timeTo: query.timeTo,
       city: query.city,
       district: query.district,
+      ward: query.ward,
       skillLevelId: query.skillLevelId,
       hasOpenSlots: query.hasOpenSlots,
       includeEnded: query.includeEnded ?? false,

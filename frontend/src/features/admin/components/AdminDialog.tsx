@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/shared/utils/cn';
 import { focusDialogEdge } from '@/shared/utils/dialog-focus';
 /** Admin dialogs retain explicit dismissal, initial content focus and existing lack of focus return. */
 export function AdminDialog({ open, title, description, onClose, children, showClose = true, allowEscape = true }: { open: boolean; title: string; description?: ReactNode; onClose: () => void; children: ReactNode; showClose?: boolean; allowEscape?: boolean }) {
@@ -25,4 +26,4 @@ export function AdminDialog({ open, title, description, onClose, children, showC
     </DialogContent>
   </Dialog>;
 }
-export function AdminDialogFooter({ children }: { children: ReactNode }) { return <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-border pt-4">{children}</div>; }
+export function AdminDialogFooter({ children, className }: { children: ReactNode; className?: string }) { return <div className={cn("mt-6 flex flex-wrap justify-end gap-2 border-t border-border pt-4", className)}>{children}</div>; }

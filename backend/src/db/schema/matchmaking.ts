@@ -1,4 +1,5 @@
-import { pgTable, bigint, varchar, timestamp, integer, smallint, date, time, uniqueIndex, unique, index, check } from 'drizzle-orm/pg-core';
+import { foreignKey, jsonb, pgTable, bigint, varchar, timestamp, integer, smallint, date, time, uniqueIndex, unique, index, check } from 'drizzle-orm/pg-core';
+import { administrativeProvinces, administrativeWards } from './locations';
 import { sql } from 'drizzle-orm';
 import { users, skillLevels } from './users';
 import { courts } from './facilities';
@@ -31,6 +32,10 @@ export const matchmakingRequests = pgTable('matchmaking_requests', {
   costNote: varchar('cost_note', { length: 200 }),
   externalCourtName: varchar('external_court_name', { length: 120 }),
   externalCourtCity: varchar('external_court_city'),
+  externalCourtWard: varchar('external_court_ward'),
+  externalCourtProvinceCode: varchar('external_court_province_code', { length: 2 }).references(() => administrativeProvinces.code),
+  externalCourtWardCode: varchar('external_court_ward_code', { length: 5 }),
+  legacyAddress: jsonb('legacy_address').$type<Record<string, unknown>>(),
   externalCourtDistrict: varchar('external_court_district'),
   externalCourtAddress: varchar('external_court_address', { length: 200 }),
   bookingId: bigint('booking_id', { mode: 'number' }).references(() => bookings.id),
@@ -39,6 +44,9 @@ export const matchmakingRequests = pgTable('matchmaking_requests', {
   courtSameVenueConfirmedAt: timestamp('court_same_venue_confirmed_at', { withTimezone: true }),
   courtSameVenueConfirmedBy: bigint('court_same_venue_confirmed_by', { mode: 'number' }).references(() => users.id),
 }, (t) => ({
+  locationCodeCheck: check('matchmaking_requests_ward_requires_province', sql`${t.externalCourtWardCode} IS NULL OR ${t.externalCourtProvinceCode} IS NOT NULL`),
+  locationIndex: index('matchmaking_requests_location_idx').on(t.externalCourtProvinceCode, t.externalCourtWardCode),
+  locationWard: foreignKey({ columns: [t.externalCourtProvinceCode, t.externalCourtWardCode], foreignColumns: [administrativeWards.provinceCode, administrativeWards.code], name: 'matchmaking_requests_province_ward_fk' }),
   matchmakingRequestsExpiryIdx: index('matchmaking_requests_expiry_idx')
     .on(t.status, t.expiresAt, t.id),
   uqPost: uniqueIndex('uq_matchmaking_requests_post').on(t.postId),

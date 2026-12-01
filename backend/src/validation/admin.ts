@@ -1,3 +1,4 @@
+import { provinceFilter } from './location';
 import { z } from 'zod';
 import { isIsoDate } from '../shared/validation/iso-date';
 
@@ -59,7 +60,7 @@ export const listFacilitiesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(10),
   search: z.string().optional(),
   status: z.enum(['ACTIVE', 'SUSPENDED', 'PENDING_APPROVAL', 'REJECTED', 'DISABLED']).optional(),
-  city: z.string().optional(),
+  city: provinceFilter.optional(),
   condition: z.enum(['NORMAL', 'NEEDS_MAINTENANCE', 'UNDER_MAINTENANCE', 'UNSPECIFIED']).optional(),
   surfaceType: z.enum(['PVC', 'WOOD', 'PU_ACRYLIC', 'OTHER']).optional(),
   sort: z.enum(['courtCount_desc', 'courtCount_asc', 'newest', 'oldest', 'name_asc', 'name_desc']).optional(),
@@ -102,7 +103,7 @@ export const createFacilityBodySchema = z.object({
   address: z.string().min(5, 'Địa chỉ chi tiết tối thiểu 5 ký tự'),
   city: z.string().min(2, 'Vui lòng chọn hoặc nhập Tỉnh / Thành phố'),
   district: z.string().optional(),
-  ward: z.string().optional(),
+  ward: z.string().trim().min(1, 'Vui lòng chọn phường/xã'),
   phone: z.string().optional(),
   description: z.string().optional(),
   ownerName: z.string().min(2, 'Họ tên chủ sân tối thiểu 2 ký tự'),

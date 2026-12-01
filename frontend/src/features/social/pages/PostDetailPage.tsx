@@ -1,8 +1,9 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronRight, FileX2 } from 'lucide-react';
-import { PageContainer, PageHeader } from '@/components/common/page-layout';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, FileX2 } from 'lucide-react';
+import { PageContainer } from '@/components/common/page-layout';
+import { cn } from '@/shared/utils/cn';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useApiResource } from '../../../shared/hooks/useApiResource';
 import { useVisibilityRefresh } from '../../../shared/hooks/useVisibilityRefresh';
 import { useAuth } from '../../auth/use-auth';
@@ -13,29 +14,35 @@ import type { PostCard } from '../types';
 import { SocialPostCard } from '../components/SocialPostCard';
 import { PostComments } from '../components/PostComments';
 import { Notice } from '../components/SocialUi';
+import { PostCardSkeleton } from '../components/PostCardSkeleton';
 
-/** Canonical post link. Presentation and interaction branch by post.type. */
+/**
+ * Canonical post link. Presentation and interaction branch by post.type.
+ * One column under a compact back bar (no page header): "Quay lại" returns to where the viewer came from
+ * inside the app, or to the list when the link was opened directly. The card's "Bình luận" (and an old
+ * `#comments` link) scrolls to the comment box and focuses it, without leaving the page.
+ */
 export function PostDetailPage() {
-  const { postId } = useParams(); const navigate = useNavigate(); const { user } = useAuth();
+  const { postId } = useParams(); const navigate = useNavigate(); const location = useLocation(); const { user } = useAuth();
   const valid = /^\d+$/.test(postId ?? '') && Number.isSafeInteger(Number(postId)) && Number(postId) > 0;
   const resource = useApiResource<{ data: PostCard }>(valid ? `/api/v1/posts/${postId}` : null);
   const skills = useApiResource<{ data: SkillLevel[] }>('/api/v1/skill-levels'); useVisibilityRefresh(resource.reload);
   const post = resource.data?.data;
   const isMatch = post?.type === 'MATCH_FINDING';
   const backTo = isMatch ? '/matchmaking' : '/feed';
+  // "default" is the key of the first history entry of the app: nothing in-app to go back to.
+  const goBack = () => { if (location.key !== 'default') navigate(-1); else navigate(backTo); };
   const afterDelete = () => navigate(isMatch ? '/matchmaking/activity?section=created' : '/feed', { replace: true });
-  return <PageContainer className="max-w-6xl">
-    <nav aria-label="Đường dẫn" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-      {isMatch ? <>
-        <Link to="/matchmaking" className="rounded-md hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Tìm đối thủ</Link>
-        <ChevronRight aria-hidden="true" className="size-3" /><span className="font-semibold text-foreground">Chi tiết kèo</span>
-      </> : <>
-        <Link to="/feed" className="rounded-md hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Cộng đồng</Link>
-        <ChevronRight aria-hidden="true" className="size-3" /><span className="font-semibold text-foreground">Chi tiết bài viết</span>
-      </>}
-    </nav>
-    <PageHeader title={isMatch ? post?.title || 'Chi tiết kèo' : 'Chi tiết bài chia sẻ'} description={isMatch ? 'Thông tin buổi chơi và các hành động tham gia.' : 'Cùng trao đổi trong cộng đồng.'} />
-    {resource.loading && <section role="status" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-6 shadow-sm"><span className="text-sm text-muted-foreground">Đang tải bài viết…</span><Skeleton className="h-7 w-1/2" /><Skeleton className="h-30" /></section>}
+  const title = isMatch ? post?.title || 'Chi tiết kèo' : post ? `Bài viết của ${post.author.displayName}` : 'Bài viết';
+  const wide = isMatch && !!post?.recruitment;
+  // Focus requests for the comment box: a #comments link (old shared links) asks once; "Bình luận" on the card asks again.
+  const [focusKey, setFocusKey] = useState(location.hash === '#comments' ? 1 : 0);
+  return <PageContainer className={cn('gap-4 pt-5', wide ? 'max-w-6xl' : 'max-w-212')}>
+    <div className="flex min-w-0 items-center gap-3 motion-safe:animate-rise">
+      <Button type="button" variant="outline" className="h-11 shrink-0 rounded-full bg-card pl-3" onClick={goBack}><ArrowLeft aria-hidden="true" />Quay lại</Button>
+      <h1 className="min-w-0 truncate text-sm font-semibold text-muted-foreground">{title}</h1>
+    </div>
+    {resource.loading && <div role="status"><span className="sr-only">Đang tải bài viết…</span><PostCardSkeleton /></div>}
     {skills.error && <Notice error>Không thể tải danh mục trình độ.<Button type="button" variant="outline" className="h-11" onClick={skills.reload}>Tải lại trình độ</Button></Notice>}
     {(!valid || resource.error) && <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
       <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground"><FileX2 className="size-6" /></span>
@@ -46,9 +53,10 @@ export function PostDetailPage() {
       ? post.recruitment
         ? <RecruitmentActions key={post.recruitment.requestId} requestId={post.recruitment.requestId} published={!!post.publishedAt} skills={skills.data?.data ?? []} onChanged={resource.reload}
           overview={<div className="flex min-w-0 flex-col gap-4"><MatchPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={afterDelete} />{!post.publishedAt && <Notice warning>Bài tìm kèo chưa công khai. Chỉ người có quyền mới xem được nội dung này.</Notice>}</div>} />
-        : <div className="mx-auto w-full max-w-200"><MatchPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={afterDelete} /></div>
-      : <div className="mx-auto flex w-full max-w-200 flex-col">
-        <div className="flex min-w-0 flex-col gap-4"><SocialPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={() => afterDelete()} /><PostComments key={post.id} postId={post.id} viewerId={Number(user?.id)} onCountChanged={resource.reload} /></div>
+        : <MatchPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={afterDelete} />
+      : <div className="flex min-w-0 flex-col gap-4">
+        <SocialPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={() => afterDelete()} onComment={() => setFocusKey(key => key + 1)} />
+        <PostComments key={post.id} postId={post.id} viewerId={Number(user?.id)} onCountChanged={resource.reload} focusKey={focusKey} />
       </div>)}
   </PageContainer>;
 }

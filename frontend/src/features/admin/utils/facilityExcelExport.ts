@@ -57,7 +57,7 @@ export function exportFacilitiesToExcel(facilities: Facility[], filename = 'danh
       <tr>
         <td class="uid">${escapeHtml(f.facilityCode)}</td>
         <td><b>${escapeHtml(f.name)}</b></td>
-        <td>${escapeHtml(f.address)}</td>
+        <td>${escapeHtml([f.address, f.ward, f.district].filter(Boolean).join(', '))}</td>
         <td>${escapeHtml(f.city)}</td>
         <td>${escapeHtml(f.owner.name)}</td>
         <td>${escapeHtml(f.owner.phone)}</td>

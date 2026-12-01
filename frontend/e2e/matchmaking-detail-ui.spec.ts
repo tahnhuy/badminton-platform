@@ -1,3 +1,4 @@
+import { chooseLocation, HCM_WARD } from './location-helpers';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { account, mockAuthApi } from './auth-ui-mocks';
 
@@ -108,14 +109,14 @@ test('members and invitation counterparts open public profiles without mutations
 test('member removal and court declaration keep their payloads and focus', async ({ page }) => {
   const writes = await mock(page, {
     '/api/v1/matchmaking-requests/20/members/5': route => route.fulfill({ json: { data: {} } }),
-    '/api/v1/matchmaking-requests/20/court': route => { expect(route.request().postDataJSON()).toEqual({ name: 'Sân A', city: 'Hồ Chí Minh', district: 'Quận 7', address: '1 Đường A', kind: 'EXTERNAL' }); return route.fulfill({ json: { data: {} } }); },
+    '/api/v1/matchmaking-requests/20/court': route => { expect(route.request().postDataJSON()).toEqual({ name: 'Sân A', city: '79', ward: HCM_WARD.code, district: '', address: '1 Đường A', kind: 'EXTERNAL' }); return route.fulfill({ json: { data: {} } }); },
   });
   await page.goto('/matchmaking/requests/20'); const remove = page.getByRole('button', { name: 'Loại khỏi kèo' });
   await remove.click(); const dialog = page.getByRole('dialog', { name: 'Loại người chơi khỏi kèo?' }); await expect(dialog).toContainText('Trần Thị Thành Viên');
   await dialog.getByRole('button', { name: 'Quay lại' }).click(); await expect(remove).toBeFocused();
   await remove.click(); await dialog.getByRole('button', { name: 'Loại khỏi kèo' }).click(); await expect(dialog).toHaveCount(0); await expect(page.getByText('Đã cập nhật kèo.')).toBeVisible();
   await page.getByText('Tùy chọn quản lý & lưu ý', { exact: true }).click(); await page.getByRole('button', { name: 'Thêm sân chơi' }).click(); const court = page.getByRole('dialog', { name: 'Khai báo sân chơi' });
-  await court.getByLabel('Tên sân').fill('Sân A'); await court.getByLabel('Tỉnh / thành phố').fill('Hồ Chí Minh'); await court.getByLabel('Quận / huyện').fill('Quận 7'); await court.getByLabel('Địa chỉ').fill('1 Đường A');
+  await court.getByLabel('Tên sân').fill('Sân A'); await chooseLocation(page, 'city', 'Hồ Chí Minh', court); await chooseLocation(page, 'ward', 'Phường Gò Vấp', court); await court.getByLabel('Địa chỉ').fill('1 Đường A');
   await court.getByRole('button', { name: 'Lưu sân chơi' }).click(); await expect(court).toHaveCount(0);
   expect(writes).toEqual(['DELETE /api/v1/matchmaking-requests/20/members/5', 'PUT /api/v1/matchmaking-requests/20/court']);
 });

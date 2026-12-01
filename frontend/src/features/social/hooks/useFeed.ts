@@ -29,7 +29,7 @@ export function useFeed(filters: FeedFilters) {
       .finally(() => { if (current === generation.current) { pending.current = false; setLoading(false); } });
     return () => { controller.abort(); generation.current = current + 1; };
   }, [key, revision]);
-  const more = async () => {
+  const more = useCallback(async () => {
     const previous = cursor.current;
     if (pending.current || !previous || previous.page >= previous.totalPages) return;
     const current = generation.current; pending.current = true; setLoading(true); setError('');
@@ -41,6 +41,6 @@ export function useFeed(filters: FeedFilters) {
       cursor.current = result.meta; setMeta(result.meta);
     } catch (reason) { if (current === generation.current && !controller.signal.aborted) setError(socialError(reason)); }
     finally { if (current === generation.current) { pending.current = false; setLoading(false); } }
-  };
+  }, [key]);
   return { posts, meta, loading, error, refresh, more, replace: (post: PostCard) => setPosts(rows => rows.map(row => row.id === post.id ? post : row)), remove: (id: number) => setPosts(rows => rows.filter(row => row.id !== id)) };
 }

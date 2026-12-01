@@ -797,6 +797,7 @@ Before changing UI code, an AI agent MUST:
 | 2026-10-10 | Re-grounded the document in the authoritative specs: added §1.4 (Figma is a design reference, specs win), governing-spec references in the route map and feature map, corrected the Admin canvas scoping (A10–A14 **and A19** are “Restricted / Not Build”), and added §9.4 cataloguing Figma content that conflicts with approved scope. Added API response-shape drift to §10. | Pending human review | `PROJECT-BRIEF.md`, feature PRDs/Tech Designs, `docs/business-rules-config-matrix.md` |
 | 2026-10-10 | Applied the C1–C3 documentation fixes: aligned Admin User Management pagination to `meta` and removed stale Bearer/JWT wording (C1); corrected frontend paths in feature tasks to `frontend/src/app/router.tsx` and feature folders (C2); standardized the Court Owner folder on `features/court-owner/` (C3). Grouped C5–C6 (and the C1 code follow-up) into `docs/features/admin/frontend-consolidation/` (tech-design + tasks AF-01…AF-03) and linked them from §10. | Pending human review | `docs/features/admin/frontend-consolidation/`, feature tasks |
 | 2026-11-15 | Moved A19 System Configuration from “Restricted / Not Build” to in-scope for list/filter/edit only, matching SC-10; excluded BWF/FairPlay/SmartMatch/uptime and audit-table UI. Recorded the Figma UI audit decisions in `docs/plans/`. | Pending human review | `docs/plans/08_cau-hinh-he-thong.md`, System Configuration Tech Design |
+| 2026-11-29 | Added the Auth scene section: light full-bleed frame shared by Sign-in, Forgot-password, Register and the partnership page; shared `AuthBackdrop`/`AUTH_*_CLASS`, tokens `brand-leaf`, `shadow-float`, `animate-rise`, `animate-draw`, motion rules and the court rally art. Marked the Sign-in v2 hero/parallax notes as superseded. | Project owner (2026-11-29) | `features/auth/auth-theme.ts`, `auth-backdrop.tsx`, `components/common/court-rally-art.tsx` |
 
 ## Matchmaking readiness alignment — approved 2026-10-10
 
@@ -946,6 +947,8 @@ D01 is AWAITING_REVIEW, not completion of all Auth pages. Tests: `frontend/e2e/s
 
 ## Sign-in v2 integration and migration cleanup — 2026-11-18
 
+> **Superseded 2026-11-29:** the forest hero, `badminton-court.svg` on Sign-in and the pointer parallax were replaced by the light Auth scene; see "Auth scene — giao diện sáng toàn màn hình" below. The form, validation and error behavior described here are unchanged.
+
 The user approved the vector prototype and authorized integration into `/sign-in` only. `sign-in-layout.tsx` replaces the first D01 layout; `sign-in-hero.tsx` owns the feature-specific composition and imports the SVG from `src/assets/illustrations/badminton-court.svg`. Production does not import prototype HTML/CSS or depend on the docs preview server. Tailwind utilities use additive `@theme` brand tokens; semantic ink/border variables are scoped to this page, leaving legacy consumers unchanged.
 
 `components/common/brand-logo.tsx` contains brand identity; `components/common/labeled-input.tsx` composes the existing Input/Label primitives and their field-error association without coupling to React Hook Form. The form keeps registration/validation/submission in the Auth feature. `shared/hooks/use-pointer-parallax.ts` uses Motion values/springs; `use-media-query.ts` subscribes to preference changes, including reduced motion while the page is open. The hero uses LazyMotion/domAnimation and `m.img`, not the full motion component feature bundle. Touch input does not activate parallax.
@@ -999,6 +1002,143 @@ Các biến cũ (`--bg-app`, `--text-primary`, `--text-secondary`, `--bg-subtle`
 | Bảng quản trị | `PageHeader` + hành động → bộ lọc → bảng dùng chung (`common/data-table.tsx`) → `Pagination` | D18 |
 
 **Kiểm tra tự động:** `npm run lint` chạy oxlint và `scripts/check-ui.mjs`. File đã dựng lại phải nằm trong `ui-check.config.json` → `migrated`; script báo lỗi khi có mã hex, `style={{…}}`, biến CSS cũ, import `.css`, cỡ chữ `text-[…]`, bo góc ngoài thang hoặc component legacy (`common/Dialog`, `DataTable`, `FilterToolbar`), và khi có file `.css` mới. Ngoại lệ phải ghi `reason` trong cấu hình.
+
+## Auth scene — giao diện sáng toàn màn hình, 2026-11-29
+
+Ngôn ngữ giao diện chung của các trang công khai quanh tài khoản. Chủ dự án duyệt ngày 29/11/2026 (nhánh `feat/sign-in-redesign`). Mục này thay phần hero nền xanh đậm và parallax theo chuột của "Sign-in v2" ở trên. Trang mới cùng nhóm phải theo đúng mục này để đồng bộ.
+
+**Phạm vi.** Đã áp dụng: `/sign-in`, `/forgot-password`, `/register`, `/register/verify`, `/register/result`, `/hop-tac`. Chưa áp dụng (vẫn dùng `AUTH_SURFACE_CLASS` + `auth-focus-layout.tsx`): đổi mật khẩu, từ chối truy cập, màn hình chờ phiên đăng nhập. Landing `/` có ngôn ngữ riêng (AUTH-34).
+
+**Ý tưởng chính.** Một cảnh nền sáng tràn kín màn hình, không đóng khung panel. Bên trái là phần giới thiệu, bên phải là thẻ trắng nổi chứa form. Nền trang trí (quầng sáng, vệt cong) lan ra tận mép viewport, để không còn khoảng trống chết quanh nội dung.
+
+### Khung trang
+
+Dùng các hằng số trong `features/auth/auth-theme.ts` và component `features/auth/auth-backdrop.tsx`. Không viết lại khung bằng tay.
+
+| Phần | Cách dựng |
+| --- | --- |
+| Gốc trang | `AUTH_SCENE_CLASS` (nền `bg-background`, `isolate`, `overflow-x-clip`), con đầu tiên là `<AuthBackdrop />` |
+| Cột nội dung | `AUTH_CONTAINER_CLASS` (tối đa 1440 px, lề 16/32/48 px) |
+| Header | `h-18 lg:h-24`: `BrandLogo` (link về `/`, `compactOnMobile`) bên trái, `AuthHomeLink` bên phải. Không thêm tagline giữa header, không có footer. |
+| Lưới | 1 cột dưới `lg`. Từ `lg` trở lên: 2 cột, `items-center`. Ví dụ đăng nhập `[minmax(0,1fr)_minmax(0,28.5rem)]`; form rộng như hợp tác `[minmax(0,0.8fr)_minmax(0,1.25fr)]`. |
+| Thẻ form | `AUTH_CARD_CLASS` (`rounded-panel`, `border-border/80`, `bg-card`, `shadow-float`), `relative z-10`, cùng `motion-safe:animate-rise motion-safe:[animation-delay:120ms]` |
+| Khối phụ trên nền | Thanh bước, thẻ quy trình: `bg-card/70 border border-border/80 shadow-sm backdrop-blur-sm`, bo `rounded-2xl` hoặc `rounded-panel` |
+
+Mẫu tối thiểu: `sign-in-layout.tsx`. Trang có header riêng: `register/register-shell.tsx`, `partnership/partnership-request-page.tsx`.
+
+### Phần giới thiệu bên trái
+
+| Thành phần | Class |
+| --- | --- |
+| Nhãn đầu (eyebrow) | Vạch `h-0.5 w-10 rounded-full bg-brand-leaf` + chữ `text-2xs font-bold tracking-[0.24em] text-brand-forest`, in hoa |
+| Tiêu đề | `font-extrabold tracking-tighter text-brand-forest`; đăng nhập `text-5xl sm:text-6xl xl:text-7xl`, trang có form dài nhỏ hơn (`text-4xl sm:text-5xl`) |
+| Từ nhấn mạnh | `bg-linear-to-r from-brand-accent to-brand-leaf bg-clip-text text-transparent`, ví dụ "sân.", "SmashPro." |
+| Mô tả | `text-sm lg:text-base text-muted-foreground`, tối đa khoảng `max-w-md` |
+| Tiện ích dạng nhãn | `rounded-full border border-border bg-card/75 px-3.5 py-2 text-xs shadow-sm backdrop-blur-sm`, icon lucide `text-primary`; ẩn dưới `sm` |
+| Danh sách lợi ích | Ô icon `size-8 rounded-lg bg-card text-primary shadow-sm ring-1 ring-primary/10` + chữ `text-sm` |
+
+Tiêu đề: `h1` đầu tiên trên trang là tiêu đề của việc người dùng đang làm. Khi `h1` nằm trong thẻ form (đăng nhập), khẩu hiệu bên trái là `<p>` trang trí. Khi thẻ form dùng `h2` (hợp tác), tiêu đề bên trái là `h1`.
+
+### Nội dung trong thẻ form
+
+- Đầu thẻ: ô icon `size-12 rounded-2xl bg-accent text-primary ring-1 ring-primary/10`, dòng chào `text-sm font-semibold text-primary` (không in hoa), `h1` `text-3xl sm:text-4xl font-bold` kèm dấu chấm `text-primary`, mô tả `text-sm text-muted-foreground`.
+- **Mọi thứ căn trái theo cùng một mép.** Không căn giữa riêng một dòng (ví dụ dòng "Tạo tài khoản"); ngoại lệ duy nhất là thẻ trạng thái ngắn như lỗi tải hoặc đang tải.
+- Ô nhập dùng `LabeledInput`/`PasswordInput`. Icon trong ô tự đổi sang `text-primary` khi focus. Nút chính: `variant="brand"`, mũi tên trượt khi hover, `motion-safe:active:scale-98` khi bấm.
+- Lối phụ: lựa chọn phổ biến là link chữ sau đường kẻ `border-t`. Lựa chọn cho nhóm người dùng khác là **thẻ CTA**: `rounded-2xl border border-primary/15 bg-accent`, ô icon `bg-card`, hai dòng chữ và `ArrowRight`; ví dụ "Bạn là chủ sân cầu lông? Gửi yêu cầu hợp tác".
+
+### Token thêm cho Auth scene (`src/index.css`)
+
+| Token | Dùng cho |
+| --- | --- |
+| `brand-leaf` (#4F9D2D) | Vạch nhãn, cuối gradient chữ, chi tiết minh họa. Độ tương phản chỉ khoảng 3:1 trên nền trang, **không dùng cho chữ thường cỡ nhỏ** |
+| `shadow-float` | Thẻ nổi của Auth scene (thay `shadow-panel` trong nhóm trang này) |
+| `animate-rise` | Hiện dần, trượt lên 14 px trong 520 ms, chạy 1 lần. Dùng thuộc tính `translate` nên không xung đột với `transform` của Motion. Chế độ `backwards`: chạy xong thì bỏ `translate`, nếu không phần tử sẽ thành khối chứa của con `position: fixed` (thanh nút dính đáy trên điện thoại) |
+| `animate-draw` | Vẽ dần nét SVG có `pathLength="1"`, chạy 1 lần trong 1,4 s |
+
+### Chuyển động
+
+1. Chỉ chạy dưới `motion-safe:`. Với `prefers-reduced-motion: reduce`, trang phải tĩnh hoàn toàn, kể cả SMIL: không render `<animate*>`, vẽ trạng thái tĩnh thay thế (đọc bằng `useMediaQuery`).
+2. Hiệu ứng vào trang chạy **1 lần**: phần giới thiệu `animate-rise`, thẻ form `animate-rise` trễ 120 ms, nét SVG `motion-safe:[stroke-dasharray:1] motion-safe:animate-draw`, xếp trễ bằng `[animation-delay:…]`.
+3. Chuyển động lặp chỉ dành cho minh họa trang trí, chu kỳ 6–8 s, và **tạm dừng khi một ô trong form đang được focus** (`svg.pauseAnimations()`, xem prop `pauseOnFormFocus` của `components/common/court-rally-art.tsx`). Mỗi trang chỉ một nguồn chuyển động lặp; không kết hợp với parallax.
+4. Chỉ animate `transform`/`translate`, `opacity`, `stroke-dashoffset`; không animate `filter: blur`, kích thước hay vị trí bố cục.
+
+### Minh họa sân (`components/common/court-rally-art.tsx`)
+
+- Sân nét mảnh vẽ bằng phép chiếu xiên `P(u, v) = ORIGIN + u·WIDTH + v·LENGTH` theo tỉ lệ sân thật 6,1 × 13,4 m. Muốn đổi góc nhìn thì chỉ sửa `ORIGIN`, `LENGTH`, `WIDTH`, `NET_HEIGHT`.
+- Pha đánh qua lại 6 s bằng SMIL (`animateMotion` cho cầu, `animateTransform` cho hai vợt xoay quanh tay cầm, vòng sáng ở điểm chạm). Đổi điểm đánh thì phải tính lại `RALLY_SPLIT` (tỉ lệ độ dài đường bay đi trên tổng hai đường) và vị trí tay cầm (đầu vợt cách tay cầm 92 đơn vị, góc chạm +20°).
+- Minh họa phải nằm gọn trong cột của nó và không chui xuống dưới thẻ form, vì phần bị che sẽ làm hỏng câu chuyện của hình.
+- Chỉ dùng màu qua class token (`stroke-primary/45`, `fill-card`, `fill-brand-leaf`…), không dùng mã hex (rule `check:ui`).
+- Component dùng chung `CourtRallyArt`: `tone="light"` trên nền sáng (đăng nhập), `tone="dark"` trên dải xanh đậm (landing). `rally={false}` chỉ vẽ sân và lưới. `drawOn="load"` vẽ nét một lần bằng CSS; `drawOn="view"` vẽ lại mỗi lần cuộn tới bằng Motion (cần `LazyMotion`). `paused` để tạm dừng từ bên ngoài, `pauseOnFormFocus` để dừng khi đang gõ form, `slot` đặt `data-slot` cho svg.
+- File sân tô màu đặc cũ `badminton-court.svg` và hook `use-pointer-parallax.ts` đã bị xóa (2026-11-29).
+
+### Luồng đăng ký và ô nhập mã (2026-11-29)
+
+- **Mỗi bước khảo sát vừa một màn hình** ở 1440×900 và 1920×960 (đã đo). Giữ nguyên khi thêm câu hỏi: số thứ tự câu nằm cùng dòng với nội dung, lựa chọn gọn (`timeline`, `dots`, `toggle` thấp; `rally` 6 cột, `energy` 5 cột ở `xl`), form bước 5 chia 2 cột. Thanh hành động dính đáy (`lg:sticky lg:bottom-0`) nên nút "Tiếp tục" luôn thấy được trên màn hình thấp hơn; toast của bước kỹ năng hiện ở trên để không che nút.
+- Thanh bước bên trái: đường nối lấp đầy tới bước hiện tại (spring), dấu bước nảy khi đổi trạng thái; phần giới thiệu và thẻ mẹo ẩn khi màn hình thấp (`[@media(max-height:52rem)]:hidden`).
+- **Ô nhập mã xác minh dùng `components/common/otp-input.tsx`** (6 ô hiển thị trên một input thật: autofill `one-time-code`, dán, trình đọc màn hình và test `getByLabel('Mã xác minh').fill()` vẫn chạy). Báo mã sai bằng `errorKey` (tăng sau mỗi lần bị từ chối) hoặc `error`. Đang dùng ở xác minh đăng ký, quên mật khẩu, đổi mật khẩu.
+- Trang kết quả: sân nét mảnh tông tối (`CourtRallyArt rally={false} drawOn="view"`) phía sau huy hiệu, số bậc đếm lên.
+
+### Thông báo, logo và OTP (2026-11-29)
+
+- **Thông báo:** dùng `toast.success/error/warning/info` của Sonner; giao diện đặt một chỗ ở `components/ui/sonner.tsx` (thẻ trắng, icon lucide theo loại, nút đóng bên phải). Có mô tả thì truyền `description`. Không dùng `richColors` hay style riêng từng chỗ.
+- **Logo:** `ShuttlecockIcon` trong `components/common/Icons.tsx` (quả cầu đứng, nét kiểu lucide); `public/favicon.svg` dùng cùng hình trên ô xanh thương hiệu. lucide không có icon cầu lông, nên icon cầu lông vẽ tay trong `Icons.tsx`.
+- **OTP đăng ký:** hai cấu hình admin. `OTP_TTL_MINUTES` là hạn của mỗi mã, tính từ lần gửi gần nhất. `PENDING_REGISTRATION_TTL_MINUTES` là phiên đăng ký: trong thời gian này mã hết hạn vẫn gửi lại được; hết phiên thì API trả `AUTH_REGISTRATION_EXPIRED` và trang xác minh đưa về bước nhập thông tin. Trang xác minh hiện giờ hết hạn thật, không ghi cứng số phút.
+- **Giờ trong backend:** cột thời gian lưu UTC; `db/index.ts` bật `pg.defaults.parseInputDatesAsUTC` để `Date` truyền vào SQL thô cũng là UTC trên mọi máy. Giao diện hiển thị `Asia/Ho_Chi_Minh`.
+
+### Chuyển trang và phản hồi khi bấm (áp dụng toàn app, 2026-11-29)
+
+Không trang nào được "hiện ra một cái đùng". Mọi thao tác bấm phải có phản hồi, theo cùng tinh thần với trang đăng nhập và đăng ký:
+
+| Tình huống | Cách làm |
+| --- | --- |
+| **Đổi trang** (bấm menu, lối tắt, "Xem tất cả", liên kết trong thẻ) | Đã tự động: các khung trang (người chơi, chủ sân, admin, trang giải đấu công khai) bọc `<Outlet />` bằng `components/common/route-transition.tsx`. Khi đổi đường dẫn trong app, nội dung hiện mờ dần và trượt lên 8 px trong 280 ms (Web Animations API); riêng khung admin dùng `slide={false}` (chỉ mờ dần), vì header/sidebar cố định không được nằm trong containing block tạo bởi `translate` và cửa sổ tự cuộn về đầu. **Không dựng lại trang** (giữ bộ lọc, dữ liệu đang nhập của trang có nhiều đường dẫn con, ví dụ tài chính admin); **không chạy ở lần mở trang đầu** (tải trang, gõ URL); chỉ đổi tham số URL (bộ lọc, tab) thì không chạy. **Khung trang mới phải dùng `RouteTransition`.** |
+| **Menu chính** | Ô đang chọn là một nền trượt sang mục mới (`PlayerHeader` → `MainNav`), liên kết nhún nhẹ khi nhấn (`motion-safe:active:scale-97`). |
+| **Nút, liên kết dạng thẻ** | Có trạng thái hover (đổi nền hoặc viền), mũi tên trượt nhẹ khi hover; nút chính nhún khi nhấn (`active:scale-98`). |
+| **Khối nội dung khi vào trang** | Có thể dùng `motion-safe:animate-rise`, xếp trễ bằng `[animation-delay:…]` (xem trang cộng đồng, đăng ký). |
+| **Cảm xúc bài viết** | `components/common/ReactionButton.tsx` (kiểu Facebook): bấm = Thích hoặc gỡ; rê chuột 0,25 s hoặc nhấn giữ 0,5 s = thanh 6 cảm xúc nổi trên nút; phím mũi tên lên mở thanh. Cập nhật lạc quan, lỗi thì trả về như cũ. Hiệu ứng bằng `motion/react` (lò xo, tắt khi giảm chuyển động): thanh bung lên, emoji nảy lần lượt; emoji đang rê phóng to, các emoji khác thu nhỏ; chọn = emoji nảy vào nút kèm vòng lan tỏa cùng màu; hủy = emoji thu nhỏ biến mất, ngón cái nét viền hiện lại. Số cảm xúc/bình luận lăn lên/xuống (`components/common/rolling-number.tsx`). Chưa thả cảm xúc: icon `ThumbsUp` nét viền (lucide), đã thả: emoji màu. |
+| **Đang tải** | Khung chờ **đúng hình nội dung thật** ghép từ `Skeleton` (có vệt sáng lướt `animate-shimmer`), ví dụ `PostCardSkeleton`. Khu vực có `role="status"` kèm chữ ẩn "Đang tải…". Không dùng một khối xám chung chung. |
+| **Dữ liệu vừa về** (danh sách thẻ) | Thẻ hiện lần lượt bằng `staggerClass(index)` (`shared/utils/stagger.ts`, cách 60 ms, tối đa 6 bậc). Với "Xem thêm", truyền chỉ số trong lượt mới (`index % pageSize`) để chỉ thẻ mới có hiệu ứng. |
+| **Chuyển trạng thái trong trang** (bước, tab, thông báo) | Dùng Motion: `AnimatePresence` cho phần tử xuất hiện hoặc biến mất (ví dụ `AlertPresence`), trượt ngang khi chuyển bước (khảo sát, quên mật khẩu). |
+
+Quy tắc chung:
+- Chỉ animate `opacity`, `translate`/`transform`, `scale`.
+- Luôn kèm `motion-safe:` hoặc kiểm tra `useReducedMotion`.
+- Keyframe vào trang dùng chế độ `backwards`, để khi chạy xong phần tử không giữ `translate` (nếu giữ, con `position: fixed` sẽ bị neo sai).
+- Hiệu ứng đổi trang ngắn (≤ 300 ms) để không làm chậm thao tác.
+
+### Trang cộng đồng `/feed` (2026-11-29)
+
+Mẫu thiết kế chỉ để tham khảo; **chỉ hiển thị dữ liệu thật**, phần nào không có API thì không làm (CLB, chủ đề, thăm dò, video, lưu bài, số thành viên). Bố cục: 3 cột từ `xl` (cột trái: hồ sơ + lối tắt; giữa: dải chào, ô đăng bài, giải đang mở đăng ký, bảng tin; phải: kèo còn chỗ + top xếp hạng đơn), 2 cột ở `lg`, 1 cột trên điện thoại. Bảng tin vẫn **chỉ chia sẻ**: tab "Bài chia sẻ" / "Kết quả giải"; bài tìm kèo chỉ xuất hiện dạng liên kết ở cột phải, dẫn sang `/matchmaking`. Mỗi khối tự ẩn khi không có dữ liệu. Code: `features/social/components/home/`.
+
+Theo yêu cầu người dùng 2026-11-30, bảng tin tự tải trang tiếp theo khi cuộn gần cuối danh sách (IntersectionObserver, tải trước 400px), thay nút “Xem thêm bài viết”. Giữ phân trang/asOf và chống trùng của useFeed; dừng khi hết trang hoặc lỗi, có nút thử lại khi lỗi.
+
+### Bình luận ngay trong bảng tin (2026-11-29)
+
+- Ở `/feed`, nút **"Bình luận"** và dòng **"N bình luận"** mở/đóng phần bình luận ngay dưới thẻ (`aria-expanded`), không chuyển trang. Code: `features/social/components/FeedComments.tsx`.
+- Hiện **3 bình luận mới nhất**. API trả bình luận từ cũ đến mới, nên khi có nhiều trang thì đọc thêm trang cuối.
+- **"Xem tất cả N bình luận" mở popup** (không chuyển trang): dùng lại `PostComments embedded`, gồm xem thêm, xóa, báo cáo, gửi; ô nhập dính đáy popup. Đóng popup thì focus về nút; nếu trong popup có thay đổi thì đọc lại 3 bình luận và số bình luận trên thẻ.
+- Ô nhập một dòng tự giãn (`field-sizing: content`), mở ra là đặt sẵn con trỏ. **Enter gửi, Shift + Enter xuống dòng**, gõ tiếng Việt (IME) không gửi nhầm.
+- Trong lúc gửi, ô nhập chỉ chuyển sang `readOnly` chứ không `disabled`, để con trỏ không bị mất.
+- Gửi xong: bình luận mới trồi lên, số bình luận trên thẻ lăn lên.
+- Gửi lỗi thì giữ nguyên nội dung đã gõ và hiện thông báo lỗi.
+
+### Trang chi tiết bài viết `/posts/:postId` (2026-11-29)
+
+- **Không có tiêu đề trang lớn hay breadcrumb.** Trên cùng là thanh gọn thẳng hàng với thẻ bài viết: nút **"← Quay lại"** + dòng nhỏ "Bài viết của <tác giả>" (bài tìm kèo: tên kèo hoặc "Chi tiết kèo"; dòng này là `h1`).
+- **"Quay lại"** về đúng chỗ trước đó trong app (`navigate(-1)`). Nếu link được mở thẳng (`location.key === 'default'`) thì về danh sách: `/feed`, hoặc `/matchmaking` với bài tìm kèo.
+- **Một cột:**
+  - bài chia sẻ: thanh trên, bài viết và bình luận rộng 50rem (`PageContainer max-w-212` gồm cả lề);
+  - kèo có bảng quản lý (`RecruitmentActions`): giữ `max-w-6xl`.
+- **Nút "Bình luận" / "N bình luận" trên trang chi tiết** không chuyển trang: cuộn ô nhập vào giữa màn hình và đặt con trỏ, lần nào bấm cũng vậy (`PostComments focusKey`). Link cũ `/posts/:id#comments` vẫn chạy như vậy khi mở trang. Chờ tải xong trang bình luận đầu tiên để ô nhập không bị đẩy xuống; cuộn mượt trừ khi giảm chuyển động.
+
+### Khi làm một trang mới trong nhóm này
+
+1. Gốc `AUTH_SCENE_CLASS` + `<AuthBackdrop />`, cột `AUTH_CONTAINER_CLASS`, header như bảng trên, không footer.
+2. Bên trái theo mẫu nhãn, tiêu đề, mô tả, tiện ích; bên phải là `AUTH_CARD_CLASS`. Trang chỉ có một form ngắn (như đổi mật khẩu) có thể chỉ dùng thẻ ở giữa trên cùng nền.
+3. Kiểm tra thứ tự heading, căn trái trong thẻ, độ tương phản chữ (chữ thường ≥ 4,5:1).
+4. Thêm file vào `ui-check.config.json` → `migrated`; chạy `npm run lint` và `npx tsc -b`.
+5. Xem ở 390, 1024, 1280, 1440, 1920 px, không có cuộn ngang; thử với reduced motion.
+6. Cập nhật e2e liên quan: `e2e/sign-in-ui.spec.ts` (giữ `data-slot="hero-title"`, `data-slot="hero-art"`), `e2e/register-ui.spec.ts`, `e2e/partnership-ui.spec.ts`, chạy bằng `playwright.sign-in.config.ts`.
 
 ## Implemented UI architecture — 2026-11-20
 
@@ -1054,5 +1194,11 @@ Design approved by the human owner on 2026-11-22: prototype `docs/design/smashpr
 
 - Route: `/` becomes public. Visitor → `LandingPage` (lazy, `features/landing/`); signed-in → `getRoleHomePath(role)`; the forced password-change rule still applies. All other routes keep `RequireAuth` unchanged.
 - Data: static content; the ladder reads `GET /api/v1/skill-levels`. No other API, no statistics.
-- Presentation: DS01 tokens, the existing court illustration and brand logo, lucide icons; reveal-on-scroll, hero parallax and the flying shuttle use `motion`/CSS and stop under reduced motion. Mobile bottom action bar appears after the hero actions scroll away.
+- Presentation: DS01 tokens, the shared line-art `CourtRallyArt` (dark tone) and brand logo, lucide icons; reveals and the rally use `motion`/SMIL/CSS and stop under reduced motion (pointer parallax removed 2026-11-29). Mobile bottom action bar appears after the hero actions scroll away.
 - The logo on sign-in and registration links to `/`.
+- Motion rules (2026-11-29): at most four decorative loops in the hero (drifting glow, CTA sweep `shine-x`, the `CourtRallyArt` rally in dark tone, sample card cycle); they pause while the hero is out of view (`useInView` → `[animation-play-state:paused]`, `svg.pauseAnimations()`, card timers stopped). Scroll exit fades the copy and lets the art lag behind (`useScroll` + `useTransform`). Headline lines rise out of a mask with a drawn court line under "sân."; section accent words use `landing-accent.tsx` (`pathLength` drawn once in view). The header progress bar uses `useSpring`. Loops animate `translate`/`opacity` only — no `left`, `box-shadow` or `filter` loops. **Scroll-triggered effects replay every time a section comes back into view** (`viewport.once: false`, `useInView` without `once`); only the ladder's 1→4 demo runs once. Other effects: the steps connector is two dashed shuttle arcs drawn while a shuttle hops between the icons, a shuttle drops onto the selected ladder rung, the "7 bậc" badge counts up, feature cards tilt toward a fine pointer (spring, replaces the hover lift), the owners band shows a filling booking board, and the closing band draws a court behind the heading (`CourtRallyArt rally={false} drawOn="view"`). The page keeps exactly one `animateMotion`. Reduced motion: no running animations (enforced by `e2e/landing-ui.spec.ts`).
+
+
+### Shared location controls — approved 2026-11-30
+
+`components/common/location-select.tsx` and `location-fields.tsx` compose approved Radix Popover and existing UI primitives. `shared/hooks/use-location-catalog.ts` fetches the public internal catalog once via React Query. City/ward values are selected codes, search drafts stay local, province changes clear ward. Current-address writes require both levels; old district data is shown only as reference. Applied to booking discovery, match discovery/booking, external court forms, owner facility/address proposals, partnership request and admin facility forms/filters. Full contract: `docs/features/platform/locations/tech-design.md`.

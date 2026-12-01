@@ -116,6 +116,9 @@ jobs:
   deploy:
     name: Deploy to iNET
     needs: [backend, frontend]
+    environment:
+      name: production
+      url: https://smashpro.cloud
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

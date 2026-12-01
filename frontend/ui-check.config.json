@@ -9,6 +9,12 @@
     "src/components/common/labeled-input.tsx",
     "src/components/common/password-input.tsx",
     "src/components/common/focus-alert.tsx",
+    "src/components/common/alert-presence.tsx",
+    "src/components/common/court-rally-art.tsx",
+    "src/components/common/otp-input.tsx",
+    "src/components/common/rolling-number.tsx",
+    "src/features/social/components/FeedComments.tsx",
+    "src/components/common/route-transition.tsx",
     "src/components/common/pagination.tsx",
     "src/components/common/empty-state.tsx",
     "src/components/common/page-layout.tsx",
@@ -41,6 +47,9 @@
     "src/components/common/skip-link.tsx",
     "src/features/auth/account-menu.tsx",
     "src/features/player/nav-tabs.ts",
+    "src/features/social/pages/FeedPage.tsx",
+    "src/features/social/components/home/*.tsx",
+    "src/features/social/components/PostCardSkeleton.tsx",
     "src/features/player/components/PlayerLayout.tsx",
     "src/features/player/components/PlayerHeader.tsx",
     "src/features/player/components/PlayerBottomNav.tsx",
@@ -228,7 +237,9 @@
     "src/features/partnership/*.tsx",
     "src/features/partnership/*.ts",
     "src/features/admin/partnership/*.tsx",
-    "src/features/admin/partnership/*.ts"
+    "src/features/admin/partnership/*.ts",
+    "src/components/common/location-select.tsx",
+    "src/components/common/location-fields.tsx"
   ],
   "legacyStylesheets": [
     "src/index.css"

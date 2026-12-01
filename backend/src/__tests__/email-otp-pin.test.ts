@@ -7,7 +7,8 @@ import { db } from '../db';
 import { systemConfigs } from '../db/schema/config';
 import { clearConfigCache } from '../shared/config/config-registry';
 import { users } from '../db/schema/users';
-import { authChallenges, authResetTokens, withdrawalPins } from '../db/schema/auth';
+import { authChallenges, authResetTokens, pendingRegistrations, withdrawalPins } from '../db/schema/auth';
+import { challengeRepository } from '../repositories/auth/ChallengeRepository';
 import { emailOutbox } from '../db/schema/email';
 import { adminActionAudits } from '../db/schema/admin-audit';
 import { walletPayoutRequests } from '../db/schema/wallet';
@@ -90,6 +91,94 @@ describe('Email OTP registration (email-otp plan §3.1)', () => {
       .post('/api/v1/auth/register/verify')
       .send({ challengeId: response.body.data.challengeId, otp: secondOtp });
     expect(verified.status).toBe(201);
+  });
+
+  it('returns the registration session expiry; the code never outlives it', async () => {
+    const { response } = await startRegistration();
+    const { expiresAt, sessionExpiresAt } = response.body.data;
+    expect(sessionExpiresAt).toBeDefined();
+    expect(new Date(expiresAt).getTime()).toBeLessThanOrEqual(new Date(sessionExpiresAt).getTime());
+    expect(new Date(sessionExpiresAt).getTime()).toBeGreaterThan(new Date(expiresAt).getTime());
+  });
+
+  it('resends an expired code within the registration session with a renewed expiry', async () => {
+    const { response, otp: firstOtp, payload } = await startRegistration();
+    const challengeId = response.body.data.challengeId;
+    const past = new Date(Date.now() - 1000);
+    await db.update(authChallenges).set({ expiresAt: past, resendAvailableAt: past }).where(eq(authChallenges.id, challengeId));
+
+    const expiredVerify = await request(app).post('/api/v1/auth/register/verify').send({ challengeId, otp: firstOtp });
+    expect(expiredVerify.body.error.code).toBe('AUTH_OTP_EXPIRED');
+
+    const resent = await request(app).post('/api/v1/auth/register/resend').send({ challengeId });
+    expect(resent.status, JSON.stringify(resent.body)).toBe(200);
+    expect(new Date(resent.body.data.expiresAt).getTime()).toBeGreaterThan(Date.now());
+    expect(resent.body.data.sessionExpiresAt).toBe(response.body.data.sessionExpiresAt);
+    await flushEmailOutbox();
+    const secondOtp = await latestOtp(payload.email, 'REGISTER_OTP');
+
+    const verified = await request(app).post('/api/v1/auth/register/verify').send({ challengeId, otp: secondOtp });
+    expect(verified.status).toBe(201);
+  });
+
+  it('caps a resent code at the end of the registration session', async () => {
+    const { response } = await startRegistration();
+    const challengeId = response.body.data.challengeId;
+    const [challenge] = await db.select().from(authChallenges).where(eq(authChallenges.id, challengeId));
+    const sessionEnd = new Date(Date.now() + 60_000);
+    await db.update(pendingRegistrations).set({ expiresAt: sessionEnd }).where(eq(pendingRegistrations.id, challenge.pendingRegistrationId!));
+    await db.update(authChallenges).set({ resendAvailableAt: new Date(Date.now() - 1000) }).where(eq(authChallenges.id, challengeId));
+
+    const resent = await request(app).post('/api/v1/auth/register/resend').send({ challengeId });
+    expect(resent.status).toBe(200);
+    expect(Math.abs(new Date(resent.body.data.expiresAt).getTime() - sessionEnd.getTime())).toBeLessThan(1000);
+  });
+
+  it('answers AUTH_REGISTRATION_EXPIRED once the registration session has ended', async () => {
+    const { response, otp } = await startRegistration();
+    const challengeId = response.body.data.challengeId;
+    const [challenge] = await db.select().from(authChallenges).where(eq(authChallenges.id, challengeId));
+    const past = new Date(Date.now() - 1000);
+    await db.update(pendingRegistrations).set({ expiresAt: past }).where(eq(pendingRegistrations.id, challenge.pendingRegistrationId!));
+    await db.update(authChallenges).set({ resendAvailableAt: past }).where(eq(authChallenges.id, challengeId));
+
+    const resent = await request(app).post('/api/v1/auth/register/resend').send({ challengeId });
+    expect(resent.status).toBe(410);
+    expect(resent.body.error.code).toBe('AUTH_REGISTRATION_EXPIRED');
+
+    const verified = await request(app).post('/api/v1/auth/register/verify').send({ challengeId, otp });
+    expect(verified.status).toBe(410);
+    expect(verified.body.error.code).toBe('AUTH_REGISTRATION_EXPIRED');
+    expect(await db.select().from(users)).toHaveLength(0);
+  });
+
+  it('cleanup keeps a registration challenge with an expired code while its session runs, then removes it', async () => {
+    const { response } = await startRegistration();
+    const challengeId = response.body.data.challengeId;
+    const [challenge] = await db.select().from(authChallenges).where(eq(authChallenges.id, challengeId));
+    await db.update(authChallenges).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(authChallenges.id, challengeId));
+
+    await challengeRepository.deleteExpired();
+    expect(await db.select().from(authChallenges).where(eq(authChallenges.id, challengeId))).toHaveLength(1);
+
+    await db.update(pendingRegistrations).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(pendingRegistrations.id, challenge.pendingRegistrationId!));
+    await challengeRepository.deleteExpired();
+    expect(await db.select().from(authChallenges).where(eq(authChallenges.id, challengeId))).toHaveLength(0);
+    expect(await db.select().from(pendingRegistrations).where(eq(pendingRegistrations.id, challenge.pendingRegistrationId!))).toHaveLength(0);
+  });
+
+  it('cleanup keeps live challenges on a host east of UTC (UTC+7 regression, 2026-11-29)', async () => {
+    const previousTz = process.env.TZ;
+    process.env.TZ = 'Asia/Ho_Chi_Minh';
+    try {
+      expect(new Date().getTimezoneOffset()).toBe(-420);
+      const { response } = await startRegistration();
+      await challengeRepository.deleteExpired();
+      const rows = await db.select().from(authChallenges).where(eq(authChallenges.id, response.body.data.challengeId));
+      expect(rows).toHaveLength(1);
+    } finally {
+      if (previousTz === undefined) delete process.env.TZ; else process.env.TZ = previousTz;
+    }
   });
 
   it('reads the OTP attempt limit from the Admin system configuration', async () => {

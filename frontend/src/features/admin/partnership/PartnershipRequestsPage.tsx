@@ -124,7 +124,7 @@ export function PartnershipRequestsPage() {
     { key: 'status', header: 'Trạng thái', minWidth: 140, render: item => <StatusBadge status={item.status} /> },
     { key: 'contact', header: 'Người liên hệ', minWidth: 220, render: item => <div className="space-y-1"><p className="font-semibold">{item.contactName}</p><p className="text-muted-foreground">{item.email}</p><p className="text-muted-foreground">{item.phone}</p></div> },
     { key: 'facility', header: 'Cơ sở', minWidth: 220, render: item => <div className="space-y-1"><p className="font-semibold">{item.facilityName}</p><p className="text-muted-foreground">{item.expectedCourts} sân</p></div> },
-    { key: 'city', header: 'Khu vực', minWidth: 180, render: item => <div className="space-y-1"><p>{item.district}</p><p className="text-muted-foreground">{item.city}</p></div> },
+    { key: 'city', header: 'Khu vực', minWidth: 180, render: item => <div className="space-y-1"><p>{item.ward || item.district}</p><p className="text-muted-foreground">{item.city}</p></div> },
     { key: 'createdAt', header: 'Gửi lúc', minWidth: 150, render: item => formatDateTime(item.createdAt) },
     // Keyboard and screen-reader access to the detail (the row click is a mouse shortcut).
     { key: 'open', header: <span className="sr-only">Thao tác</span>, minWidth: 110, render: item => <Button variant="outline" className="h-10"
@@ -151,7 +151,7 @@ export function PartnershipRequestsPage() {
             })}
           </div>
           <div className="relative w-full xl:w-80">
-            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-1 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Tìm theo tên, email, số điện thoại hoặc cơ sở" placeholder="Tìm tên, email, SĐT, cơ sở…" className="pl-10"
               value={searchInput} onChange={event => setSearchInput(event.target.value)} />
           </div>

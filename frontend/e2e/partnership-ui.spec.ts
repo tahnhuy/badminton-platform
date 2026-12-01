@@ -1,3 +1,4 @@
+import { chooseLocation, PHU_NHUAN_WARD } from './location-helpers';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { account, errorBody, mockAuthApi } from './auth-ui-mocks';
 import { SKILL_LEVELS } from './register-ui-fixtures';
@@ -27,8 +28,8 @@ async function fillForm(page: Page) {
   await page.getByLabel('Số điện thoại *').fill('+84 901 234 567');
   await page.getByLabel('Tên cơ sở *').fill('Sân cầu lông Phú Nhuận');
   await page.getByLabel('Địa chỉ (số nhà, đường) *').fill('12 Phan Xích Long');
-  await page.getByLabel('Quận/huyện *').fill('Phú Nhuận');
-  await page.getByLabel('Tỉnh/thành phố *').fill('TP. Hồ Chí Minh');
+  await chooseLocation(page, 'city', 'Hồ Chí Minh');
+  await chooseLocation(page, 'ward', 'Phường Phú Nhuận');
   await page.getByLabel('Số sân dự kiến *').fill('6');
   await page.getByLabel('Ghi chú').fill('Có 6 sân thảm');
   await page.getByLabel(/Tôi đồng ý để SmashPro liên hệ/).check();
@@ -46,7 +47,7 @@ test('a visitor reaches /hop-tac from the landing band and sends a request', asy
   await expect(page.getByRole('heading', { name: 'Đã nhận yêu cầu' })).toBeVisible();
   expect(bodies).toEqual([{
     contactName: 'Nguyễn Văn A', email: 'owner@example.com', phone: '0901234567', facilityName: 'Sân cầu lông Phú Nhuận',
-    addressLine: '12 Phan Xích Long', district: 'Phú Nhuận', city: 'TP. Hồ Chí Minh', expectedCourts: 6, note: 'Có 6 sân thảm',
+    addressLine: '12 Phan Xích Long', district: '', city: '79', ward: PHU_NHUAN_WARD.code, expectedCourts: 6, note: 'Có 6 sân thảm',
     consent: true, website: '',
   }]);
 });
@@ -114,7 +115,7 @@ test('the account-created email link pre-fills Forgot password', async ({ page }
 
 const request = (overrides: Partial<OwnerRequest> = {}): OwnerRequest => ({
   id: 7, contactName: 'Nguyễn Văn A', email: 'owner@example.com', phone: '0901234567', facilityName: 'Sân Phú Nhuận',
-  addressLine: '12 Phan Xích Long', district: 'Phú Nhuận', city: 'TP. Hồ Chí Minh', expectedCourts: 6, note: 'Có 6 sân thảm',
+  addressLine: '12 Phan Xích Long', district: '', city: '79', ward: PHU_NHUAN_WARD.code, expectedCourts: 6, note: 'Có 6 sân thảm',
   status: 'PENDING', adminNote: null, rejectReason: null, processedAt: null, processedBy: null, createdUser: null,
   submittedIp: '203.0.113.5', createdAt: '2026-11-27T09:00:00+07:00', updatedAt: '2026-11-27T09:00:00+07:00', ...overrides,
 });

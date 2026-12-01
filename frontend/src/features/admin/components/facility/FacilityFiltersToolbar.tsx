@@ -1,3 +1,4 @@
+import { useLocationCatalog } from '@/shared/hooks/use-location-catalog';
 import React from 'react';
 import { FilterToolbar } from '@/components/common/filter-toolbar';
 import type { FilterSelectConfig, ActiveFilterChip } from '@/components/common/filter-toolbar';
@@ -36,6 +37,7 @@ export const FacilityFiltersToolbar: React.FC<FacilityFiltersToolbarProps> = ({
   onReset,
   totalCount,
 }) => {
+  const catalog = useLocationCatalog();
   const getStatusLabel = (s: FacilityStatusFilter | '') => {
     switch (s) {
       case 'PENDING_APPROVAL': return 'Chờ duyệt';
@@ -74,14 +76,7 @@ export const FacilityFiltersToolbar: React.FC<FacilityFiltersToolbarProps> = ({
       value: city,
       placeholder: 'Tất cả tỉnh / thành',
       ariaLabel: 'Lọc theo tỉnh thành',
-      options: [
-        { value: 'Hồ Chí Minh', label: 'TP. Hồ Chí Minh' },
-        { value: 'Hà Nội', label: 'Hà Nội' },
-        { value: 'Đà Nẵng', label: 'Đà Nẵng' },
-        { value: 'Cần Thơ', label: 'Cần Thơ' },
-        { value: 'Hải Phòng', label: 'Hải Phòng' },
-        { value: 'Bình Dương', label: 'Bình Dương' },
-      ],
+      options: (catalog.data?.provinces ?? []).map(p => ({ value: p.code, label: p.name })),
       onChange: (val) => onCityChange(val),
     },
     {
@@ -144,7 +139,7 @@ export const FacilityFiltersToolbar: React.FC<FacilityFiltersToolbarProps> = ({
   if (city) {
     activeChips.push({
       id: 'city',
-      label: `Khu vực: ${city}`,
+      label: `Khu vực: ${catalog.data?.provinces.find(p => p.code === city)?.name ?? city}`,
       onRemove: () => onCityChange(''),
     });
   }

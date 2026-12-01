@@ -66,6 +66,8 @@ export interface Facility {
   city: string;
   district: string;
   ward: string | null;
+  provinceCode?: string | null;
+  wardCode?: string | null;
   phone: string;
   description: string | null;
   openingTime: string;

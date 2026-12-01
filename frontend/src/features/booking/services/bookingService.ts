@@ -15,6 +15,7 @@ function buildQuery(params: CourtSearchParams): string {
   const query = new URLSearchParams();
   if (params.name) query.set('name', params.name);
   if (params.city) query.set('city', params.city);
+  if (params.ward) query.set('ward', params.ward);
   if (params.district) query.set('district', params.district);
   if (params.date) query.set('date', params.date);
   if (params.startTime) query.set('startTime', params.startTime);

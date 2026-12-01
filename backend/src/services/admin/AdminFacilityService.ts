@@ -1,3 +1,4 @@
+import { currentLocationSchema } from '../../validation/location';
 import { courtReviewSummaries } from '../../repositories/admin/CourtReviewSummaryRepository';
 import {
   facilityRepository,
@@ -31,6 +32,8 @@ export interface AdminFacilityDTO {
   city: string;
   district: string;
   ward: string | null;
+  provinceCode?: string | null;
+  wardCode?: string | null;
   phone: string;
   description: string | null;
   openingTime: string;
@@ -113,6 +116,8 @@ export class AdminFacilityService {
       city: facility.city,
       district: facility.district,
       ward: facility.ward,
+      provinceCode: facility.provinceCode,
+      wardCode: facility.wardCode,
       phone: facility.phone,
       description: facility.description,
       openingTime: facility.openingTime,
@@ -282,7 +287,7 @@ export class AdminFacilityService {
   }
 
   async createFacility(data: CreateFacilityData): Promise<AdminFacilityDTO> {
-    const created = await this.repo.createFacility(data);
+    const created = await this.repo.createFacility({ ...data, ...currentLocationSchema.parse(data) });
     return this.mapToDTO(created);
   }
 }

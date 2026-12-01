@@ -186,6 +186,7 @@ Booking (`booking`, §8.2, includes `PLAYER_*`, `OWNER_*`, `REFUND_*` keys):
 | `BOOKING_ACTIVE_LIMIT_MODE` | ENUM | `LIMITED`, `UNLIMITED` (currently only `LIMITED` is used; pending confirm) |
 | `BOOKING_MIN_DURATION_MINUTES`, `BOOKING_MAX_DURATION_MINUTES` | INTEGER | 1–1440 |
 | `BOOKING_ADVANCE_WINDOW_DAYS` | INTEGER | 1–365 |
+| `BOOKING_SLOT_STEP_MINUTES` | ENUM | `5`, `10`, `15`, `20`, `30`, `60` (current-day start rounding; default `5`) |
 | `MAINTENANCE_ADVANCE_WINDOW_DAYS` | INTEGER | Positive integer; default 90 (Owner review approved 2026-10-23), independent of booking horizon |
 | `BOOKING_MAX_ACTIVE_PER_PLAYER` | INTEGER | 1–50 |
 | `PLAYER_CANCELLATION_DEADLINE_MINUTES`, `OWNER_CANCELLATION_DEADLINE_MINUTES` | INTEGER | 0–10080 (0 = cancel any time before start) |

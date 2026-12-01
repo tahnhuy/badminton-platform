@@ -160,7 +160,7 @@ export function BookingSummaryPage() {
           </ContentPanel>
           <ContentPanel title="Chi tiết lịch thi đấu" icon={CalendarDays}>
             <p className="text-lg font-bold">{availability?.court.name}</p>
-            <p className="text-sm leading-6 text-muted-foreground">{availability?.facility.name} · {availability?.facility.address}, {availability?.facility.district}</p>
+            <p className="text-sm leading-6 text-muted-foreground">{availability?.facility.name} · {[availability?.facility.address, availability?.facility.ward, availability?.facility.district, availability?.facility.city].filter(Boolean).join(', ')}</p>
             <p className="rounded-lg border border-primary/10 bg-accent p-4 text-sm font-semibold leading-6">{formatDisplayDate(date)}<br />{formatTimeRange(startTime, minutesToLabel(timeToMinutes(startTime) + durationMinutes))} ({formatDuration(durationMinutes)})</p>
           </ContentPanel>
           <ContentPanel title="Phương thức thanh toán" icon={Wallet}>

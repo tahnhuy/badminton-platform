@@ -27,6 +27,8 @@ Thay toàn bộ các script seed hiện có (`backend/src/db/seed.ts`, `seed-*.t
    - Xoá dữ liệu bắt buộc có `--yes`.
    - Sao lưu tự động (`pg_dump`) vào `~/db-backups/` trước khi xoá DB local.
 
+8. **Địa phương hiện hành (2026-12-01):** cơ sở demo tạo qua service dùng mã tỉnh/phường trong catalog, không gửi quận/huyện; fixture có phường bắt buộc kể cả hồ sơ chờ duyệt/bị từ chối. Phường trong fixture là lựa chọn minh họa cho demo, không phải quy tắc chuyển đổi địa chỉ lịch sử. Import Google Places vẫn giữ địa chỉ lịch sử theo đặc tả [địa phương](../features/platform/locations/tech-design.md).
+
 ## 3. Cấu trúc
 
 ```

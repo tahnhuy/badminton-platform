@@ -1,3 +1,4 @@
+import { RouteTransition } from '../components/common/route-transition';
 import { PublicTournamentLayout } from '../features/tournaments/components/PublicTournamentLayout';
 import { AdminTournamentsPage, FacilityReviewPage, FacilityApprovalPage, StandardClaimReviewPage, UserManagementPage, CourtManagementPage, AdminDashboardPage, ReportManagementPage, SystemConfigPage, AdminFinancePage, AdminNotificationsPage, AdminNotificationDetailPage, PartnershipRequestsPage } from './admin-pages';
 import { Suspense } from 'react';
@@ -206,7 +207,7 @@ export const router = createBrowserRouter([
       <RequireAuth allowedRoles={['ADMIN']}>
         <AdminTimeRangeProvider>
           <NotificationsProvider>
-            <Suspense fallback={<p role="status" className="p-6 text-muted-foreground">Đang tải trang quản trị…</p>}><Outlet /></Suspense>
+            <Suspense fallback={<p role="status" className="p-6 text-muted-foreground">Đang tải trang quản trị…</p>}><RouteTransition slide={false}><Outlet /></RouteTransition></Suspense>
           </NotificationsProvider>
         </AdminTimeRangeProvider>
       </RequireAuth>
