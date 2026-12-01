@@ -12,8 +12,8 @@ const BENEFITS = [
  * under the form card and ties both halves together.
  */
 export function SignInHero() {
-  return <section aria-label="Giới thiệu SmashPro" data-slot="sign-in-hero" className="relative min-w-0">
-    <div className="relative z-1 motion-safe:animate-rise">
+  return <section aria-label="Giới thiệu SmashPro" data-slot="sign-in-hero" className="pointer-events-none absolute inset-0 min-w-0 opacity-60 lg:pointer-events-auto lg:relative lg:inset-auto lg:opacity-100">
+    <div className="relative z-1 hidden motion-safe:animate-rise lg:block">
       <p className="flex items-center gap-3 text-2xs font-bold tracking-[0.24em] text-brand-forest">
         <span aria-hidden="true" className="h-0.5 w-10 rounded-full bg-brand-leaf" />CỘNG ĐỒNG CẦU LÔNG
       </p>
@@ -31,6 +31,6 @@ export function SignInHero() {
         </li>)}
       </ul>
     </div>
-    <CourtRallyArt slot="hero-art" pauseOnFormFocus className="-mb-2 mt-4 w-full lg:-mb-6 lg:-mt-2" />
+    <CourtRallyArt slot="hero-art" pauseOnFormFocus className="absolute bottom-0 left-1/2 w-225 max-w-none -translate-x-1/2 lg:relative lg:bottom-auto lg:left-auto lg:-mb-6 lg:-mt-2 lg:w-full lg:translate-x-0" />
   </section>;
 }
