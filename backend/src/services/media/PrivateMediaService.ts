@@ -4,9 +4,9 @@ import { AppError } from '../../errors/AppError';
 import { logger } from '../../shared/logging/logger';
 import { PrivateMediaStorage } from '../../shared/storage/private-media';
 import { mediaRepository } from '../../repositories/media/MediaRepository';
-import { normalizeMediaImage, MEDIA_IMAGE_MAX_COUNT } from '../../validation/media-images';
+import { makeThumbnail, normalizeMediaImage, MEDIA_IMAGE_MAX_COUNT, type NormalizedImage } from '../../validation/media-images';
 import type {
-  MediaAccessResolver, MediaRecord, MediaViewer, PrivateMediaService, StoreImagesOptions, StoredMedia, UploadedImage,
+  MediaAccessResolver, MediaRecord, MediaViewer, PrivateMediaService, StoreImagesOptions, StoredImageWithThumbnail, StoredMedia, UploadedImage,
 } from '../../contracts/PrivateMediaService';
 import type { TransactionContext } from '../../contracts/TransactionContext';
 
@@ -44,30 +44,63 @@ export class PrivateMediaServiceImpl implements PrivateMediaService {
     tx: TransactionContext,
     options: StoreImagesOptions,
   ): Promise<StoredMedia[]> {
-    const keys = this.staged.get(tx);
-    if (!keys) throw new Error('storeImages requires a transaction opened by PrivateMediaService.transaction');
+    const normalized = await this.normalizeAll(files, tx, options);
+    return this.writeAll(normalized, ownerId, tx);
+  }
+
+  async storeImagesWithThumbnails(
+    files: readonly UploadedImage[],
+    ownerId: number,
+    tx: TransactionContext,
+    options: StoreImagesOptions,
+  ): Promise<StoredImageWithThumbnail[]> {
+    const normalized = await this.normalizeAll(files, tx, options);
+    if (normalized.length === 0) return [];
+    const thumbs = await Promise.all(normalized.map(image => makeThumbnail(image)));
+    // One insert: originals first, thumbnails after, then pair them back by index.
+    const stored = await this.writeAll([...normalized, ...thumbs], ownerId, tx);
+    return normalized.map((_, index) => ({ original: stored[index], thumb: stored[normalized.length + index] }));
+  }
+
+  /** Validates every image before any file is written. */
+  private async normalizeAll(files: readonly UploadedImage[], tx: TransactionContext, options: StoreImagesOptions): Promise<NormalizedImage[]> {
+    if (!this.staged.get(tx)) throw new Error('storeImages requires a transaction opened by PrivateMediaService.transaction');
     if (files.length === 0) return [];
-    const invalid = () => new AppError(options.invalidImageCode, 400, 'Ảnh phải là JPEG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh và tối đa 4 ảnh.');
-    if (files.length > MEDIA_IMAGE_MAX_COUNT) throw invalid();
-    // Validate every image before writing any file.
+    const maxCount = options.maxCount ?? MEDIA_IMAGE_MAX_COUNT;
+    const invalid = () => new AppError(options.invalidImageCode, 400,
+      options.invalidMessage ?? 'Ảnh phải là JPEG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh và tối đa 4 ảnh.');
+    if (files.length > maxCount) throw invalid();
     const normalized = await Promise.all(files.map(file => normalizeMediaImage(file)));
     if (normalized.some(image => image === null)) throw invalid();
+    return normalized as NormalizedImage[];
+  }
+
+  private async writeAll(images: NormalizedImage[], ownerId: number, tx: TransactionContext): Promise<StoredMedia[]> {
+    const keys = this.staged.get(tx)!;
+    if (images.length === 0) return [];
     const rows = [];
-    for (const image of normalized) {
-      const storageKey = await this.storage.write(image!.bytes);
+    for (const image of images) {
+      const storageKey = await this.storage.write(image.bytes);
       keys.push(storageKey);
       rows.push({
         ownerId,
         kind: 'IMAGE' as const,
-        mimeType: image!.mimeType,
-        byteSize: image!.bytes.length,
-        sha256: createHash('sha256').update(image!.bytes).digest('hex'),
+        mimeType: image.mimeType,
+        byteSize: image.bytes.length,
+        sha256: createHash('sha256').update(image.bytes).digest('hex'),
         storageKey,
         originalName: null,
       });
     }
     const inserted = await mediaRepository.insertReady(tx, rows);
-    return inserted.map(row => ({ ...row, kind: row.kind as 'IMAGE' | 'FILE' }));
+    // RETURNING order is not a documented guarantee: give each input row back the stored row with
+    // its digest (identical images are interchangeable).
+    const pool = [...inserted];
+    return rows.map(row => {
+      const index = pool.findIndex(stored => stored.sha256 === row.sha256);
+      const [stored] = pool.splice(index, 1);
+      return { ...stored, kind: stored.kind as 'IMAGE' | 'FILE' };
+    });
   }
 
   registerResolver(name: string, resolver: MediaAccessResolver): void {

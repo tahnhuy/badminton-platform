@@ -44,6 +44,16 @@ export type MediaAccessResolver = (media: MediaRecord, viewer: MediaViewer, tx?:
 export interface StoreImagesOptions {
   /** Feature error code for an invalid image, e.g. SOCIAL_IMAGE_INVALID or MESSAGING_IMAGE_INVALID. */
   invalidImageCode: string;
+  /** Most images accepted in one call; defaults to MEDIA_IMAGE_MAX_COUNT (4). Facility photos use 10. */
+  maxCount?: number;
+  /** User-facing message of the invalid-image error; defaults to the post/message wording. */
+  invalidMessage?: string;
+}
+
+/** An image stored with its thumbnail (facility photos, plan 20). */
+export interface StoredImageWithThumbnail {
+  original: StoredMedia;
+  thumb: StoredMedia;
 }
 
 export interface PrivateMediaService {
@@ -66,6 +76,17 @@ export interface PrivateMediaService {
     tx: TransactionContext,
     options: StoreImagesOptions,
   ): Promise<StoredMedia[]>;
+
+  /**
+   * Same validation as `storeImages`, plus a downscaled thumbnail stored as its own media row.
+   * Returned in input order.
+   */
+  storeImagesWithThumbnails(
+    files: readonly UploadedImage[],
+    ownerId: number,
+    tx: TransactionContext,
+    options: StoreImagesOptions,
+  ): Promise<StoredImageWithThumbnail[]>;
 
   /** Registers an owning-content resolver (post image, message attachment, report evidence). */
   registerResolver(name: string, resolver: MediaAccessResolver): void;
