@@ -280,8 +280,8 @@ Cập nhật mỗi khi một bước xong (commit, kết quả test, ghi chú l�
 |---|---|---|---|
 | F1 | ✅ Xong (2026-12-03) | `ae688b9` | Migration là **0048** (0047 đã dùng ở PR #53). Danh mục tiện ích đặt trong `db/schema/facilities.ts` cạnh `SURFACE_TYPES` thay vì `shared/constants`. Test: `facility-images-schema.test.ts` 4/4; các test owner/facility/review 15 file, 115 test qua; `verify:migrations` OK. DB dev chưa áp (tự áp khi chạy backend). |
 | F2 | ✅ Xong (2026-12-03) | `05ca3e2` | `makeThumbnail` (≤ 800 px, không phóng to), `storeImagesWithThumbnails` (ghép gốc/thu nhỏ theo `sha256`, không dựa thứ tự RETURNING), `parsePrivateImages`/`StoreImagesOptions` thêm `maxCount` + câu thông báo (mặc định giữ 4 ảnh của bài viết), resolver `facility-image`. Test: `facility-image-media.test.ts` 7/7; hồi quy media/Social/Messaging/bằng chứng 13 file, 110 test qua. **Hoãn:** header cache cho ảnh cơ sở (hiện vẫn `private, no-store`), xem lại ở U1 nếu lưới thẻ tải chậm. |
-| F3 | 🔄 Đang làm (2026-12-03) | | |
-| F4 | ⏳ Chưa làm | | |
+| F3 | ✅ Xong (2026-12-03) | `947552a` | `FacilityImageService` dùng chung chủ sân/Admin. Owner: tạo cơ sở multipart 3–10 ảnh, gửi lại kèm ảnh mới, `image-changes` (gửi/rút), chi tiết có `images`/`pendingImageChange`/`lastImageRejection`, sửa `amenities`/`rules` ngay. Admin: tạo cơ sở multipart, `PUT /admin/facilities/:id/amenities` (plan ghi `PUT /admin/facilities/:id`; tách route riêng vì PATCH cũ là đổi trạng thái), duyệt/từ chối `/:id/image-changes/:reviewId/approve\|reject`, hàng chờ có `currentImages`/`proposedImages`, `imageUrl` = ảnh bìa. Test: `facility-images-api.test.ts` 8/8; 43 file liên quan (owner, admin, media, Social, Messaging, báo cáo…) 340 test qua. **Lưu ý:** (1) form tạo cơ sở ở frontend (chủ sân/Admin) lỗi cho tới F5 vì API đã bắt buộc ảnh; (2) seed demo tạm dùng ảnh màu đơn sắc; (3) **seed demo và 2 test đang hỏng sẵn trên `develop`** do PR #53 đổi địa giới (`district` cũ bị từ chối) — đã sửa 2 test; seed sửa ở F6. |
+| F4 | 🔄 Đang làm (2026-12-03) | | |
 | F5 | ⏳ Chưa làm | | |
 | F6 | ⏳ Chưa làm | | |
 | U1 | ⏳ Chưa làm | | |
