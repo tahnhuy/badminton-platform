@@ -3,18 +3,19 @@ import { useLocationCatalog } from '@/shared/hooks/use-location-catalog';
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarDays, ChevronDown, Clock3, Search, X, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronDown, Clock3, Search, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
+import { AmenityPicker } from '@/components/common/amenity-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/utils/cn';
 import { todayIso } from '../utils/booking';
 import { courtFilterSchema, type CourtFilterValues, type CourtSearchState } from '../utils/courtSearch';
 
 const FORM_ID = 'court-search-form';
-const AREA_HINT_ID = 'court-area-hint';
 const LIVE_DELAY_MS = 400;
 const INPUT_CLASS = 'h-10 rounded-lg border-0 bg-transparent px-3 text-sm hover:bg-soft motion-safe:focus-visible:translate-y-0';
 type Form = UseFormReturn<CourtFilterValues>;
@@ -24,6 +25,7 @@ interface CourtSearchFiltersProps {
   applied: CourtSearchState;
   onApply: (values: CourtFilterValues, options?: { replace?: boolean }) => void;
   onReset: () => void;
+  onAmenitiesChange: (amenities: string[]) => void;
 }
 
 interface FieldProps {
@@ -63,7 +65,7 @@ function WhenFields({ form, today, formId }: { form: Form; today: string; formId
 }
 
 /** Text filters apply live; date/time confirm through the responsive dialog. */
-export function CourtSearchFilters({ applied, onApply, onReset }: CourtSearchFiltersProps) {
+export function CourtSearchFilters({ applied, onApply, onReset, onAmenitiesChange }: CourtSearchFiltersProps) {
   const today = todayIso();
   const catalog = useLocationCatalog();
   const schema = useMemo(() => courtFilterSchema(today), [today]);
@@ -71,6 +73,7 @@ export function CourtSearchFilters({ applied, onApply, onReset }: CourtSearchFil
   const form = useForm<CourtFilterValues>({ resolver: zodResolver(schema), defaultValues: { name, city, district, ward, date, from, to } });
   const isDesktop = useMediaQuery('(min-width: 48rem)');
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [amenitiesOpen, setAmenitiesOpen] = useState(false);
   const watchedName = form.watch('name');
   const watchedCity = form.watch('city');
   const watchedDistrict = form.watch('district');
@@ -121,23 +124,23 @@ export function CourtSearchFilters({ applied, onApply, onReset }: CourtSearchFil
     onApply(next);
   };
   const chips = [
-    { key: 'date' as const, label: formatDay(date, today), removable: date !== today },
+    ...(date !== today ? [{ key: 'date' as const, label: formatDay(date, today), removable: true }] : []),
     ...(from && to ? [{ key: 'window' as const, label: `${from}–${to}`, removable: true }] : []),
     ...(['name', 'city', 'district', 'ward'] as const).filter(key => applied[key]).map(key => ({ key, label: (key === 'city' ? catalog.data?.provinces : key === 'ward' ? catalog.data?.wards : [])?.find(item => item.code === applied[key])?.name ?? applied[key], removable: true })),
   ];
 
-  return <form id={FORM_ID} role="search" aria-label="Tìm sân" noValidate onSubmit={submit} className="flex min-w-0 flex-col gap-3">
-    <div className="grid min-w-0 gap-2 rounded-2xl border border-border bg-card p-2.5 shadow-sm transition-shadow focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/10 min-[861px]:grid-cols-[1.3fr_1.5fr_1fr] min-[861px]:gap-0 min-[861px]:rounded-full min-[861px]:p-1">
-      <div className="min-w-0 rounded-lg border border-border bg-soft px-3 py-1.5 min-[861px]:rounded-full min-[861px]:border-0 min-[861px]:bg-transparent min-[861px]:px-6 min-[861px]:hover:bg-soft">
+  return <form id={FORM_ID} role="search" aria-label="Tìm sân" noValidate onSubmit={submit} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+    <div className="grid min-w-0 grid-cols-2 items-center gap-3 min-[861px]:grid-cols-[1.2fr_1.7fr_1fr_auto]">
+      <div className="col-span-2 min-w-0 min-[861px]:col-span-1">
         {nameField}
       </div>
-      <div className="min-w-0 rounded-lg border border-border bg-soft px-3 py-1.5 min-[861px]:rounded-none min-[861px]:border-0 min-[861px]:border-l min-[861px]:bg-transparent min-[861px]:px-4">
+      <div className="col-span-2 min-w-0 min-[861px]:col-span-1 min-[861px]:border-l min-[861px]:border-border min-[861px]:pl-4">
         <p className="sr-only">Khu vực</p>
         <div className="grid min-w-0 grid-cols-2 gap-2">{area}</div>
       </div>
       <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
         <DialogTrigger asChild>
-          <button type="button" aria-label="Ngày & giờ" className="flex min-w-0 flex-col justify-center gap-1 rounded-lg border border-border bg-soft px-4 py-2 text-left outline-none hover:bg-soft focus-visible:ring-2 focus-visible:ring-ring min-[861px]:rounded-full min-[861px]:border-0 min-[861px]:bg-transparent">
+          <button type="button" aria-label="Ngày & giờ" className="flex min-h-13 min-w-0 flex-col justify-center gap-1 rounded-lg px-3 py-2 text-left outline-none hover:bg-soft focus-visible:ring-2 focus-visible:ring-ring">
             <span className="text-xs font-semibold text-muted-foreground">Ngày & giờ</span>
             <span className="flex w-full min-w-0 items-center gap-2 text-sm font-semibold">
               <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-primary" />
@@ -158,13 +161,20 @@ export function CourtSearchFilters({ applied, onApply, onReset }: CourtSearchFil
           </div>
         </DialogContent>
       </Dialog>
+      <Popover open={amenitiesOpen} onOpenChange={setAmenitiesOpen}>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="outline" className="h-11 min-w-0 gap-2">
+            <SlidersHorizontal aria-hidden="true" />Tiện ích{applied.amenities.length > 0 && <span className="rounded-full bg-accent px-2 text-xs text-primary">{applied.amenities.length}</span>}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" aria-label="Lọc tiện ích" className="w-88">
+          <AmenityPicker value={applied.amenities} onChange={onAmenitiesChange} label="Lọc theo tiện ích" />
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">Chỉ hiện cơ sở có đủ các tiện ích bạn chọn.</p>
+          {applied.amenities.length > 0 && <Button type="button" variant="ghost" className="mt-2 h-11 w-full" onClick={() => onAmenitiesChange([])}>Bỏ lọc tiện ích</Button>}
+        </PopoverContent>
+      </Popover>
     </div>
-    <p id={AREA_HINT_ID} className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
-      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />
-      Chọn tỉnh/thành phố và phường/xã từ danh mục. Có thể tìm không dấu hoặc viết tắt như HN.
-    </p>
-    <div className="flex flex-wrap items-center gap-2" aria-label="Bộ lọc đang áp dụng">
-      <span className="text-xs text-muted-foreground">Đang lọc:</span>
+    {chips.length > 0 && <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3" aria-label="Bộ lọc đang áp dụng">
       <ul aria-label="Ngày và giờ đang áp dụng" className="flex min-w-0 flex-wrap gap-2">
         {chips.map(chip => <li key={chip.key} className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border border-border bg-card pl-3 pr-2 text-xs font-medium">
           {chip.key === 'window' && <Clock3 aria-hidden="true" className="size-3.5 shrink-0" />}
@@ -175,7 +185,7 @@ export function CourtSearchFilters({ applied, onApply, onReset }: CourtSearchFil
           </button>}
         </li>)}
       </ul>
-      <Button type="button" variant="ghost" className="h-9 text-xs text-muted-foreground" onClick={() => { setSheetOpen(false); onReset(); }}>Xóa tất cả</Button>
-    </div>
+      <Button type="button" variant="ghost" className="h-11 text-xs text-muted-foreground" onClick={() => { setSheetOpen(false); setAmenitiesOpen(false); onReset(); }}>Xóa tất cả</Button>
+    </div>}
   </form>;
 }

@@ -257,6 +257,8 @@
     "src/components/common/image-lightbox.tsx",
     "src/features/booking/components/facility/*.tsx",
     "src/features/booking/hooks/useFacility.ts",
+    "src/features/booking/hooks/useQuickBook.ts",
+    "src/features/booking/utils/quickBook.ts",
     "src/features/booking/utils/courtDayStatus.ts"
   ],
   "legacyStylesheets": [

@@ -25,9 +25,9 @@ function shortLabel(name: string) {
 
 /**
  * One court of the facility page (plan 20, mock 4): numbered court art, the state on the chosen day (text
- * + dot), surface, verified standards, price range and the link to its schedule, where it can be booked.
+ * + dot), surface, verified standards, price range and actions to view the schedule or select the court in quick booking.
  */
-export function FacilityCourtCard({ court, status, scheduleTo }: { court: FacilityCourt; status: CourtDayStatus | null; scheduleTo: string }) {
+export function FacilityCourtCard({ court, status, scheduleTo, onBook }: { court: FacilityCourt; status: CourtDayStatus | null; scheduleTo: string; onBook: () => void }) {
   const surface = [court.surfaceType ? SURFACE[court.surfaceType] ?? court.surfaceType : null, court.surfaceBrand, court.surfaceThicknessMm ? `${court.surfaceThicknessMm} mm` : null].filter(Boolean).join(' · ');
   // A court that is not taking bookings (paused or under maintenance) keeps a disabled action saying why.
   const blocked = court.status !== 'ACTIVE' ? 'Tạm ngưng đặt sân' : status?.tone === 'maintenance' ? 'Đang bảo trì' : null;
@@ -51,7 +51,10 @@ export function FacilityCourtCard({ court, status, scheduleTo }: { court: Facili
         <p className="text-sm"><span className="font-bold text-primary">{price}</span><span className="text-muted-foreground">/giờ</span></p>
         {blocked
           ? <Button type="button" variant="outline" className="h-11" disabled>{blocked}</Button>
-          : <Button asChild variant="outline" className="h-11"><Link to={scheduleTo}>Xem lịch & đặt<span className="sr-only"> {court.name}</span></Link></Button>}
+          : <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" className="h-11"><Link to={scheduleTo}>Xem lịch<span className="sr-only"> {court.name}</span></Link></Button>
+            <Button type="button" className="h-11" onClick={onBook}>Đặt sân<span className="sr-only"> {court.name}</span></Button>
+          </div>}
       </div>
     </div>
   </article>;

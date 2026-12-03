@@ -107,7 +107,7 @@ for (const width of [390, 1280]) test(`facility ${width}: hero, photos, courts w
   await expect(first).toContainText('Thảm PVC · Enlio · 4.5 mm');
   await expect(first).toContainText('80.000đ – 120.000đ');
   await expect(first.getByRole('list', { name: 'Tiêu chuẩn sân' })).toContainText('Chuẩn BWF');
-  await expect(first.getByRole('link', { name: 'Xem lịch & đặt Sân số 1' })).toHaveAttribute('href', `/courts/1?date=${today}&matchId=12`);
+  await expect(first.getByRole('link', { name: 'Xem lịch Sân số 1' })).toHaveAttribute('href', `/courts/1?date=${today}&matchId=12`);
   const paused = page.getByRole('article', { name: 'Sân số 2' });
   await expect(paused).toContainText('Tạm ngưng'); await expect(paused.getByRole('button', { name: 'Tạm ngưng đặt sân' })).toBeDisabled();
   const maintenance = page.getByRole('article', { name: 'Sân số 3' });
@@ -119,7 +119,7 @@ for (const width of [390, 1280]) test(`facility ${width}: hero, photos, courts w
   await expect(page.getByRole('complementary', { name: 'Thông tin nhanh' })).toContainText('Đang mở cửa');
   await expect(page.getByRole('complementary', { name: 'Thông tin nhanh' })).toContainText('80.000đ – 140.000đ');
   await expect(page.getByRole('link', { name: 'Quay lại danh sách sân' })).toHaveAttribute('href', '/courts?matchId=12');
-  await expect(page.getByRole('navigation', { name: 'Mục trong trang' }).getByRole('link')).toHaveText(['Sân', 'Tiện ích', 'Quy định', 'Vị trí']);
+  await expect(page.getByRole('navigation', { name: 'Mục trong trang' }).getByRole('link')).toHaveText(['Sân', 'Lịch sân', 'Tiện ích', 'Quy định', 'Vị trí']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 

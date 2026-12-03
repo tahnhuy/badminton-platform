@@ -1,25 +1,32 @@
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, Clock3, CloudOff, LayoutGrid, MapPin, Phone } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { PageContainer } from '@/components/common/page-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { staggerClass } from '@/shared/utils/stagger';
 import { ApiError } from '../../../shared/api/http-client';
 import { useBookingMatchContext } from '../hooks/useBookingMatchContext';
 import { useFacilityAvailability, useFacilityDetail } from '../hooks/useFacility';
 import { useNow } from '../hooks/useNow';
+import { useQuickBook } from '../hooks/useQuickBook';
 import { MatchBookingContext } from '../components/MatchBookingContext';
 import { FacilityGallery } from '../components/facility/FacilityGallery';
 import { FacilityAnchorNav } from '../components/facility/FacilityAnchorNav';
 import { FacilityCourtCard } from '../components/facility/FacilityCourtCard';
+import { FacilityScheduleStrip } from '../components/facility/FacilityScheduleStrip';
+import { FacilityQuickBooking } from '../components/facility/FacilityQuickBooking';
 import { AmenitiesSection, HoursCard, LocationSection, PriceCard, RulesSection } from '../components/facility/FacilityInfoBlocks';
 import { courtDayStatus, vnMinutes } from '../utils/courtDayStatus';
 import { formatTimeRange, todayIso } from '../utils/booking';
+import { facilityDate } from '../utils/quickBook';
 
 const SECTIONS = [
   { id: 'danh-sach-san', label: 'Sân' },
+  { id: 'lich-san', label: 'Lịch sân' },
   { id: 'tien-ich', label: 'Tiện ích' },
   { id: 'quy-dinh', label: 'Quy định' },
   { id: 'vi-tri', label: 'Vị trí' },
@@ -27,19 +34,42 @@ const SECTIONS = [
 
 /**
  * Facility page (plan 20, mock 4): hero with the photos, section links, courts with their state on the chosen
- * day, amenities, rules and location; hours and the price range on the side. The day comes from `?date=`.
+ * day, schedule, amenities, rules and location; quick booking, hours and pricing on the side (sheet on phones).
  */
 export function FacilityDetailPage() {
   const { forMatch } = useBookingMatchContext();
   const { facilityId: facilityIdParam } = useParams();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const opener = useRef<HTMLElement | null>(null);
+  const [courtFilter, setCourtFilter] = useState('all');
   const parsed = Number(facilityIdParam);
   const facilityId = Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
   const today = todayIso();
-  const date = searchParams.get('date') || today;
+  const date = facilityDate(searchParams.get('date'), today);
   const detail = useFacilityDetail(facilityId, date);
   const schedule = useFacilityAvailability(facilityId, date);
-  const now = useNow(60_000);
+  const now = useNow();
+  const quick = useQuickBook(detail.data?.courts ?? [], schedule.data, date, searchParams, now);
+  const changeDate = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('date', facilityDate(value, today));
+    next.delete('from'); next.delete('to');
+    quick.resetDay();
+    navigate({ pathname: location.pathname, search: `?${next}`, hash: location.hash }, { preventScrollReset: true });
+  };
+  const openBooking = (courtId: number, startTime?: string) => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    quick.chooseCourt(courtId, startTime);
+    navigate({ pathname: location.pathname, search: location.search, hash: '#dat-san' }, { replace: true, preventScrollReset: true });
+    // Repeated selections while already at the anchor should still bring the panel into view.
+    if (location.hash === '#dat-san') document.getElementById('dat-san')?.scrollIntoView({ block: 'center' });
+  };
+  const continueBooking = () => {
+    if (!quick.valid || schedule.isPending || schedule.isError) return;
+    navigate(forMatch(`/bookings/new?courtId=${quick.courtId}&date=${date}&startTime=${quick.startTime}&durationMinutes=${quick.durationMinutes}`));
+  };
 
   const back = <Button asChild variant="outline" className="h-11 w-fit bg-card">
     <Link to={forMatch('/courts')}><ArrowLeft aria-hidden="true" />Quay lại danh sách sân</Link>
@@ -71,8 +101,11 @@ export function FacilityDetailPage() {
   const isToday = date === today;
   const nowMinutes = vnMinutes(now);
   const schedules = new Map((schedule.data?.courts ?? []).map(court => [court.id, court]));
+  const shownCourts = facility.courts.filter(court => courtFilter === 'all' || (court.status === 'ACTIVE'
+    && ['free', 'soon'].includes(courtDayStatus(schedules.get(court.id), court.condition, isToday, nowMinutes).tone)
+    && (schedules.get(court.id)?.intervals.length ?? 0) > 0));
 
-  return <PageContainer className="gap-5">
+  return <PageContainer className="gap-5 pb-28 lg:pb-8">
     <MatchBookingContext />
     <section aria-labelledby="facility-name" className="relative isolate grid gap-6 overflow-hidden rounded-panel bg-primary bg-linear-to-br from-primary to-brand-hover p-5 text-primary-foreground shadow-panel motion-safe:animate-rise sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex min-w-0 flex-col gap-4">
@@ -111,20 +144,31 @@ export function FacilityDetailPage() {
             <h2 id="facility-courts" className="text-lg font-bold">Danh sách sân ({facility.courts.length})</h2>
             <p className="text-xs text-muted-foreground">{isToday ? 'Trạng thái hôm nay' : `Trạng thái ngày ${date.split('-').reverse().join('/')}`}{schedule.isError ? ' · chưa tải được lịch' : ''}</p>
           </div>
+          <ToggleGroup type="single" value={courtFilter} onValueChange={value => { if (value) setCourtFilter(value); }} aria-label="Lọc trạng thái sân" className="w-fit">
+            <ToggleGroupItem value="all">Tất cả</ToggleGroupItem><ToggleGroupItem value="free">Đang trống</ToggleGroupItem>
+          </ToggleGroup>
           {facility.courts.length === 0
             ? <EmptyState icon={LayoutGrid} title="Chưa có sân" description="Cơ sở này chưa có sân khả dụng." />
             : <ul className="grid gap-4 md:grid-cols-2">
-              {facility.courts.map((court, index) => <li key={court.id} className={staggerClass(index)}>
+              {shownCourts.map((court, index) => <li key={court.id} className={staggerClass(index)}>
                 <FacilityCourtCard court={court} scheduleTo={forMatch(`/courts/${court.id}?date=${date}`)}
+                  onBook={() => openBooking(court.id)}
                   status={schedule.data || court.condition === 'UNDER_MAINTENANCE' ? courtDayStatus(schedules.get(court.id), court.condition, isToday, nowMinutes) : null} />
               </li>)}
             </ul>}
+          {facility.courts.length > 0 && shownCourts.length === 0 && <p className="text-sm text-muted-foreground">Không có sân đang trống trong bộ lọc này.</p>}
         </section>
+        <FacilityScheduleStrip date={date} today={today} now={now} courts={facility.courts} data={schedule.data}
+          loading={schedule.isPending} failed={schedule.isError} selectedCourt={quick.courtId} selectedStart={quick.startTime}
+          onDateChange={changeDate} onRetry={() => void schedule.refetch()} onSelect={openBooking} />
         <AmenitiesSection amenities={facility.amenities ?? []} />
         <RulesSection rules={facility.rules ?? null} />
         <LocationSection address={address} />
       </div>
       <aside aria-label="Thông tin nhanh" className="flex flex-col gap-4 lg:sticky lg:top-32">
+        <FacilityQuickBooking date={date} today={today} state={quick} loading={schedule.isPending} failed={schedule.isError}
+          onDateChange={changeDate} onRetry={() => void schedule.refetch()} onContinue={continueBooking}
+          priceFrom={facility.priceRange?.min ?? null} opener={opener} />
         <HoursCard openingTime={facility.openingTime} closingTime={facility.closingTime} nowMinutes={nowMinutes} />
         <PriceCard range={facility.priceRange ?? null} />
       </aside>

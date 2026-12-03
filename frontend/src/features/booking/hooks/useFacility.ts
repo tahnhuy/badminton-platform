@@ -11,6 +11,7 @@ export function useFacilityDetail(id: number | null, date: string) {
     queryKey: facilityDetailKey(id ?? 0, date),
     queryFn: ({ signal }) => bookingService.getFacilityDetail(id!, date, signal),
     enabled: id !== null,
+    placeholderData: (previous, query) => query?.queryKey[2] === id ? previous : undefined,
   });
 }
 

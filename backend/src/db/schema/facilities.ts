@@ -12,7 +12,7 @@ export type DataSource = (typeof DATA_SOURCES)[number];
 
 /**
  * Fixed amenity catalogue of a facility (plan 20, 2026-12-03). Owners tick them; players filter by them.
- * Labels and icons live in the frontend (`features/booking/utils/amenities.ts`); a test keeps both lists equal.
+ * Labels and icons live in the frontend (`shared/constants/facility-amenities.ts`); a test keeps both lists equal.
  */
 export const FACILITY_AMENITIES = [
   'PARKING', 'AIR_CONDITIONING', 'CHANGING_ROOM', 'SHOWER', 'RESTROOM',

@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+import { eq } from 'drizzle-orm';
 import { describe, expect, it, beforeEach } from 'vitest';
 import request from 'supertest';
 import { app } from '../app';
@@ -54,6 +55,18 @@ beforeEach(async () => {
 const search = (query: Record<string, string>) => request(app).get('/api/v1/facilities').query({ name: TOKEN, ...query });
 
 describe('facility search for players (plan 20)', () => {
+  it('keeps an empty amenity list empty instead of inferring features for a venue', async () => {
+    await db.update(facilities).set({ amenities: [] }).where(eq(facilities.id, beta.id));
+    const res = await search({});
+    expect(res.status).toBe(200);
+    const item = res.body.data.find((row: { facility: { id: number } }) => row.facility.id === beta.id);
+    expect(item.amenities).toEqual([]);
+    const detail = await request(app).get(`/api/v1/facilities/${beta.id}`).query({ date: DAY });
+    expect(detail.body.data.amenities).toEqual([]);
+    const filtered = await search({ amenities: 'PARKING' });
+    expect(filtered.body.data.map((row: { facility: { id: number } }) => row.facility.id)).toEqual([alpha.id]);
+  });
+
   it('returns cover, amenities and court counts; cover is null without photos', async () => {
     const res = await search({});
     expect(res.status).toBe(200);

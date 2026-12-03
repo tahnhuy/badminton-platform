@@ -58,6 +58,7 @@ async function openCourts(page: Page, path = '/courts', override?: (route: Route
       '/api/v1/media/11': (route: Route) => route.fulfill({ path: 'e2e/profile-live/fixtures/avatar.png', contentType: 'image/png' }),
       // Opening a card lands on the facility page: give it a minimal facility.
       ...Object.fromEntries(FACILITIES.map(({ f }) => [`/api/v1/facilities/${f.id}`, (route: Route) => route.fulfill({ json: { data: { ...f, description: null, status: 'ACTIVE', courts: [], images: [], amenities: [], rules: null, priceRange: null } } })])),
+      ...Object.fromEntries(FACILITIES.map(({ f }) => [`/api/v1/facilities/${f.id}/availability`, (route: Route) => route.fulfill({ json: { data: { date: new URL(route.request().url()).searchParams.get('date'), durationMinutes: null, openingTime: f.openingTime, closingTime: f.closingTime, courts: [] } } })])),
       ...Object.fromEntries(COURT_IDS.map(id => [`/api/v1/courts/${id}/availability`, (route: Route) => route.fulfill({ status: 404, json: errorBody('COURT_NOT_FOUND') })])),
     },
   });
@@ -87,7 +88,9 @@ test.describe('desktop', () => {
     await expect(alpha.getByRole('link', { name: 'CLB Alpha Quận 7', exact: true })).toHaveAttribute('href', `/facilities/1?date=${today}`);
     await expect(alpha.getByRole('link')).toHaveCount(2); // the stretched title link and "Đặt sân"
     await alpha.click({ position: { x: 60, y: 60 } }); // anywhere on the card (here the photo) opens the facility
-    await expect(page).toHaveURL(`/facilities/1?date=${today}`); await page.goBack();
+    await expect(page).toHaveURL(`/facilities/1?date=${today}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'CLB Alpha Quận 7', exact: true })).toBeVisible();
+    await page.goBack();
     await expect(alpha.getByRole('link', { name: 'Đặt sân tại CLB Alpha Quận 7' })).toHaveAttribute('href', `/facilities/1?date=${today}#dat-san`);
     await expect(facilityCard(page, 'Gamma Arena').getByRole('img')).toHaveCount(0); // court-line art, decorative
     expect(log.requests[0].get('limit')).toBe('10');
@@ -200,6 +203,8 @@ test.describe('desktop', () => {
     await search(page).click();
     await expect(summary(page)).toContainText('Có 11 cơ sở phù hợp · trống 18:00–20:00');
     await expect(facilityCard(page, 'CLB Alpha Quận 7').getByText('Còn trống 19/20 sân')).toBeVisible();
+    await expect(facilityCard(page, 'CLB Alpha Quận 7').getByRole('link', { name: 'Đặt sân tại CLB Alpha Quận 7' }))
+      .toHaveAttribute('href', `/facilities/1?date=${tomorrow}&from=18:00&to=20:00#dat-san`);
     const last = log.requests.at(-1)!;
     expect([last.get('date'), last.get('startTime'), last.get('endTime')]).toEqual([tomorrow, '18:00', '20:00']);
     await expect(page).toHaveURL(new RegExp(`date=${tomorrow}.*from=18%3A00.*to=20%3A00`));
@@ -342,18 +347,24 @@ test('catalog choices support keyboard selection and restore focus', async ({ pa
   await expect(page).toHaveURL(/city=01/);
 });
 
-test.describe('plan 20 quick filters, sort and layout', () => {
+test.describe('plan 20 compact filters, sort and layout', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test('quick amenity filters and sort are sent, kept in the URL and survive other filters', async ({ page }) => {
+  test('amenity popover and sort are sent, kept in the URL and survive other filters', async ({ page }) => {
     const log = await openCourts(page); await expect(summary(page)).toContainText('12 cơ sở');
-    const parking = page.getByRole('toolbar', { name: 'Lọc nhanh:' }).getByRole('button', { name: 'Chỗ gửi xe' });
+    const trigger = page.getByRole('button', { name: /^Tiện ích/ });
+    await trigger.click();
+    const popup = page.getByRole('dialog', { name: 'Lọc tiện ích' });
+    const parking = popup.getByRole('button', { name: 'Chỗ gửi xe', exact: true });
     await parking.click(); await expect(parking).toHaveAttribute('aria-pressed', 'true');
     await expect(summary(page)).toContainText('Có 2 cơ sở phù hợp');
-    await page.getByRole('toolbar', { name: 'Lọc nhanh:' }).getByRole('button', { name: 'Wi-Fi' }).click();
+    await popup.getByRole('button', { name: 'Wi-Fi', exact: true }).click();
     await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
     expect(log.requests.at(-1)!.get('amenities')).toBe('PARKING,WIFI');
     await expect(page).toHaveURL(/amenities=PARKING%2CWIFI/);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toContainText('2');
+    await expect(trigger).toBeFocused();
     await page.getByRole('combobox', { name: 'Sắp xếp kết quả' }).click();
     await page.getByRole('option', { name: 'Tên A–Z' }).click();
     await expect(page).toHaveURL(/sort=name/);
@@ -362,7 +373,10 @@ test.describe('plan 20 quick filters, sort and layout', () => {
     await field(page, 'Tên sân hoặc cơ sở').fill('Alpha'); await search(page).click();
     await expect.poll(() => log.requests.at(-1)?.get('name')).toBe('Alpha');
     expect([log.requests.at(-1)!.get('amenities'), log.requests.at(-1)!.get('sort')]).toEqual(['PARKING,WIFI', 'name']);
-    await page.reload(); await expect(parking).toHaveAttribute('aria-pressed', 'true');
+    await page.reload(); await trigger.click(); await expect(parking).toHaveAttribute('aria-pressed', 'true');
+    await popup.getByRole('button', { name: 'Bỏ lọc tiện ích', exact: true }).click();
+    await expect.poll(() => log.requests.at(-1)?.has('amenities')).toBe(false);
+    expect(log.requests.at(-1)?.get('sort')).toBe('name');
   });
 
   test('grid and list layouts are remembered for the viewer', async ({ page }) => {
@@ -372,4 +386,24 @@ test.describe('plan 20 quick filters, sort and layout', () => {
     await page.reload(); await expect(page.getByRole('radio', { name: 'Dạng danh sách' })).toHaveAttribute('aria-checked', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
+});
+
+for (const width of [390, 1024, 1280, 1440]) test(`compact search ${width}: one filter area, amenities on demand and no default chips`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await openCourts(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Tìm sân cầu lông', exact: true })).toBeVisible();
+  await expect(summary(page)).toContainText('12 cơ sở');
+  await expect(page.getByRole('toolbar', { name: 'Lọc nhanh:' })).toHaveCount(0);
+  await expect(page.getByLabel('Bộ lọc đang áp dụng', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Lọc tiện ích' })).toHaveCount(0);
+  const trigger = page.getByRole('button', { name: /^Tiện ích/ });
+  await trigger.click();
+  const popup = page.getByRole('dialog', { name: 'Lọc tiện ích' });
+  await expect(popup.getByRole('toolbar', { name: 'Lọc theo tiện ích' }).getByRole('button')).toHaveCount(10);
+  await popup.getByRole('button', { name: 'Máy lạnh', exact: true }).click();
+  await expect(summary(page)).toContainText('1 cơ sở');
+  await expect(trigger).toContainText('1');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });

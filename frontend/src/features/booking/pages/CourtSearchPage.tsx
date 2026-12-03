@@ -4,9 +4,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { EmptyState } from '@/components/common/empty-state';
-import { PageContainer } from '@/components/common/page-layout';
+import { PageContainer, PageHeader } from '@/components/common/page-layout';
 import { Pagination } from '@/components/common/pagination';
-import { amenityOf } from '@/shared/constants/facility-amenities';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/utils/cn';
 import { staggerClass } from '@/shared/utils/stagger';
@@ -17,8 +16,6 @@ import { useBookingMatchContext } from '../hooks/useBookingMatchContext';
 import { useCourtSearch } from '../hooks/useCourtSearch';
 import type { CourtSearchState } from '../utils/courtSearch';
 
-/** Quick filters above the results (plan 20): the amenities players ask for most. */
-const QUICK_AMENITIES = ['PARKING', 'AIR_CONDITIONING', 'CHANGING_ROOM', 'SHOWER', 'WIFI', 'CANTEEN'] as const;
 const SORT_OPTIONS = [
   { value: '', label: 'Giá thấp đến cao' },
   { value: 'price_desc', label: 'Giá cao đến thấp' },
@@ -45,19 +42,6 @@ function LoadingResults({ view }: { view: View }) {
   </div>;
 }
 
-/** Decorative court lines of the hero, same family as the court page header. */
-function HeroArt() {
-  return <svg aria-hidden="true" focusable="false" viewBox="0 0 320 200"
-    className="pointer-events-none absolute -right-10 -top-6 hidden h-64 w-104 rotate-12 text-primary-foreground/20 md:block">
-    <rect x="30" y="20" width="260" height="160" rx="4" fill="currentColor" fillOpacity="0.15" />
-    <g fill="none" stroke="currentColor" strokeWidth="1.5">
-      <rect x="30" y="20" width="260" height="160" rx="4" />
-      <path d="M46 20v160M274 20v160M30 42h260M30 158h260M30 76h260M30 124h260M160 20v56m0 48v56" />
-      <path d="M14 100h292" strokeDasharray="4 4" strokeWidth="2" />
-    </g>
-  </svg>;
-}
-
 export function CourtSearchPage() {
   const { forMatch } = useBookingMatchContext();
   const { state, results, hasWindow, apply, reset, goToPage, setAmenities, setSort } = useCourtSearch();
@@ -80,33 +64,8 @@ export function CourtSearchPage() {
 
   return <PageContainer className="gap-5">
     <MatchBookingContext />
-    {/* Plan 20 (mock 1): a compact hero with the search bar floating on its lower edge. */}
-    <section aria-labelledby="courts-title" className="relative isolate -mb-1 overflow-hidden rounded-panel bg-primary bg-linear-to-br from-primary to-brand-hover px-6 pb-16 pt-8 text-primary-foreground shadow-panel sm:px-10 sm:pb-20 sm:pt-10">
-      <HeroArt />
-      <div className="relative flex max-w-2xl flex-col gap-3">
-        <p className="text-2xs font-bold uppercase tracking-widest text-brand-lime">Khám phá sân cầu lông SmashPro</p>
-        <h1 id="courts-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">Khám phá & Đặt sân cầu lông</h1>
-        <p className="text-sm leading-6 text-primary-foreground/85">Tìm theo khu vực, chọn ngày và khung giờ để xem sân còn trống, so sánh tiện ích và giá trước khi đặt.</p>
-      </div>
-    </section>
-    <div className="relative -mt-14 px-2 sm:-mt-16 sm:px-6">
-      <CourtSearchFilters applied={state} onApply={apply} onReset={reset} />
-    </div>
-
-    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-      <span id="quick-filters-label" className="text-sm font-semibold text-muted-foreground">Lọc nhanh:</span>
-      {/* One scrolling row on phones, wrapping from `sm`. */}
-      <ToggleGroup type="multiple" aria-labelledby="quick-filters-label" value={state.amenities}
-        onValueChange={next => setAmenities(next)} className="-mx-4 min-w-0 flex-nowrap gap-2 overflow-x-auto bg-transparent px-4 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-        {QUICK_AMENITIES.map(code => {
-          const amenity = amenityOf(code)!;
-          return <ToggleGroupItem key={code} value={code}
-            className="flex-none rounded-full border border-border bg-card px-3.5 data-[state=on]:border-primary/40 data-[state=on]:bg-accent data-[state=on]:text-primary">
-            <amenity.Icon aria-hidden="true" className="size-4" />{amenity.label}
-          </ToggleGroupItem>;
-        })}
-      </ToggleGroup>
-    </div>
+    <PageHeader title="Tìm sân cầu lông" description="Chọn khu vực và thời gian bạn muốn chơi." />
+    <CourtSearchFilters applied={state} onApply={apply} onReset={reset} onAmenitiesChange={setAmenities} />
 
     <section aria-labelledby="court-results-heading" aria-busy={isFetching} className="flex scroll-mt-24 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -140,7 +99,7 @@ export function CourtSearchPage() {
       {!isError && data && data.data.length > 0 && <ul aria-label="Kết quả tìm sân"
         className={cn('grid gap-4 transition-opacity', view === 'grid' ? 'sm:grid-cols-2 xl:grid-cols-3' : '', isPlaceholderData && 'opacity-60')}>
         {data.data.map((item, index) => <li key={item.facility.id} className={staggerClass(index)}>
-          <FacilityCard item={item} date={state.date} layout={view} linkTo={forMatch} />
+          <FacilityCard item={item} date={state.date} from={state.from} to={state.to} layout={view} linkTo={forMatch} />
         </li>)}
       </ul>}
 

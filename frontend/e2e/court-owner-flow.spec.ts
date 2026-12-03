@@ -1,7 +1,8 @@
 import { chooseLocation, HCM_WARD } from './location-helpers';
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { resetDatabase, createE2EUser, chooseSelectOption } from './e2e-helpers';
-import { pickPhotos } from './multipart-helpers';
+import { pickPhotos, PHOTO_FIXTURE } from './multipart-helpers';
 import { answerSurvey, completeRegistrationOtp, EXAMPLE_2_ANSWERS, fillAccount, nextButton } from './register-ui-fixtures';
 
 async function login(page: Page, email: string, password: string) {
@@ -144,7 +145,11 @@ test('Owner setup, Admin review/resubmit, pricing snapshots, calendar locks and 
   await page.getByRole('button', { name: booking.bookingCode, exact: true }).click();
   await expect(page.getByRole('dialog').getByText('Chưa cung cấp số điện thoại')).toBeVisible();
   await page.getByRole('button', { name: 'Đóng chi tiết' }).click();
-  const secondFacility = await write(page.context(), '/owner/facilities', { name: 'Owner E2E Second Club', phone: '0900000000', address: '2 E2E Street', ward: HCM_WARD.code, city: HCM_WARD.provinceCode, openingTime: '06:00', closingTime: '23:00' });
+  const secondPayload = new FormData();
+  secondPayload.set('payload', JSON.stringify({ name: 'Owner E2E Second Club', phone: '0900000000', address: '2 E2E Street', ward: HCM_WARD.code, city: HCM_WARD.provinceCode, openingTime: '06:00', closingTime: '23:00' }));
+  for (let index = 0; index < 3; index++) secondPayload.append('images', new File([readFileSync(PHOTO_FIXTURE)], `court-${index}.png`, { type: 'image/png' }));
+  const csrf = (await page.context().cookies()).find(cookie => cookie.name === 'csrf_token')?.value;
+  const secondFacility = await page.context().request.post(`${process.env.E2E_WEB_ORIGIN ?? 'http://localhost:5173'}/api/v1/owner/facilities`, { multipart: secondPayload, headers: { 'X-CSRF-Token': csrf ?? '' } });
   expect(secondFacility.ok(), await secondFacility.text()).toBeTruthy();
   const secondId = (await secondFacility.json()).data.id;
   await page.goto(`/owner/facilities?facilityId=${facilityId}`);

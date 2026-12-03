@@ -26,6 +26,8 @@ interface FacilityCardProps {
   item: FacilitySearchItem;
   /** Search date: kept on the links so the facility page opens on the same day. */
   date: string;
+  from?: string;
+  to?: string;
   layout: 'grid' | 'list';
   linkTo: (path: string) => string;
 }
@@ -34,12 +36,13 @@ interface FacilityCardProps {
  * One facility of the search (plan 20, mock 1): cover photo, address, hours, a few amenities and price; the
  * whole card opens the facility page and "Đặt sân" opens it at the quick booking panel. With a time window the card says how many courts are free in it.
  */
-export function FacilityCard({ item, date, layout, linkTo }: FacilityCardProps) {
+export function FacilityCard({ item, date, from, to, layout, linkTo }: FacilityCardProps) {
   const { facility, priceFrom, cover, amenities, availableCourtCount, courtCount } = item;
   const headingId = `facility-${facility.id}`;
   const address = facility.address.includes(facility.city) ? facility.address : [facility.address, facility.ward, facility.district, facility.city].filter(Boolean).join(', ');
   const chips = amenities.flatMap(code => amenityOf(code) ?? []);
-  const detail = linkTo(`/facilities/${facility.id}?date=${date}`);
+  const window = from && to ? `&from=${from}&to=${to}` : '';
+  const detail = linkTo(`/facilities/${facility.id}?date=${date}${window}`);
   const list = layout === 'list';
 
   // The whole card opens the facility page: the title link stretches over it (one link, no nesting);
