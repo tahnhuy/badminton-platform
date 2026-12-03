@@ -3,7 +3,7 @@
 - **Ngày bàn giao:** 2026-12-03
 - **Nhánh:** `refactor/ui-wave-2` (tách từ `develop`, đã merge `origin/develop` ở `5f2ba17`). **Chưa push.**
 - **Kế hoạch gốc:** [`20_thiet-ke-lai-trang-san.md`](20_thiet-ke-lai-trang-san.md) — bảng *Tiến độ* trong đó là nguồn chính, cập nhật sau mỗi bước.
-- **Trạng thái:** đợt giao diện 2 (4 bước dọn dẹp) xong; Kế hoạch 20 xong **F1–F6** và **U1**; còn **U2, U3, U4**.
+- **Trạng thái:** đợt giao diện 2 (4 bước dọn dẹp) xong; Kế hoạch 20 xong **F1–F6**, **U1** và **U2** (`33d686f`, cập nhật sau bàn giao); còn **U3, U4**.
 
 ---
 
