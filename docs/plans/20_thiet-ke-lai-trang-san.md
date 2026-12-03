@@ -279,8 +279,8 @@ Cập nhật mỗi khi một bước xong (commit, kết quả test, ghi chú l�
 | Bước | Trạng thái | Commit | Ghi chú |
 |---|---|---|---|
 | F1 | ✅ Xong (2026-12-03) | `ae688b9` | Migration là **0048** (0047 đã dùng ở PR #53). Danh mục tiện ích đặt trong `db/schema/facilities.ts` cạnh `SURFACE_TYPES` thay vì `shared/constants`. Test: `facility-images-schema.test.ts` 4/4; các test owner/facility/review 15 file, 115 test qua; `verify:migrations` OK. DB dev chưa áp (tự áp khi chạy backend). |
-| F2 | 🔄 Đang làm (2026-12-03) | | |
-| F3 | ⏳ Chưa làm | | |
+| F2 | ✅ Xong (2026-12-03) | `05ca3e2` | `makeThumbnail` (≤ 800 px, không phóng to), `storeImagesWithThumbnails` (ghép gốc/thu nhỏ theo `sha256`, không dựa thứ tự RETURNING), `parsePrivateImages`/`StoreImagesOptions` thêm `maxCount` + câu thông báo (mặc định giữ 4 ảnh của bài viết), resolver `facility-image`. Test: `facility-image-media.test.ts` 7/7; hồi quy media/Social/Messaging/bằng chứng 13 file, 110 test qua. **Hoãn:** header cache cho ảnh cơ sở (hiện vẫn `private, no-store`), xem lại ở U1 nếu lưới thẻ tải chậm. |
+| F3 | 🔄 Đang làm (2026-12-03) | | |
 | F4 | ⏳ Chưa làm | | |
 | F5 | ⏳ Chưa làm | | |
 | F6 | ⏳ Chưa làm | | |
