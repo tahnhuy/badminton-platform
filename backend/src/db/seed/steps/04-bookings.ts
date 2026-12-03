@@ -99,7 +99,12 @@ export async function seedBookings(ctx: SeedContext): Promise<void> {
     if (future) upcoming.set(input.player.id, (upcoming.get(input.player.id) ?? 0) + 1);
     let cancelAt: Date | undefined;
     if (input.outcome === 'CANCELLED_BY_PLAYER' || input.outcome === 'CANCELLED_BY_OWNER') {
-      const latest = Math.min(clock.now.getTime() - 30 * 60_000, startAt.getTime() - 3_600_000);
+      // Reconciliation excludes refunded bookings from expected earnings, but
+      // sums earning/reversal ledger rows by date. Keep the demo pair in the
+      // same Vietnam day so daily/monthly ranges also net to zero.
+      const paidDay = new Date(createdAt.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+      const endOfPaidDay = new Date(`${paidDay}T23:59:59.999+07:00`).getTime();
+      const latest = Math.min(clock.now.getTime() - 30 * 60_000, startAt.getTime() - 3_600_000, endOfPaidDay);
       cancelAt = new Date(Math.min(latest, createdAt.getTime() + (input.cancelAfterHours ?? random.int(2, 30)) * 3_600_000));
       if (cancelAt.getTime() <= createdAt.getTime()) return false;
     }

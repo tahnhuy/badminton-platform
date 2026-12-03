@@ -143,7 +143,7 @@ Bước kiểm tra cuối (`99-verify`) làm seed thất bại nếu: sổ ví l
 
 ### Điều cần báo nhóm
 
-- **Đối soát Tài chính khung 1 ngày** ghép "thanh toán trong ngày" với "doanh thu cộng ví trong ngày". Nếu Admin duyệt tay doanh thu sang ngày khác, khung "hôm nay" báo lệch dù số liệu đúng. Dữ liệu demo duyệt trong cùng ngày để tránh cảnh báo giả; nên xem lại quy tắc này trong `FinanceReportRepository.reconciliationPairs`.
+- **Đối soát Tài chính khung 1 ngày** ghép "thanh toán trong ngày" với "doanh thu cộng ví trong ngày". Nếu Admin duyệt tay doanh thu sang ngày khác, khung "hôm nay" báo lệch dù số liệu đúng. Dữ liệu demo duyệt trong cùng ngày để tránh cảnh báo giả. Booking mẫu bị hủy cũng hoàn tiền và đảo doanh thu trong cùng ngày thanh toán theo giờ Việt Nam, tránh lệch khi cặp bút toán đi qua ranh giới tháng/năm; test seed kiểm tra invariant này. Nên xem lại quy tắc này trong `FinanceReportRepository.reconciliationPairs`.
 - Nên **tắt `npm run dev`** trước khi chạy `db:reset`, để các worker nền không chạy song song với seed.
 
 ## 8. Ảnh hưởng tới nhóm
