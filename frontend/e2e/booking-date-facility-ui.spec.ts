@@ -57,44 +57,93 @@ test('select date: every day failing shows one retry that reads again', async ({
   await expect.poll(state.reads).toBe(before + 7);
 });
 
+const photos = [1, 2, 3, 4, 5].map(n => ({ id: n, position: n, url: `/api/v1/media/${n}0`, thumbUrl: `/api/v1/media/${n}1` }));
 const detail = (overrides: Record<string, unknown> = {}) => ({
   id: 7, name: 'CLB Cầu Lông', description: 'Sân thảm, có chỗ để xe.', phone: '0900000000', status: 'ACTIVE',
-  address: '12 Đường Mẫu', ward: 'Phường Tân Phong', district: 'Quận 7', city: 'Hồ Chí Minh', openingTime: '06:00:00', closingTime: '22:00:00',
+  address: '12 Đường Mẫu', ward: 'Phường Tân Phong', district: 'Quận 7', city: 'Hồ Chí Minh', openingTime: '00:00:00', closingTime: '23:59:00',
+  amenities: ['PARKING', 'WIFI', 'SHOWER'], rules: 'Mang giày thể thao.\nHủy trước 2 giờ.', images: photos, priceRange: { min: 80000, max: 140000 },
   courts: [
-    { id: 1, name: 'Sân số 1', description: null, status: 'ACTIVE', priceFrom: 80000, standards: [{ code: 'BWF', name: 'Chuẩn BWF', reviewedAt: null }] },
+    { id: 1, name: 'Sân số 1', description: null, status: 'ACTIVE', priceFrom: 80000, priceTo: 120000, surfaceType: 'PVC', surfaceBrand: 'Enlio', surfaceThicknessMm: 4.5, condition: 'NORMAL', standards: [{ code: 'BWF', name: 'Chuẩn BWF', reviewedAt: null }] },
     { id: 2, name: 'Sân số 2', description: null, status: 'INACTIVE', priceFrom: 90000, standards: [] },
+    { id: 3, name: 'Sân số 3', description: null, status: 'ACTIVE', priceFrom: 80000, priceTo: 80000, condition: 'UNDER_MAINTENANCE', standards: [] },
+    { id: 4, name: 'Sân số 4', description: null, status: 'ACTIVE', priceFrom: 80000, priceTo: 80000, condition: 'NORMAL', standards: [] },
   ],
   ...overrides,
 });
-
-for (const width of [390, 1280]) test(`facility ${width}: hero, hotline and court cards with their actions`, async ({ page }) => {
-  await page.setViewportSize({ width, height: 900 });
+const interval = (start: string, end: string, minutes: number) => ({ startTime: start, endTime: end, durationMinutes: minutes, segments: [], estimatedPrice: null });
+/** Court 1 free all day; court 4 booked around now (status "Đang có người"). */
+const schedule = (date: string) => ({
+  date, durationMinutes: null, openingTime: '00:00:00', closingTime: '23:59:00',
+  courts: [
+    { id: 1, name: 'Sân số 1', condition: 'NORMAL', intervals: [interval('00:00', '23:59', 1439)], busy: [] },
+    { id: 3, name: 'Sân số 3', condition: 'UNDER_MAINTENANCE', intervals: [], busy: [] },
+    { id: 4, name: 'Sân số 4', condition: 'NORMAL', intervals: [interval('00:00', '00:30', 30)], busy: [{ startTime: '00:30:00', endTime: '23:59:00', kind: 'BOOKED' }] },
+  ],
+});
+async function openFacility(page: import('@playwright/test').Page, path: string, data = detail()) {
   const dates: string[] = [];
   await mockAuthApi(page, { user: account(), handlers: {
-    '/api/v1/facilities/7': route => { dates.push(new URL(route.request().url()).searchParams.get('date')!); return route.fulfill({ json: { data: detail() } }); },
+    '/api/v1/facilities/7': route => { dates.push(new URL(route.request().url()).searchParams.get('date')!); return route.fulfill({ json: { data } }); },
+    '/api/v1/facilities/7/availability': route => route.fulfill({ json: { data: schedule(new URL(route.request().url()).searchParams.get('date')!) } }),
   } });
-  await page.goto('/facilities/7?date=2026-12-05&matchId=12');
+  await page.route('**/api/v1/media/**', route => route.fulfill({ path: 'e2e/profile-live/fixtures/avatar.png', contentType: 'image/png' }));
+  await page.goto(path);
+  return dates;
+}
+
+for (const width of [390, 1280]) test(`facility ${width}: hero, photos, courts with today's state and side info`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const today = todayVn();
+  const dates = await openFacility(page, '/facilities/7?matchId=12');
   await expect(page.getByRole('heading', { level: 1, name: 'CLB Cầu Lông' })).toBeVisible();
-  expect(dates[0]).toBe('2026-12-05');
-  await expect(page.getByText('12 Đường Mẫu, Phường Tân Phong, Quận 7, Hồ Chí Minh')).toBeVisible();
+  expect(dates[0]).toBe(today);
+  await expect(page.getByText('12 Đường Mẫu, Phường Tân Phong, Quận 7, Hồ Chí Minh').first()).toBeVisible();
   await expect(page.getByRole('link', { name: '0900000000' })).toHaveAttribute('href', 'tel:0900000000');
-  await expect(page.getByRole('heading', { level: 2, name: 'Danh sách sân (2)' })).toBeVisible();
-  const active = page.getByRole('article', { name: 'Sân số 1' });
-  await expect(active.getByRole('link', { name: 'Xem lịch trống' })).toHaveAttribute('href', '/courts/1?date=2026-12-05&matchId=12');
-  await expect(active.getByRole('list', { name: 'Tiêu chuẩn sân' })).toContainText('Chuẩn BWF');
+  await expect(page.getByRole('img', { name: 'Ảnh bìa CLB Cầu Lông' })).toHaveAttribute('src', '/api/v1/media/11');
+  await expect(page.getByRole('button', { name: 'Xem thêm 1 ảnh của CLB Cầu Lông' })).toContainText('+1 ảnh');
+  await expect(page.getByRole('heading', { level: 2, name: 'Danh sách sân (4)' })).toBeVisible();
+  const first = page.getByRole('article', { name: 'Sân số 1' });
+  await expect(first).toContainText('Đang trống');
+  await expect(first).toContainText('Thảm PVC · Enlio · 4.5 mm');
+  await expect(first).toContainText('80.000đ – 120.000đ');
+  await expect(first.getByRole('list', { name: 'Tiêu chuẩn sân' })).toContainText('Chuẩn BWF');
+  await expect(first.getByRole('link', { name: 'Xem lịch & đặt Sân số 1' })).toHaveAttribute('href', `/courts/1?date=${today}&matchId=12`);
   const paused = page.getByRole('article', { name: 'Sân số 2' });
-  await expect(paused).toContainText('Tạm ngưng');
-  await expect(paused.getByRole('button', { name: 'Tạm ngưng đặt sân' })).toBeDisabled();
+  await expect(paused).toContainText('Tạm ngưng'); await expect(paused.getByRole('button', { name: 'Tạm ngưng đặt sân' })).toBeDisabled();
+  const maintenance = page.getByRole('article', { name: 'Sân số 3' });
+  await expect(maintenance).toContainText('Bảo trì'); await expect(maintenance.getByRole('button', { name: 'Đang bảo trì' })).toBeDisabled();
+  await expect(page.getByRole('article', { name: 'Sân số 4' })).toContainText(/Đang có người|Kín lịch hôm nay|Sắp kín/);
+  await expect(page.getByRole('region', { name: 'Tiện ích' })).toContainText('Chỗ gửi xe');
+  await expect(page.getByRole('region', { name: 'Quy định và lưu ý' })).toContainText('Hủy trước 2 giờ.');
+  await expect(page.getByRole('link', { name: /Mở Google Maps/ })).toHaveAttribute('href', /google\.com\/maps\/search\/\?api=1&query=12%20%C4%90%C6%B0%E1%BB%9Dng/);
+  await expect(page.getByRole('complementary', { name: 'Thông tin nhanh' })).toContainText('Đang mở cửa');
+  await expect(page.getByRole('complementary', { name: 'Thông tin nhanh' })).toContainText('80.000đ – 140.000đ');
   await expect(page.getByRole('link', { name: 'Quay lại danh sách sân' })).toHaveAttribute('href', '/courts?matchId=12');
+  await expect(page.getByRole('navigation', { name: 'Mục trong trang' }).getByRole('link')).toHaveText(['Sân', 'Tiện ích', 'Quy định', 'Vị trí']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
-test('facility: no phone, no courts, and a failed read with retry', async ({ page }) => {
+test('facility photos open a lightbox with arrows, a counter and focus return', async ({ page }) => {
+  await openFacility(page, '/facilities/7');
+  const second = page.getByRole('button', { name: 'Xem ảnh 2 của CLB Cầu Lông' });
+  await second.click();
+  const box = page.getByRole('dialog', { name: 'Ảnh CLB Cầu Lông' });
+  await expect(box.getByText('2 / 5')).toBeVisible();
+  await expect(box.getByRole('img')).toHaveAttribute('src', '/api/v1/media/20'); // the original, not the thumbnail
+  await page.keyboard.press('ArrowRight'); await expect(box.getByText('3 / 5')).toBeVisible();
+  await box.getByRole('button', { name: 'Ảnh trước' }).click(); await box.getByRole('button', { name: 'Ảnh trước' }).click();
+  await expect(box.getByText('1 / 5')).toBeVisible();
+  await page.keyboard.press('ArrowLeft'); await expect(box.getByText('5 / 5')).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(box).toHaveCount(0); await expect(second).toBeFocused();
+});
+
+test('facility: no photos, no amenities, no rules, no phone, no courts, and a failed read with retry', async ({ page }) => {
   let fail = true;
   await mockAuthApi(page, { user: account(), handlers: {
     '/api/v1/facilities/7': route => fail
       ? route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR', message: 'Máy chủ bận' } } })
-      : route.fulfill({ json: { data: detail({ phone: '', courts: [] }) } }),
+      : route.fulfill({ json: { data: detail({ phone: '', courts: [], images: [], amenities: [], rules: null, priceRange: null }) } }),
+    '/api/v1/facilities/7/availability': route => route.fulfill({ json: { data: { ...schedule(todayVn()), courts: [] } } }),
   } });
   await page.goto('/facilities/7');
   await expect(page.getByRole('heading', { name: 'Không tải được cơ sở' })).toBeVisible();
@@ -102,4 +151,8 @@ test('facility: no phone, no courts, and a failed read with retry', async ({ pag
   await expect(page.getByRole('heading', { level: 1, name: 'CLB Cầu Lông' })).toBeVisible();
   await expect(page.getByText('Hotline: Đang cập nhật')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Chưa có sân' })).toBeVisible();
+  await expect(page.getByText('Cơ sở chưa cập nhật tiện ích.')).toBeVisible();
+  await expect(page.getByText('Cơ sở chưa có quy định riêng.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Cơ sở chưa có bảng giá.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'CLB Cầu Lông' }).getByRole('img')).toHaveCount(0); // court-line art only, decorative
 });

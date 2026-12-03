@@ -56,6 +56,8 @@ async function openCourts(page: Page, path = '/courts', override?: (route: Route
     handlers: {
       '/api/v1/facilities': facilitiesApi(log, override),
       '/api/v1/media/11': (route: Route) => route.fulfill({ path: 'e2e/profile-live/fixtures/avatar.png', contentType: 'image/png' }),
+      // Opening a card lands on the facility page: give it a minimal facility.
+      ...Object.fromEntries(FACILITIES.map(({ f }) => [`/api/v1/facilities/${f.id}`, (route: Route) => route.fulfill({ json: { data: { ...f, description: null, status: 'ACTIVE', courts: [], images: [], amenities: [], rules: null, priceRange: null } } })])),
       ...Object.fromEntries(COURT_IDS.map(id => [`/api/v1/courts/${id}/availability`, (route: Route) => route.fulfill({ status: 404, json: errorBody('COURT_NOT_FOUND') })])),
     },
   });

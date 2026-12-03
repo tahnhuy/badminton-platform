@@ -252,7 +252,12 @@
     "src/shared/constants/facility-amenities.ts",
     "src/components/common/image-set.ts",
     "src/components/common/facility-extras.ts",
-    "src/components/common/facility-photos.ts"
+    "src/components/common/facility-photos.ts",
+    "src/components/common/court-number-art.tsx",
+    "src/components/common/image-lightbox.tsx",
+    "src/features/booking/components/facility/*.tsx",
+    "src/features/booking/hooks/useFacility.ts",
+    "src/features/booking/utils/courtDayStatus.ts"
   ],
   "legacyStylesheets": [
     "src/index.css"

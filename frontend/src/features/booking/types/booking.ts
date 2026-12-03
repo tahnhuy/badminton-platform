@@ -169,6 +169,29 @@ export interface FacilityCourt {
   status: string;
   priceFrom: number | null;
   standards: { code: string; name: string; reviewedAt: string | null }[];
+  /** Plan 20 */
+  priceTo?: number | null;
+  surfaceType?: string | null;
+  surfaceBrand?: string | null;
+  surfaceThicknessMm?: number | null;
+  condition?: string | null;
+}
+
+/** Plan 20: one court of a facility on one day (`GET /facilities/:id/availability`). */
+export interface FacilityCourtSchedule {
+  id: number;
+  name: string;
+  condition: string | null;
+  intervals: FreeInterval[];
+  busy: { startTime: string; endTime: string; kind: 'BOOKED' | 'BLOCKED' }[];
+}
+
+export interface FacilityAvailability {
+  date: string;
+  durationMinutes: number | null;
+  openingTime: string;
+  closingTime: string;
+  courts: FacilityCourtSchedule[];
 }
 
 export interface FacilityDetail {
@@ -184,5 +207,10 @@ export interface FacilityDetail {
   openingTime: string;
   closingTime: string;
   courts: FacilityCourt[];
+  /** Plan 20 */
+  amenities?: string[];
+  rules?: string | null;
+  images?: { id: number; position: number; url: string; thumbUrl: string }[];
+  priceRange?: { min: number; max: number } | null;
 }
 
