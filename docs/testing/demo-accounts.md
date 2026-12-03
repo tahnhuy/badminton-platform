@@ -64,10 +64,12 @@ npm run dev
 1. Lịch sân hôm nay: lượt đang chơi, lượt sắp tới, khoá bảo trì.
 2. Danh sách đơn đặt, huỷ đơn có lý do.
 3. Ví: doanh thu được cộng, yêu cầu rút tiền đang chờ duyệt.
+4. Quản lý cơ sở → Thông tin: khối *Ảnh cơ sở* có **bộ ảnh mới đang chờ Admin duyệt** (rút được); sửa *Tiện ích và quy định* có hiệu lực ngay. Đăng nhập `owner2` để xem đề xuất bị từ chối và lý do.
 
 **Admin** (`admin@smashpro.vn`)
 1. Dashboard: người dùng mới, đặt sân, doanh thu theo ngày.
-2. Duyệt cơ sở của `owner4` (1 cơ sở + 4 sân chờ duyệt).
+2. Duyệt cơ sở của `owner4` (1 cơ sở + 4 sân chờ duyệt; hồ sơ có kèm ảnh).
+   - Duyệt **đề xuất đổi ảnh** của *CLB Cầu Lông Phúc Thịnh Quận 7* (`owner1`): so ảnh hiện tại với ảnh đề xuất rồi duyệt hoặc từ chối. *Sân Cầu Lông Tân Bình Pro* (`owner2`) có một đề xuất đổi ảnh **đã bị từ chối** kèm lý do.
 3. Tài chính: tổng quan, **5 khoản doanh thu chờ duyệt**, **2 yêu cầu rút tiền chờ duyệt**, đối soát (0 chỗ lệch).
 4. Báo cáo vi phạm: 5 báo cáo đang chờ, 1 đã xử lý (bài lừa đảo đã ẩn).
 5. Giải đấu: 14 giải đủ trạng thái (huỷ giải 13 để test hoàn phí); cấu hình hệ thống có lịch sử thay đổi.
@@ -77,7 +79,7 @@ npm run dev
 
 | Phần | Nội dung |
 |---|---|
-| Sân | 3 cơ sở hoạt động, 1 chờ duyệt, 1 bị từ chối, 54 cơ sở Google Places |
+| Sân | 3 cơ sở hoạt động, 1 chờ duyệt, 1 bị từ chối, 54 cơ sở Google Places. Mọi cơ sở có 3–5 ảnh (ảnh Pexels, nguồn ở `backend/src/db/seed/assets/facility-photos/ATTRIBUTION.md`), 3–7 tiện ích và (2/3 số cơ sở) quy định |
 | Đặt sân | ~160 lượt trong 45 ngày qua và 7 ngày tới: đã chơi, đang chơi, sắp tới, hết hạn, người chơi huỷ, chủ sân huỷ |
 | Ghép trận | ~20 trận đã đấu, 5 kèo sắp tới (đang mở, đã chốt có chat, đã huỷ, chia tiền sân) |
 | Giải đấu | 14 giải: 2 đã kết thúc (đơn, đôi), 1 đang đấu (có trận đang đánh), 1 đã bốc thăm, 1 đã đóng đăng ký chờ bốc thăm, 7 đang mở (có phí, miễn phí, giới hạn trình độ, đã đủ người, mới 1 người, giải đôi đang ghép đội…), 1 đã huỷ (hoàn phí), 1 bản nháp; bảng xếp hạng và điểm phong độ |

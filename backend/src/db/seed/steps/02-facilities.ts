@@ -10,7 +10,9 @@ import { ownerPricingService } from '../../../services/owner/OwnerPricingService
 import { facilityReviewService } from '../../../services/admin/FacilityReviewService';
 import { DEMO_FACILITIES, type DemoFacility } from '../data/facilities';
 import { seedGooglePlacesFacilities } from '../lib/google-places';
-import { seedFacilityPhotos } from '../lib/facility-photos';
+import { seedFacilityAmenities, seedFacilityPhotos, seedFacilityRules } from '../lib/facility-photos';
+import { privateMediaService } from '../../../services/media/PrivateMediaService';
+import { facilityImageService } from '../../../services/facility/FacilityImageService';
 import { stampAt, ts } from '../lib/stamp';
 import type { SeedContext, SeedFacility } from '../context';
 
@@ -28,7 +30,43 @@ export async function seedFacilities(ctx: SeedContext): Promise<void> {
   await db.execute(sql`UPDATE court_pricings p SET created_at = ${ts(importedAt)}, updated_at = ${ts(importedAt)} FROM courts c WHERE c.id = p.court_id AND c.data_source = 'GOOGLE_PLACES_IMPORT'`);
   await db.update(users).set({ createdAt: importedAt, updatedAt: importedAt, emailVerifiedAt: importedAt }).where(eq(users.email, 'imported.venues@smashpro.vn'));
   if (report.invalid.length > 0) ctx.log(`  ! Google Places: bỏ qua ${report.invalid.length} địa điểm không hợp lệ`);
-  ctx.log(`Sân: ${DEMO_FACILITIES.length} cơ sở demo, ${report.imported} cơ sở Google Places`);
+  await dressImportedFacilities(importedAt);
+  await seedImageChangeReviews(ctx);
+  ctx.log(`Sân: ${DEMO_FACILITIES.length} cơ sở demo, ${report.imported} cơ sở Google Places (mỗi cơ sở 3–5 ảnh)`);
+}
+
+/** Plan 20: imported venues get photos, amenities and rules as if entered at import time. */
+async function dressImportedFacilities(importedAt: Date): Promise<void> {
+  const imported = await db.select({ id: facilities.id, ownerId: facilities.ownerId }).from(facilities)
+    .where(eq(facilities.dataSource, 'GOOGLE_PLACES_IMPORT')).orderBy(facilities.id);
+  for (const [offset, facility] of imported.entries()) {
+    const index = DEMO_FACILITIES.length + offset;
+    await stampAt(importedAt, () => privateMediaService.transaction(async tx => {
+      const pairs = await facilityImageService.store(seedFacilityPhotos(index), facility.ownerId, tx);
+      await facilityImageService.replace(facility.id, pairs, tx);
+    }));
+    await db.update(facilities).set({ amenities: seedFacilityAmenities(index), rules: seedFacilityRules(index) }).where(eq(facilities.id, facility.id));
+  }
+}
+
+/**
+ * Plan 20 demo of the photo review: the first approved demo venue has a new photo set waiting for the
+ * Admin; the second had one rejected (its approved photos stay live).
+ */
+async function seedImageChangeReviews(ctx: SeedContext): Promise<void> {
+  const [waiting, refused] = ctx.facilities.filter(facility => facility.status === 'ACTIVE');
+  if (!waiting || !refused) return;
+  const propose = async (facility: SeedFacility, photoIndex: number) => {
+    const shown = await facilityImageService.listOne(facility.id);
+    // New cover from the pool, then the current photos without the old cover.
+    const order = [{ newIndex: 0 }, ...shown.slice(1).map(image => ({ keepImageId: image.id }))];
+    return facilityImageService.propose(facility.ownerId, facility.id, order, seedFacilityPhotos(photoIndex, 1));
+  };
+  await stampAt(ctx.clock.at(-1, '20:15'), () => propose(waiting, 40));
+  const rejected = await stampAt(ctx.clock.at(-4, '09:30'), () => propose(refused, 41));
+  const decidedAt = ctx.clock.at(-3, '10:00');
+  await stampAt(decidedAt, () => facilityReviewService.decide(ctx.adminId, refused.id, rejected.reviewId, false, 'IMAGE_CHANGE', 'Ảnh bìa mới không phải ảnh của cơ sở. Vui lòng chụp lại mặt sân thật.'));
+  await db.update(courtOwnerReviews).set({ reviewedAt: decidedAt }).where(eq(courtOwnerReviews.id, rejected.reviewId));
 }
 
 async function seedFacility(ctx: SeedContext, spec: DemoFacility): Promise<SeedFacility> {
@@ -38,12 +76,14 @@ async function seedFacility(ctx: SeedContext, spec: DemoFacility): Promise<SeedF
   const reviewedAt = ctx.clock.at(-spec.createdDaysAgo + 1, '15:00');
   const setupAt = ctx.clock.at(-spec.createdDaysAgo + 1, '17:00');
 
-  const photos = await seedFacilityPhotos(DEMO_FACILITIES.indexOf(spec));
+  // Plan 20: photos (3–5), amenities and rules go with the owner's submission.
+  const index = DEMO_FACILITIES.indexOf(spec);
   const facility = await stampAt(submittedAt, () => ownerFacilityService.create(ownerId, {
     name: spec.name, description: spec.description, phone: spec.phone,
     address: spec.address, ward: spec.ward, city: spec.city,
     openingTime: spec.openingTime, closingTime: spec.closingTime,
-  }, photos));
+    amenities: seedFacilityAmenities(index), rules: seedFacilityRules(index),
+  }, seedFacilityPhotos(index)));
   const courtRows: Array<{ spec: DemoFacility['courts'][number]; row: { id: number } }> = [];
   for (const court of spec.courts) {
     courtRows.push({ spec: court, row: await stampAt(submittedAt, () => ownerCourtService.create(ownerId, facility.id, { name: court.name })) });

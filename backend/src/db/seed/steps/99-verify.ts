@@ -9,6 +9,9 @@ import { DEMO_ADMIN, DEMO_OWNERS, DEMO_PASSWORD, DEMO_PLAYERS, EMPTY_WALLET_KEY,
 import { walletService } from '../../../services/payments/WalletService';
 import { walletTopUpService } from '../../../services/payments/WalletTopUpService';
 import type { SeedContext } from '../context';
+import { existsSync } from 'fs';
+import { FACILITY_IMAGE_MAX, FACILITY_IMAGE_MIN } from '../../schema/facilities';
+import { privateMediaService } from '../../../services/media/PrivateMediaService';
 
 /** Final fix-ups and checks. Any problem fails the seed: a broken demo dataset is worse than none. */
 export async function finalizeAndVerify(ctx: SeedContext): Promise<void> {
@@ -70,8 +73,24 @@ export async function finalizeAndVerify(ctx: SeedContext): Promise<void> {
     if (!row || !(await passwordHasher.verify(DEMO_PASSWORD, row.hash))) problems.push(`${email}: cannot sign in with the demo password`);
   }
 
+  // Plan 20: every facility shows 3–10 photos whose files exist; the photo-review demo is in place.
+  const photoCounts = await db.execute(sql`
+    SELECT f.name, COUNT(fi.id)::int AS n FROM facilities f LEFT JOIN facility_images fi ON fi.facility_id = f.id
+    WHERE f.deleted_at IS NULL GROUP BY f.id, f.name HAVING COUNT(fi.id) < ${FACILITY_IMAGE_MIN} OR COUNT(fi.id) > ${FACILITY_IMAGE_MAX}`);
+  for (const row of photoCounts.rows as { name: string; n: number }[]) problems.push(`${row.name}: ${row.n} photos, expected ${FACILITY_IMAGE_MIN}–${FACILITY_IMAGE_MAX}`);
+  const keys = await db.execute(sql`
+    SELECT m.storage_key FROM facility_images fi JOIN media_files m ON m.id IN (fi.media_id, fi.thumb_media_id)`);
+  let missingFiles = 0;
+  for (const row of keys.rows as { storage_key: string }[]) {
+    if (!existsSync(privateMediaService.storage.pathFor(row.storage_key))) missingFiles++;
+  }
+  if (missingFiles) problems.push(`${missingFiles} facility photo files are missing from private storage`);
+  const imageReviews = await db.execute(sql`SELECT status, COUNT(*)::int AS n FROM court_owner_reviews WHERE kind = 'IMAGE_CHANGE' GROUP BY status`);
+  const byStatus = new Map((imageReviews.rows as { status: string; n: number }[]).map(row => [row.status, row.n]));
+  if (byStatus.get('PENDING') !== 1 || byStatus.get('REJECTED') !== 1) problems.push(`photo review demo: expected 1 pending and 1 rejected IMAGE_CHANGE, got ${JSON.stringify(Object.fromEntries(byStatus))}`);
+
   if (problems.length > 0) throw new Error(`Seed verification failed:\n  - ${problems.join('\n  - ')}`);
-  ctx.log(`Kiểm tra: sổ ví khớp số dư (${resequenced} dòng sắp lại theo thời gian), đối soát Tài chính 0 chỗ lệch, không gửi email, đăng nhập được`);
+  ctx.log(`Kiểm tra: sổ ví khớp số dư (${resequenced} dòng sắp lại theo thời gian), đối soát Tài chính 0 chỗ lệch, không gửi email, đăng nhập được, mỗi cơ sở đủ ảnh`);
 }
 
 export async function printSummary(): Promise<void> {
