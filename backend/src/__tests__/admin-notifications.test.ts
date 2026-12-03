@@ -259,7 +259,7 @@ describe('Admin notifications', () => {
 
   it('notifies Admins when an owner submits a facility for approval and links to the pending queue', async () => {
     const created = await withFacilityPhotos(request(app).post('/api/v1/owner/facilities').set('x-user-id', String(owner)), {
-      name: 'Sân Chờ Duyệt', address: '1 Đường A', district: '', city: '01', ward: '00004',
+      name: 'Sân Chờ Duyệt', address: '1 Đường A', district: '', city: '79', ward: '27478',
       phone: '0900000000',
       openingTime: '06:00', closingTime: '22:00',
     });

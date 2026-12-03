@@ -41,7 +41,7 @@ async function seedFacility(ctx: SeedContext, spec: DemoFacility): Promise<SeedF
   const photos = await seedFacilityPhotos(DEMO_FACILITIES.indexOf(spec));
   const facility = await stampAt(submittedAt, () => ownerFacilityService.create(ownerId, {
     name: spec.name, description: spec.description, phone: spec.phone,
-    address: spec.address, ward: spec.ward, district: spec.district, city: spec.city,
+    address: spec.address, ward: spec.ward, city: spec.city,
     openingTime: spec.openingTime, closingTime: spec.closingTime,
   }, photos));
   const courtRows: Array<{ spec: DemoFacility['courts'][number]; row: { id: number } }> = [];
