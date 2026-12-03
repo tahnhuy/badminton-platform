@@ -1202,3 +1202,32 @@ Design approved by the human owner on 2026-11-22: prototype `docs/design/smashpr
 ### Shared location controls — approved 2026-11-30
 
 `components/common/location-select.tsx` and `location-fields.tsx` compose approved Radix Popover and existing UI primitives. `shared/hooks/use-location-catalog.ts` fetches the public internal catalog once via React Query. City/ward values are selected codes, search drafts stay local, province changes clear ward. Current-address writes require both levels; old district data is shown only as reference. Applied to booking discovery, match discovery/booking, external court forms, owner facility/address proposals, partnership request and admin facility forms/filters. Full contract: `docs/features/platform/locations/tech-design.md`.
+
+## Trang sân — đợt giao diện 2 (Kế hoạch 20, 2026-12-03)
+
+Nguồn: [`plans/20_thiet-ke-lai-trang-san.md`](../plans/20_thiet-ke-lai-trang-san.md) (tiến độ và lệch kế hoạch), bàn giao ở [`plans/20_ban-giao.md`](../plans/20_ban-giao.md). Mẫu tham khảo do người dùng gửi; **chỉ hiển thị dữ liệu thật** (không bản đồ, đánh giá, yêu thích, số liệu giới thiệu). Không thêm thư viện: ảnh/lightbox dùng Radix Dialog + `AuthorizedImage`, chip dùng `ToggleGroup`, sắp xếp dùng `Select`, menu neo là `<a href="#…">`.
+
+**Ảnh cơ sở**
+- Mỗi cơ sở 3–10 ảnh (`FACILITY_IMAGE_MIN/MAX` trong `shared/constants/facility-amenities.ts`, khớp backend), ảnh đầu là **ảnh bìa**. Thẻ và gallery dùng `thumbUrl` (~800 px); chỉ lightbox mở `url` gốc. Ảnh là media riêng tư (`/api/v1/media/:id`, cần phiên).
+- Chọn ảnh: `components/common/image-set-field.tsx` (+ `image-set.ts`): nút "Chọn ảnh" hoặc kéo thả, xem trước bằng object URL (thu hồi khi bỏ ảnh/unmount), menu mỗi ảnh (đặt làm ảnh bìa, dời trước/sau, xóa) để dùng được bằng bàn phím. Multipart: `payload` JSON + các file `images`; thứ tự gửi bằng `imageSetParts` (`{ keepImageId }` / `{ newIndex }`).
+- Cơ sở chưa có ảnh: `FacilityCoverFallback` (hình sân vẽ nét, trang trí). Sân không có ảnh riêng: `components/common/court-number-art.tsx` (hình sân đánh số).
+- Xem ảnh lớn: `components/common/image-lightbox.tsx` (←/→, "2 / 5", mở từ state nên người mở tự trả focus qua `onClosed`).
+
+**Tiện ích và quy định**
+- Danh mục cố định 10 mã ở `shared/constants/facility-amenities.ts` (nhãn + icon lucide), dùng chung chủ sân, Admin, người chơi; test backend `facility-amenities-sync.test.ts` giữ khớp với `FACILITY_AMENITIES`. Chọn bằng `components/common/amenity-picker.tsx`. Quy định là văn bản tự do (≤ 2000 ký tự), hiển thị giữ xuống dòng.
+
+**Chủ sân / Admin**
+- Form tạo cơ sở (chủ sân: `OwnerForm` + `children`/`validate`; Admin: `CreateFacilityModal`) thêm `FacilityExtrasFields` (ảnh, tiện ích, quy định), chặn gửi khi dưới 3 ảnh.
+- Trang cơ sở của chủ sân: `FacilityMediaPanel` — ảnh hiện tại, "Đổi ảnh" gửi đề xuất cho Admin (ảnh cũ vẫn hiển thị trong lúc chờ), rút đề xuất, lý do từ chối gần nhất; tiện ích/quy định lưu ngay.
+- Duyệt (Admin): review `IMAGE_CHANGE` so ảnh hiện tại và ảnh đề xuất (`FacilityPhotoGrid`, `reviewPhotos`).
+
+**`/courts` (mẫu 1)**
+- Hero gọn, thanh tìm kiếm `CourtSearchFilters` nổi trên mép hero; lọc nhanh 6 tiện ích (một hàng cuộn ngang trên điện thoại); sắp xếp; lưới/danh sách (nhớ bằng `localStorage` có `try/catch`). `amenities`, `sort` nằm trên URL cùng các bộ lọc cũ.
+- `FacilityCard`: ảnh bìa, "Còn trống N/M sân" khi lọc khung giờ, tối đa 3 tiện ích + "+N", giá từ. **Cả thẻ là link** vào trang cơ sở (tên cơ sở là link phủ thẻ — một link duy nhất cho bàn phím/trình đọc màn hình); nút "Đặt sân" nằm trên lớp phủ, mở trang cơ sở ở `#dat-san`.
+
+**`/facilities/:id` (mẫu 4)**
+- Hero (đường dẫn, mô tả, địa chỉ, giờ, hotline) + `FacilityGallery` (ảnh bìa, 3 ảnh nhỏ, "+N ảnh"; trên điện thoại ảnh lên đầu); `FacilityAnchorNav` dính dưới header (`top-16`, `IntersectionObserver`, `aria-current`); các khối có `scroll-mt-32`.
+- Dữ liệu qua TanStack Query: `useFacilityDetail` và `useFacilityAvailability` (lịch mọi sân trong ngày, làm mới 30 s). Trạng thái từng sân tính ở `utils/courtDayStatus.ts` theo giờ Asia/Ho_Chi_Minh, luôn có chữ (không chỉ màu).
+- Cột bên dính: Giờ hoạt động (Đang mở/Đã đóng cửa), Bảng giá tham khảo; khung **Đặt sân nhanh** (`id="dat-san"`) và "Lịch sân hôm nay" thuộc bước U3.
+
+**Kiểm thử:** `e2e/court-search-ui.spec.ts`, `e2e/booking-date-facility-ui.spec.ts`, `e2e/facility-photos-ui.spec.ts`; mock multipart bằng `e2e/multipart-helpers.ts` (`multipartParts`, `pickPhotos`). `mockAuthApi` khớp **đúng nguyên đường dẫn**, nên mỗi API (`/facilities/:id`, `/facilities/:id/availability`, `/media/:id`) cần handler riêng.

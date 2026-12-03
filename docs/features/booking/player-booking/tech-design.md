@@ -855,3 +855,10 @@ UI-only change for `/courts/:courtId` and its AvailabilityGrid, pending user rev
 ### Frontend checkout presentation — D05, 2026-11-19
 
 Summary, pending and booking detail use shared panel/row/state presentation and Radix payment/cancel dialogs. Existing controller statements, coverage/pricing computation, consent/expiry conditions, payloads, redirects, status polling and last-good behavior remain unchanged; no API/backend modifications. Real dev summary was checked read-only. A dedicated `badminton_test` backend (port 3010) verified hold → Mock payment → confirmation → cancellation; this is not external VNPAY certification. Details and cleanup evidence: frontend batch review D05.
+
+### Facility search, facility page and per-facility schedule — Plan 20 (2026-12-03)
+
+- `GET /api/v1/facilities` adds query `amenities=A,B` (facilities having every code) and `sort=price_asc|price_desc|name` (default keeps lowest price first). Each item adds `courtCount` (bookable priced courts), `availableCourtCount` (courts free in the requested window, `null` without one), `amenities` and `cover` (`{ url, thumbUrl }` or `null`).
+- `GET /api/v1/facilities/:id` adds `images[]`, `amenities`, `rules`, `priceRange { min, max }` and, per court, `priceTo`, `surfaceType`, `surfaceBrand`, `surfaceThicknessMm`, `condition`. The per-court price subquery now qualifies `courts.id` (previously it compared `court_pricings.court_id` with `court_pricings.id` and could show a wrong price).
+- New `GET /api/v1/facilities/:id/availability?date=&durationMinutes=` returns every ACTIVE court of an ACTIVE facility for one day: free `intervals` (same computation as the single-court availability) and `busy` ranges (`BOOKED`/`BLOCKED`, no booker identity).
+- Frontend: `/courts` cards and `/facilities/:id` follow `frontend.md` "Trang sân — đợt giao diện 2". Checkout and booking APIs are unchanged; the facility page leads to the existing court schedule (`/courts/:id?date=`) and, from U3, to `/bookings/new` with the same parameters.
