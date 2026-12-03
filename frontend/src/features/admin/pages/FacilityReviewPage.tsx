@@ -4,6 +4,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ClipboardCheck, Building2 } from 'lucide-react';
 import { PageContainer, PageHeader } from '@/components/common/page-layout';
 import { ContentPanel, DetailRow } from '@/components/common/content-panel';
+import { FacilityPhotoGrid } from '@/components/common/facility-photo-grid';
+import { reviewPhotos } from '@/components/common/facility-photos';
 import { DataTable } from '@/components/common/data-table';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
@@ -31,7 +33,7 @@ function ReviewAttempt({ review, facilityId, courtId, changed, facility }: { rev
   }
   return <article className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-base font-bold">{review.kind === 'COURT_DELETION' ? 'Yêu cầu xóa sân' : review.kind === 'ADDRESS_CHANGE' ? 'Đề xuất thay đổi địa chỉ' : 'Hồ sơ đăng ký'}</h3>
+      <h3 className="text-base font-bold">{review.kind === 'COURT_DELETION' ? 'Yêu cầu xóa sân' : review.kind === 'ADDRESS_CHANGE' ? 'Đề xuất thay đổi địa chỉ' : review.kind === 'IMAGE_CHANGE' ? 'Đề xuất đổi ảnh cơ sở' : 'Hồ sơ đăng ký'}</h3>
       <Badge variant={review.status === 'APPROVED' ? 'success' : 'neutral'}>{review.status === 'PENDING' ? 'Chờ duyệt' : review.status === 'APPROVED' ? 'Đã duyệt' : 'Bị từ chối'}</Badge>
     </div>
     <p className="text-xs text-muted-foreground">Gửi lúc: {formatDate(review.submittedAt)}{review.reviewedAt ? ` · Xử lý lúc: ${formatDate(review.reviewedAt)}` : ''}</p>
@@ -40,13 +42,24 @@ function ReviewAttempt({ review, facilityId, courtId, changed, facility }: { rev
       <div><p className="text-xs font-semibold text-muted-foreground">Địa chỉ đề xuất</p><p className="mt-1 text-sm">{['address', 'ward', 'district', 'city'].map(key => review.submittedValues[key]).filter(Boolean).join(', ')}</p></div>
     </div>}
     <div>{Object.entries(review.submittedValues).filter(([key]) => ['name', 'description', 'phone', 'address', 'ward', 'district', 'city', 'openingTime', 'closingTime'].includes(key)).map(([key, value]) => <DetailRow key={key} label={({ name: 'Tên', description: 'Mô tả', phone: 'Điện thoại', address: 'Địa chỉ đề xuất', ward: 'Phường/xã', district: 'Quận/huyện', city: 'Tỉnh/thành', openingTime: 'Mở cửa', closingTime: 'Đóng cửa' } as Record<string, string>)[key]} value={value == null ? 'Không cung cấp' : String(value)} />)}</div>
+    {/* Plan 20: photos sent with an onboarding attempt, or current vs proposed photos of an image change. */}
+    {review.kind === 'IMAGE_CHANGE' && <div className="grid gap-4 lg:grid-cols-2">
+      <section className="space-y-2"><h4 className="text-xs font-semibold text-muted-foreground">Ảnh hiện tại</h4>
+        {facility.images?.length ? <FacilityPhotoGrid images={facility.images} label="Ảnh hiện tại" /> : <p className="text-sm text-muted-foreground">Chưa có ảnh.</p>}</section>
+      <section className="space-y-2"><h4 className="text-xs font-semibold text-muted-foreground">Ảnh đề xuất</h4>
+        <FacilityPhotoGrid images={reviewPhotos(review.submittedValues)} label="Ảnh đề xuất" /></section>
+    </div>}
+    {review.kind === 'ONBOARDING' && !courtId && reviewPhotos(review.submittedValues).length > 0 && <section className="space-y-2">
+      <h4 className="text-xs font-semibold text-muted-foreground">Ảnh gửi kèm hồ sơ</h4>
+      <FacilityPhotoGrid images={reviewPhotos(review.submittedValues)} label="Ảnh gửi kèm" />
+    </section>}
     {review.kind === 'COURT_DELETION' && <div className="space-y-3"><DetailRow label="Lý do yêu cầu xóa" value={String(review.submittedValues.reason ?? '')} /><Alert variant="warning">Duyệt yêu cầu sẽ ẩn sân khỏi danh sách đặt mới và giữ lại lịch sử. Không thể duyệt khi còn booking sắp diễn ra hoặc đang chơi.</Alert></div>}
     {review.rejectionReason && <Alert variant="warning">Lý do từ chối: {review.rejectionReason}</Alert>}
     {review.status === 'PENDING' && <form className="space-y-3 border-t border-border pt-4" onSubmit={(event: FormEvent) => { event.preventDefault(); void decide(false); }}>
       <label className="block space-y-2 text-sm font-semibold">Lý do từ chối (bắt buộc khi từ chối)<Textarea required value={reason} onChange={event => setReason(event.target.value)} />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant={review.kind === 'COURT_DELETION' ? 'danger-soft' : 'default'} disabled={busy} onClick={() => void decide(true)}>{review.kind === 'COURT_DELETION' ? 'Duyệt xóa sân' : 'Duyệt hồ sơ'}</Button>
+        <Button type="button" variant={review.kind === 'COURT_DELETION' ? 'danger-soft' : 'default'} disabled={busy} onClick={() => void decide(true)}>{review.kind === 'COURT_DELETION' ? 'Duyệt xóa sân' : review.kind === 'IMAGE_CHANGE' ? 'Duyệt bộ ảnh mới' : 'Duyệt hồ sơ'}</Button>
         <Button variant="danger-soft" type="submit" disabled={busy || !reason.trim()}>Từ chối hồ sơ</Button>
       </div>
     </form>}
@@ -57,7 +70,7 @@ function ReviewHistory({ facilityId, courtId, changed, facility }: { facilityId:
   const [page, setPage] = useState(1);
   const path = `/api/v1/admin/facilities/${facilityId}${courtId ? `/courts/${courtId}` : ''}/reviews?page=${page}&limit=10`;
   const resource = useApiResource<{ data: FacilityReview[]; meta: { totalPages: number } }>(path, true);
-  return <ContentPanel title={courtId ? 'Lịch sử xét duyệt sân' : 'Hồ sơ cơ sở và địa chỉ'} icon={ClipboardCheck}>
+  return <ContentPanel title={courtId ? 'Lịch sử xét duyệt sân' : 'Hồ sơ cơ sở, địa chỉ và ảnh'} icon={ClipboardCheck}>
     {resource.loading && <div role="status" className="space-y-2">
       <p className="text-sm text-muted-foreground">Đang tải hồ sơ…</p>
       <Skeleton className="h-24 w-full" />

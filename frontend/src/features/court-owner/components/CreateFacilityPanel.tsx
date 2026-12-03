@@ -10,6 +10,8 @@ import { Feedback } from './OwnerUi';
 import { useOwnerAction } from '../hooks/useOwnerAction';
 import { ownerApi } from '../services/owner-api';
 import type { Facility } from '../types/owner';
+import { FacilityExtrasFields } from '@/components/common/facility-extras-fields';
+import { emptyFacilityExtras, facilityFormData, photosError, type FacilityExtrasDraft } from '@/components/common/facility-extras';
 
 const HINT = 'Cơ sở và sân chỉ nhận đặt sau khi Admin duyệt và đã có giá hợp lệ.';
 
@@ -17,8 +19,16 @@ const HINT = 'Cơ sở và sân chỉ nhận đặt sau khi Admin duyệt và đ
 function CreateFacilityForm({ onCreated }: { onCreated: () => void }) {
   const workspace = useOwnerWorkspace();
   const action = useOwnerAction();
+  // Plan 20: 3–10 photos, amenities and rules go with the facility in one multipart request.
+  const [extras, setExtras] = useState<FacilityExtrasDraft>(emptyFacilityExtras);
+  const [photoError, setPhotoError] = useState('');
+  const validate = () => { const message = photosError(extras.images); setPhotoError(message); return !message; };
   return <>
-    <OwnerForm fields={[...metadataFields, ...locationFields]} title="Gửi cơ sở để duyệt" busy={action.busy} submit={values => void action.run(async () => { const result = await ownerApi.write<Facility>('/facilities', values); workspace.select(result.data.id); workspace.refresh(); onCreated(); })} />
+    <OwnerForm fields={[...metadataFields, ...locationFields]} title="Gửi cơ sở để duyệt" busy={action.busy} validate={validate}
+      submit={values => void action.run(async () => { const result = await ownerApi.upload<Facility>('/facilities', facilityFormData(values, extras)); workspace.select(result.data.id); workspace.refresh(); onCreated(); })}>
+      <FacilityExtrasFields value={extras} disabled={action.busy} photoError={photoError}
+        onChange={next => { setExtras(next); if (photoError) setPhotoError(photosError(next.images)); }} />
+    </OwnerForm>
     <Feedback {...action} />
   </>;
 }

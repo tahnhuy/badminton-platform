@@ -80,6 +80,10 @@ export interface Facility {
   sourceRef: string | null;
   confirmedAt: string | null;
   imageUrl: string | null;
+  /** Plan 20 (detail only) */
+  images?: { id: number; position: number; url: string; thumbUrl: string }[];
+  amenities?: string[];
+  rules?: string | null;
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;

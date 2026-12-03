@@ -17,6 +17,7 @@ import { metadataFields, locationFields, courtFields } from '../components/owner
 import { ReviewPanel } from '../components/ReviewPanel';
 import { CreateFacilityAction, CreateFacilityPanel } from '../components/CreateFacilityPanel';
 import { CourtDeletionAction } from '../components/CourtDeletionAction';
+import { FacilityMediaPanel } from '../components/FacilityMediaPanel';
 import { CourtProfileForm } from '../components/CourtProfileForm';
 import { CourtProfileHistory } from '../components/CourtProfileHistory';
 import { CourtStandardPanel } from '../components/CourtStandardPanel';
@@ -104,7 +105,7 @@ export function OwnerFacilityPage() {
   return <div className="flex min-w-0 flex-col gap-6"><PageHeader title="Quản lý cơ sở" description={facility && <span className="flex flex-wrap items-center gap-2"><strong className="text-foreground">{facility.name}</strong><Status value={facility.status} /></span>} actions={<><Button type="button" variant="outline" className="h-11" onClick={reload}><RefreshCw aria-hidden="true" />Làm mới cơ sở</Button><CreateFacilityAction /></>} />
     <ResourceState {...resource} retry={reload}>{facility && <Tabs value={tab} onValueChange={changeTab} className="min-w-0">
       <TabsList aria-label="Nội dung quản lý cơ sở"><TabsTrigger value="info">Thông tin</TabsTrigger><TabsTrigger value="courts">Sân<span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{facility.courts?.length ?? 0}</span></TabsTrigger><TabsTrigger value="reviews">Lịch sử duyệt</TabsTrigger><TabsTrigger value="handover">Tiếp nhận cơ sở</TabsTrigger></TabsList>
-      <TabsContent value="info" forceMount className="pt-6"><FacilityEditors facility={facility} reload={reload} /></TabsContent>
+      <TabsContent value="info" forceMount className="flex flex-col gap-6 pt-6"><FacilityEditors facility={facility} reload={reload} /><FacilityMediaPanel key={facility.updatedAt} facility={facility} reload={reload} /></TabsContent>
       <TabsContent value="courts" forceMount className="pt-6"><CourtManagement facility={facility} reload={reload} /></TabsContent>
       <TabsContent value="reviews" forceMount className="pt-6"><ReviewPanel target="facility" path={`/facilities/${workspace.facilityId}/reviews`} /></TabsContent>
       <TabsContent value="handover" forceMount className="pt-6"><FacilityHandoverPanel changed={reload} /></TabsContent>
