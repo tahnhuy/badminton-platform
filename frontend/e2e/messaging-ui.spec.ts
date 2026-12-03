@@ -333,8 +333,25 @@ for (const delivery of ['sync', 'socket-before-history'] as const) {
     const historyGate = new Promise<void>(resolve => { releaseHistory = resolve; });
     let historyRequested = false;
     let readSeq = 0;
-    const sockets: import('@playwright/test').WebSocketRoute[] = [];
-    await page.routeWebSocket('**/api/v1/ws/messaging', socket => { sockets.push(socket); });
+    const sockets = new Set<import('@playwright/test').WebSocketRoute>();
+    // Interception can run before the browser opens the socket. Wait for a
+    // client handshake so the frame reaches the active connection (including
+    // when StrictMode closes the first connection and mounts another).
+    await page.addInitScript(() => {
+      const NativeWebSocket = window.WebSocket;
+      window.WebSocket = class extends NativeWebSocket {
+        constructor(url: string | URL, protocols?: string | string[]) {
+          super(url, protocols);
+          if (String(url).endsWith('/api/v1/ws/messaging')) {
+            this.addEventListener('open', () => this.send('e2e:messaging-ready'), { once: true });
+          }
+        }
+      };
+    });
+    await page.routeWebSocket('**/api/v1/ws/messaging', socket => {
+      socket.onMessage(data => { if (data === 'e2e:messaging-ready') sockets.add(socket); });
+      socket.onClose(() => { sockets.delete(socket); });
+    });
     await page.route('**/api/v1/conversations?*', route => route.fulfill({
       json: { data: [directConversation], meta: { page: 1, limit: 50, total: 1 } },
     }));
@@ -357,7 +374,7 @@ for (const delivery of ['sync', 'socket-before-history'] as const) {
     await page.goto('/messages/101');
     if (delivery === 'socket-before-history') {
       await expect.poll(() => historyRequested).toBe(true);
-      await expect.poll(() => sockets.length).toBeGreaterThan(0);
+      await expect.poll(() => sockets.size).toBeGreaterThan(0);
       for (const socket of sockets) socket.send(JSON.stringify({ type: 'message.created', data: message }));
       await expect.poll(() => readSeq).toBe(1);
       releaseHistory();
