@@ -80,7 +80,7 @@
 
 ## 3. Phần 1 — Tính năng: ảnh, tiện ích, quy định
 
-### 3.1 Dữ liệu (migration `0047_facility_images_amenities`)
+### 3.1 Dữ liệu (migration `0048_facility_images_amenities`)
 
 **Bảng mới `facility_images`** (ảnh **đang hiển thị** của cơ sở)
 
@@ -114,7 +114,7 @@ Ràng buộc: `CHECK position BETWEEN 1 AND 10`, `UNIQUE (facility_id, position)
 | `EQUIPMENT_RENTAL` | Thuê vợt, mua cầu | `ShoppingBag` |
 | `LIGHTING` | Đèn chuẩn thi đấu | `Lightbulb` |
 
-Danh mục khai báo **một lần** ở backend (`shared/constants/facility-amenities.ts`, dùng cho Zod + CHECK) và một bản nhãn/icon ở frontend (`features/booking/utils/amenities.ts`); test đối chiếu hai danh sách khớp nhau.
+Danh mục khai báo **một lần** ở backend (`FACILITY_AMENITIES` trong `db/schema/facilities.ts`, cạnh `SURFACE_TYPES`; dùng cho Zod + CHECK) và một bản nhãn/icon ở frontend (`features/booking/utils/amenities.ts`); test đối chiếu hai danh sách khớp nhau.
 
 **`court_owner_reviews`**: mở rộng `kind` thêm **`IMAGE_CHANGE`** (bắt buộc `facility_id`). `submitted_values` = `{ images: [{ mediaId, thumbMediaId }], }` theo thứ tự (phần tử đầu là ảnh bìa).
 
@@ -257,7 +257,7 @@ Danh mục khai báo **một lần** ở backend (`shared/constants/facility-ame
 
 | Bước | Nội dung | Kiểm thử của bước |
 |---|---|---|
-| **F1** | Migration 0047 (`facility_images`, `amenities`, `rules`, `kind IMAGE_CHANGE`), danh mục tiện ích, cập nhật `database-schema.md`, `migration-slot-log.md` | migration chạy trên DB trống + DB có dữ liệu |
+| **F1** | Migration 0048 (`facility_images`, `amenities`, `rules`, `kind IMAGE_CHANGE`), danh mục tiện ích, cập nhật `database-schema.md`, `migration-slot-log.md` | migration chạy trên DB trống + DB có dữ liệu |
 | **F2** | Pipeline ảnh: `maxCount` theo ngữ cảnh, `makeThumbnail`, resolver `facility-image` | unit + hồi quy Social/Messaging |
 | **F3** | API chủ sân + Admin: tạo cơ sở multipart, tiện ích/quy định, `IMAGE_CHANGE` (gửi/rút/duyệt/từ chối) | vitest service + route |
 | **F4** | API người chơi: tìm kiếm (`cover`, `amenities`, `sort`, `availableCourtCount`), chi tiết mở rộng, `GET /facilities/:id/availability` | vitest |
@@ -269,6 +269,25 @@ Danh mục khai báo **một lần** ở backend (`shared/constants/facility-ame
 | **U4** | Dọn code thừa, cập nhật tài liệu, chạy toàn bộ UI suite + E2E nightly cục bộ | toàn bộ `*-ui.spec.ts`, nightly |
 
 Commit tách code và tài liệu như các đợt trước; không push khi chưa được yêu cầu.
+
+---
+
+### Tiến độ
+
+Cập nhật mỗi khi một bước xong (commit, kết quả test, ghi chú lệch so với kế hoạch).
+
+| Bước | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|
+| F1 | ✅ Xong (2026-12-03) | `ae688b9` | Migration là **0048** (0047 đã dùng ở PR #53). Danh mục tiện ích đặt trong `db/schema/facilities.ts` cạnh `SURFACE_TYPES` thay vì `shared/constants`. Test: `facility-images-schema.test.ts` 4/4; các test owner/facility/review 15 file, 115 test qua; `verify:migrations` OK. DB dev chưa áp (tự áp khi chạy backend). |
+| F2 | 🔄 Đang làm (2026-12-03) | | |
+| F3 | ⏳ Chưa làm | | |
+| F4 | ⏳ Chưa làm | | |
+| F5 | ⏳ Chưa làm | | |
+| F6 | ⏳ Chưa làm | | |
+| U1 | ⏳ Chưa làm | | |
+| U2 | ⏳ Chưa làm | | |
+| U3 | ⏳ Chưa làm | | |
+| U4 | ⏳ Chưa làm | | |
 
 ---
 
