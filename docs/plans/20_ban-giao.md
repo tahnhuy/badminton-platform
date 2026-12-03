@@ -58,8 +58,7 @@ Kế hoạch: mục 4.2 (Lịch sân hôm nay, cột phải). `id="dat-san"` là
 
 ### U4 — Dọn dẹp, tài liệu, kiểm thử toàn bộ
 
-- Thêm mục "Trang sân (đợt 2)" vào `docs/architecture/frontend.md` (bố cục, component, danh mục tiện ích, quy tắc ảnh). `frontend/README.md` đã cập nhật phần CSS/icon ở đợt 2.
-- Cập nhật tài liệu feature theo mục 7 của kế hoạch 20 (`court-owner`, `admin/court-management`, `booking/player-booking`).
+- **Đã cập nhật tới U2** (`6c4c4b8`): mục "Trang sân — đợt giao diện 2" trong `docs/architecture/frontend.md`; mục Plan 20 trong `features/court-owner/{prd,tech-design}.md`, `features/admin/court-management/{prd,tech-design}.md`, `features/booking/player-booking/tech-design.md`; `database-schema.md`, `migration-slot-log.md`, `testing/demo-accounts.md`. Ở U4 chỉ bổ sung phần U3 (Lịch hôm nay, Đặt sân nhanh).
 - Chạy: toàn bộ UI (`npx playwright test -c playwright.sign-in.config.ts`, ~25 phút), backend (`npm test` trong `backend`), và **2 spec backend thật đang treo**: `e2e/court-owner-flow.spec.ts`, `e2e/demo/demo-owner-admin-onboarding.spec.ts` (đã sửa để chọn ảnh và kiểm thẻ mới, chưa chạy vì cổng 3000 bận).
 
 ---
