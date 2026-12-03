@@ -10,6 +10,7 @@ import { ownerPricingService } from '../../../services/owner/OwnerPricingService
 import { facilityReviewService } from '../../../services/admin/FacilityReviewService';
 import { DEMO_FACILITIES, type DemoFacility } from '../data/facilities';
 import { seedGooglePlacesFacilities } from '../lib/google-places';
+import { seedFacilityPhotos } from '../lib/facility-photos';
 import { stampAt, ts } from '../lib/stamp';
 import type { SeedContext, SeedFacility } from '../context';
 
@@ -37,11 +38,12 @@ async function seedFacility(ctx: SeedContext, spec: DemoFacility): Promise<SeedF
   const reviewedAt = ctx.clock.at(-spec.createdDaysAgo + 1, '15:00');
   const setupAt = ctx.clock.at(-spec.createdDaysAgo + 1, '17:00');
 
+  const photos = await seedFacilityPhotos(DEMO_FACILITIES.indexOf(spec));
   const facility = await stampAt(submittedAt, () => ownerFacilityService.create(ownerId, {
     name: spec.name, description: spec.description, phone: spec.phone,
     address: spec.address, ward: spec.ward, district: spec.district, city: spec.city,
     openingTime: spec.openingTime, closingTime: spec.closingTime,
-  }));
+  }, photos));
   const courtRows: Array<{ spec: DemoFacility['courts'][number]; row: { id: number } }> = [];
   for (const court of spec.courts) {
     courtRows.push({ spec: court, row: await stampAt(submittedAt, () => ownerCourtService.create(ownerId, facility.id, { name: court.name })) });

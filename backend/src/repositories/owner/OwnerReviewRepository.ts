@@ -23,6 +23,11 @@ export const ownerReviewRepository = {
     const [row] = await executor.select().from(courtOwnerReviews).where(and(targetWhere(target), eq(courtOwnerReviews.kind, kind), eq(courtOwnerReviews.status, 'PENDING')));
     return row ?? null;
   },
+  /** Deletes a review only while it is still PENDING (withdrawn proposal); decided attempts are never removed. */
+  async removePending(id: number, tx: OwnerTransaction) {
+    const removed = await tx.delete(courtOwnerReviews).where(and(eq(courtOwnerReviews.id, id), eq(courtOwnerReviews.status, 'PENDING'))).returning({ id: courtOwnerReviews.id });
+    return removed.length > 0;
+  },
   async list(target: ReviewTarget, page: number, limit: number) {
     const [rows, [total]] = await Promise.all([
       db.select().from(courtOwnerReviews).where(targetWhere(target)).orderBy(desc(courtOwnerReviews.createdAt), desc(courtOwnerReviews.id)).limit(limit).offset((page - 1) * limit),

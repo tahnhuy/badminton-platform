@@ -3,7 +3,7 @@ import request from 'supertest';
 import { app } from '../app';
 import { db, courts, courtOwnerReviews, facilities, bookings, courtPricings } from '../db';
 import { eq } from 'drizzle-orm';
-import { createTestUser } from './test-helpers';
+import { createTestUser, testFacilityPhotos, withFacilityPhotos } from './test-helpers';
 import { ownerFacilityService } from '../services/owner/OwnerFacilityService';
 import { bookingService } from '../services/booking/booking.service';
 import { addDaysToDateString, todayInAppTimezone } from '../services/booking/availability.service';
@@ -12,7 +12,7 @@ const body = { name: 'Owner club', phone: '0900000000', address: '1 Test', distr
 async function setup() {
   const owner = await createTestUser({ role: 'COURT_OWNER' });
   const admin = await createTestUser({ role: 'ADMIN' });
-  const facility = await ownerFacilityService.create(owner.id, body);
+  const facility = await ownerFacilityService.create(owner.id, body, await testFacilityPhotos());
   const [review] = await db.select().from(courtOwnerReviews).where(eq(courtOwnerReviews.facilityId, facility.id));
   return { owner, admin, facility, review };
 }
@@ -27,10 +27,10 @@ describe('Owner management and Admin review integration', () => {
     const agent = request.agent(app);
     const login = await agent.post('/api/v1/auth/login').send({ email: owner.email, password: owner.plainPassword });
     expect(login.status).toBe(200);
-    expect((await agent.post('/api/v1/owner/facilities').send(body)).status).toBe(403);
+    expect((await withFacilityPhotos(agent.post('/api/v1/owner/facilities'), body)).status).toBe(403);
     const cookie = (login.headers['set-cookie'] as unknown as string[]).find(v => v.startsWith('csrf_token='))!;
     const csrf = cookie.split(';')[0].split('=')[1];
-    const created = await agent.post('/api/v1/owner/facilities').set('X-CSRF-Token', csrf).send(body);
+    const created = await withFacilityPhotos(agent.post('/api/v1/owner/facilities').set('X-CSRF-Token', csrf), body);
     expect(created.status).toBe(201);
     expect(created.body.data).toMatchObject({ status: 'PENDING_APPROVAL', ward: 'Phường Ba Đình', ownerId: owner.id });
     expect((await agent.get('/api/v1/owner/facilities')).body.meta.total).toBe(1);

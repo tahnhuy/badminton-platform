@@ -2,6 +2,7 @@ import multer from 'multer';
 import type { Request, Response, NextFunction } from 'express';
 import { AppError } from '../errors/AppError';
 import { MEDIA_IMAGE_MAX_BYTES, MEDIA_IMAGE_MAX_COUNT } from '../validation/media-images';
+import { FACILITY_IMAGE_MAX } from '../db/schema/facilities';
 
 // Multipart parsing for private images (Social Tech Design §7.4): memory storage,
 // 5 MB per image, at most 4 images, bounded parts. Mounted by SOC-03 / MSG-04 routes.
@@ -47,4 +48,18 @@ export function parsePrivateImages(field: string, invalidImageCode: string, payl
       next();
     });
   };
+}
+
+/** Facility photos (plan 20): field `images`, up to 10 files, JSON in `payload`. */
+export function parseFacilityImages() {
+  return parsePrivateImages('images', 'FACILITY_IMAGE_INVALID', 'payload', 'FACILITY_IMAGE_LIMIT', {
+    maxCount: FACILITY_IMAGE_MAX,
+    limitMessage: `Mỗi cơ sở tối đa ${FACILITY_IMAGE_MAX} ảnh.`,
+    invalidMessage: 'Ảnh cơ sở phải là JPEG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh.',
+  });
+}
+
+/** Files of a multipart field as UploadedImage values (empty when the request was JSON). */
+export function uploadedImages(req: Request, field = 'images'): { buffer: Buffer; mimetype: string }[] {
+  return ((req.files as Record<string, Express.Multer.File[]> | undefined)?.[field] ?? []).map(file => ({ buffer: file.buffer, mimetype: file.mimetype }));
 }

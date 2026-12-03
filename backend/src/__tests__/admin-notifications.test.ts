@@ -4,7 +4,7 @@ import request from 'supertest';
 import { and, eq } from 'drizzle-orm';
 import { app } from '../app';
 import { db, posts, notifications, paymentRefunds, payments, systemConfigs, systemConfigAudit, facilities, courts, bookings } from '../db';
-import { createTestUser, TEST_WITHDRAWAL_PIN, ensureWithdrawalPin } from './test-helpers';
+import { createTestUser, TEST_WITHDRAWAL_PIN, ensureWithdrawalPin, withFacilityPhotos } from './test-helpers';
 import { walletService } from '../services/payments/WalletService';
 import { walletPayoutService } from '../services/payments/WalletPayoutService';
 import { walletTopUpService } from '../services/payments/WalletTopUpService';
@@ -258,8 +258,8 @@ describe('Admin notifications', () => {
   });
 
   it('notifies Admins when an owner submits a facility for approval and links to the pending queue', async () => {
-    const created = await asUser(owner).post('/api/v1/owner/facilities', {
-      name: 'Sân Chờ Duyệt', address: '1 Đường A', district: 'Q1', city: 'HCM',
+    const created = await withFacilityPhotos(request(app).post('/api/v1/owner/facilities').set('x-user-id', String(owner)), {
+      name: 'Sân Chờ Duyệt', address: '1 Đường A', district: '', city: '01', ward: '00004',
       phone: '0900000000',
       openingTime: '06:00', closingTime: '22:00',
     });

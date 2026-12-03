@@ -2,6 +2,7 @@ import { courtOwnerReviews, courtStandardClaims } from '../db';
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { app } from '../app';
+import { withFacilityPhotos } from './test-helpers';
 import { db, users, courtOwnerProfiles, playerProfiles, facilities, courts, facilityStatusAudits, pool } from '../db';
 import { eq } from 'drizzle-orm';
 import { hashPassword } from '../utils/password';
@@ -310,9 +311,7 @@ describe('Admin Facility & Court Management Tests (Tasks 1, 2, 3)', () => {
 
   describe('POST /api/v1/admin/facilities (Facility Creation)', () => {
     it('should create a new facility with owner and child courts', async () => {
-      const res = await asAdmin()
-        .post('/api/v1/admin/facilities')
-        .send({
+      const res = await withFacilityPhotos(request(app).post('/api/v1/admin/facilities').set('x-user-id', String(adminUserId)), {
           name: 'Sân Cầu Lông Cầu Giấy Arena New',
           address: '35 Trần Thái Tông, Dịch Vọng Hậu',
           city: 'Hà Nội',
