@@ -31,8 +31,8 @@ interface FacilityCardProps {
 }
 
 /**
- * One facility of the search (plan 20, mock 1): cover photo, address, hours, a few amenities, price and the
- * two actions. With a time window the card says how many courts are free in it.
+ * One facility of the search (plan 20, mock 1): cover photo, address, hours, a few amenities and price; the
+ * whole card opens the facility page and "Đặt sân" opens it at the quick booking panel. With a time window the card says how many courts are free in it.
  */
 export function FacilityCard({ item, date, layout, linkTo }: FacilityCardProps) {
   const { facility, priceFrom, cover, amenities, availableCourtCount, courtCount } = item;
@@ -42,8 +42,10 @@ export function FacilityCard({ item, date, layout, linkTo }: FacilityCardProps) 
   const detail = linkTo(`/facilities/${facility.id}?date=${date}`);
   const list = layout === 'list';
 
+  // The whole card opens the facility page: the title link stretches over it (one link, no nesting);
+  // "Đặt sân" sits above it and jumps straight to the quick booking panel.
   return <article aria-labelledby={headingId}
-    className={cn('group flex min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-float',
+    className={cn('group relative flex min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-float focus-within:ring-2 focus-within:ring-ring',
       list ? 'flex-col sm:flex-row' : 'h-full flex-col')}>
     <div className={cn('relative shrink-0 overflow-hidden bg-muted', list ? 'aspect-16/10 sm:aspect-auto sm:w-64' : 'aspect-16/10')}>
       {cover ? <div className="size-full motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"><AuthorizedImage src={cover.thumbUrl} alt={`Ảnh ${facility.name}`} /></div> : <FacilityCoverFallback />}
@@ -52,7 +54,9 @@ export function FacilityCard({ item, date, layout, linkTo }: FacilityCardProps) 
       </span>}
     </div>
     <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5">
-      <h3 id={headingId} className="line-clamp-2 text-base font-bold leading-snug tracking-tight">{facility.name}</h3>
+      <h3 id={headingId} className="line-clamp-2 text-base font-bold leading-snug tracking-tight">
+        <Link to={detail} className="outline-none after:absolute after:inset-0 after:content-[''] group-hover:text-primary">{facility.name}</Link>
+      </h3>
       <dl className="grid gap-1.5 text-sm text-muted-foreground">
         <div className="flex gap-2"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><dt className="sr-only">Địa chỉ</dt><dd className="line-clamp-2">{address}</dd></div>
         <div className="flex gap-2"><Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><dt className="sr-only">Giờ mở cửa</dt><dd>{formatTimeRange(facility.openingTime, facility.closingTime)}</dd></div>
@@ -67,10 +71,7 @@ export function FacilityCard({ item, date, layout, linkTo }: FacilityCardProps) 
       </ul>}
       <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
         <p className="flex flex-col text-xs text-muted-foreground">Giá từ<span><span className="text-xl font-extrabold tracking-tight text-primary">{formatCurrency(priceFrom)}</span>/giờ</span></p>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" className="h-11"><Link to={detail}>Xem chi tiết<span className="sr-only"> {facility.name}</span></Link></Button>
-          <Button asChild className="h-11"><Link to={`${detail}#dat-san`}>Đặt sân<span className="sr-only"> tại {facility.name}</span></Link></Button>
-        </div>
+        <Button asChild className="relative z-1 h-11"><Link to={`${detail}#dat-san`}>Đặt sân<span className="sr-only"> tại {facility.name}</span></Link></Button>
       </div>
     </div>
   </article>;

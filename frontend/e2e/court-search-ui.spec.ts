@@ -74,7 +74,7 @@ const search = (page: Page) => ({ click: async () => {
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test('pages by facility; cards show cover, amenities, price and the two actions', async ({ page }) => {
+  test('pages by facility; the whole card opens the facility and one action books', async ({ page }) => {
     const log = await openCourts(page);
     await expect(summary(page)).toContainText('Có 12 cơ sở phù hợp');
     await expect(page.getByRole('heading', { level: 3 })).toHaveCount(10);
@@ -82,7 +82,10 @@ test.describe('desktop', () => {
     await expect(alpha.getByRole('img', { name: 'Ảnh CLB Alpha Quận 7' })).toHaveAttribute('src', '/api/v1/media/11');
     await expect(alpha.getByRole('list', { name: 'Tiện ích' }).getByRole('listitem')).toHaveText(['Chỗ gửi xe', 'Máy lạnh', 'Phòng tắm', '+2 tiện ích khác']);
     await expect(alpha).toContainText('80.000đ');
-    await expect(alpha.getByRole('link', { name: 'Xem chi tiết CLB Alpha Quận 7' })).toHaveAttribute('href', `/facilities/1?date=${today}`);
+    await expect(alpha.getByRole('link', { name: 'CLB Alpha Quận 7', exact: true })).toHaveAttribute('href', `/facilities/1?date=${today}`);
+    await expect(alpha.getByRole('link')).toHaveCount(2); // the stretched title link and "Đặt sân"
+    await alpha.click({ position: { x: 60, y: 60 } }); // anywhere on the card (here the photo) opens the facility
+    await expect(page).toHaveURL(`/facilities/1?date=${today}`); await page.goBack();
     await expect(alpha.getByRole('link', { name: 'Đặt sân tại CLB Alpha Quận 7' })).toHaveAttribute('href', `/facilities/1?date=${today}#dat-san`);
     await expect(facilityCard(page, 'Gamma Arena').getByRole('img')).toHaveCount(0); // court-line art, decorative
     expect(log.requests[0].get('limit')).toBe('10');
@@ -204,7 +207,7 @@ test.describe('desktop', () => {
     const log = await openCourts(page, `/courts?district=G%C3%B2+V%E1%BA%A5p&date=${tomorrow}`);
     await expect(page.getByRole('button', { name: 'Bỏ lọc Gò Vấp', exact: true })).toBeVisible();
     await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
-    await facilityCard(page, 'Sân Beta Gò Vấp').getByRole('link', { name: /^Xem chi tiết/ }).click();
+    await facilityCard(page, 'Sân Beta Gò Vấp').getByRole('link', { name: 'Sân Beta Gò Vấp', exact: true }).click();
     await expect(page).toHaveURL(`/facilities/2?date=${tomorrow}`);
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Bỏ lọc Gò Vấp', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Ngày & giờ', exact: true })).toContainText(tomorrow.split('-').reverse().join('/'));

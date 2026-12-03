@@ -119,7 +119,7 @@ test.describe('Demo: owner onboarding + admin approval', () => {
     await expect(facilityCard.getByRole('img', { name: 'Ảnh Owner E2E Club' })).toBeVisible();
     await expect(facilityCard.getByText('Còn trống 1/1 sân')).toBeVisible();
     await expect(facilityCard.getByText('100.000đ', { exact: true })).toBeVisible();
-    await expect(facilityCard.getByRole('link', { name: /^Xem chi tiết/ })).toHaveAttribute('href', new RegExp(`/facilities/${facilityId}\\?date=${vnDate(1)}`));
+    await expect(facilityCard.getByRole('link', { name: 'Owner E2E Club', exact: true })).toHaveAttribute('href', new RegExp(`/facilities/${facilityId}\\?date=${vnDate(1)}`));
     expect(courtId).toBeGreaterThan(0);
 
     await adminContext.close();
