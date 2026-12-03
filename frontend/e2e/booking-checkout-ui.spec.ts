@@ -1,6 +1,10 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { account, mockAuthApi } from './auth-ui-mocks';
 import type { BookingDetail, CourtAvailability } from '../src/features/booking/types/booking';
+// The booking must remain in the future, including the full-refund window.
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-25T03:00:00.000Z'));
+});
 const date = '2026-12-01';
 const summaryPath = `/bookings/new?courtId=1&date=${date}&startTime=18:00&durationMinutes=90&matchId=12`;
 const availability: CourtAvailability = {
