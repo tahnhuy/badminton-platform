@@ -1,0 +1,77 @@
+import { Link } from 'react-router-dom';
+import { CalendarCheck, Clock, MapPin } from 'lucide-react';
+import { AuthorizedImage } from '@/components/common/AuthorizedImage';
+import { Button } from '@/components/ui/button';
+import { amenityOf } from '@/shared/constants/facility-amenities';
+import { cn } from '@/shared/utils/cn';
+import { formatCurrency, formatTimeRange } from '../utils/booking';
+import type { FacilitySearchItem } from '../types/booking';
+
+/** Court-line art shown when a facility has no photo yet (plan 20); decorative. */
+export function FacilityCoverFallback({ className }: { className?: string }) {
+  return <div aria-hidden="true" className={cn('relative flex size-full items-center justify-center overflow-hidden bg-linear-to-br from-primary to-brand-hover', className)}>
+    <svg viewBox="0 0 320 200" className="h-3/4 w-auto text-primary-foreground/35">
+      <g fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="30" y="20" width="260" height="160" rx="4" />
+        <path d="M46 20v160M274 20v160M30 42h260M30 158h260M30 76h260M30 124h260M160 20v56m0 48v56" />
+        <path d="M14 100h292" strokeDasharray="5 5" strokeWidth="3" />
+      </g>
+    </svg>
+  </div>;
+}
+
+const MAX_CHIPS = 3;
+
+interface FacilityCardProps {
+  item: FacilitySearchItem;
+  /** Search date: kept on the links so the facility page opens on the same day. */
+  date: string;
+  layout: 'grid' | 'list';
+  linkTo: (path: string) => string;
+}
+
+/**
+ * One facility of the search (plan 20, mock 1): cover photo, address, hours, a few amenities, price and the
+ * two actions. With a time window the card says how many courts are free in it.
+ */
+export function FacilityCard({ item, date, layout, linkTo }: FacilityCardProps) {
+  const { facility, priceFrom, cover, amenities, availableCourtCount, courtCount } = item;
+  const headingId = `facility-${facility.id}`;
+  const address = facility.address.includes(facility.city) ? facility.address : [facility.address, facility.ward, facility.district, facility.city].filter(Boolean).join(', ');
+  const chips = amenities.flatMap(code => amenityOf(code) ?? []);
+  const detail = linkTo(`/facilities/${facility.id}?date=${date}`);
+  const list = layout === 'list';
+
+  return <article aria-labelledby={headingId}
+    className={cn('group flex min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-float',
+      list ? 'flex-col sm:flex-row' : 'h-full flex-col')}>
+    <div className={cn('relative shrink-0 overflow-hidden bg-muted', list ? 'aspect-16/10 sm:aspect-auto sm:w-64' : 'aspect-16/10')}>
+      {cover ? <div className="size-full motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"><AuthorizedImage src={cover.thumbUrl} alt={`Ảnh ${facility.name}`} /></div> : <FacilityCoverFallback />}
+      {availableCourtCount !== null && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold text-primary shadow-sm">
+        <CalendarCheck aria-hidden="true" className="size-3.5" />Còn trống {availableCourtCount}/{courtCount} sân
+      </span>}
+    </div>
+    <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5">
+      <h3 id={headingId} className="line-clamp-2 text-base font-bold leading-snug tracking-tight">{facility.name}</h3>
+      <dl className="grid gap-1.5 text-sm text-muted-foreground">
+        <div className="flex gap-2"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><dt className="sr-only">Địa chỉ</dt><dd className="line-clamp-2">{address}</dd></div>
+        <div className="flex gap-2"><Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><dt className="sr-only">Giờ mở cửa</dt><dd>{formatTimeRange(facility.openingTime, facility.closingTime)}</dd></div>
+      </dl>
+      {chips.length > 0 && <ul aria-label="Tiện ích" className="flex flex-wrap gap-1.5">
+        {chips.slice(0, MAX_CHIPS).map(({ code, label, Icon }) => <li key={code} className="inline-flex items-center gap-1 rounded-full bg-soft px-2.5 py-1 text-xs text-foreground ring-1 ring-border">
+          <Icon aria-hidden="true" className="size-3.5 text-primary" />{label}
+        </li>)}
+        {chips.length > MAX_CHIPS && <li className="inline-flex items-center rounded-full bg-soft px-2.5 py-1 text-xs font-semibold text-muted-foreground ring-1 ring-border">
+          +{chips.length - MAX_CHIPS}<span className="sr-only"> tiện ích khác</span>
+        </li>}
+      </ul>}
+      <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
+        <p className="flex flex-col text-xs text-muted-foreground">Giá từ<span><span className="text-xl font-extrabold tracking-tight text-primary">{formatCurrency(priceFrom)}</span>/giờ</span></p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" className="h-11"><Link to={detail}>Xem chi tiết<span className="sr-only"> {facility.name}</span></Link></Button>
+          <Button asChild className="h-11"><Link to={`${detail}#dat-san`}>Đặt sân<span className="sr-only"> tại {facility.name}</span></Link></Button>
+        </div>
+      </div>
+    </div>
+  </article>;
+}

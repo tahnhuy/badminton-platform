@@ -20,6 +20,8 @@ function buildQuery(params: CourtSearchParams): string {
   if (params.date) query.set('date', params.date);
   if (params.startTime) query.set('startTime', params.startTime);
   if (params.endTime) query.set('endTime', params.endTime);
+  if (params.amenities?.length) query.set('amenities', params.amenities.join(','));
+  if (params.sort) query.set('sort', params.sort);
   query.set('page', String(params.page ?? 1));
   query.set('limit', String(params.limit ?? 9));
   return query.toString();

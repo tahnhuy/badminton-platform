@@ -22,7 +22,17 @@ export interface FacilitySearchItem {
   facility: CourtFacilitySummary;
   priceFrom: number | null;
   courts: { id: number; name: string; description: string | null; priceFrom: number | null }[];
+  /** Plan 20: bookable priced courts of the facility. */
+  courtCount: number;
+  /** Plan 20: courts free in the requested window; null without a window. */
+  availableCourtCount: number | null;
+  amenities: string[];
+  /** Plan 20: cover photo (thumbnail for cards), null when the facility has none. */
+  cover: { url: string; thumbUrl: string } | null;
 }
+
+/** Plan 20: order of the facility search. */
+export type FacilitySort = 'price_asc' | 'price_desc' | 'name';
 
 export interface FreeSegment {
   startTime: string;
@@ -69,6 +79,9 @@ export interface CourtSearchParams {
   date?: string;
   startTime?: string;
   endTime?: string;
+  /** Plan 20: facilities having every listed amenity. */
+  amenities?: string[];
+  sort?: FacilitySort;
   page?: number;
   limit?: number;
 }

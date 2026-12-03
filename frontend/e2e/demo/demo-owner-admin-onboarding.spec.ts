@@ -1,6 +1,7 @@
 import { chooseLocation } from '../location-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { createE2EUser, loginViaUi, resetDatabase, vnDate } from '../e2e-helpers';
+import { pickPhotos } from '../multipart-helpers';
 
 async function createFacility(page: Page) {
   await page.goto('/owner');
@@ -11,6 +12,7 @@ async function createFacility(page: Page) {
   await page.getByLabel('Địa chỉ').fill('1 Duong E2E');
   await chooseLocation(page, 'city', 'Hồ Chí Minh');
   await chooseLocation(page, 'ward', 'Phường Gò Vấp');
+  await pickPhotos(page.getByRole('main'), 3); // plan 20: 3–10 photos are required
   const response = page.waitForResponse(
     (res) => res.url().endsWith('/api/v1/owner/facilities') && res.request().method() === 'POST'
   );
@@ -113,12 +115,12 @@ test.describe('Demo: owner onboarding + admin approval', () => {
 
     const facilityCard = playerPage.getByRole('article', { name: 'Owner E2E Club' });
     await expect(facilityCard).toBeVisible();
-    await expect(facilityCard.getByRole('link', { name: /Sân E2E 01/ })).toBeVisible();
+    // Plan 20 card: cover photo from the owner's submission, free courts in the window, facility links.
+    await expect(facilityCard.getByRole('img', { name: 'Ảnh Owner E2E Club' })).toBeVisible();
+    await expect(facilityCard.getByText('Còn trống 1/1 sân')).toBeVisible();
     await expect(facilityCard.getByText('100.000đ', { exact: true })).toBeVisible();
-    await expect(facilityCard.getByRole('link', { name: /Sân E2E 01/ })).toHaveAttribute(
-      'href',
-      new RegExp(`/courts/${courtId}`)
-    );
+    await expect(facilityCard.getByRole('link', { name: /^Xem chi tiết/ })).toHaveAttribute('href', new RegExp(`/facilities/${facilityId}\\?date=${vnDate(1)}`));
+    expect(courtId).toBeGreaterThan(0);
 
     await adminContext.close();
     await playerContext.close();

@@ -18,6 +18,10 @@ const FACILITIES = [
 const ITEMS = FACILITIES.map(({ f, courts, price }) => ({
   facility: f, priceFrom: price,
   courts: Array.from({ length: courts }, (_, i) => ({ id: f.id * 100 + i + 1, name: `Sân ${String(i + 1).padStart(2, '0')}`, description: null, priceFrom: price })),
+  // Plan 20: card data. Alpha has a cover, four amenities and two more than the card shows.
+  courtCount: courts, availableCourtCount: null as number | null,
+  amenities: f.id === 1 ? ['PARKING', 'AIR_CONDITIONING', 'SHOWER', 'LOCKER', 'WIFI'] : f.id === 2 ? ['PARKING'] : [],
+  cover: f.id === 1 ? { url: '/api/v1/media/10', thumbUrl: '/api/v1/media/11' } : null,
 }));
 const COURT_IDS = ITEMS.flatMap(item => item.courts.map(c => c.id));
 
@@ -36,7 +40,12 @@ function facilitiesApi(log: SearchLog, override?: (route: Route) => Promise<void
     if (ward) rows = rows.filter(i => ward === HCM_WARD.code && i.facility.district.includes('Gò Vấp'));
     if (name) rows = rows.filter(i => i.facility.name.toLowerCase().includes(name) || i.courts.some(c => c.name.toLowerCase().includes(name)));
     if (query.get('startTime')) rows = rows.filter(i => i.facility.id !== 3); // Gamma is busy in any window
-    const data = rows.slice((page - 1) * limit, page * limit);
+    const amenities = (query.get('amenities') ?? '').split(',').filter(Boolean);
+    if (amenities.length) rows = rows.filter(i => amenities.every(code => i.amenities.includes(code)));
+    if (query.get('sort') === 'name') rows = [...rows].sort((a, b) => a.facility.name.localeCompare(b.facility.name, 'vi'));
+    if (query.get('sort') === 'price_desc') rows = [...rows].sort((a, b) => b.priceFrom - a.priceFrom);
+    const windowed = Boolean(query.get('startTime'));
+    const data = rows.slice((page - 1) * limit, page * limit).map(i => ({ ...i, availableCourtCount: windowed ? Math.max(1, i.courtCount - 1) : null }));
     return route.fulfill({ json: { data, meta: { page, limit, total: rows.length, totalPages: Math.ceil(rows.length / limit) } } });
   };
 }
@@ -46,6 +55,7 @@ async function openCourts(page: Page, path = '/courts', override?: (route: Route
     user: account(),
     handlers: {
       '/api/v1/facilities': facilitiesApi(log, override),
+      '/api/v1/media/11': (route: Route) => route.fulfill({ path: 'e2e/profile-live/fixtures/avatar.png', contentType: 'image/png' }),
       ...Object.fromEntries(COURT_IDS.map(id => [`/api/v1/courts/${id}/availability`, (route: Route) => route.fulfill({ status: 404, json: errorBody('COURT_NOT_FOUND') })])),
     },
   });
@@ -64,22 +74,26 @@ const search = (page: Page) => ({ click: async () => {
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test('pages by facility, each card listing all its matching courts', async ({ page }) => {
+  test('pages by facility; cards show cover, amenities, price and the two actions', async ({ page }) => {
     const log = await openCourts(page);
-    await expect(summary(page)).toContainText('Tìm thấy 12 cơ sở phù hợp · giá thấp đến cao');
+    await expect(summary(page)).toContainText('Có 12 cơ sở phù hợp');
     await expect(page.getByRole('heading', { level: 3 })).toHaveCount(10);
-    await expect(facilityCard(page, 'CLB Alpha Quận 7').getByRole('link', { name: /^Sân \d+/ })).toHaveCount(20);
-    await expect(facilityCard(page, 'CLB Alpha Quận 7')).toContainText('20 sân phù hợp');
+    const alpha = facilityCard(page, 'CLB Alpha Quận 7');
+    await expect(alpha.getByRole('img', { name: 'Ảnh CLB Alpha Quận 7' })).toHaveAttribute('src', '/api/v1/media/11');
+    await expect(alpha.getByRole('list', { name: 'Tiện ích' }).getByRole('listitem')).toHaveText(['Chỗ gửi xe', 'Máy lạnh', 'Phòng tắm', '+2 tiện ích khác']);
+    await expect(alpha).toContainText('80.000đ');
+    await expect(alpha.getByRole('link', { name: 'Xem chi tiết CLB Alpha Quận 7' })).toHaveAttribute('href', `/facilities/1?date=${today}`);
+    await expect(alpha.getByRole('link', { name: 'Đặt sân tại CLB Alpha Quận 7' })).toHaveAttribute('href', `/facilities/1?date=${today}#dat-san`);
+    await expect(facilityCard(page, 'Gamma Arena').getByRole('img')).toHaveCount(0); // court-line art, decorative
     expect(log.requests[0].get('limit')).toBe('10');
-    await expect(page.getByText(/^Trống /)).toHaveCount(0);
-    await expect(page.getByText('Còn trống', { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/^Còn trống/)).toHaveCount(0); // no window: no free-court badge
   });
 
   test('searching by area alone works with the default date', async ({ page }) => {
     const log = await openCourts(page);
     await expect(summary(page)).toContainText('12 cơ sở');
     await chooseLocation(page, 'city', 'Hà Nội'); await search(page).click();
-    await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
+    await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
     const last = log.requests.at(-1)!;
     expect(last.get('city')).toBe('01'); expect(last.get('date')).toBe(today); expect(last.has('startTime')).toBe(false);
     await expect(page).toHaveURL(/city=01/);
@@ -90,12 +104,12 @@ test.describe('desktop', () => {
     const log = await openCourts(page);
     await expect(summary(page)).toContainText('12 cơ sở');
     await field(page, 'Tên sân hoặc cơ sở').fill('Beta'); await search(page).click();
-    await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
+    await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
     await expect(facilityCard(page, 'Sân Beta Gò Vấp')).toBeVisible();
     expect(log.requests.at(-1)!.get('name')).toBe('Beta');
     await expect(page).toHaveURL(/name=Beta/);
     await field(page, 'Tên sân hoặc cơ sở').fill('Gamma'); await search(page).click();
-    await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
+    await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
     await expect(facilityCard(page, 'Gamma Arena')).toBeVisible();
     await page.getByRole('button', { name: 'Xóa tất cả' }).click();
     await expect(page).toHaveURL('/courts'); await expect(summary(page)).toContainText('12 cơ sở');
@@ -105,14 +119,14 @@ test.describe('desktop', () => {
     const log = await openCourts(page);
     await expect(summary(page)).toContainText('12 cơ sở');
     await field(page, 'Tên sân hoặc cơ sở').fill('Beta');
-    await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
+    await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
     expect(log.requests.at(-1)!.get('name')).toBe('Beta');
     await expect(page).toHaveURL(/name=Beta/);
     await page.getByRole('button', { name: 'Xóa tên sân đang tìm' }).click();
-    await expect(summary(page)).toContainText('Tìm thấy 12 cơ sở phù hợp');
+    await expect(summary(page)).toContainText('Có 12 cơ sở phù hợp');
     await chooseLocation(page, 'city', 'Hồ Chí Minh');
     await chooseLocation(page, 'ward', 'Phường Gò Vấp');
-    await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
+    await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
     expect(log.requests.at(-1)!.get('ward')).toBe(HCM_WARD.code);
   });
 
@@ -125,7 +139,7 @@ test.describe('desktop', () => {
     await expect(page.getByRole('option', { name: 'Hà Nội', exact: true })).toBeVisible();
     expect(log.requests.at(-1)!.has('city')).toBe(false);
     await page.getByRole('option', { name: 'Hà Nội', exact: true }).click();
-    await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
+    await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
     await chooseLocation(page, 'ward', 'Phường Ba Đình');
     await expect(page).toHaveURL(/ward=00004/);
     await chooseLocation(page, 'city', 'Hồ Chí Minh');
@@ -179,8 +193,8 @@ test.describe('desktop', () => {
     await page.getByRole('button', { name: 'Ngày & giờ', exact: true }).click();
     await field(page, 'Ngày chơi').fill(tomorrow); await field(page, 'Từ giờ').fill('18:00'); await field(page, 'Đến giờ').fill('20:00');
     await search(page).click();
-    await expect(summary(page)).toContainText('Tìm thấy 11 cơ sở phù hợp · giá thấp đến cao · trống 18:00–20:00');
-    await expect(facilityCard(page, 'CLB Alpha Quận 7').getByText('Trống 18:00–20:00')).toBeVisible();
+    await expect(summary(page)).toContainText('Có 11 cơ sở phù hợp · trống 18:00–20:00');
+    await expect(facilityCard(page, 'CLB Alpha Quận 7').getByText('Còn trống 19/20 sân')).toBeVisible();
     const last = log.requests.at(-1)!;
     expect([last.get('date'), last.get('startTime'), last.get('endTime')]).toEqual([tomorrow, '18:00', '20:00']);
     await expect(page).toHaveURL(new RegExp(`date=${tomorrow}.*from=18%3A00.*to=20%3A00`));
@@ -189,14 +203,14 @@ test.describe('desktop', () => {
   test('back and reload restore filters and page', async ({ page }) => {
     const log = await openCourts(page, `/courts?district=G%C3%B2+V%E1%BA%A5p&date=${tomorrow}`);
     await expect(page.getByRole('button', { name: 'Bỏ lọc Gò Vấp', exact: true })).toBeVisible();
-    await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
-    await facilityCard(page, 'Sân Beta Gò Vấp').getByRole('link', { name: /^Sân 03/ }).click();
-    await expect(page).toHaveURL(`/courts/203?date=${tomorrow}`);
+    await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
+    await facilityCard(page, 'Sân Beta Gò Vấp').getByRole('link', { name: /^Xem chi tiết/ }).click();
+    await expect(page).toHaveURL(`/facilities/2?date=${tomorrow}`);
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Bỏ lọc Gò Vấp', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Ngày & giờ', exact: true })).toContainText(tomorrow.split('-').reverse().join('/'));
-    await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
+    await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Bỏ lọc Gò Vấp', exact: true })).toBeVisible(); await expect(summary(page)).toContainText('Tìm thấy 1 cơ sở phù hợp');
+    await expect(page.getByRole('button', { name: 'Bỏ lọc Gò Vấp', exact: true })).toBeVisible(); await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
     expect(log.requests.every(r => r.get('limit') === '10')).toBe(true);
   });
 
@@ -236,12 +250,12 @@ test.describe('desktop', () => {
     release(); await expect(summary(page)).toContainText('12 cơ sở');
   });
 
-  test('match booking context survives searching and court links', async ({ page }) => {
+  test('match booking context survives searching and facility links', async ({ page }) => {
     await openCourts(page, '/courts?matchId=12');
     await expect(page.getByRole('complementary', { name: 'Ngữ cảnh đặt sân cho trận' })).toBeVisible();
     await chooseLocation(page, 'city', 'Hồ Chí Minh'); await search(page).click();
     await expect(page).toHaveURL(/matchId=12/);
-    await expect(facilityCard(page, 'CLB Alpha Quận 7').getByRole('link', { name: /^Sân 01/ })).toHaveAttribute('href', new RegExp(`/courts/101\\?date=${today}&matchId=12`));
+    await expect(facilityCard(page, 'CLB Alpha Quận 7').getByRole('link', { name: /^Đặt sân/ })).toHaveAttribute('href', new RegExp(`/facilities/1\\?date=${today}&matchId=12#dat-san`));
   });
 
   test('invalid URL values fall back to safe defaults', async ({ page }) => {
@@ -321,4 +335,36 @@ test('catalog choices support keyboard selection and restore focus', async ({ pa
   await expect(trigger).toContainText('Hà Nội');
   await expect(trigger).toBeFocused();
   await expect(page).toHaveURL(/city=01/);
+});
+
+test.describe('plan 20 quick filters, sort and layout', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test('quick amenity filters and sort are sent, kept in the URL and survive other filters', async ({ page }) => {
+    const log = await openCourts(page); await expect(summary(page)).toContainText('12 cơ sở');
+    const parking = page.getByRole('toolbar', { name: 'Lọc nhanh:' }).getByRole('button', { name: 'Chỗ gửi xe' });
+    await parking.click(); await expect(parking).toHaveAttribute('aria-pressed', 'true');
+    await expect(summary(page)).toContainText('Có 2 cơ sở phù hợp');
+    await page.getByRole('toolbar', { name: 'Lọc nhanh:' }).getByRole('button', { name: 'Wi-Fi' }).click();
+    await expect(summary(page)).toContainText('Có 1 cơ sở phù hợp');
+    expect(log.requests.at(-1)!.get('amenities')).toBe('PARKING,WIFI');
+    await expect(page).toHaveURL(/amenities=PARKING%2CWIFI/);
+    await page.getByRole('combobox', { name: 'Sắp xếp kết quả' }).click();
+    await page.getByRole('option', { name: 'Tên A–Z' }).click();
+    await expect(page).toHaveURL(/sort=name/);
+    await expect.poll(() => log.requests.at(-1)?.get('sort')).toBe('name');
+    // A text search keeps the quick filters and the order.
+    await field(page, 'Tên sân hoặc cơ sở').fill('Alpha'); await search(page).click();
+    await expect.poll(() => log.requests.at(-1)?.get('name')).toBe('Alpha');
+    expect([log.requests.at(-1)!.get('amenities'), log.requests.at(-1)!.get('sort')]).toEqual(['PARKING,WIFI', 'name']);
+    await page.reload(); await expect(parking).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('grid and list layouts are remembered for the viewer', async ({ page }) => {
+    await openCourts(page); await expect(summary(page)).toContainText('12 cơ sở');
+    const list = page.getByRole('radio', { name: 'Dạng danh sách' });
+    await list.click(); await expect(list).toHaveAttribute('aria-checked', 'true');
+    await page.reload(); await expect(page.getByRole('radio', { name: 'Dạng danh sách' })).toHaveAttribute('aria-checked', 'true');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
 });

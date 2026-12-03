@@ -39,7 +39,7 @@
     "src/features/admin/components/AdminAccountMenu.tsx",
     "src/features/booking/pages/CourtSearchPage.tsx",
     "src/features/booking/components/CourtSearchFilters.tsx",
-    "src/features/booking/components/FacilityResultCard.tsx",
+    "src/features/booking/components/FacilityCard.tsx",
     "src/features/booking/hooks/useCourtSearch.ts",
     "src/features/booking/utils/courtSearch.ts",
     "src/shared/auth/require-auth.tsx",

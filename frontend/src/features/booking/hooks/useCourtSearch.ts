@@ -31,8 +31,11 @@ export function useCourtSearch() {
     state,
     results,
     hasWindow: Boolean(state.from && state.to),
-    apply: (values: CourtFilterValues, options?: { replace?: boolean }) => navigate({ ...values, page: 1 }, options),
-    reset: () => navigate({ name: '', city: '', district: '', ward: '', date: today, from: '', to: '', page: 1 }),
+    // Form values replace the form fields; quick filters and sort (plan 20) are kept.
+    apply: (values: CourtFilterValues, options?: { replace?: boolean }) => navigate({ ...state, ...values, page: 1 }, options),
+    setAmenities: (amenities: string[]) => navigate({ ...state, amenities, page: 1 }),
+    setSort: (sort: CourtSearchState['sort']) => navigate({ ...state, sort, page: 1 }),
+    reset: () => navigate({ name: '', city: '', district: '', ward: '', date: today, from: '', to: '', amenities: [], sort: '', page: 1 }),
     goToPage: (page: number) => navigate({ ...state, page }),
   };
 }

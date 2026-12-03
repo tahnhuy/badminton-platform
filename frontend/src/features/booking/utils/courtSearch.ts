@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { CourtSearchParams } from '../types/booking';
+import { FACILITY_AMENITIES } from '@/shared/constants/facility-amenities';
+import type { CourtSearchParams, FacilitySort } from '../types/booking';
 
 /** Facilities per results page (the API pages by facility; max 50). */
 export const FACILITY_PAGE_SIZE = 10;
@@ -13,8 +14,20 @@ export interface CourtSearchState {
   date: string;
   from: string;
   to: string;
+  /** Plan 20: amenity codes the facility must all have (catalogue order). */
+  amenities: string[];
+  /** Plan 20: '' keeps the default (lowest price first). */
+  sort: '' | Exclude<FacilitySort, 'price_asc'>;
   page: number;
 }
+
+const AMENITY_CODES: string[] = FACILITY_AMENITIES.map(item => item.code);
+const SORTS = ['price_desc', 'name'] as const;
+/** Known amenity codes from a comma list, deduplicated, in catalogue order. */
+export const readAmenities = (value: string | null) => {
+  const picked = (value ?? '').split(',').map(code => code.trim());
+  return AMENITY_CODES.filter(code => picked.includes(code));
+};
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -35,6 +48,8 @@ export function readCourtSearch(params: URLSearchParams, today: string): CourtSe
     date: DATE.test(date) && date >= today ? date : today,
     from: validWindow ? from : '',
     to: validWindow ? to : '',
+    amenities: readAmenities(params.get('amenities')),
+    sort: (SORTS as readonly string[]).includes(params.get('sort') ?? '') ? params.get('sort') as CourtSearchState['sort'] : '',
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
   };
 }
@@ -50,6 +65,8 @@ export function writeCourtSearch(state: CourtSearchState, base: URLSearchParams,
   set('date', state.date && state.date !== today ? state.date : '');
   set('from', state.from);
   set('to', state.to);
+  set('amenities', state.amenities.join(','));
+  set('sort', state.sort);
   set('page', state.page > 1 ? String(state.page) : '');
   return next;
 }
@@ -64,6 +81,8 @@ export function toCourtSearchParams(state: CourtSearchState): CourtSearchParams 
     date: state.date,
     startTime: hasWindow ? state.from : undefined,
     endTime: hasWindow ? state.to : undefined,
+    amenities: state.amenities.length ? state.amenities : undefined,
+    sort: state.sort || undefined,
     page: state.page,
     limit: FACILITY_PAGE_SIZE,
   };

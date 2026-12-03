@@ -1,6 +1,7 @@
 import { chooseLocation, HCM_WARD } from './location-helpers';
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { resetDatabase, createE2EUser, chooseSelectOption } from './e2e-helpers';
+import { pickPhotos } from './multipart-helpers';
 import { answerSurvey, completeRegistrationOtp, EXAMPLE_2_ANSWERS, fillAccount, nextButton } from './register-ui-fixtures';
 
 async function login(page: Page, email: string, password: string) {
@@ -31,6 +32,7 @@ test('Owner setup, Admin review/resubmit, pricing snapshots, calendar locks and 
   await page.getByLabel('Địa chỉ', { exact: true }).fill('1 E2E Street');
   await chooseLocation(page, 'city', 'Hồ Chí Minh');
   await chooseLocation(page, 'ward', 'Phường Gò Vấp');
+  await pickPhotos(page.getByRole('main'), 3); // plan 20: 3–10 photos are required
   const facilityResponse = page.waitForResponse(response => response.url().endsWith('/api/v1/owner/facilities') && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Gửi cơ sở để duyệt', exact: true }).click();
   const facilityId = (await (await facilityResponse).json()).data.id;
