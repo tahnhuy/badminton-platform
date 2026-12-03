@@ -3,7 +3,7 @@
 - **Ngày bàn giao:** 2026-12-03
 - **Nhánh:** `refactor/ui-wave-2` (tách từ `develop`, đã merge `origin/develop` ở `5f2ba17`). **Chưa push.**
 - **Kế hoạch gốc:** [`20_thiet-ke-lai-trang-san.md`](20_thiet-ke-lai-trang-san.md) — bảng *Tiến độ* trong đó là nguồn chính, cập nhật sau mỗi bước.
-- **Trạng thái:** đợt giao diện 2 (4 bước dọn dẹp) xong; Kế hoạch 20 xong **F1–F6**, **U1** và **U2** (`33d686f`, cập nhật sau bàn giao); còn **U3, U4**.
+- **Trạng thái:** đợt giao diện 2 (4 bước dọn dẹp) xong; Kế hoạch 20 xong **F1–F6**, **U1** và **U2** (`33d686f`, cập nhật sau bàn giao); **U3–U4 đã xong** (code `033957c`, tài liệu theo commit riêng), còn lỗi seed đối soát có sẵn, ngoài phạm vi.
 
 ---
 
@@ -34,32 +34,33 @@ Chi tiết từng bước, kết quả test và các điểm lệch kế hoạch
 
 ---
 
-## 2. Việc còn lại
+## 2. Trạng thái U2–U4
 
-### U2 — Trang chi tiết cơ sở `/facilities/:id` (theo mẫu 4)
+### U2 và U3 — Đã triển khai
 
-Kế hoạch: mục 4.2 của kế hoạch 20. Trang hiện tại (`features/booking/pages/FacilityDetailPage.tsx`) là bản dựng lại ở `2f9d307`, chưa có ảnh.
+U2 có từ `33d686f`: hero/gallery/lightbox, thẻ sân, tiện ích/quy định/vị trí và hook chi tiết/lịch. Các hướng dẫn U2 cũ trong mục này đã lỗi thời và được thay bằng trạng thái thực tế.
 
-- **Dữ liệu sẵn có** (`GET /api/v1/facilities/:id?date=`): `images[]` (`url`, `thumbUrl`), `amenities[]`, `rules`, `priceRange`, mỗi sân có `surfaceType`, `surfaceBrand`, `surfaceThicknessMm`, `condition`, `priceFrom`, `priceTo`, `standards`. Cập nhật kiểu `FacilityDetail` ở `features/booking/types/booking.ts` (chưa có các trường mới).
-- **Trạng thái sân hôm nay** cần `GET /api/v1/facilities/:id/availability?date=` (khoảng trống + `busy` BOOKED/BLOCKED). Dùng chung với U3 — viết hook `useFacilityAvailability` (TanStack Query, key theo tính năng) ngay ở U2.
-- **Tái dùng:** `AuthorizedImage` (lightbox của nó đang ghi tiêu đề "Ảnh bài viết" — làm `ImageLightbox` riêng bằng `components/ui/dialog.tsx` có ←/→), `FacilityCoverFallback` và `amenityOf` (`shared/constants/facility-amenities.ts`), `FacilityPhotoGrid` nếu hợp, `staggerClass`, `Skeleton`, `EmptyState`.
-- **Hình sân đánh số** trên thẻ sân: component mới `components/common/court-number-art.tsx` (SVG theo token, không cần ảnh).
-- **Vị trí:** link `https://www.google.com/maps/search/?api=1&query=<địa chỉ>` mở tab mới; không nhúng bản đồ.
-- **Giữ:** nút quay lại (`/courts`, giữ `matchId` qua `useBookingMatchContext().forMatch`), ngày lấy từ `?date=`.
-- **Test:** mở rộng `e2e/booking-date-facility-ui.spec.ts` (đã có test trang này). Lưu ý mock: `mockAuthApi` khớp theo **tiền tố** đường dẫn, nên handler `'/api/v1/facilities'` của `court-search-ui.spec.ts` cũng trả cho `/api/v1/facilities/1` → trang chi tiết nhận dữ liệu sai và ghi `console.error` (không làm hỏng test). Thêm handler riêng cho `/api/v1/facilities/<id>` trong spec đó khi làm U2.
+U3 (2026-12-03, `033957c`): `FacilityScheduleStrip`, `QuickBookPanel`, `FacilityQuickBooking`, `useQuickBook`, `utils/quickBook.ts`; lịch có mốc phút lẻ và trạng thái bằng chữ, ngày dùng chung, chọn ô trống hoặc sân, tính giá bằng utils cũ và điều hướng checkout giữ `matchId`. `#dat-san` đã có trên desktop và điện thoại (mở sheet). Link từ `/courts` giữ `from/to`. Chặn đặt khi dữ liệu lỗi, khung vừa hết chỗ hoặc giờ bắt đầu đã qua. Bổ sung lọc Đang trống và ảnh bìa nhỏ trên trang lịch một sân. Test mới 10/10; smoke dev thật desktop/mobile vào checkout, không gửi POST tạo booking, không tràn ngang. Kết quả tổng hợp ở U4 bên dưới.
 
-### U3 — Lịch hôm nay và Đặt sân nhanh
+### U4 — Đã hoàn tất kiểm thử (2026-12-03)
 
-Kế hoạch: mục 4.2 (Lịch sân hôm nay, cột phải). `id="dat-san"` là đích của nút "Đặt sân" trên thẻ tìm kiếm — **phải có** ở U3.
+- Đã cập nhật `frontend.md`, `player-booking/tech-design.md`, bảng tiến độ và bản bàn giao. Các tài liệu schema/chủ sân/Admin/seed đã cập nhật từ U2 (`6c4c4b8`). Code U3–U4 và phần tối giản đã commit ở `033957c`; tài liệu theo commit riêng, chưa push.
+- Build (gồm TypeScript), lint/check:ui, verify:migrations qua. Lint còn cảnh báo; build cảnh báo chunk lớn.
+- UI: **595 test** đã kiểm tra đầy đủ (4 shard); một ca 1024 px mất lựa chọn khi HMR trong lúc sửa form. Chạy lại bản cuối nhóm trang sân **41/41 qua**; mock chi tiết và availability đều đúng DTO, kiểm thêm H1 sau khi mở thẻ.
+- Backend: **125 file, 1267 test** đã chạy (4 shard). `tournament-migration` timeout ở lượt chung; **3/3 qua khi chạy riêng** với DB tạm do spec tự tạo, bỏ setup dọn DB test dùng chung. Còn **1 lỗi `demo-seed`**: đối soát tháng lệch 220.000đ (xem mục 4), không sửa logic tài chính.
+- E2E nightly phần ngoài `*-ui`: lượt chung **98/99**; đã sửa fixture tạo cơ sở thứ hai trong `court-owner-flow` từ JSON sang multipart có 3 ảnh. Chạy lại `court-owner-flow` và `demo/demo-owner-admin-onboarding`: **3/3 qua**. Luồng thật kiểm đặt nhanh → checkout không tạo booking và đổi ảnh giữ ảnh cũ tới khi Admin duyệt. `tournament-live`: **1/1 qua**.
+- Smoke dev thật: desktop 1280 và mobile 390, có reduced motion, tạm tính → checkout, 0 request tạo booking, không tràn ngang, Escape trả focus. Sheet nằm trên nút chat nổi; thanh đặt sân nằm trên điều hướng và chừa chỗ nút chat.
+- Không tắt backend dev. E2E dùng backend test **3198** + frontend **5198** (proxy riêng, `E2E_API_ORIGIN`, `E2E_WEB_ORIGIN`, `RATINGS_TEST_API_ORIGIN`); tournament dùng cấu hình sẵn có **3193/5193**. Không chạy đồng thời các suite dùng chung DB test. Lượt chạy dài ban đầu bị SIGTERM trước tổng kết, nên đã chạy lại theo shard; chỉ tính các lượt có tổng kết.
+- Logs/trace/ảnh tạm: `/tmp/plan20-*`; harness riêng tại `.local-artifacts/plan20/` (ignored). Không thêm thư viện, schema hay migration ở U3–U4.
 
-- Lịch dải giờ: từ `courts[].intervals` và `courts[].busy` của API availability; chú thích bằng chữ (Trống/Đã đặt/Khóa), không chỉ màu; cuộn ngang trên điện thoại.
-- Đặt sân nhanh: ngày, thời lượng, giờ bắt đầu, sân → tạm tính bằng `findCoveringInterval`/`priceForWindow` (`features/booking/utils/booking.ts`) → điều hướng `/bookings/new?courtId&date&startTime&durationMinutes` (luồng checkout hiện có, giữ `matchId`). **Không** tạo giữ chỗ ở trang này.
-- Điện thoại: thanh dính đáy "Đặt sân" mở `DialogContent variant="sheet"`.
+---
 
-### U4 — Dọn dẹp, tài liệu, kiểm thử toàn bộ
+## Rà soát bổ sung — nguồn dữ liệu và trang tìm sân gọn (2026-12-03)
 
-- **Đã cập nhật tới U2** (`6c4c4b8`): mục "Trang sân — đợt giao diện 2" trong `docs/architecture/frontend.md`; mục Plan 20 trong `features/court-owner/{prd,tech-design}.md`, `features/admin/court-management/{prd,tech-design}.md`, `features/booking/player-booking/tech-design.md`; `database-schema.md`, `migration-slot-log.md`, `testing/demo-accounts.md`. Ở U4 chỉ bổ sung phần U3 (Lịch hôm nay, Đặt sân nhanh).
-- Chạy: toàn bộ UI (`npx playwright test -c playwright.sign-in.config.ts`, ~25 phút), backend (`npm test` trong `backend`), và **2 spec backend thật đang treo**: `e2e/court-owner-flow.spec.ts`, `e2e/demo/demo-owner-admin-onboarding.spec.ts` (đã sửa để chọn ảnh và kiểm thẻ mới, chưa chạy vì cổng 3000 bận).
+- Theo góp ý mới: bỏ hero lớn, thanh tìm kiếm nổi, hướng dẫn riêng và dải tiện ích; dùng tiêu đề ngắn + một khung tìm kiếm. Nút Tiện ích mở Popover dùng chung danh mục 10 mã schema. Không lặp chip Hôm nay; bộ lọc tùy chỉnh chỉ hiện khi áp dụng. Giữ nguyên query/API/matchId, sắp xếp, trang và cách hiển thị.
+- Runtime tìm sân đọc API/DB thật; không gán tiện ích nếu DB rỗng. Đã đối chiếu 57 kết quả API với DB dev: không sai khác; 59 cơ sở đều có amenities rỗng, 57 ACTIVE. Lọc PARKING thật trả 0; bỏ lọc trả 57. Không sửa/reset DB dev.
+- Kiểm thử lượt tối giản: **45/45 UI**, **9/9 API/catalogue**, build/typecheck và lint/check:ui qua (cảnh báo hiện có). Xem thật 1280/390, không tràn ngang; log/ảnh ở `/tmp/courts-compact-*`. Không chạy lại toàn bộ suite U4 cho thay đổi UI này; code đã commit ở `033957c`, tài liệu theo commit riêng, chưa push.
+- Nguồn dữ liệu: 54 cơ sở nhập file `seed/data/badminton-places.json`; 5 cơ sở demo từ `seed/data/facilities.ts`. Importer tạo 4 sân/cơ sở và giá 80.000/120.000đ (dự phòng 90.000đ) để demo, không lấy số sân/giá thật từ Google. Script F6 còn gán ảnh Pexels, tiện ích/quy định minh họa. Dữ liệu nằm trong DB không có nghĩa các thông tin này đã được xác minh thực tế. Người dùng hỏi rõ nguồn; chưa xác nhận thay seed hay xóa dữ liệu hiện tại.
 
 ---
 
@@ -71,7 +72,7 @@ Kế hoạch: mục 4.2 (Lịch sân hôm nay, cột phải). `id="dat-san"` là
 | Seed lại | `npm run db:reset -- --yes` — **hiện dừng ở bước kiểm tra cuối** vì lỗi đối soát tài chính có sẵn (mục 4). Dữ liệu (kể cả ảnh) đã được ghi trước bước đó. |
 | Kiểm tra migration | `npm run verify:migrations` |
 | UI test (API giả) | `cd frontend && npx playwright test -c playwright.sign-in.config.ts <file>` |
-| E2E backend thật | `CI=true PASSWORD_PEPPER='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' npx playwright test <file>` — **phải tắt backend dev** (cấu hình tự bật backend trên cổng 3000 và DB `badminton_test`). |
+| E2E backend thật | `CI=true PASSWORD_PEPPER='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' npx playwright test <file>` — **cấu hình mặc định cần cổng 3000 trống** (tự bật backend và DB `badminton_test`). U4 đã chạy bằng cổng riêng, xem mục 2. |
 | Kiểm tra giao diện | `npx tsc -b`, `npm run lint` (oxlint + `check:ui`); file giao diện mới phải thêm vào `ui-check.config.json`. |
 
 **Không** đổi `PASSWORD_PEPPER` trong `backend/.env` sau khi seed (mật khẩu demo `123456` sẽ không đăng nhập được).
@@ -82,8 +83,8 @@ Kế hoạch: mục 4.2 (Lịch sân hôm nay, cột phải). `id="dat-san"` là
 
 | Vấn đề | Nguồn | Trạng thái |
 |---|---|---|
-| Seed `99-verify`: lệch đối soát tài chính tháng này (OWNER_EARNING_TOTAL kỳ vọng 3.185.000, thực tế 2.965.000) | Có sẵn trên `origin/develop` (đã chạy đối chứng), có thể phụ thuộc ngày | Người dùng giao người phụ trách tài chính xử lý; không thuộc kế hoạch 20 |
-| E2E `demo-messaging` › chặn tin nhắn: người nhận không thấy tin | Có sẵn trên `develop` (nightly 2026-11-29) | Chưa xử lý; kiểm tra lại sau các commit `fix(ci): e2e nightly messaging` của develop |
+| Seed `99-verify`: lệch đối soát tài chính tháng này (OWNER_EARNING_TOTAL kỳ vọng 3.185.000, thực tế 2.965.000) | Có sẵn trên `origin/develop` (đã chạy đối chứng trước bàn giao), có thể phụ thuộc ngày | U4 tái hiện trên DB tạm: kỳ vọng 3.295.000, thực tế 3.075.000 (cùng lệch 220.000đ). Người phụ trách tài chính xử lý; không thuộc kế hoạch 20 |
+| E2E `demo-messaging` › chặn tin nhắn: người nhận không thấy tin | Có sẵn trên `develop` (nightly 2026-11-29) | U4 chạy lại nightly cục bộ: ca chặn/bỏ chặn đã qua, không tái hiện |
 | `court-search-ui`, `admin-users-ui`: thỉnh thoảng hỏng do hết thời gian chờ khi máy tải nặng | Chập chờn, chạy lại đều qua | Theo dõi |
 | Request tạo cơ sở tới ~50 MB (10 ảnh × 5 MB) | Kế hoạch 20 | Khi deploy: kiểm tra `client_max_body_size` của reverse proxy cho `/api/v1/owner/facilities*` và `/api/v1/admin/facilities` |
 | Ảnh cơ sở trả header `Cache-Control: private, no-store` | Hoãn ở F2 | Cân nhắc `private, max-age` nếu lưới thẻ tải chậm |
@@ -113,14 +114,15 @@ Kế hoạch: mục 4.2 (Lịch sân hôm nay, cột phải). `id="dat-san"` là
 | Giao diện dùng chung | `frontend/src/components/common/{image-set-field.tsx,image-set.ts,amenity-picker.tsx,facility-extras-fields.tsx,facility-extras.ts,facility-photo-grid.tsx,facility-photos.ts}`, `shared/constants/facility-amenities.ts` |
 | Chủ sân / Admin | `features/court-owner/components/{CreateFacilityPanel,FacilityMediaPanel,OwnerForm}.tsx`, `features/admin/components/facility/CreateFacilityModal.tsx`, `features/admin/pages/{FacilityReviewPage,FacilityApprovalPage}.tsx` |
 | Người chơi | `features/booking/pages/{CourtSearchPage,FacilityDetailPage,SelectDatePage}.tsx`, `components/FacilityCard.tsx`, `utils/courtSearch.ts`, `hooks/useCourtSearch.ts` |
-| Test | backend: `facility-images-schema`, `facility-image-media`, `facility-images-api`, `facility-player-api`, `facility-amenities-sync`; UI: `facility-photos-ui`, `court-search-ui`, `booking-date-facility-ui`, `e2e/multipart-helpers.ts` |
+| Đặt sân nhanh / Lịch cơ sở | `features/booking/components/facility/{FacilityScheduleStrip,FacilityQuickBooking,QuickBookPanel}.tsx`, `hooks/useQuickBook.ts`, `utils/quickBook.ts` |
+| Test | backend: `facility-images-schema`, `facility-image-media`, `facility-images-api`, `facility-player-api`, `facility-amenities-sync`; UI: `facility-photos-ui`, `court-search-ui`, `booking-date-facility-ui`, `facility-quick-book-ui`, `e2e/multipart-helpers.ts`; E2E thật: `court-owner-flow`, `demo/demo-owner-admin-onboarding` |
 
 ---
 
 ## 7. Trước khi mở PR
 
-1. Làm xong U2–U4, cập nhật bảng Tiến độ.
+1. Review code U3–U4/tối giản ở `033957c` và tài liệu đi kèm; kết quả kiểm thử đã ghi ở mục 2 và bảng Tiến độ. Lỗi seed tài chính còn mở, không thuộc kế hoạch 20.
 2. Merge `origin/develop` mới nhất; chạy lại `verify:migrations` (đổi số migration nếu develop đã dùng 0048) và cập nhật `migration-slot-log.md`.
-3. Chạy đủ kiểm thử ở mục 3; ghi rõ test chập chờn và lỗi có sẵn trong mô tả PR.
+3. Nếu có thay đổi sau kiểm thử U4, chạy lại các kiểm tra liên quan; mô tả PR ghi rõ lỗi seed có sẵn và các lượt chạy lại ở mục 2.
 4. Mô tả PR nêu: đây là tính năng mới (schema/API/luồng duyệt), không chỉ đổi giao diện; cần teammate review migration.
 5. Hỏi người dùng trước khi push.
