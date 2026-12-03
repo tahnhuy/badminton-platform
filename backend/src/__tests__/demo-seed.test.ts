@@ -54,6 +54,18 @@ describe('demo seed', { timeout: 300_000 }, () => {
       expect(await count(`SELECT COUNT(DISTINCT status) AS n FROM tournaments`)).toBe(7);
       expect(await count(`SELECT COUNT(DISTINCT status) AS n FROM owner_partnership_requests`)).toBe(4);
       expect(await count(`SELECT COUNT(*) AS n FROM email_outbox`)).toBe(0);
+      // Refunds must cancel their demo earnings within the same Vietnam day,
+      // including payments just before midnight at a month/year boundary.
+      expect(await count(`
+        SELECT COUNT(*) AS n FROM wallet_ledger_entries reversal
+        JOIN wallet_ledger_entries earning
+          ON earning.reference_type = reversal.reference_type
+          AND earning.reference_id = reversal.reference_id
+          AND earning.entry_type = 'OWNER_EARNING'
+        WHERE reversal.entry_type = 'OWNER_EARNING_REVERSAL'
+          AND (earning.created_at + interval '7 hours')::date
+            <> (reversal.created_at + interval '7 hours')::date
+      `)).toBe(0);
       const demoFacilities = await db.query(
         `SELECT province_code, ward_code, district FROM facilities WHERE name = ANY($1::text[])`,
         [DEMO_FACILITIES.map(facility => facility.name)],

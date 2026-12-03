@@ -48,6 +48,9 @@ test('password reset requires a reason and shows the temporary password once; in
   await expect(dialog.getByLabel('Mật khẩu tạm', { exact: true })).toHaveValue('TempPass-ABCDEFGH1234');
   expect(writes[0]).toEqual({ path: '/2/password', method: 'POST', body: { reason: 'Chủ tài khoản yêu cầu' } });
   await dialog.getByRole('button', { name: 'Đã bàn giao, đóng', exact: true }).click(); await expect(dialog).toHaveCount(0);
+  // The success toast can overlap the row menu at this viewport. Wait for its
+  // normal dismissal before starting the next action so the click reaches it.
+  await expect(page.getByText('Đã cấp lại mật khẩu tạm cho người dùng.', { exact: true })).toHaveCount(0);
   await menu(page); await page.getByRole('menuitem', { name: 'Xóa tài khoản', exact: true }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Xóa tài khoản', exact: true }).click(); await expect.poll(() => writes.at(-1)).toEqual({ path: '/2', method: 'DELETE', body: null });
 });
 test('Excel export reads all pages at limit 500 and downloads xls', async ({ page }) => {

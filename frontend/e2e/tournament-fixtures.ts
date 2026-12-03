@@ -71,6 +71,9 @@ export async function mockTournamentApi(page: Page, options: {
   /** Signed-in account; `null` = visitor. Defaults to a Player. */
   user?: ReturnType<typeof account> | null;
 } = {}) {
+  // Keep the fixture inside its registration window, regardless of the CI date.
+  // setFixedTime leaves timers running for polling, debounce and realtime tests.
+  await page.clock.setFixedTime(new Date('2026-11-25T03:00:00.000Z'));
   const state = { detail: options.detail ?? tournament(), bracket: bracket(options.finalDone), calls: [] as Calls[] };
   const record = (route: Route) => {
     const req = route.request();
