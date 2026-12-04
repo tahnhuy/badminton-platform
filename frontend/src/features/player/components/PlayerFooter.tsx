@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { SiteFooter } from '@/components/common/site-footer';
+import { CommunityFooter } from '@/components/common/community-footer';
 import { PLAYER_NAV_TABS } from '../nav-tabs';
 
 const LINKS = [
@@ -7,17 +7,10 @@ const LINKS = [
   { to: '/bookings', label: 'Lịch đặt sân của tôi' },
 ];
 
-/** Player shell footer built on the shared footer; links reuse the nav-tab source. */
+/** Branded finite-page footer; navigation destinations share the existing Player source. */
 export function PlayerFooter() {
-  return <SiteFooter
-    reserveChatSpace
-    homePath="/feed"
-    tagline="Cộng đồng cầu lông — tìm sân, ghép trận và kết nối người chơi."
-    links={LINKS}
-    linksLabel="Liên kết chân trang người chơi"
-  />;
+  return <CommunityFooter links={LINKS} />;
 }
-
 
 /** Feed utilities stay reachable alongside the infinite stream, rather than below it. */
 export function PlayerMiniFooter() {

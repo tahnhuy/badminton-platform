@@ -7,6 +7,8 @@
     "src/components/common/brand-logo.tsx",
     "src/components/common/shuttlecock-icon.tsx",
     "src/components/common/site-footer.tsx",
+    "src/components/common/community-footer.tsx",
+    "src/components/common/community-footer-art.tsx",
     "src/components/common/labeled-input.tsx",
     "src/components/common/password-input.tsx",
     "src/components/common/focus-alert.tsx",
