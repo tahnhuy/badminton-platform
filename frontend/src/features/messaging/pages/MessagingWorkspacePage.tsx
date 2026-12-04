@@ -1,15 +1,14 @@
 import { normalizeSearchText } from '@/shared/utils/search';
-import { MessageCircle, Plus, Users, ShieldBan } from 'lucide-react';
+import { MessageCircle, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
 import { Alert } from '@/components/ui/alert';
 import { EmptyState } from '@/components/common/empty-state';
 import { cn } from '@/shared/utils/cn';
-import { ConversationFilters, ConversationListItem } from '../components/MessagingUi';
+import { ConversationFilters, ConversationListItem, ConversationStartMenu } from '../components/MessagingUi';
 import { StartDirectDialog, StartGroupDialog } from '../components/StartConversationDialogs';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { emitMessagingUnreadChanged, messagingApi } from '../services/messaging-api';
 import { messagingErrorMessage } from '../utils/messages';
 import { useMessagingSocket } from '../hooks/useMessagingSocket';
@@ -171,28 +170,20 @@ export const MessagingWorkspacePage: React.FC = () => {
     });
   }, [conversations, filterTab, listFilterQuery]);
 
-  return <div className="mx-auto grid h-[calc(100svh-116px)] min-h-140 w-full min-w-0 max-w-360 grid-cols-[340px_minmax(0,1fr)] gap-5 px-6 py-4 max-[960px]:grid-cols-[270px_minmax(0,1fr)] max-[960px]:gap-3 max-[960px]:px-3.5 max-[640px]:h-[calc(100svh-144px)] max-[640px]:min-h-0 max-[640px]:grid-cols-1 max-[640px]:px-2.5">
-    <aside aria-label="Danh sách cuộc trò chuyện" className={cn('flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm', activeConvId && 'max-[640px]:hidden')}>
-      <div className="space-y-4 border-b border-border p-4">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight">
-          <MessageCircle aria-hidden="true" className="size-6 text-primary" />Tin nhắn</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="px-3" onClick={() => { setPlayerSearchQuery(''); setModalError(null); setShowDirectModal(true); }}>
-            <Plus aria-hidden="true" />Chat 1-1</Button>
-          <Button className="px-3" onClick={() => { setGroupTitleInput(''); setSelectedMemberIds([]); setPlayerSearchQuery(''); setModalError(null); setShowGroupModal(true); }}>
-            <Users aria-hidden="true" />Tạo nhóm</Button>
-          <Link to="/settings/blocks" className={buttonVariants({ variant: 'ghost', size: 'icon' })} title="Danh sách chặn" aria-label="Danh sách chặn">
-            <ShieldBan aria-hidden="true" />
-          </Link>
+  return <div className="mx-auto grid min-h-0 flex-1 w-full min-w-0 max-w-360 grid-cols-[300px_minmax(0,1fr)] overflow-hidden bg-card min-[1440px]:border-x min-[1440px]:border-border max-[960px]:grid-cols-[270px_minmax(0,1fr)] max-[640px]:grid-cols-1">
+    <aside aria-label="Danh sách cuộc trò chuyện" className={cn('flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-border', activeConvId && 'max-[640px]:hidden')}>
+      <div className="space-y-2 border-b border-border px-4 py-3">
+        <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-bold tracking-tight">Tin nhắn</h1>
+          <ConversationStartMenu showBlocks onDirect={() => { setPlayerSearchQuery(''); setModalError(null); setShowDirectModal(true); }} onGroup={() => { setGroupTitleInput(''); setSelectedMemberIds([]); setPlayerSearchQuery(''); setModalError(null); setShowGroupModal(true); }} />
         </div>
-        <Input aria-label="Tìm cuộc trò chuyện" placeholder="Tìm cuộc trò chuyện..." value={listFilterQuery} onChange={e => setListFilterQuery(e.target.value)} />
+        <div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="h-11 rounded-full border-transparent bg-muted/60 pl-10" aria-label="Tìm cuộc trò chuyện" placeholder="Tìm cuộc trò chuyện..." value={listFilterQuery} onChange={e => setListFilterQuery(e.target.value)} /></div>
         <ConversationFilters value={filterTab} onChange={setFilterTab} />
       </div>
       {workspaceNotice && <Alert variant="warning" className="m-3">{workspaceNotice}<Button variant="ghost" onClick={() => setWorkspaceNotice(null)}>Đóng</Button>
       </Alert>}
-      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">{loadingList ? <p role="status" className="p-4 text-sm text-muted-foreground">Đang tải cuộc trò chuyện...</p> : filteredConversations.length === 0 ? <div className="p-4 text-center text-sm leading-6 text-muted-foreground">Chưa có cuộc trò chuyện nào. Bắt đầu bằng nút <b>Chat 1-1</b> hoặc <b>Tạo nhóm</b>!</div> : filteredConversations.map(conv => <ConversationListItem key={conv.id} conversation={conv} selected={conv.id === activeConvId} online={conv.type === 'DIRECT' && !!conv.counterpart && (presenceMap[conv.counterpart.id]?.isOnline ?? conv.counterpart.isOnline)} onClick={() => navigate(`/messages/${conv.id}`)} />)}</div>
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">{loadingList ? <p role="status" className="p-4 text-sm text-muted-foreground">Đang tải cuộc trò chuyện...</p> : filteredConversations.length === 0 ? <div className="p-4 text-center text-sm leading-6 text-muted-foreground">{conversations.length > 0 ? 'Không có cuộc trò chuyện phù hợp với bộ lọc.' : 'Chưa có cuộc trò chuyện nào. Chọn Soạn tin nhắn để bắt đầu trò chuyện hoặc tạo nhóm.'}</div> : filteredConversations.map(conv => <ConversationListItem key={conv.id} conversation={conv} selected={conv.id === activeConvId} online={conv.type === 'DIRECT' && !!conv.counterpart && (presenceMap[conv.counterpart.id]?.isOnline ?? conv.counterpart.isOnline)} onClick={() => navigate(`/messages/${conv.id}`)} />)}</div>
     </aside>
-    <section aria-label="Nội dung cuộc trò chuyện" className={cn('relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm', !activeConvId && 'max-[640px]:hidden')}>
+    <section aria-label="Nội dung cuộc trò chuyện" className={cn('relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-card', !activeConvId && 'max-[640px]:hidden')}>
       {!activeConvId ? <div className="flex h-full items-center justify-center p-6">
         <EmptyState icon={MessageCircle} title="Chọn một cuộc trò chuyện để bắt đầu" description="Nhắn tin thời gian thực 1-1 hoặc tạo nhóm chat cầu lông lâu dài để hẹn lịch sân, chia sẻ hình ảnh và tài liệu." />
       </div> : <ConversationRoomPane key={activeConvId} conversationId={activeConvId} compact={false} connectionState={connectionState} lastWsEnvelope={lastWsEnvelope} reconnectTrigger={reconnectTrigger} onBackToList={() => navigate('/messages')} onConversationListChanged={loadConversationList} onConversationRemoved={(_removedId, reasonBanner) => { if (reasonBanner) setWorkspaceNotice(reasonBanner); loadConversationList(); emitMessagingUnreadChanged(); navigate('/messages', { replace: true }); }} />}

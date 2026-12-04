@@ -1,4 +1,4 @@
-import { ShuttlecockIcon } from './Icons';
+import { ShuttlecockIcon } from '@/components/common/shuttlecock-icon';
 import { cn } from '@/shared/utils/cn';
 
 interface BrandLogoProps {

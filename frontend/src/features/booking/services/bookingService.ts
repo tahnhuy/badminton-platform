@@ -6,6 +6,7 @@ import type {
   CourtSearchParams,
   FacilitySearchResponse,
   CreateBookingInput,
+  FacilityAvailability,
   FacilityDetail,
   MyBookingsParams,
   MyBookingsResponse,
@@ -20,6 +21,8 @@ function buildQuery(params: CourtSearchParams): string {
   if (params.date) query.set('date', params.date);
   if (params.startTime) query.set('startTime', params.startTime);
   if (params.endTime) query.set('endTime', params.endTime);
+  if (params.amenities?.length) query.set('amenities', params.amenities.join(','));
+  if (params.sort) query.set('sort', params.sort);
   query.set('page', String(params.page ?? 1));
   query.set('limit', String(params.limit ?? 9));
   return query.toString();
@@ -44,13 +47,19 @@ export const bookingService = {
     return response.data;
   },
 
-  async getFacilityDetail(facilityId: number, date?: string): Promise<FacilityDetail> {
+  /** Plan 20: every court of the facility on one day (free intervals and busy ranges). */
+  async getFacilityAvailability(facilityId: number, date: string, durationMinutes?: number, signal?: AbortSignal): Promise<FacilityAvailability> {
+    const query = new URLSearchParams({ date });
+    if (durationMinutes) query.set('durationMinutes', String(durationMinutes));
+    const response = await httpClient<{ data: FacilityAvailability }>(`/api/v1/facilities/${facilityId}/availability?${query.toString()}`, { signal });
+    return response.data;
+  },
+
+  async getFacilityDetail(facilityId: number, date?: string, signal?: AbortSignal): Promise<FacilityDetail> {
     const query = new URLSearchParams();
     if (date) query.set('date', date);
     const suffix = query.toString() ? `?${query.toString()}` : '';
-    const response = await httpClient<{ data: FacilityDetail }>(
-      `/api/v1/facilities/${facilityId}${suffix}`
-    );
+    const response = await httpClient<{ data: FacilityDetail }>(`/api/v1/facilities/${facilityId}${suffix}`, { signal });
     return response.data;
   },
 

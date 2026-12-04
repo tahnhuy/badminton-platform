@@ -4,7 +4,7 @@ import request from 'supertest';
 import { eq } from 'drizzle-orm';
 import { app } from '../app';
 import { db, pool, facilities, courts, courtPricings, courtOwnerReviews } from '../db';
-import { createTestUser } from './test-helpers';
+import { createTestUser, testFacilityPhotos } from './test-helpers';
 import { ownerFacilityService } from '../services/owner/OwnerFacilityService';
 import { normalizeExternalCourt } from '../services/matchmaking/RecruitmentService';
 
@@ -21,7 +21,7 @@ describe('Location catalog across persistence and APIs', () => {
   });
   it('stores canonical names and reference codes for owner creation and an address proposal', async () => {
     const owner = await createTestUser({ role: 'COURT_OWNER' });
-    const facility = await ownerFacilityService.create(owner.id, ownerBody);
+    const facility = await ownerFacilityService.create(owner.id, ownerBody, await testFacilityPhotos());
     expect(facility).toMatchObject({ city: 'Hà Nội', ward: 'Phường Ba Đình', provinceCode: '01', wardCode: '00004', district: '' });
     await db.update(facilities).set({ status: 'ACTIVE' }).where(eq(facilities.id, facility.id));
     const admin = await createTestUser({ role: 'ADMIN' });
@@ -51,7 +51,7 @@ describe('Location catalog across persistence and APIs', () => {
   });
   it('filters bookable facilities by reference codes and supports old province aliases', async () => {
     const owner = await createTestUser({ role: 'COURT_OWNER' });
-    const facility = await ownerFacilityService.create(owner.id, ownerBody);
+    const facility = await ownerFacilityService.create(owner.id, ownerBody, await testFacilityPhotos());
     await db.update(facilities).set({ status: 'ACTIVE' }).where(eq(facilities.id, facility.id));
     const [court] = await db.insert(courts).values({ facilityId: facility.id, name: 'Court 1', status: 'ACTIVE' }).returning();
     await db.insert(courtPricings).values({ courtId: court.id, startTime: '06:00', endTime: '23:00', validFrom: '2020-01-01', price: '100000' });
@@ -66,7 +66,7 @@ describe('Location catalog across persistence and APIs', () => {
   });
   it('enforces province/ward foreign keys and maps legacy province aliases exactly', async () => {
     const owner = await createTestUser({ role: 'COURT_OWNER' });
-    const facility = await ownerFacilityService.create(owner.id, ownerBody);
+    const facility = await ownerFacilityService.create(owner.id, ownerBody, await testFacilityPhotos());
     await expect(pool.query('UPDATE facilities SET province_code=$1 WHERE id=$2', ['79', facility.id])).rejects.toThrow();
     const result = await pool.query("SELECT location_province_code('HN') AS hn, location_province_code('TP. Hồ Chí Minh') AS hcm, location_province_code('Bình Dương') AS bd, location_province_code('unknown') AS unknown");
     expect(result.rows[0]).toEqual({ hn: '01', hcm: '79', bd: '79', unknown: null });

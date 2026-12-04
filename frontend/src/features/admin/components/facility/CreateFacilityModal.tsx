@@ -4,6 +4,8 @@ import { Input } from '@/components/ui/input';
 import { LocationFields } from '@/components/common/location-fields';
 import { Alert } from '@/components/ui/alert';
 import React, { useState } from 'react';
+import { FacilityExtrasFields } from '@/components/common/facility-extras-fields';
+import { emptyFacilityExtras, photosError, type FacilityExtrasDraft } from '@/components/common/facility-extras';
 
 export interface CreateFacilityFormData {
   name: string;
@@ -20,7 +22,8 @@ export interface CreateFacilityFormData {
 interface CreateFacilityModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateFacilityFormData) => Promise<void>;
+  /** Plan 20: photos (3–10), amenities and rules travel with the form. */
+  onSubmit: (data: CreateFacilityFormData, extras: FacilityExtrasDraft) => Promise<void>;
 }
 
 export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
@@ -41,6 +44,7 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [extras, setExtras] = useState<FacilityExtrasDraft>(emptyFacilityExtras);
 
   if (!isOpen) return null;
 
@@ -85,6 +89,8 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
 
     if (!formData.city) nextErrors.city = 'Chọn tỉnh/thành phố';
     if (!formData.ward) nextErrors.ward = 'Chọn phường/xã';
+    const photos = photosError(extras.images);
+    if (photos) nextErrors.images = photos;
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -95,8 +101,9 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      await onSubmit(formData);
+      await onSubmit(formData, extras);
       onClose();
+      setExtras(emptyFacilityExtras());
       // Reset
       setFormData({
         name: '',
@@ -142,7 +149,12 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
         <label className="space-y-2 text-sm font-semibold sm:col-span-2">Email đăng ký quản lý *<Input type="email" value={formData.ownerEmail} onChange={e => setFormData({ ...formData, ownerEmail: e.target.value })} placeholder="owner@badminton.com" aria-invalid={!!errors.ownerEmail} />{errors.ownerEmail && <span className="text-destructive">{errors.ownerEmail}</span>}</label>
       </fieldset>
       <fieldset>
-        <legend className="mb-3 text-sm font-bold">3. QUY MÔ SÂN</legend>
+        <legend className="mb-3 text-sm font-bold">3. ẢNH, TIỆN ÍCH VÀ QUY ĐỊNH</legend>
+        <FacilityExtrasFields value={extras} disabled={isSubmitting} photoError={errors.images}
+          onChange={next => { setExtras(next); if (errors.images) setErrors(current => ({ ...current, images: photosError(next.images) })); }} />
+      </fieldset>
+      <fieldset>
+        <legend className="mb-3 text-sm font-bold">4. QUY MÔ SÂN</legend>
         <label className="block space-y-2 text-sm font-semibold">Số lượng sân<Input type="number" min={1} max={50} value={formData.courtCount} onChange={e => setFormData({ ...formData, courtCount: Number(e.target.value) || 1 })} aria-invalid={!!errors.courtCount} />{errors.courtCount && <span className="text-destructive">{errors.courtCount}</span>}</label>
       </fieldset>
       <AdminDialogFooter>

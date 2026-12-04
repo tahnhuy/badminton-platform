@@ -145,3 +145,8 @@ Platform administrators need comprehensive oversight and operational control ove
 
 
 Review revision 2026-10-23: human owner approved Court Owner recommendations 1–14; review behavior synchronized with Owner PRD §14.1.
+
+## Facility photos — approved 2026-12-03 (Plan 20)
+
+- Admins creating a facility directly must upload 3–10 photos, like owners.
+- Admins review owners' photo changes in the facility review queue, comparing current and proposed photos; rejecting requires a reason.

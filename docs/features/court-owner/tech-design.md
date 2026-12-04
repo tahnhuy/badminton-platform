@@ -648,3 +648,15 @@ Replaces the F08-A exclusion of structured court parameters (PRD §8.3).
 - Owner facility detail includes each court's `pendingDeletionReview`. Requests and rejection reasons appear in the existing court review history; Admin's approval queue identifies deletion requests separately.
 - `POST /api/v1/admin/facilities/:facilityId/courts/:courtId/deletion-requests/approve|reject` accepts `reviewId`; rejection also requires `reason`. The transaction locks the facility, rechecks ownership and the pending review, and refuses approval if the court has an upcoming/ongoing confirmed booking or an unexpired payment hold. The shared facility lock serializes approval with booking creation.
 - Approval sets `deleted_at` and `SUSPENDED`; existing bookings, payments and review records remain intact. A rejected request leaves the court unchanged and allows resubmission. Admin submission/Owner decision notifications use the existing notification channels.
+
+## Facility photos, amenities and rules — Plan 20 (2026-12-03)
+
+Plan: `docs/plans/20_thiet-ke-lai-trang-san.md` (decisions Q1–Q9). Schema: `database-schema.md` §3.5, §3.5a (migration 0048).
+
+- **Creation needs photos.** `POST /api/v1/owner/facilities` is multipart: `payload` JSON (facility fields plus optional `amenities[]`, `rules`) and 3–10 `images` (JPEG/PNG/WebP, ≤ 5 MB each; the first is the cover). Photos, the facility, `facility_images` and the `ONBOARDING` review (its `submitted_values.images` lists the photo pairs) are written in one transaction; a failure removes the stored files. Errors: `FACILITY_IMAGES_REQUIRED` (< 3), `FACILITY_IMAGE_LIMIT` (> 10), `FACILITY_IMAGE_INVALID`.
+- **Thumbnails.** Each photo is normalized (EXIF removed) and stored with a ~800 px thumbnail as a separate `media_files` row.
+- **Resubmission.** `POST /owner/facilities/:id/resubmit` accepts the same multipart `images` to replace the whole set of a rejected facility; without files the current set is kept (still 3–10).
+- **Photo changes after approval need Admin review.** `POST /owner/facilities/:id/image-changes` (multipart `payload` `{ order: [{ keepImageId } | { newIndex }] }` + new `images`) creates an `IMAGE_CHANGE` review for `ACTIVE`/`SUSPENDED` facilities; one pending proposal per facility (`REVIEW_ALREADY_PENDING`); invalid order → `FACILITY_IMAGE_ORDER_INVALID`. The approved photos stay live until approval. `DELETE /owner/facilities/:id/image-changes/pending` withdraws it (the pending row is removed; decided attempts are never removed).
+- **Amenities and rules** are edited through `PUT /owner/facilities/:id` (`amenities` from the fixed catalogue, `rules` ≤ 2000 characters, blank clears) and apply at once, without review (blocked only while onboarding is pending, like other fields).
+- **Detail** (`GET /owner/facilities/:id`) adds `images`, `pendingImageChange` (proposed photos, submitted time), `lastImageRejection` (reason) and `amenities`/`rules`.
+- **Access.** Resolver `facility-image`: photos of an `ACTIVE` facility are readable by any signed-in user; photos of other facilities and proposed photos only by the owner and Admins.

@@ -1,4 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
+import { parsePayload } from '../../validation/social';
+import { uploadedImages } from '../../middleware/private-image-upload.middleware';
 import { z } from 'zod';
 import { adminFacilityService, AdminFacilityService } from '../../services/admin/AdminFacilityService';
 import { UnauthorizedError } from '../../errors/AppError';
@@ -8,6 +10,7 @@ import {
   courtParamsSchema,
   updateFacilityStatusBodySchema,
   createFacilityBodySchema,
+  facilityExtrasBodySchema,
   updateCourtProfileBodySchema,
 } from '../../validation/admin';
 
@@ -152,14 +155,25 @@ export class AdminFacilityController {
 
   createFacility = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      this.getActorId(req);
-      const body = req.body as z.infer<typeof createFacilityBodySchema>;
-      const created = await this.facilityService.createFacility(body);
+      const adminId = this.getActorId(req);
+      // Multipart (plan 20): `payload` JSON + 3–10 `images`.
+      const body = parsePayload(createFacilityBodySchema, req.body);
+      const created = await this.facilityService.createFacility(body, uploadedImages(req), adminId);
 
       res.status(201).json({
         data: created,
         message: 'Khởi tạo cơ sở và cụm sân thành công',
       });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  updateExtras = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      this.getActorId(req);
+      const body = req.body as z.infer<typeof facilityExtrasBodySchema>;
+      res.json({ data: await this.facilityService.updateExtras(Number(req.params.id), body) });
     } catch (err) {
       next(err);
     }

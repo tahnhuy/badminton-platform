@@ -1,4 +1,5 @@
 import { FacilityHandoverPanel } from '@/components/common/facility-handover-panel';
+import { facilityFormData, type FacilityExtrasDraft } from '@/components/common/facility-extras';
 import { Button } from '@/components/ui/button';
 import { Download, Plus } from 'lucide-react';
 import { AdminMain } from '../components/AdminMain';
@@ -240,9 +241,9 @@ export const CourtManagementPage: React.FC = () => {
     }
   };
 
-  const handleCreateFacility = async (formData: CreateFacilityFormData) => {
+  const handleCreateFacility = async (formData: CreateFacilityFormData, extras: FacilityExtrasDraft) => {
     try {
-      const res = await adminFacilityService.createFacility(formData);
+      const res = await adminFacilityService.createFacility(facilityFormData({ ...formData }, extras));
       addToast('success', res.message || `Đã khởi tạo cơ sở "${formData.name}" thành công!`);
       loadFacilities();
     } catch (err: any) {

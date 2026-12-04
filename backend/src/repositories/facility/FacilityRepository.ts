@@ -44,6 +44,8 @@ export interface CreateFacilityData {
   wardCode?: string;
   phone?: string;
   description?: string;
+  amenities?: string[];
+  rules?: string | null;
   ownerName: string;
   ownerPhone: string;
   ownerEmail: string;
@@ -67,6 +69,9 @@ export interface FacilityWithDetails {
   city: string;
   openingTime: string;
   closingTime: string;
+  /** Plan 20: present on detail reads. */
+  amenities?: string[];
+  rules?: string | null;
   dataSource: string | null;
   sourceRef: string | null;
   confirmedAt: Date | null;
@@ -375,6 +380,8 @@ export class FacilityRepository {
         city: facilities.city,
         openingTime: facilities.openingTime,
         closingTime: facilities.closingTime,
+        amenities: facilities.amenities,
+        rules: facilities.rules,
         dataSource: facilities.dataSource,
         sourceRef: facilities.sourceRef,
         confirmedAt: facilities.confirmedAt,
@@ -417,6 +424,8 @@ export class FacilityRepository {
       city: r.city,
       openingTime: r.openingTime,
       closingTime: r.closingTime,
+      amenities: r.amenities ?? [],
+      rules: r.rules ?? null,
       dataSource: r.dataSource,
       sourceRef: r.sourceRef,
       confirmedAt: r.confirmedAt,
@@ -574,8 +583,17 @@ export class FacilityRepository {
     });
   }
 
-  async createFacility(data: CreateFacilityData): Promise<FacilityWithDetails> {
-    return await db.transaction(async (tx) => {
+  /** Amenities and house rules: edited freely, no review (plan 20). */
+  async updateExtras(id: number, values: { amenities?: string[]; rules?: string | null }) {
+    const [row] = await db.update(facilities).set({ ...values, updatedAt: new Date() })
+      .where(and(eq(facilities.id, id), isNull(facilities.deletedAt))).returning({ id: facilities.id });
+    return row ?? null;
+  }
+
+  /** Runs in `executor` when given (photos stored in the same transaction, plan 20), else in its own transaction. */
+  async createFacility(data: CreateFacilityData, executor?: any): Promise<FacilityWithDetails> {
+    const run = (work: (tx: any) => Promise<FacilityWithDetails>) => executor ? work(executor) : db.transaction(work);
+    return await run(async (tx) => {
       // 1. Find or create court owner user
       let ownerId: number;
       const [existingUser] = await tx
@@ -635,6 +653,8 @@ export class FacilityRepository {
           city: data.city,
           openingTime: data.openingTime || '05:30:00',
           closingTime: data.closingTime || '23:00:00',
+          amenities: data.amenities ?? [],
+          rules: data.rules ?? null,
           dataSource: 'ADMIN_ENTERED',
           deletedAt: null,
         })

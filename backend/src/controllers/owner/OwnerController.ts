@@ -10,7 +10,10 @@ import { ownerCourtService as courts } from '../../services/owner/OwnerCourtServ
 import { ownerPricingService as pricing } from '../../services/owner/OwnerPricingService';
 import { ownerCourtProfileService as courtProfile } from '../../services/owner/OwnerCourtProfileService';
 import { courtStandardService as standards } from '../../services/facility/CourtStandardService';
-import { ownerStandardClaimPayload } from '../../validation/owner';
+import { ownerFacilityBody, ownerImageChangePayload, ownerStandardClaimPayload } from '../../validation/owner';
+import { parsePayload } from '../../validation/social';
+import { uploadedImages } from '../../middleware/private-image-upload.middleware';
+import { facilityImageService } from '../../services/facility/FacilityImageService';
 import type { UploadedImage } from '../../contracts/PrivateMediaService';
 
 type Operation = (req: Request) => Promise<unknown>;
@@ -36,9 +39,11 @@ export const ownerController = {
   bookingHistory: collection(req => ownerBookingReadService.history(req.user!.id, Number(req.params.id), req.query as unknown as OwnerHistoryFilter)),
   facilities: collection(req => { const q = page(req); return facilities.list(req.user!.id, Number(req.query.page), q.limit, q.status); }),
   detail: respond(req => facilities.detail(req.user!.id, Number(req.params.id))),
-  createFacility: respond(req => facilities.create(req.user!.id, req.body), 201),
+  createFacility: respond(req => facilities.create(req.user!.id, parsePayload(ownerFacilityBody, req.body), uploadedImages(req)), 201),
   updateFacility: respond(req => facilities.update(req.user!.id, Number(req.params.id), req.body)),
-  resubmitFacility: respond(req => facilities.resubmit(req.user!.id, Number(req.params.id))),
+  resubmitFacility: respond(req => facilities.resubmit(req.user!.id, Number(req.params.id), uploadedImages(req))),
+  proposeImages: respond(req => facilityImageService.propose(req.user!.id, Number(req.params.id), parsePayload(ownerImageChangePayload, req.body).order, uploadedImages(req)), 201),
+  withdrawImages: respond(req => facilityImageService.withdraw(req.user!.id, Number(req.params.id))),
   addressChange: respond(req => facilities.addressChange(req.user!.id, Number(req.params.id), req.body), 201),
   facilityReviews: collection(req => { const q = page(req); return facilities.history(req.user!.id, Number(req.params.id), q.page, q.limit); }),
   createCourt: respond(req => courts.create(req.user!.id, Number(req.params.id), req.body), 201),

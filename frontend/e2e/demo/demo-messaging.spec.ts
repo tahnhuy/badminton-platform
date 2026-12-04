@@ -91,7 +91,8 @@ test.describe('Demo: messaging', () => {
     const binh = await newPlayer(browser, 'demo_group_binh@example.com', 'Bình Nhóm');
 
     await an.page.goto('/messages');
-    await an.page.getByRole('button', { name: 'Tạo nhóm', exact: true }).click();
+    await an.page.getByRole('button', { name: 'Soạn tin nhắn', exact: true }).click();
+    await an.page.getByRole('menuitem', { name: 'Tạo nhóm', exact: true }).click();
     const dialog = an.page.getByRole('dialog');
     await dialog.getByLabel('Tên nhóm').fill('Nhóm E2E');
     await dialog.getByLabel(/Tìm và chọn thành viên/).fill('Bình Nhóm');
@@ -120,11 +121,13 @@ test.describe('Demo: messaging', () => {
     await expect(binh.page.getByRole('region', { name: 'Nội dung cuộc trò chuyện' }).getByText('Chào cả nhóm', { exact: true })).toBeVisible({ timeout: 15_000 });
 
     // Image attachment.
+    await an.page.getByRole('button', { name: 'Thêm ảnh hoặc tệp' }).click();
     await an.page.locator('input[type="file"][accept*="image"]').setInputFiles('e2e/profile-live/fixtures/avatar.png');
     await an.page.getByRole('button', { name: 'Gửi', exact: true }).click();
     await expect(binh.page.locator('img[alt="Ảnh đính kèm"]').first()).toBeVisible({ timeout: 15_000 });
 
     // File attachment.
+    await an.page.getByRole('button', { name: 'Thêm ảnh hoặc tệp' }).click();
     await an.page.locator('input[type="file"][accept*="pdf"]').setInputFiles({
       name: 'note.txt',
       mimeType: 'text/plain',
@@ -147,8 +150,10 @@ test.describe('Demo: messaging', () => {
     await sendText(an.page, 'Tin trước khi chặn');
     await expect(binh.page.getByRole('region', { name: 'Nội dung cuộc trò chuyện' }).getByText('Tin trước khi chặn', { exact: true })).toBeVisible();
 
-    // A blocks B from the direct-chat header.
-    await an.page.getByRole('button', { name: 'Chặn', exact: true }).click();
+    // A blocks B from conversation information, after confirmation.
+    await an.page.getByRole('button', { name: 'Tùy chọn & Thành viên', exact: true }).click();
+    await an.page.getByRole('dialog', { name: 'Thông tin hội thoại' }).getByRole('button', { name: 'Chặn người chơi này', exact: true }).click();
+    await an.page.getByRole('button', { name: 'Xác nhận chặn', exact: true }).click();
     await expect(an.page.getByText('Đã chặn người chơi này. Lịch sử trò chuyện vẫn được giữ lại.')).toBeVisible();
 
     // B can no longer send: the real API rejects it and the composer is disabled after reload.

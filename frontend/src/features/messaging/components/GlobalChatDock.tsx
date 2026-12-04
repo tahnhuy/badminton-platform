@@ -1,12 +1,12 @@
 import { normalizeSearchText } from '@/shared/utils/search';
 import { motion } from 'motion/react';
-import { MessageCircle, Maximize2, X, Plus, Users } from 'lucide-react';
+import { MessageCircle, Maximize2, X, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { cn } from '@/shared/utils/cn';
-import { ConversationFilters, ConversationListItem } from './MessagingUi';
+import { ConversationFilters, ConversationListItem, ConversationStartMenu } from './MessagingUi';
 import { StartDirectDialog, StartGroupDialog } from './StartConversationDialogs';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { type NavigateFunction, useLocation, useNavigate } from 'react-router-dom';
@@ -231,7 +231,7 @@ export const GlobalChatDock: React.FC = () => {
   const bubbleStyle = { bottom: bottomOffset };
   const dockStyle = { '--dock-bottom': `${windowBottom}px`, height: maxDockHeight };
   return <>
-    {!isOpen ? <motion.button type="button" aria-label="Mở khung tin nhắn nhanh" title="Tin nhắn nhanh (Kéo lên/xuống để đổi vị trí)" className={cn('fixed right-6 z-120 flex size-14 touch-none select-none items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-xl outline-none focus-visible:ring-4 focus-visible:ring-ring/30', isDragging ? 'cursor-grabbing' : 'cursor-grab')} style={bubbleStyle} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} whileHover={isDragging ? undefined : { scale: 1.07 }} whileTap={isDragging ? undefined : { scale: 0.95 }} transition={{ duration: 0.2 }} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onClick={() => { if (consumeWasDragged()) return; setLoadingList(true); setIsClosing(false); setIsOpen(true); refreshUnreadAndList(); }}>
+    {!isOpen ? <motion.button type="button" aria-label="Mở khung tin nhắn nhanh" title="Tin nhắn nhanh (Kéo lên/xuống để đổi vị trí)" className={cn('fixed right-6 z-120 flex size-14 touch-none select-none items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-xl outline-none focus-visible:ring-4 focus-visible:ring-ring/30', isDragging ? 'cursor-grabbing' : 'cursor-grab')} style={bubbleStyle} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} whileHover={isDragging ? undefined : { scale: 1.07 }} whileTap={isDragging ? undefined : { scale: 0.95 }} transition={{ duration: 0.2 }} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onClick={() => { if (consumeWasDragged()) return; if (window.matchMedia('(max-width: 640px)').matches) { navigate('/messages'); return; } setLoadingList(true); setIsClosing(false); setIsOpen(true); refreshUnreadAndList(); }}>
       <MessageCircle aria-hidden="true" className="size-6" />{totalUnread > 0 && <span className="absolute -right-1 -top-1 flex min-w-6 items-center justify-center rounded-full border-2 border-card bg-destructive px-1 text-xs font-bold text-destructive-foreground">{totalUnread > 99 ? '99+' : totalUnread}</span>}</motion.button> : renderChatDockWindow(dockStyle, isClosing, activeDockConvId, connectionState, lastWsEnvelope, reconnectTrigger, setActiveDockConvId, refreshUnreadAndList, setIsOpen, setIsClosing, navigate, handleCloseDockAnimated, setDockNotice, totalUnread, setPlayerSearchQuery, setModalError, setShowDirectModal, setGroupTitleInput, setSelectedMemberIds, setShowGroupModal, searchQuery, setSearchQuery, filterTab, setFilterTab, dockNotice, loadingList, filteredConversations, presenceMap)}
     <StartDirectDialog open={showDirectModal} onClose={() => setShowDirectModal(false)} query={playerSearchQuery} onQueryChange={setPlayerSearchQuery} players={playerSearchResults} error={modalError} submitting={modalSubmitting} onStart={handleStartDirectChat} />
     <StartGroupDialog open={showGroupModal} onClose={() => setShowGroupModal(false)} query={playerSearchQuery} onQueryChange={setPlayerSearchQuery} players={playerSearchResults} error={modalError} submitting={modalSubmitting} title={groupTitleInput} onTitleChange={setGroupTitleInput} selectedIds={selectedMemberIds} onToggleMember={(id, checked) => setSelectedMemberIds(prev => checked ? prev.filter(value => value !== id) : [...prev, id])} onSubmit={handleCreateGroupSubmit} />
@@ -274,12 +274,14 @@ function renderChatDockWindow(
     {activeDockConvId !== null ? <motion.div key={`room-${activeDockConvId}`} className="flex min-h-0 flex-1 flex-col" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }}>
       <ConversationRoomPane key={activeDockConvId} conversationId={activeDockConvId} compact={true} connectionState={connectionState} lastWsEnvelope={lastWsEnvelope} reconnectTrigger={reconnectTrigger} onBackToList={() => { setActiveDockConvId(null); refreshUnreadAndList(); }} onExpandToWorkspace={convId => { setIsOpen(false); setIsClosing(false); navigate(`/messages/${convId}`); }} onCloseDock={handleCloseDockAnimated} onConversationListChanged={refreshUnreadAndList} onConversationRemoved={(_removedId, reasonBanner) => { if (reasonBanner) setDockNotice(reasonBanner); setActiveDockConvId(null); refreshUnreadAndList(); emitMessagingUnreadChanged(); }} />
     </motion.div> : <motion.div key="inbox-list" className="flex min-h-0 flex-1 flex-col" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }}>
-      <div className="space-y-3 border-b border-border p-3">
+      <div className="space-y-2 border-b border-border p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <MessageCircle aria-hidden="true" className="size-5 shrink-0 text-primary" />
             <strong className="text-base">Tin nhắn nhanh</strong>{totalUnread > 0 && <Badge variant="success">{totalUnread}</Badge>}</div>
           <div className="flex shrink-0 gap-1">
+          <ConversationStartMenu onDirect={() => { setPlayerSearchQuery(''); setModalError(null); setShowDirectModal(true); }} onGroup={() => { setGroupTitleInput(''); setSelectedMemberIds([]); setPlayerSearchQuery(''); setModalError(null); setShowGroupModal(true); }} />
+
             <Button type="button" variant="ghost" size="icon" title="Mở trang Tin nhắn đầy đủ" aria-label="Mở trang Tin nhắn đầy đủ" onClick={() => { setIsOpen(false); setIsClosing(false); navigate('/messages'); }}>
               <Maximize2 aria-hidden="true" />
             </Button>
@@ -288,13 +290,7 @@ function renderChatDockWindow(
             </Button>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" className="px-3" onClick={() => { setPlayerSearchQuery(''); setModalError(null); setShowDirectModal(true); }}>
-            <Plus aria-hidden="true" />1-1</Button>
-          <Button type="button" className="px-3" onClick={() => { setGroupTitleInput(''); setSelectedMemberIds([]); setPlayerSearchQuery(''); setModalError(null); setShowGroupModal(true); }}>
-            <Users aria-hidden="true" />Nhóm</Button>
-        </div>
-        <Input aria-label="Tìm cuộc trò chuyện" placeholder="Tìm cuộc trò chuyện..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+        <div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="h-11 rounded-full border-transparent bg-muted/60 pl-10" aria-label="Tìm cuộc trò chuyện" placeholder="Tìm cuộc trò chuyện..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
         <ConversationFilters value={filterTab} onChange={setFilterTab} groupLabel="Nhóm" />
       </div>
       {dockNotice && <Alert variant="warning" className="m-3">{dockNotice}<Button type="button" variant="ghost" onClick={() => setDockNotice(null)}>Đóng</Button>

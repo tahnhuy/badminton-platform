@@ -299,3 +299,10 @@ The facility court table uses the shared two-axis scrollable DataTable with a st
 - `standardClaims: [{ id, courtId, standardCode, standardName, status, expiresAt }]` (latest created_at/id per court + standard code).
 
 Two batch read queries scope both sets to courts belonging to that facility; no schema migration or new mutation/authorization rule. Court surface/brand/model/thickness are shown in the selected profile. Address-change reviews show current and proposed address side by side using the existing stored/snapshot fields.
+
+## Facility photos and photo-change review — Plan 20 (2026-12-03)
+
+- `POST /api/v1/admin/facilities` is multipart: `payload` JSON (existing fields plus optional `amenities[]`, `rules`) and 3–10 `images`; photos and the Admin-entered facility are stored in one transaction (same errors as the Owner flow).
+- `PUT /api/v1/admin/facilities/:id/amenities` edits `amenities`/`rules` (at least one field). No UI yet.
+- List and detail fill `imageUrl` with the cover thumbnail; detail adds `images`, `amenities`, `rules`.
+- Review queue (`GET /admin/facilities/reviews`) includes `IMAGE_CHANGE` attempts with `currentImages` and `proposedImages`; `ONBOARDING` attempts carry their submitted photos. Decisions: `POST /admin/facilities/:id/image-changes/:reviewId/approve|reject` (`reason` required to reject). Approval replaces the facility's whole photo set in proposal order inside the decision transaction; rejection leaves it unchanged. The owner is notified through the existing facility review notification.

@@ -160,6 +160,8 @@ export class CourtRepository {
         city: facilities.city,
         openingTime: facilities.openingTime,
         closingTime: facilities.closingTime,
+        amenities: facilities.amenities,
+        rules: facilities.rules,
         deletedAt: facilities.deletedAt,
       })
       .from(facilities)
@@ -168,10 +170,21 @@ export class CourtRepository {
 
     if (!facility) return null;
 
+    // Qualified on purpose: in this single-table select Drizzle prints courts.id as a bare "id",
+    // which the subquery resolves to court_pricings.id (wrong prices, fixed 2026-12-03 in plan 20 F4).
+    const courtId = sql.raw('"courts"."id"');
     const priceFrom = sql<number | null>`(
       SELECT MIN(cp.price)
       FROM ${courtPricings} cp
-      WHERE cp.court_id = ${courts.id}
+      WHERE cp.court_id = ${courtId}
+        AND cp.valid_from <= ${pricingDate}
+        AND (cp.valid_to IS NULL OR cp.valid_to >= ${pricingDate})
+    )`;
+
+    const priceTo = sql<number | null>`(
+      SELECT MAX(cp.price)
+      FROM ${courtPricings} cp
+      WHERE cp.court_id = ${courtId}
         AND cp.valid_from <= ${pricingDate}
         AND (cp.valid_to IS NULL OR cp.valid_to >= ${pricingDate})
     )`;
@@ -182,7 +195,12 @@ export class CourtRepository {
         name: courts.name,
         description: courts.description,
         status: courts.status,
+        surfaceType: courts.surfaceType,
+        surfaceBrand: courts.surfaceBrand,
+        surfaceThicknessMm: courts.surfaceThicknessMm,
+        condition: courts.condition,
         priceFrom,
+        priceTo,
       })
       .from(courts)
       .where(and(eq(courts.facilityId, facilityId), isNull(courts.deletedAt), eq(courts.status, 'ACTIVE')))
@@ -192,9 +210,18 @@ export class CourtRepository {
       facility,
       courts: courtRows.map((row) => ({
         ...row,
+        surfaceThicknessMm: row.surfaceThicknessMm != null ? Number(row.surfaceThicknessMm) : null,
         priceFrom: row.priceFrom != null ? Number(row.priceFrom) : null,
+        priceTo: row.priceTo != null ? Number(row.priceTo) : null,
       })),
     };
+  }
+
+  /** Amenities of the given facilities (plan 20: search filter and cards). */
+  async facilityAmenities(facilityIds: number[]): Promise<Map<number, string[]>> {
+    if (facilityIds.length === 0) return new Map();
+    const rows = await db.select({ id: facilities.id, amenities: facilities.amenities }).from(facilities).where(inArray(facilities.id, facilityIds));
+    return new Map(rows.map(row => [row.id, row.amenities ?? []]));
   }
 }
 

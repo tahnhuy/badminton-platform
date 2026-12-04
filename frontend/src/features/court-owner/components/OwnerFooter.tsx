@@ -8,6 +8,5 @@ export function OwnerFooter({ query }: { query: string }) {
     tagline="Kênh quản lý cơ sở cầu lông — theo dõi lịch đặt, bảng giá và thu nhập."
     links={OWNER_NAV_LINKS.map(link => ({ to: `/owner${link.path}${query}`, label: link.label }))}
     linksLabel="Liên kết chân trang chủ sân"
-    roleLabel="Kênh chủ sân"
   />;
 }

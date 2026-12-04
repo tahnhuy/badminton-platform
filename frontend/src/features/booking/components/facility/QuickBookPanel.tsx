@@ -1,0 +1,57 @@
+import { CalendarCheck } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import type { QuickBookState } from '../../hooks/useQuickBook';
+import { addMinutesToTime, formatCurrency, formatDuration } from '../../utils/booking';
+import { QUICK_DURATIONS } from '../../utils/quickBook';
+
+interface Props {
+  date: string;
+  today: string;
+  state: QuickBookState;
+  loading: boolean;
+  failed: boolean;
+  onDateChange: (date: string) => void;
+  onRetry: () => void;
+  onContinue: () => void;
+}
+
+/** One form shared by the desktop sidebar and the mobile sheet; it never creates a hold. */
+export function QuickBookPanel({ date, today, state, loading, failed, onDateChange, onRetry, onContinue }: Props) {
+  const { startTime, durationMinutes, courtId, eligible, starts, price } = state;
+  const disabled = loading || failed;
+  const durations = [...new Set([...QUICK_DURATIONS, durationMinutes])].sort((a, b) => a - b);
+  const timeOptions = starts.map(time => ({ value: time, label: time }));
+  if (startTime && !starts.includes(startTime)) timeOptions.unshift({ value: startTime, label: `${startTime} · không còn trống` });
+  const courtOptions = eligible.map(court => ({ value: String(court.id), label: court.name }));
+  if (courtId && !eligible.some(court => court.id === courtId)) courtOptions.unshift({ value: String(courtId), label: `${state.courtName ?? 'Sân đã chọn'} · không còn trống` });
+  return <form aria-label="Đặt sân nhanh" className="flex flex-col gap-4" onSubmit={state.submit(() => { if (!disabled && state.valid) onContinue(); })}>
+    <div className="flex items-center gap-2 text-primary"><CalendarCheck aria-hidden="true" className="size-5" /><p className="text-sm font-semibold">Chọn giờ chơi của bạn</p></div>
+    <div className="grid grid-cols-2 gap-3">
+      <div className="flex min-w-0 flex-col gap-2"><Label htmlFor="quick-date">Ngày chơi</Label>
+        <Input id="quick-date" type="date" min={today} value={date} onChange={event => { if (event.target.value) onDateChange(event.target.value); }} /></div>
+      <div className="flex min-w-0 flex-col gap-2"><Label htmlFor="quick-duration">Thời lượng</Label>
+        <Select id="quick-duration" value={String(durationMinutes)} onChange={value => state.setDuration(Number(value))}
+          options={durations.map(value => ({ value: String(value), label: formatDuration(value) }))} /></div>
+    </div>
+    <div className="flex flex-col gap-2"><Label htmlFor="quick-start">Giờ bắt đầu</Label>
+      <Select id="quick-start" value={startTime} disabled={disabled || !starts.length} placeholder="Chọn giờ bắt đầu" onChange={state.setStart}
+        options={timeOptions.map(item => ({ ...item, disabled: !starts.includes(item.value) }))} /></div>
+    <div className="flex flex-col gap-2"><Label htmlFor="quick-court">Sân</Label>
+      <Select id="quick-court" value={courtId ? String(courtId) : ''} disabled={disabled || !eligible.length} placeholder="Chọn sân trống" onChange={value => state.chooseCourt(Number(value))}
+        options={courtOptions.map(item => ({ ...item, disabled: !eligible.some(court => String(court.id) === item.value) }))} /></div>
+    {loading ? <p role="status" className="text-sm text-muted-foreground">Đang kiểm tra lịch sân…</p>
+      : failed ? <div role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger"><p>Chưa tải được lịch sân.</p><Button variant="outline" type="button" className="mt-2 h-11" onClick={onRetry}>Thử lại lịch sân</Button></div>
+        : !starts.length ? <p role="status" className="text-sm text-muted-foreground">Không còn sân trống với thời lượng này. Hãy chọn ngày hoặc thời lượng khác.</p>
+          : startTime && !state.valid ? <p role="status" className="text-sm text-muted-foreground">{courtId ? 'Sân hoặc khung giờ đã chọn không còn khả dụng. Vui lòng chọn lại.' : 'Chọn sân trống để xem tạm tính.'}</p> : null}
+    <div aria-live="polite" className="rounded-2xl bg-accent p-4">
+      <p className="text-xs font-semibold text-muted-foreground">Tạm tính</p>
+      <p className="mt-1 text-2xl font-extrabold text-primary">{formatCurrency(disabled ? null : price)}</p>
+      {startTime && <p className="mt-1 text-xs text-muted-foreground">{startTime} – {addMinutesToTime(startTime, durationMinutes)} · {formatDuration(durationMinutes)}</p>}
+    </div>
+    <Button type="submit" className="h-12 w-full" disabled={disabled || !state.valid}>Đặt sân ngay</Button>
+    <p className="text-xs leading-5 text-muted-foreground">Giá và chỗ trống sẽ được kiểm tra lại ở bước xác nhận.</p>
+  </form>;
+}

@@ -137,13 +137,49 @@ for (const width of [320, 390, 768, 1024, 1280, 1440]) {
     await page.screenshot({ path: `/tmp/smashpro-sh01/shell-${width}.png` });
     const footer = page.locator('footer');
     await footer.scrollIntoViewIfNeeded();
+    if (width < 640) for (const summary of await footer.locator('summary').all()) await summary.click();
     const footerLinks = footer.getByRole('navigation').getByRole('link');
+    await expect(footerLinks).toHaveCount(7);
     for (const link of await footerLinks.all()) {
       const box = (await link.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
       expect(box.height).toBeGreaterThanOrEqual(44);
+      const bubble = await page.getByRole('button', { name: 'Mở khung tin nhắn nhanh' }).boundingBox();
+      if (bubble) expect(box.x + box.width <= bubble.x || box.x >= bubble.x + bubble.width || box.y + box.height <= bubble.y || box.y >= bubble.y + bubble.height).toBe(true);
     }
     await footer.screenshot({ path: `/tmp/smashpro-sh01/footer-${width}.png` });
   });
 }
+
+
+test('community uses reachable sidebar utilities without a page footer', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 }); await openShell(page, '/feed');
+  await expect(page.locator('footer')).toHaveCount(0);
+  const links = page.getByRole('navigation', { name: 'Liên kết phụ cộng đồng' });
+  await expect(links).toBeVisible();
+  await expect(links.getByRole('link', { name: 'Lịch đặt sân', exact: true })).toHaveAttribute('href', '/bookings');
+  await expect(links.getByRole('link', { name: 'Đánh giá đã gửi' })).toHaveAttribute('href', '/ratings/given');
+  await expect(links.getByRole('link', { name: 'Bảng xếp hạng' })).toHaveAttribute('href', '/tournaments/rankings');
+});
+
+test('phone footer groups expand with the keyboard and keep working links', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await openShell(page);
+  const footer = page.locator('footer');
+  const summary = footer.locator('summary').filter({ hasText: 'Hoạt động của bạn' });
+  await expect(footer.getByRole('link', { name: 'Lịch đặt sân của tôi', exact: true })).toHaveCount(0);
+  await summary.focus(); await page.keyboard.press('Enter');
+  await expect(footer.getByRole('link', { name: 'Lịch đặt sân của tôi', exact: true })).toBeVisible();
+  await expect(footer.getByRole('link', { name: 'Lịch đặt sân của tôi', exact: true })).toHaveAttribute('href', '/bookings');
+  await page.keyboard.press('Enter');
+  await expect(footer.getByRole('link', { name: 'Lịch đặt sân của tôi', exact: true })).toHaveCount(0);
+});
+
+test('branded footer highlights use real routes without sample claims or contact details', async ({ page }) => {
+  await openShell(page); const footer = page.locator('footer');
+  for (const [name, href] of [['Khám phá cộng đồng', '/feed'], ['Đặt sân nhanh', '/courts'], ['Theo dõi giải đấu', '/tournaments'], ['Kết nối bạn chơi', '/matchmaking'], ['Hợp tác chủ sân', '/hop-tac']]) {
+    await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
+  }
+  await expect(footer).not.toContainText('50.000');
+  await expect(footer.locator('a[href^="tel:"],a[href^="mailto:"],a[href="#"]')).toHaveCount(0);
+});

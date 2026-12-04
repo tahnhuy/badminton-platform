@@ -40,7 +40,9 @@ Quy ước:
 | **0043**–**0044** | **`0043_wallet_request_timeout.sql`, `0044_court_deletion_reviews.sql`** | **Có trong develop (PR #46)** | Hạn yêu cầu ví, duyệt xoá sân (ghi bổ sung 2026-11-28 khi merge) |
 | **0045** | **`0045_owner_partnership_requests.sql`** | **Nhánh `feat/owner-partnership-request`** | OPR-01: bảng `owner_partnership_requests`; ban đầu tạo là `0043`, đổi thành `0045` khi merge develop |
 | 0046 | `0046_administrative_locations.sql` | Applied in dev + test DB (2026-11-30) | Current province/ward catalog, reference codes, exact province backfill; original address preserved |
-| 0047 | Chưa dùng — số kế tiếp | — | Task tiếp theo phải đăng ký tại đây trước khi merge |
+| 0047 | `0047_booking_slot_step.sql` | Có trong develop (PR #53) | Seed `BOOKING_SLOT_STEP_MINUTES` (ghi bổ sung 2026-12-03) |
+| 0048 | `0048_facility_images_amenities.sql` | Applied in test DB (2026-12-03), nhánh `refactor/ui-wave-2` | Plan 20 F1: `facility_images`, `facilities.amenities`/`rules`, review kind `IMAGE_CHANGE`; additive |
+| 0049 | Chưa dùng — số kế tiếp | — | Task tiếp theo phải đăng ký tại đây trước khi merge |
 
 ## Lịch sử cấp số
 
@@ -63,6 +65,7 @@ Quy ước:
 | 2026-11-25 | 0033 | TRN-01 professional tournaments schema | taidangdev | `0033_tournament_professional.sql`; snapshot 0033; hand-added backfill of `tournament_team_players.tournament_id` and legacy value normalisation |
 
 | 2026-11-27 | 0045 | OPR-01 Court Owner partnership requests | taidangdev | `0045_owner_partnership_requests.sql`; snapshot 0045; additive; first created as `0043`, renumbered when merging develop (PR #46 took `0043`–`0044`) |
+| 2026-12-03 | 0048 | Plan 20 F1 facility images, amenities, rules | taidangdev | `0048_facility_images_amenities.sql`; snapshot 0048; additive; `verify:migrations` OK |
 | 2026-11-22 | 0029 | Finance correctness follow-up | Finance repair | `0029_finance_provider_transaction.sql`; snapshot 0029 |
 
 ## Lưu ý môi trường dev

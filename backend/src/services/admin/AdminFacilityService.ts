@@ -1,4 +1,7 @@
 import { currentLocationSchema } from '../../validation/location';
+import type { UploadedImage } from '../../contracts/PrivateMediaService';
+import { privateMediaService } from '../media/PrivateMediaService';
+import { facilityImageService, type FacilityImageDto } from '../facility/FacilityImageService';
 import { courtReviewSummaries } from '../../repositories/admin/CourtReviewSummaryRepository';
 import {
   facilityRepository,
@@ -54,7 +57,12 @@ export interface AdminFacilityDTO {
   dataSource: string | null;
   sourceRef: string | null;
   confirmedAt: Date | null;
+  /** Cover thumbnail (plan 20); null when the facility has no photo. */
   imageUrl: string | null;
+  /** Detail only (plan 20). */
+  images?: FacilityImageDto[];
+  amenities?: string[];
+  rules?: string | null;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -139,6 +147,8 @@ export class AdminFacilityService {
       sourceRef: facility.sourceRef,
       confirmedAt: facility.confirmedAt,
       imageUrl: null,
+      amenities: facility.amenities,
+      rules: facility.rules,
       deletedAt: facility.deletedAt,
       createdAt: facility.createdAt,
       updatedAt: facility.updatedAt,
@@ -184,7 +194,8 @@ export class AdminFacilityService {
 
     const totalPages = options.limit > 0 ? Math.ceil(total / options.limit) : 0;
     const summaries = await this.repo.courtConditionSummaries(items.map((item) => item.id));
-    const dtos = items.map((f) => this.mapToDTO(f, summaries.get(f.id)));
+    const covers = await facilityImageService.listFor(items.map(f => f.id));
+    const dtos = items.map((f) => ({ ...this.mapToDTO(f, summaries.get(f.id)), imageUrl: covers.get(f.id)?.[0]?.thumbUrl ?? null }));
 
     return {
       items: dtos,
@@ -204,6 +215,8 @@ export class AdminFacilityService {
       throw new NotFoundError('Facility not found', 'ADMIN_FACILITY_NOT_FOUND');
     }
     const dto = this.mapToDTO(facility);
+    dto.images = await facilityImageService.listOne(id);
+    dto.imageUrl = dto.images[0]?.thumbUrl ?? null;
     const summary = await courtReviewSummaries(id);
     const reviews = new Map(summary.reviews.map(review => [review.courtId, review]));
     const claims = new Map<number, typeof summary.claims>();
@@ -286,9 +299,20 @@ export class AdminFacilityService {
     return res;
   }
 
-  async createFacility(data: CreateFacilityData): Promise<AdminFacilityDTO> {
-    const created = await this.repo.createFacility({ ...data, ...currentLocationSchema.parse(data) });
-    return this.mapToDTO(created);
+  /** Admin-entered facility with its 3–10 photos (plan 20), stored in one transaction. */
+  async createFacility(data: CreateFacilityData, files: readonly UploadedImage[], adminId: number): Promise<AdminFacilityDTO> {
+    const location = currentLocationSchema.parse(data);
+    const { created, images } = await privateMediaService.transaction(async tx => {
+      const pairs = await facilityImageService.store(files, adminId, tx);
+      const row = await this.repo.createFacility({ ...data, ...location }, tx);
+      return { created: row, images: await facilityImageService.replace(row.id, pairs, tx) };
+    });
+    return { ...this.mapToDTO(created), images, imageUrl: images[0]?.thumbUrl ?? null };
+  }
+
+  async updateExtras(id: number, values: { amenities?: string[]; rules?: string | null }): Promise<AdminFacilityDTO> {
+    if (!await this.repo.updateExtras(id, values)) throw new NotFoundError('Facility not found', 'ADMIN_FACILITY_NOT_FOUND');
+    return this.getFacilityById(id);
   }
 }
 

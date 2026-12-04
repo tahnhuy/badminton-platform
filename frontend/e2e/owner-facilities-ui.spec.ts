@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { chooseLocation, HCM_WARD } from './location-helpers';
 import { mockOwnerUi, ownedFacility, type OwnerHandler } from './owner-ui-mocks';
 import type { Facility } from '../src/features/court-owner/types/owner';
+import { multipartParts, pickPhotos } from './multipart-helpers';
 const reviews = '/api/v1/owner/facilities/11/reviews';
 async function setup(page: Page, facility = ownedFacility(11), handlers: Record<string, OwnerHandler> = {}) {
   await mockOwnerUi(page, { [reviews]: route => route.fulfill({ json: { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } } }), ...handlers }, [facility]);
@@ -108,17 +109,21 @@ test('court creation/editing retains endpoints and payloads, and each save close
 });
 
 test('empty workspace creates a facility with the original defaults and selects it', async ({ page }) => {
-  let created: Facility | null = null; let body: unknown;
+  let created: Facility | null = null; let body: unknown; let photos = 0;
   await mockOwnerUi(page, { '/api/v1/owner/facilities': route => {
-    if (route.request().method() === 'POST') { body = route.request().postDataJSON(); created = { ...ownedFacility(33), status: 'PENDING_APPROVAL' }; return route.fulfill({ status: 201, json: { data: created } }); }
+    if (route.request().method() === 'POST') { const parts = multipartParts(route.request()); body = parts.payload; photos = parts.images; created = { ...ownedFacility(33), status: 'PENDING_APPROVAL' }; return route.fulfill({ status: 201, json: { data: created } }); }
     return route.fulfill({ json: { data: created ? [created] : [], meta: { page: 1, totalPages: 1, total: created ? 1 : 0, limit: 100 } } });
   }, '/api/v1/owner/facilities/33': route => route.fulfill({ json: { data: created } }) }, []);
   await page.goto('/owner/facilities'); const submit = page.getByRole('button', { name: 'Gửi cơ sở để duyệt', exact: true }); await submit.click(); expect(body).toBeUndefined();
   for (const [label, value] of [['Tên cơ sở', ' Cơ sở mới '], ['Điện thoại cơ sở', '0900000000'], ['Giờ mở cửa', '06:00'], ['Giờ đóng cửa', '23:00'], ['Địa chỉ', '1 Đường Mẫu']]) await page.getByLabel(label, { exact: true }).fill(value);
   await chooseLocation(page, 'city', 'Hồ Chí Minh');
   await chooseLocation(page, 'ward', HCM_WARD.name);
+  // Plan 20: at least 3 photos are required before anything is sent.
+  await submit.click(); await expect(page.getByRole('alert').filter({ hasText: 'Cần ít nhất 3 ảnh cơ sở.' })).toBeVisible(); expect(body).toBeUndefined();
+  await pickPhotos(page.getByRole('main'), 3); await page.getByRole('button', { name: 'Wi-Fi' }).click();
   await submit.click(); await expect(page.getByLabel('Chọn cơ sở', { exact: true })).toHaveAttribute('data-value', '33'); await expect(page).toHaveURL('/owner/facilities?facilityId=33');
-  expect(body).toEqual({ name: 'Cơ sở mới', description: '', phone: '0900000000', openingTime: '06:00', closingTime: '23:00', address: '1 Đường Mẫu', ward: HCM_WARD.code, district: '', city: HCM_WARD.provinceCode });
+  expect(body).toEqual({ name: 'Cơ sở mới', description: '', phone: '0900000000', openingTime: '06:00', closingTime: '23:00', address: '1 Đường Mẫu', ward: HCM_WARD.code, district: '', city: HCM_WARD.provinceCode, amenities: ['WIFI'], rules: null });
+  expect(photos).toBe(3);
 });
 
 test('review history keeps server pagination and displays rejection details', async ({ page }) => {
@@ -152,7 +157,7 @@ test('tab selection is kept in the URL and a courtId deep link opens the courts 
 test('an Owner with facilities adds another facility from the page header drawer and selects it', async ({ page }) => {
   let created: Facility | null = null; let body: unknown; const base = ownedFacility(11);
   await mockOwnerUi(page, { '/api/v1/owner/facilities': route => {
-    if (route.request().method() === 'POST') { body = route.request().postDataJSON(); created = { ...ownedFacility(44), status: 'PENDING_APPROVAL' }; return route.fulfill({ status: 201, json: { data: created } }); }
+    if (route.request().method() === 'POST') { body = multipartParts(route.request()).payload; created = { ...ownedFacility(44), status: 'PENDING_APPROVAL' }; return route.fulfill({ status: 201, json: { data: created } }); }
     return route.fulfill({ json: { data: created ? [base, created] : [base], meta: { page: 1, totalPages: 1, total: created ? 2 : 1, limit: 100 } } });
   }, '/api/v1/owner/facilities/44': route => route.fulfill({ json: { data: created } }), [reviews]: route => route.fulfill({ json: { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } } }) }, [base]);
   await page.goto('/owner/facilities?facilityId=11'); await page.getByRole('banner').getByRole('button', { name: 'Chọn cơ sở' }).count();
@@ -160,6 +165,7 @@ test('an Owner with facilities adds another facility from the page header drawer
   for (const [label, value] of [['Tên cơ sở', 'Cơ sở bốn'], ['Điện thoại cơ sở', '0900000000'], ['Giờ mở cửa', '06:00'], ['Giờ đóng cửa', '23:00'], ['Địa chỉ', '4 Đường Mẫu']]) await drawer.getByLabel(label, { exact: true }).fill(value);
   await chooseLocation(page, 'city', 'Hồ Chí Minh', drawer);
   await chooseLocation(page, 'ward', HCM_WARD.name, drawer);
+  await pickPhotos(drawer, 4);
   await drawer.getByRole('button', { name: 'Gửi cơ sở để duyệt', exact: true }).click(); await expect(page).toHaveURL('/owner/facilities?facilityId=44'); await expect(page.getByLabel('Chọn cơ sở', { exact: true })).toHaveAttribute('data-value', '44');
   expect(body).toMatchObject({ name: 'Cơ sở bốn', phone: '0900000000', ward: HCM_WARD.code, city: HCM_WARD.provinceCode, district: '' });
 });

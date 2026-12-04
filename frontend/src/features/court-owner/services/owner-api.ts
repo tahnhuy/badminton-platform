@@ -5,6 +5,7 @@ export const ownerApi = {
   get<T>(path: string, signal?: AbortSignal) { return httpClient<T>(root + path, { signal }); },
   write<T = unknown>(path: string, body: unknown, method: 'POST' | 'PUT' | 'PATCH' = 'POST') { return httpClient<{ data: T }>(root + path, { method, body: JSON.stringify(body) }); },
   upload<T = unknown>(path: string, body: FormData) { return httpClient<{ data: T }>(root + path, { method: 'POST', body }); },
+  remove<T = unknown>(path: string) { return httpClient<{ data: T }>(root + path, { method: 'DELETE' }); },
   async facilities(signal?: AbortSignal) {
     const rows: Facility[] = [];
     let page = 1;

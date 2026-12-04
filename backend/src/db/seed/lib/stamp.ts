@@ -18,6 +18,7 @@ const TRACKED: Record<string, ColumnRule[]> = {
   admin_action_audits: [{ column: 'created_at' }],
   finance_audit_events: [{ column: 'created_at' }],
   facilities: [{ column: 'created_at' }, { column: 'updated_at' }, { column: 'confirmed_at' }],
+  facility_images: [{ column: 'created_at' }],
   courts: [{ column: 'created_at' }, { column: 'updated_at' }, { column: 'confirmed_at' }],
   court_pricings: [{ column: 'created_at' }, { column: 'updated_at' }],
   court_owner_reviews: [{ column: 'created_at' }, { column: 'reviewed_at' }],

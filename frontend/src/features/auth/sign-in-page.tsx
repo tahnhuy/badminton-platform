@@ -3,7 +3,7 @@ import { ArrowRight, CircleCheck, Store, UserRound } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { AlertPresence } from '@/components/common/alert-presence';
 import { FocusAlert } from '@/components/common/focus-alert';
-import { ShuttlecockIcon } from '@/components/common/Icons';
+import { ShuttlecockIcon } from '@/components/common/shuttlecock-icon';
 import { SignInLayout } from './sign-in-layout';
 import { SignInForm } from './sign-in-form';
 import { useAuth } from './use-auth';

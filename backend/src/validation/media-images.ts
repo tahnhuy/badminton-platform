@@ -43,3 +43,20 @@ export async function normalizeMediaImage(input: { buffer: Buffer; mimetype: str
     return null;
   }
 }
+
+/** Longest side of a facility photo thumbnail (plan 20): cards and galleries load it, the lightbox loads the original. */
+export const MEDIA_THUMBNAIL_MAX_SIDE = 800;
+
+/**
+ * Downscaled copy of an already normalized image (same format, metadata already stripped).
+ * Never enlarges a smaller image.
+ */
+export async function makeThumbnail(image: NormalizedImage): Promise<NormalizedImage> {
+  const format = MIME_FORMATS[image.mimeType];
+  const pipeline = sharp(image.bytes, { limitInputPixels: MAX_INPUT_PIXELS })
+    .resize({ width: MEDIA_THUMBNAIL_MAX_SIDE, height: MEDIA_THUMBNAIL_MAX_SIDE, fit: 'inside', withoutEnlargement: true });
+  const encoded = format === 'jpeg' ? pipeline.jpeg({ quality: 80, mozjpeg: true })
+    : format === 'webp' ? pipeline.webp({ quality: 80 })
+      : pipeline.png({ compressionLevel: 9 });
+  return { bytes: await encoded.toBuffer(), mimeType: image.mimeType };
+}
