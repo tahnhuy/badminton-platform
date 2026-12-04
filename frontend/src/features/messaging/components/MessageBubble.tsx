@@ -1,3 +1,4 @@
+import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from '@/components/ui/popover';
 import type { Dispatch, SetStateAction } from 'react';
 import { MoreHorizontal, Reply, Pencil, Trash2, EyeOff, Download, Paperclip, SmilePlus, Flag } from 'lucide-react';
@@ -15,6 +16,7 @@ interface Props {
   onReact: (message: MessageItem, type: MessageReactionType) => void; onQuote: (id: number) => void; onImage: (url: string) => void; onReport: (message: MessageItem) => void;
 }
 export function MessageBubble({ message: msg, previous: prevMsg, meId, conversation, isGroupOwner, featureDisabled, highlighted, openMenuMsgId, dismissedHoverMsgId, setOpenMenuMsgId, setDismissedHoverMsgId, onReply, onEdit, onRecall, onHide, onReact, onQuote, onImage, onReport }: Props) {
+  const mobile = useMediaQuery('(max-width: 640px)');
   const isMine = msg.senderId === meId;
   const isGroupedWithPrev = prevMsg !== null && prevMsg.senderId === msg.senderId && new Date(msg.createdAt).getTime() - new Date(prevMsg.createdAt).getTime() < 5 * 60 * 1000;
   const isRecalled = Boolean(msg.deletedAt);
@@ -26,12 +28,13 @@ export function MessageBubble({ message: msg, previous: prevMsg, meId, conversat
   const canRecallMsg = (isMine || isGroupOwner) && !isRecalled;
   return <div id={`msg-item-${msg.id}`} className={cn('group relative flex min-w-0 flex-col gap-1 rounded-lg', isMine ? 'items-end' : 'items-start', isGroupedWithPrev ? 'mt-1' : 'mt-4', highlighted && 'ring-2 ring-ring')} onMouseLeave={() => setDismissedHoverMsgId(cur => cur === msg.id ? null : cur)}>
     {!isMine && !isGroupedWithPrev && <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">{msg.senderName}{senderIsOwner && <Badge>Chủ nhóm</Badge>}</span>}
+    <div className={cn('relative flex w-full min-w-0 items-center gap-1', isMine && 'flex-row-reverse')}>
     {renderMessageContent(isMine, isRecalled, msg, onQuote, recalledByGroupOwner, imageAttachments, onImage, fileAttachments)}
-    {!featureDisabled && renderMessageActions(isMine, openMenuMsgId, msg, dismissedHoverMsgId, isRecalled, conversation, setDismissedHoverMsgId, onReact, onReply, setOpenMenuMsgId, canEditMsg, onEdit, canRecallMsg, onRecall, onHide, onReport)}
+    {!featureDisabled && renderMessageActions(isMine, openMenuMsgId, msg, dismissedHoverMsgId, isRecalled, conversation, setDismissedHoverMsgId, onReact, onReply, setOpenMenuMsgId, canEditMsg, onEdit, canRecallMsg, onRecall, onHide, onReport, mobile)}
+    </div>
     {!isRecalled && msg.reactions.length > 0 && <div className="flex flex-wrap gap-1">{msg.reactions.map(r => {
-      const meta = REACTION_META.find(m => m.type === r.type); return <Button type="button" key={r.type} size="default" variant={r.reactedByMe ? 'brand' : 'outline'} className="h-11 rounded-full px-3" onClick={() => onReact(msg, r.type)}>
-        <span>{meta?.emoji || r.type}</span>
-        <span>{r.count}</span>
+      const meta = REACTION_META.find(m => m.type === r.type); return <Button type="button" key={r.type} size="icon" variant="ghost" className="h-11 w-auto rounded-full px-1" onClick={() => onReact(msg, r.type)}>
+        <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs', r.reactedByMe ? 'border-primary/20 bg-accent text-primary' : 'border-border bg-muted text-foreground')}><span>{meta?.emoji || r.type}</span><span>{r.count}</span></span>
       </Button>;
     })}</div>}
   </div>;
@@ -49,7 +52,7 @@ function renderMessageContent(
 
 
 ) {
-  return <div className={cn('max-w-[90%] rounded-2xl border px-4 py-3 text-sm leading-6 [overflow-wrap:anywhere]', isMine ? 'rounded-br-md border-primary bg-primary text-primary-foreground' : 'rounded-bl-md border-border bg-muted/60', isRecalled && 'border-dashed border-border bg-muted text-muted-foreground italic')}>
+  return <div className={cn('max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-6 [overflow-wrap:anywhere]', isMine ? 'rounded-br-md bg-primary text-primary-foreground' : 'rounded-bl-md bg-muted/70', isRecalled && 'bg-muted text-muted-foreground italic')}>
     {!isRecalled && msg.parentMessage && <div role="button" tabIndex={0} className="mb-2 cursor-pointer rounded-lg border-l-2 border-current bg-card/15 px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onQuote(msg.parentMessage!.id)} onKeyDown={e => { if (e.key === 'Enter') onQuote(msg.parentMessage!.id); }}>
       <span className="block text-xs font-bold">↩ {msg.parentMessage.senderName}</span>
       <span className="block text-xs">{msg.parentMessage.isRecalled ? 'Tin nhắn đã được thu hồi' : msg.parentMessage.body || (msg.parentMessage.hasAttachments ? '[Đính kèm tệp / ảnh]' : '')}</span>
@@ -61,7 +64,7 @@ function renderMessageContent(
       {fileAttachments.map(att => <a key={att.id} href={att.url} download={att.originalName || `attachment-${att.mediaId}`} className="mt-2 flex min-h-11 items-center gap-3 rounded-lg border border-current/20 bg-card/10 p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <Paperclip aria-hidden="true" className="size-5 shrink-0" />
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{att.originalName || `Tệp #${att.mediaId}`}</span>
+          <span className="block break-words font-semibold">{att.originalName || `Tệp #${att.mediaId}`}</span>
           <span className="block text-xs">{formatBytes(att.byteSize)} • Bấm để tải xuống</span>
         </span>
         <Download aria-label="Tải về" className="size-4 shrink-0" />
@@ -90,11 +93,28 @@ function renderMessageActions(
   onRecall: (message: MessageItem) => void,
   onHide: (message: MessageItem) => void,
   onReport: (message: MessageItem) => void,
+  mobile: boolean,
 
 
 ): import("react").ReactNode {
+  if (mobile) {
+    const act = (action: () => void) => { setOpenMenuMsgId(null); action(); };
+    return <Popover open={openMenuMsgId === msg.id} onOpenChange={open => setOpenMenuMsgId(open ? msg.id : null)}>
+      <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" aria-label="Tùy chọn tin nhắn"><MoreHorizontal aria-hidden="true" /></Button></PopoverTrigger>
+      <PopoverContent side="top" align={isMine ? 'end' : 'start'} aria-label="Thao tác tin nhắn" className="w-72 space-y-1 p-2" onMouseDown={e => e.stopPropagation()}>
+        {!isRecalled && conversation.canSend && <>
+          <div className="grid grid-cols-6 gap-0.5 border-b border-border pb-2">{REACTION_META.map(meta => <Button type="button" key={meta.type} variant="ghost" size="icon" className="w-full rounded-full" aria-label={meta.label} onClick={() => act(() => onReact(msg, meta.type))}>{meta.emoji}</Button>)}</div>
+          <Button type="button" variant="ghost" className="h-11 w-full justify-start" onClick={() => act(() => onReply(msg))}><Reply aria-hidden="true" />Trả lời tin nhắn</Button>
+        </>}
+        {canEditMsg && <Button type="button" variant="ghost" className="h-11 w-full justify-start" onClick={() => act(() => onEdit(msg))}><Pencil aria-hidden="true" />Chỉnh sửa</Button>}
+        {canRecallMsg && <Button type="button" variant="ghost" className="h-11 w-full justify-start text-destructive" onClick={() => act(() => onRecall(msg))}><Trash2 aria-hidden="true" />Thu hồi</Button>}
+        <Button type="button" variant="ghost" className="h-11 w-full justify-start" onClick={() => act(() => onHide(msg))}><EyeOff aria-hidden="true" />Ẩn ở phía tôi</Button>
+        {!isMine && !isRecalled && <Button type="button" variant="ghost" className="h-11 w-full justify-start" onClick={() => act(() => onReport(msg))}><Flag aria-hidden="true" />Báo cáo tin nhắn</Button>}
+      </PopoverContent>
+    </Popover>;
+  }
   return <div className={cn('absolute -top-5 z-10 flex max-w-full items-center gap-1 rounded-full border border-border bg-card p-1 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-[640px]:static max-[640px]:border-transparent max-[640px]:bg-transparent max-[640px]:p-0 max-[640px]:opacity-100 max-[640px]:shadow-none', isMine ? 'right-0' : 'left-0', openMenuMsgId === msg.id && 'opacity-100', dismissedHoverMsgId === msg.id && 'invisible')}>
-    {!isRecalled && conversation.canSend && <>
+    {!isRecalled && conversation.canSend && <div className="flex items-center gap-1 max-[640px]:hidden">
       <Popover>
         <PopoverTrigger asChild>
           <Button type="button" variant="ghost" size="icon" title="Bày tỏ cảm xúc" aria-label="Bày tỏ cảm xúc">
@@ -108,7 +128,7 @@ function renderMessageActions(
       <Button type="button" variant="ghost" size="icon" title="Trả lời tin nhắn" aria-label="Trả lời tin nhắn" onMouseDown={e => e.preventDefault()} onClick={e => { e.currentTarget.blur(); setDismissedHoverMsgId(msg.id); onReply(msg); }}>
         <Reply aria-hidden="true" />
       </Button>
-    </>}
+    </div>}
     <div onMouseDown={e => e.stopPropagation()}>
       <DropdownMenu open={openMenuMsgId === msg.id} onOpenChange={open => setOpenMenuMsgId(open ? msg.id : null)}>
         <DropdownMenuTrigger asChild>
@@ -116,7 +136,8 @@ function renderMessageActions(
             <MoreHorizontal aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align={isMine ? 'end' : 'start'} className="z-1000" onMouseDown={e => e.stopPropagation()}>{canEditMsg && <DropdownMenuItem onSelect={() => onEdit(msg)}>
+        <DropdownMenuContent align={isMine ? 'end' : 'start'} className="z-1000" onMouseDown={e => e.stopPropagation()}>
+          {canEditMsg && <DropdownMenuItem onSelect={() => onEdit(msg)}>
           <Pencil aria-hidden="true" />Chỉnh sửa</DropdownMenuItem>}{canRecallMsg && <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onRecall(msg)}>
             <Trash2 aria-hidden="true" />Thu hồi</DropdownMenuItem>}<DropdownMenuItem onSelect={() => onHide(msg)}>
             <EyeOff aria-hidden="true" />Ẩn ở phía tôi</DropdownMenuItem>{!isMine && !isRecalled && <DropdownMenuItem onSelect={() => onReport(msg)}>

@@ -32,7 +32,7 @@ export function StartGroupDialog({ open, onClose, query, onQueryChange, players,
 }
 function PlayerIdentity({ player }: { player: PlayerDisplay }) {
   return <span className="flex min-w-0 items-center gap-3">
-    <MessagingAvatar name={player.fullName} />
+    <MessagingAvatar name={player.fullName} avatarUrl={player.avatarUrl} />
     <span className="min-w-0">
       <span className="block break-words text-sm font-semibold">{player.fullName}</span>{player.skillLevel && <span className="block text-xs text-muted-foreground">{player.skillLevel.name}</span>}</span>
   </span>;

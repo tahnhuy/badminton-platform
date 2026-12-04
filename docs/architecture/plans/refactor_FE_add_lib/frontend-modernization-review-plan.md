@@ -93,6 +93,8 @@ Trạng thái hiện tại: `NOT_STARTED` → `UX_REVIEW` → `IN_PROGRESS` → 
 
 ## 3. Các đợt vừa đóng và việc đang làm
 
+- 04/12/2026: đã triển khai/kiểm chứng thiết kế lại giao diện nhắn tin theo yêu cầu tiếp theo của người dùng; không mở thêm giai đoạn modernization. Workspace/room/dock, bảng thông tin, composer và mobile; giữ API/realtime/dữ liệu. [Phạm vi và bàn giao](../../../plans/21_thiet-ke-lai-nhan-tin.md): 55/55 UI test, 3/3 E2E backend thật và build/lint PASS. Commit kèm bàn giao; chưa push.
+
 - 27/11/2026: theo yêu cầu riêng, hoàn thiện trang hồ sơ cơ sở/sân dùng chung với approvals, bảng cuộn hai chiều và bỏ khối Hồ sơ sân ghép dưới bảng; [bàn giao](reviews/admin-shared-review-page.md).
 
 - 27/11/2026: thu gọn tổng quan tài chính theo yêu cầu riêng của người dùng; bố cục 4 KPI, khối cần xử lý và chi tiết thu gọn; bổ sung điều chỉnh bảng xu hướng theo phê duyệt tiếp theo (ngày giảm dần, ẩn ngày tương lai trong tháng, tổng toàn kỳ, nhãn và căn phải cột tiền). Đã đồng bộ tên/email cho các bảng tài chính và bổ sung contract API theo yêu cầu tiếp theo; áp dụng mẫu Excel gọn đã duyệt cho 7 loại xuất Finance, kiểm chứng bằng workbook/API và bản in LibreOffice. Xem [bàn giao](reviews/finance-overview-density.md).

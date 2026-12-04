@@ -26,7 +26,7 @@ export function PlayerHeader({ unreadMessages }: { unreadMessages: number }) {
   const { pathname } = useLocation();
   const profile = useContext(ProfileContext)?.profile;
   const name = profile?.fullName ?? 'Người chơi';
-  return <header data-app-header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+  return <header data-app-header className="sticky top-0 z-40 shrink-0 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
     <div className="mx-auto flex h-16 max-w-360 items-center gap-2 px-4 xl:gap-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
       <div className="flex min-w-0 items-center">
         <DropdownMenu>
