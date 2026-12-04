@@ -141,3 +141,28 @@ test('loading does not offer a quote, and a closed day offers another day or dur
   await select(page, 'Giờ bắt đầu', '19:00'); await select(page, 'Sân', 'Sân 1');
   await expect(form(page)).toContainText('180.000đ');
 });
+
+for (const width of [1024, 1440]) for (const hash of ['', '#dat-san']) test(`schedule selection preserves scroll and focus at ${width}px with ${hash || 'no anchor'}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const state = await setup(page, `/facilities/7?date=${DAY}${hash}`);
+  const region = page.getByRole('region', { name: 'Bảng lịch sân' });
+  const first = region.getByRole('button', { name: 'Sân 1, 19:00 – 20:00: Trống', exact: true });
+  await expect(first).toBeEnabled();
+  await page.locator('#lich-san').evaluate(element => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 150));
+  await first.scrollIntoViewIfNeeded();
+  const initialUrl = page.url();
+  const before = await page.evaluate(() => ({ y: scrollY, x: document.querySelector('[aria-label="Bảng lịch sân"]')!.scrollLeft }));
+  for (const courtId of [1, 2, 1]) {
+    const slot = region.getByRole('button', { name: `Sân ${courtId}, 19:00 – 20:00: Trống`, exact: true });
+    await slot.click();
+    await expect(slot).toHaveAttribute('aria-pressed', 'true');
+    await expect(slot).toBeFocused();
+    await expect(form(page).getByRole('combobox', { name: 'Sân', exact: true })).toContainText(`Sân ${courtId}`);
+    await expect(form(page)).toContainText(courtId === 1 ? '120.000đ' : '90.000đ');
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(before.y);
+    expect(await region.evaluate(element => element.scrollLeft)).toBe(before.x);
+    expect(page.url()).toBe(initialUrl);
+  }
+  expect(state.mutations).toEqual([]);
+});

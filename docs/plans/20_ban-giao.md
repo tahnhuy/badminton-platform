@@ -126,3 +126,11 @@ U3 (2026-12-03, `033957c`): `FacilityScheduleStrip`, `QuickBookPanel`, `Facility
 3. Nếu có thay đổi sau kiểm thử U4, chạy lại các kiểm tra liên quan; mô tả PR ghi rõ lỗi seed có sẵn và các lượt chạy lại ở mục 2.
 4. Mô tả PR nêu: đây là tính năng mới (schema/API/luồng duyệt), không chỉ đổi giao diện; cần teammate review migration.
 5. Hỏi người dùng trước khi push.
+
+
+## Sửa chọn ô lịch bị nhảy cuộn — 04/12/2026
+
+- Nguyên nhân: ô lịch dùng chung `openBooking` với nút Đặt sân. Lần đầu đổi hash mở/focus khung; các lần đã có `#dat-san` tiếp tục gọi `scrollIntoView` tới sidebar sticky, kéo lịch đi khoảng 80–90px.
+- Tách `selectScheduleSlot`: desktop chỉ cập nhật lựa chọn cục bộ; không đổi hash, focus hay gọi cuộn. Nút Đặt sân trên thẻ và mobile sheet giữ thao tác cũ. Không đổi API, giá, điều kiện đặt, polling hay checkout.
+- Bốn ca hồi quy 1024/1440px, có/không `#dat-san`, đều tái hiện lỗi trước sửa và qua sau sửa; chọn liên tiếp các sân giữ scrollY/scrollLeft, focus, URL và giá đúng. Dev thật ở 1440px: bốn lựa chọn giữ scrollY=1384, scrollLeft=1244; không gọi cuộn, không gửi request tạo booking.
+- Build/lint/check:ui và diff check qua; **14 ca đặt nhanh + 7 ca trang ngày/chi tiết cơ sở đều qua**. Ba ca ảnh ở lượt ghép ban đầu lỗi đường dẫn fixture do cwd root; chạy lại toàn bộ bảy ca từ frontend: 7/7 PASS. Không thay fixture/assertion để bỏ qua lỗi. Code, test và bàn giao được commit cùng đợt; nhánh bàn giao `refactor/ui-wave-2` trên `origin`.

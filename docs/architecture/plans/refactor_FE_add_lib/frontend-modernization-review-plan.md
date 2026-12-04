@@ -93,6 +93,8 @@ Trạng thái hiện tại: `NOT_STARTED` → `UX_REVIEW` → `IN_PROGRESS` → 
 
 ## 3. Các đợt vừa đóng và việc đang làm
 
+- 04/12/2026: theo yêu cầu mới, thu gọn footer dùng chung Player/Owner, mini footer ở cột bên của bảng tin; [phạm vi và bàn giao](reviews/footer-compact.md). 43/43 UI test, build/lint và xem dev thật PASS; commit kèm bàn giao.
+
 - 04/12/2026: đã triển khai/kiểm chứng thiết kế lại giao diện nhắn tin theo yêu cầu tiếp theo của người dùng; không mở thêm giai đoạn modernization. Workspace/room/dock, bảng thông tin, composer và mobile; giữ API/realtime/dữ liệu. [Phạm vi và bàn giao](../../../plans/21_thiet-ke-lai-nhan-tin.md): 55/55 UI test, 3/3 E2E backend thật và build/lint PASS. Commit kèm bàn giao; chưa push.
 
 - 27/11/2026: theo yêu cầu riêng, hoàn thiện trang hồ sơ cơ sở/sân dùng chung với approvals, bảng cuộn hai chiều và bỏ khối Hồ sơ sân ghép dưới bảng; [bàn giao](reviews/admin-shared-review-page.md).

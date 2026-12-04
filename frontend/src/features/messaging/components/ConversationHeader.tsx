@@ -43,7 +43,7 @@ export function ConversationHeader(p: Props) {
       <Button type="button" variant="ghost" size="icon" className={cn('shrink-0', !p.compact && 'min-[641px]:hidden')} aria-label="Quay lại danh sách" onClick={p.onBackToList}><ArrowLeft aria-hidden="true" /></Button>
       <span className="relative shrink-0"><MessagingAvatar name={p.activeConvDisplayName} group={group} avatarUrl={c.counterpart?.avatarUrl} />{p.activeCounterpartOnline && <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-card bg-success" />}</span>
       <div className="min-w-0 flex-1">
-        <button type="button" className="block max-w-full truncate rounded-md text-left text-sm font-bold outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" aria-label="Cài đặt cuộc trò chuyện" aria-haspopup="dialog" aria-expanded={p.showHeaderFlyout} onClick={() => p.setShowHeaderFlyout(true)}>{p.activeConvDisplayName}</button>
+        <button type="button" className="block max-w-full truncate rounded-md text-left text-sm font-bold outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" aria-label="Cài đặt cuộc trò chuyện" title={p.activeConvDisplayName} aria-haspopup="dialog" aria-expanded={p.showHeaderFlyout} onClick={() => p.setShowHeaderFlyout(true)}>{p.activeConvDisplayName}</button>
         <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground"><span className={cn('truncate', p.activeCounterpartOnline && 'text-success')}>{subtitle}</span>{c.isLocked && <LockKeyhole className="size-3.5 shrink-0" aria-label="Đã khóa" />}</div>
       </div>
       <div className="flex shrink-0 items-center">

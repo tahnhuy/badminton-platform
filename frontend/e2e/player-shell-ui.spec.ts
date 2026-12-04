@@ -137,13 +137,38 @@ for (const width of [320, 390, 768, 1024, 1280, 1440]) {
     await page.screenshot({ path: `/tmp/smashpro-sh01/shell-${width}.png` });
     const footer = page.locator('footer');
     await footer.scrollIntoViewIfNeeded();
+    if (width < 640) await footer.locator('summary').click();
     const footerLinks = footer.getByRole('navigation').getByRole('link');
+    await expect(footerLinks).toHaveCount(7);
     for (const link of await footerLinks.all()) {
       const box = (await link.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
       expect(box.height).toBeGreaterThanOrEqual(44);
+      const bubble = await page.getByRole('button', { name: 'Mở khung tin nhắn nhanh' }).boundingBox();
+      if (bubble) expect(box.x + box.width <= bubble.x || box.x >= bubble.x + bubble.width || box.y + box.height <= bubble.y || box.y >= bubble.y + bubble.height).toBe(true);
     }
     await footer.screenshot({ path: `/tmp/smashpro-sh01/footer-${width}.png` });
   });
 }
+
+
+test('community uses reachable sidebar utilities without a page footer', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 }); await openShell(page, '/feed');
+  await expect(page.locator('footer')).toHaveCount(0);
+  const links = page.getByRole('navigation', { name: 'Liên kết phụ cộng đồng' });
+  await expect(links).toBeVisible();
+  await expect(links.getByRole('link', { name: 'Lịch đặt sân', exact: true })).toHaveAttribute('href', '/bookings');
+  await expect(links.getByRole('link', { name: 'Đánh giá đã gửi' })).toHaveAttribute('href', '/ratings/given');
+  await expect(links.getByRole('link', { name: 'Bảng xếp hạng' })).toHaveAttribute('href', '/tournaments/rankings');
+});
+
+test('phone footer starts compact and expands using the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await openShell(page);
+  const footer = page.locator('footer'), summary = footer.locator('summary');
+  await expect(footer.getByRole('navigation')).toBeHidden();
+  await summary.focus(); await page.keyboard.press('Enter');
+  await expect(footer.getByRole('navigation')).toBeVisible();
+  await expect(footer.getByRole('link', { name: 'Lịch đặt sân của tôi' })).toHaveAttribute('href', '/bookings');
+  await page.keyboard.press('Enter'); await expect(footer.getByRole('navigation')).toBeHidden();
+});

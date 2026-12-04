@@ -32,7 +32,7 @@ export function ConversationFilters({ value, onChange, groupLabel = 'Nhóm chat'
 export function ConversationListItem({ conversation: conv, selected, online, onClick }: { conversation: ConversationItem; selected?: boolean; online?: boolean | null; onClick: () => void }) {
   const name = conv.type === 'GROUP' ? conv.title || 'Nhóm cầu lông' : conv.counterpart?.fullName || 'Người chơi';
   const previewText = conv.lastMessage ? conv.lastMessage.deletedAt ? 'Tin nhắn đã được thu hồi' : conv.lastMessage.body || '[Đính kèm tệp / hình ảnh]' : 'Chưa có tin nhắn';
-  return <button type="button" aria-current={selected ? 'true' : undefined} onClick={onClick} className={cn('flex w-full min-w-0 items-center gap-3 rounded-lg p-3 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring', selected && 'bg-accent')}>
+  return <button type="button" title={name} aria-current={selected ? 'true' : undefined} onClick={onClick} className={cn('flex w-full min-w-0 items-center gap-3 rounded-lg p-3 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring', selected && 'bg-accent')}>
     <span className="relative shrink-0">
       <MessagingAvatar name={name} group={conv.type === 'GROUP'} avatarUrl={conv.counterpart?.avatarUrl} />{online && <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-card bg-success" title="Đang hoạt động (gần thời gian thực)" />}</span>
     <span className="flex min-w-0 flex-1 flex-col gap-1">

@@ -23,7 +23,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
       <SkipLink />
       <PlayerHeader unreadMessages={unreadMessages} />
       <main id="main-content" tabIndex={-1} className={cn("flex flex-1 flex-col outline-none", messaging && 'min-h-0 overflow-hidden [&>div]:min-h-0')}>{children ?? <RouteTransition><Outlet /></RouteTransition>}</main>
-      {!messaging && <PlayerFooter />}
+      {!messaging && pathname !== '/feed' && <PlayerFooter />}
       <PlayerBottomNav unreadMessages={unreadMessages} hideOnPhone={room} />
       <GlobalChatDock />
     </div>

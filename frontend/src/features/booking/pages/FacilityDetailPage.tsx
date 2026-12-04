@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { staggerClass } from '@/shared/utils/stagger';
+import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { ApiError } from '../../../shared/api/http-client';
 import { useBookingMatchContext } from '../hooks/useBookingMatchContext';
 import { useFacilityAvailability, useFacilityDetail } from '../hooks/useFacility';
@@ -43,6 +44,7 @@ export function FacilityDetailPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const opener = useRef<HTMLElement | null>(null);
+  const mobile = useMediaQuery('(max-width: 1023px)');
   const [courtFilter, setCourtFilter] = useState('all');
   const parsed = Number(facilityIdParam);
   const facilityId = Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
@@ -65,6 +67,11 @@ export function FacilityDetailPage() {
     navigate({ pathname: location.pathname, search: location.search, hash: '#dat-san' }, { replace: true, preventScrollReset: true });
     // Repeated selections while already at the anchor should still bring the panel into view.
     if (location.hash === '#dat-san') document.getElementById('dat-san')?.scrollIntoView({ block: 'center' });
+  };
+  const selectScheduleSlot = (courtId: number, startTime: string) => {
+    // Keep desktop users in the schedule; only phone selections need to reveal the sheet.
+    if (mobile) openBooking(courtId, startTime);
+    else quick.chooseCourt(courtId, startTime);
   };
   const continueBooking = () => {
     if (!quick.valid || schedule.isPending || schedule.isError) return;
@@ -160,7 +167,7 @@ export function FacilityDetailPage() {
         </section>
         <FacilityScheduleStrip date={date} today={today} now={now} courts={facility.courts} data={schedule.data}
           loading={schedule.isPending} failed={schedule.isError} selectedCourt={quick.courtId} selectedStart={quick.startTime}
-          onDateChange={changeDate} onRetry={() => void schedule.refetch()} onSelect={openBooking} />
+          onDateChange={changeDate} onRetry={() => void schedule.refetch()} onSelect={selectScheduleSlot} />
         <AmenitiesSection amenities={facility.amenities ?? []} />
         <RulesSection rules={facility.rules ?? null} />
         <LocationSection address={address} />
