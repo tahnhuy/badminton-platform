@@ -1362,6 +1362,23 @@ teammate PR review before merge.
 
 ------------------------------------------------------------------------
 
+### 8.2.1 Facility image count configuration — approved 2026-12-05
+
+The user requested Admin-managed photo count limits and matching limits/messages across facility forms.
+
+| Key | Default | Allowed values | Meaning |
+| --- | --- | --- | --- |
+| `FACILITY_IMAGE_UPLOAD_ENABLED` | `true` | Boolean | Allow adding/replacing facility photos |
+| `FACILITY_IMAGE_MIN_COUNT` | `3` | Integer 1–10 | Minimum photos in a new facility photo submission |
+| `FACILITY_IMAGE_MAX_COUNT` | `10` | Integer 1–10 | Maximum total photos, including kept photos, in a new submission |
+
+- Minimum must not exceed maximum. Both keys belong to the `booking` configuration domain and use the existing Admin configuration API/audit.
+- Apply to Owner/Admin facility creation, Owner photo-change submissions and rejected-facility resubmissions. Resubmission without new files validates the retained set against current limits.
+- Existing shown photos are preserved. Pending onboarding/photo-change reviews remain decidable with their already accepted photo sets even after limits change. No automatic deletion or invalidation of existing facilities.
+- Frontend hints, empty-state guidance, file selection limits and validation use `GET /api/v1/facilities/image-policy`, not hard-coded counts. Existing cache propagation is at most 60 seconds; forms refetch on focus/entry and every 60 seconds while active. Backend enforces limits independently.
+- Keep the technical hard cap of 10 photos and 5 MiB per file. No per-court photos or new storage service.
+- Upload toggle added at the user’s request on 2026-12-05: when disabled, Owner/Admin may create facilities without photos; photo uploads and new photo-change proposals (including reordering kept photos) are rejected with `FACILITY_IMAGE_UPLOAD_DISABLED` (403). Existing photos remain readable, pending reviews remain decidable/withdrawable, and rejected facilities may resubmit their current set without uploading replacements. Count requirements resume for new submissions when re-enabled; no existing photos are deleted.
+
 ## 8.3 Matchmaking Configuration
 
   -----------------------------------------------------------------------------------------------

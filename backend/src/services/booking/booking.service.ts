@@ -101,6 +101,7 @@ export interface FacilitySearchItemDTO {
   amenities: string[];
   /** Plan 20: cover photo, or null when the facility has none. */
   cover: { url: string; thumbUrl: string } | null;
+  images: FacilityImageDto[];
 }
 
 /** Plan 20: one court of a facility on one day: free intervals and busy ranges (no booker identity). */
@@ -357,7 +358,7 @@ export class BookingService {
     for (const court of matching) {
       const group = groups.get(court.facility.id) ?? {
         facility: court.facility, priceFrom: null, courts: [], courtCount: bookable.get(court.facility.id) ?? 0,
-        availableCourtCount: null, amenities: [], cover: null,
+        availableCourtCount: null, amenities: [], cover: null, images: [],
       };
       group.courts.push({ id: court.id, name: court.name, description: court.description, priceFrom: court.priceFrom });
       if (court.priceFrom != null) {
@@ -380,7 +381,8 @@ export class BookingService {
     const page = paginate(items, input.page, input.limit);
     const photos = await facilityImageService.listFor(page.items.map(item => item.facility.id));
     for (const item of page.items) {
-      const cover = photos.get(item.facility.id)?.[0];
+      item.images = photos.get(item.facility.id) ?? [];
+      const cover = item.images[0];
       item.cover = cover ? { url: cover.url, thumbUrl: cover.thumbUrl } : null;
     }
     return page;

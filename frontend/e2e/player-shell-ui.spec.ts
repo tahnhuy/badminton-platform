@@ -108,17 +108,9 @@ test.describe('mobile', () => {
     }).toBeLessThanOrEqual(navTop);
   });
 
-  test('burger menu lists the primary tabs vertically', async ({ page }) => {
+  test('header omits the burger menu on mobile', async ({ page }) => {
     await openShell(page);
-    const burger = page.getByRole('button', { name: 'Mở menu điều hướng' });
-    await expect(burger).toBeVisible();
-    await burger.focus(); await page.keyboard.press('Enter');
-    const menu = page.getByRole('menu');
-    await expect(menu).toBeVisible();
-    for (const label of NAV) await expect(menu.getByRole('menuitem', { name: new RegExp(`^${label}`) })).toBeVisible();
-    await expect(menu.getByRole('menuitem', { name: 'Sân cầu lông' })).toHaveAttribute('aria-current', 'page');
-    await page.keyboard.press('Escape');
-    await expect(menu).toHaveCount(0); await expect(burger).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Mở menu điều hướng' })).toHaveCount(0);
   });
 
   test('logo shows only the mark and the header has no overlap', async ({ page }) => {

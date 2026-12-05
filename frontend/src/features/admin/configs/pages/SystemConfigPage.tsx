@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { FACILITY_IMAGE_POLICY_KEY } from '@/shared/hooks/use-facility-image-policy';
 import { normalizeSearchText } from '@/shared/utils/search';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -150,6 +152,7 @@ const ConfigCard: React.FC<ConfigCardProps> = ({ item, onSave }) => {
 };
 
 export const SystemConfigPage: React.FC = () => {
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const focusedKey = searchParams.get('key') ?? '';
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -201,6 +204,7 @@ export const SystemConfigPage: React.FC = () => {
     try {
       for (const update of updates) {
         const updated = await adminConfigService.update(update.item.configKey, update.value);
+        if (updated.configKey.startsWith('FACILITY_IMAGE_')) void queryClient.invalidateQueries({ queryKey: FACILITY_IMAGE_POLICY_KEY });
         setConfigs(current => current.map(config => (config.configKey === updated.configKey ? updated : config)));
       }
       addToast('success', `Đã lưu "${label}". Giá trị mới áp dụng trong tối đa 60 giây.`);

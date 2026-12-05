@@ -134,7 +134,7 @@ export const adminFacilityService = {
     return handleResponse<{ data: any; message: string }>(res);
   },
 
-  /** Plan 20: multipart body (`payload` JSON + 3–10 `images`); the browser sets the multipart boundary. */
+  /** Plan 20: multipart body (`payload` JSON + `images` within the configured count limits); the browser sets the multipart boundary. */
   async createFacility(
     body: FormData
   ): Promise<{ data: Facility; message: string }> {

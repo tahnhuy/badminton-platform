@@ -1,4 +1,5 @@
-import { db, FACILITY_IMAGE_MAX, FACILITY_IMAGE_MIN } from '../../db';
+import { db, FACILITY_IMAGE_MAX } from '../../db';
+import { facilityImageConfig, type FacilityImagePolicy } from '../../shared/config/facility-image-config';
 import { AppError } from '../../errors/AppError';
 import type { UploadedImage } from '../../contracts/PrivateMediaService';
 import type { TransactionContext } from '../../contracts/TransactionContext';
@@ -10,7 +11,7 @@ import { ownerConflict, ownerMissing } from '../owner/owner-errors';
 import { notifyAdmins } from '../notifications/admin-notifications';
 
 /**
- * Facility photos (plan 20): 3–10 per facility, the first one is the cover; each photo is stored with a
+ * Facility photos (plan 20): configurable count per facility, the first one is the cover; each photo is stored with a
  * ~800 px thumbnail. Owners change photos through an IMAGE_CHANGE review: the approved set stays live
  * until an Admin approves the proposal.
  */
@@ -44,12 +45,12 @@ function imageDto(row: { id: number; position: number; mediaId: number; thumbMed
   return { id: row.id, position: row.position, url: mediaUrl(row.mediaId), thumbUrl: mediaUrl(row.thumbMediaId) };
 }
 
-export function assertImageCount(count: number): void {
-  if (count < FACILITY_IMAGE_MIN) {
-    throw new AppError('FACILITY_IMAGES_REQUIRED', 400, `Cần ít nhất ${FACILITY_IMAGE_MIN} ảnh cơ sở.`);
+export function assertImageCount(count: number, policy: Pick<FacilityImagePolicy, 'min' | 'max'>): void {
+  if (count < policy.min) {
+    throw new AppError('FACILITY_IMAGES_REQUIRED', 400, `Cần ít nhất ${policy.min} ảnh cơ sở.`);
   }
-  if (count > FACILITY_IMAGE_MAX) {
-    throw new AppError('FACILITY_IMAGE_LIMIT', 400, `Mỗi cơ sở tối đa ${FACILITY_IMAGE_MAX} ảnh.`);
+  if (count > policy.max) {
+    throw new AppError('FACILITY_IMAGE_LIMIT', 400, `Mỗi cơ sở tối đa ${policy.max} ảnh.`);
   }
 }
 
@@ -68,14 +69,20 @@ export function proposedImagesOf(values: Record<string, unknown>): FacilityImage
 export const facilityImageService = {
   /** Validates the count, then stores every photo with its thumbnail in `tx` (opened by privateMediaService). */
   async store(files: readonly UploadedImage[], uploaderId: number, tx: TransactionContext): Promise<FacilityImagePair[]> {
-    assertImageCount(files.length);
+    const policy = await facilityImageConfig.get();
+    if (!policy.enabled) {
+      if (files.length) throw new AppError('FACILITY_IMAGE_UPLOAD_DISABLED', 403, 'Admin đang tạm tắt thêm và thay đổi ảnh cơ sở.');
+      return [];
+    }
+    assertImageCount(files.length, policy);
     const stored = await privateMediaService.storeImagesWithThumbnails(files, uploaderId, tx, FACILITY_IMAGE_UPLOAD);
     return stored.map(pair => ({ mediaId: pair.original.id, thumbMediaId: pair.thumb.id }));
   },
 
   /** Replaces the shown set and returns it as DTOs (usable before the transaction commits). */
   async replace(facilityId: number, pairs: FacilityImagePair[], tx: TransactionContext): Promise<FacilityImageDto[]> {
-    assertImageCount(pairs.length);
+    // Approval keeps the limits accepted when the review was submitted; retain the storage hard cap.
+    assertImageCount(pairs.length, { min: 0, max: FACILITY_IMAGE_MAX });
     return (await images.replace(facilityId, pairs, tx)).map(imageDto);
   },
 
@@ -100,7 +107,9 @@ export const facilityImageService = {
    * their id and new files by their upload index; every new file must be used exactly once.
    */
   async propose(ownerId: number, facilityId: number, order: ImageOrderEntry[], files: readonly UploadedImage[]) {
-    assertImageCount(order.length);
+    const policy = await facilityImageConfig.get();
+    if (!policy.enabled) throw new AppError('FACILITY_IMAGE_UPLOAD_DISABLED', 403, 'Admin đang tạm tắt thêm và thay đổi ảnh cơ sở.');
+    assertImageCount(order.length, policy);
     const newIndexes = order.flatMap(entry => 'newIndex' in entry ? [entry.newIndex] : []);
     const keepIds = order.flatMap(entry => 'keepImageId' in entry ? [entry.keepImageId] : []);
     if (new Set(newIndexes).size !== newIndexes.length || new Set(keepIds).size !== keepIds.length) orderInvalid('Mỗi ảnh chỉ được dùng một lần.');

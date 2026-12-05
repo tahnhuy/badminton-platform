@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CalendarCheck, Clock, MapPin } from 'lucide-react';
-import { AuthorizedImage } from '@/components/common/AuthorizedImage';
+import { ImageSlide } from '@/components/common/image-slide';
 import { Button } from '@/components/ui/button';
 import { amenityOf } from '@/shared/constants/facility-amenities';
 import { cn } from '@/shared/utils/cn';
@@ -45,14 +45,16 @@ export function FacilityCard({ item, date, from, to, layout, linkTo }: FacilityC
   const detail = linkTo(`/facilities/${facility.id}?date=${date}${window}`);
   const list = layout === 'list';
 
-  // The whole card opens the facility page: the title link stretches over it (one link, no nesting);
-  // "Đặt sân" sits above it and jumps straight to the quick booking panel.
+  // The title link stretches over the card; the photo link preserves clicks on its slide.
+  // Slide controls and the booking action sit above that link without nesting interactive elements.
   return <article aria-labelledby={headingId}
     className={cn('group relative flex min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-float focus-within:ring-2 focus-within:ring-ring',
       list ? 'flex-col sm:flex-row' : 'h-full flex-col')}>
     <div className={cn('relative shrink-0 overflow-hidden bg-muted', list ? 'aspect-16/10 sm:aspect-auto sm:w-64' : 'aspect-16/10')}>
-      {cover ? <div className="size-full motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"><AuthorizedImage src={cover.thumbUrl} alt={`Ảnh ${facility.name}`} /></div> : <FacilityCoverFallback />}
-      {availableCourtCount !== null && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold text-primary shadow-sm">
+      <ImageSlide key={facility.id} href={detail} label={`Ảnh ${facility.name}`} className="relative z-1 h-full min-h-48"
+        images={(item.images ?? (cover ? [cover] : [])).map((image, index) => ({ url: image.thumbUrl, alt: `Ảnh ${index + 1} của ${facility.name}` }))}
+        fallback={<FacilityCoverFallback />} />
+      {availableCourtCount !== null && <span className="pointer-events-none absolute left-3 top-3 z-2 inline-flex items-center gap-1 rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold text-primary shadow-sm">
         <CalendarCheck aria-hidden="true" className="size-3.5" />Còn trống {availableCourtCount}/{courtCount} sân
       </span>}
     </div>

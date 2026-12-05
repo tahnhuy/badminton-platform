@@ -1,9 +1,15 @@
+import { facilityImageConfig } from '../../shared/config/facility-image-config';
 import { Request, Response, NextFunction } from 'express';
 import { bookingService, BookingService } from '../../services/booking/booking.service';
 import { CourtSearchQuery, FacilityDetailQuery, FacilityAvailabilityQuery } from '../../validation/booking';
 
 export class FacilityController {
   constructor(private readonly service: BookingService = bookingService) {}
+
+  getImagePolicy = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try { res.set('Cache-Control', 'no-store').json({ data: await facilityImageConfig.get() }); }
+    catch (error) { next(error); }
+  };
 
   searchFacilities = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

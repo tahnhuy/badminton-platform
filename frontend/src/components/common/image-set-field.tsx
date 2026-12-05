@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Ellipsis, ImagePlus, Star, Trash2 } from 'lucide
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/shared/utils/cn';
+import { ImageSlide } from './image-slide';
 import { AuthorizedImage } from './AuthorizedImage';
 import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, type ImageSetItem } from './image-set';
 
@@ -64,7 +65,7 @@ export function ImageSetField({ id, label, description, value, onChange, min, ma
     if (!disabled) add(event.dataTransfer.files);
   };
 
-  const short = value.length < min;
+  const outsideRange = value.length < min || value.length > max;
   const hintId = `${fieldId}-hint`;
   const errorId = `${fieldId}-error`;
   const shownError = error || notice;
@@ -72,6 +73,8 @@ export function ImageSetField({ id, label, description, value, onChange, min, ma
   return <fieldset className="flex min-w-0 flex-col gap-3" aria-describedby={[hintId, shownError ? errorId : ''].filter(Boolean).join(' ')} disabled={disabled}>
     <legend className="text-sm font-semibold">{label}</legend>
     {description && <p className="-mt-1 text-sm leading-6 text-muted-foreground">{description}</p>}
+    {value.length > 0 && <ImageSlide label={`Xem trước ${label}`} className="aspect-16/10 rounded-lg"
+      images={value.map((item, index) => ({ url: item.kind === 'existing' ? item.thumbUrl : item.previewUrl, alt: `Ảnh ${index + 1}${index === 0 ? ' (ảnh bìa)' : ''}` }))} />}
     {value.length > 0 && <ol className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3">
       {value.map((item, index) => <li key={item.key} className="relative overflow-hidden rounded-lg border border-border bg-muted">
         <div className="aspect-4/3">
@@ -110,7 +113,7 @@ export function ImageSetField({ id, label, description, value, onChange, min, ma
       <input ref={input} id={fieldId} type="file" accept={ACCEPTED_IMAGE_TYPES.join(',')} multiple className="sr-only" tabIndex={-1}
         onChange={event => { if (event.target.files) add(event.target.files); event.target.value = ''; }} />
     </div>}
-    <p id={hintId} className={cn('text-xs', short ? 'text-caution' : 'text-muted-foreground')}>
+    <p id={hintId} className={cn('text-xs', outsideRange ? 'text-caution' : 'text-muted-foreground')}>
       {value.length}/{max} ảnh · cần tối thiểu {min} ảnh · ảnh đầu tiên là ảnh bìa · JPEG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh.
     </p>
     {shownError && <p id={errorId} role="alert" className="text-sm font-medium text-danger">{shownError}</p>}

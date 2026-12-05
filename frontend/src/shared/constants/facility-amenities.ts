@@ -29,6 +29,3 @@ export function amenityOf(code: string) {
 
 /** House rules limit, same as the backend. */
 export const FACILITY_RULES_MAX = 2000;
-/** Photos per facility, same as the backend (`FACILITY_IMAGE_MIN`/`MAX`). */
-export const FACILITY_IMAGE_MIN = 3;
-export const FACILITY_IMAGE_MAX = 10;

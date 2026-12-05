@@ -7,6 +7,9 @@ import { createTestUser } from './test-helpers';
 import { clearConfigCache } from '../shared/config/config-registry';
 
 const MANAGED_KEYS = [
+  'FACILITY_IMAGE_UPLOAD_ENABLED',
+  'FACILITY_IMAGE_MIN_COUNT',
+  'FACILITY_IMAGE_MAX_COUNT',
   'BOOKING_ENABLED',
   'BOOKING_ACTIVE_LIMIT_MODE',
   'BOOKING_MAX_ACTIVE_PER_PLAYER',
@@ -51,7 +54,7 @@ describe('Admin configuration API', () => {
       .set('x-user-id', String(adminId));
 
     expect(res.status).toBe(200);
-    expect(res.body.meta).toMatchObject({ page: 1, limit: 5, total: 13, totalPages: 3 });
+    expect(res.body.meta).toMatchObject({ page: 1, limit: 5, total: 16, totalPages: 4 });
     expect(res.body.data).toHaveLength(5);
     const bookingEnabled = res.body.data.find((item: { configKey: string }) => item.configKey === 'BOOKING_ENABLED');
     expect(bookingEnabled).toMatchObject({

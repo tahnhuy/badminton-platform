@@ -51,6 +51,18 @@ export interface EnumConfigDefinition extends ConfigDefinitionBase {
 export type ConfigDefinition = BooleanConfigDefinition | IntegerConfigDefinition | EnumConfigDefinition;
 
 export const configDefinitions = {
+  FACILITY_IMAGE_UPLOAD_ENABLED: {
+    domain: 'booking', type: 'boolean', defaultValue: true,
+    description: 'Allow new facility photo submissions; existing photos and reviews remain readable',
+  },
+  FACILITY_IMAGE_MIN_COUNT: {
+    domain: 'booking', type: 'integer', defaultValue: 3, min: 1, max: 10,
+    description: 'Minimum photos in a new facility photo submission',
+  },
+  FACILITY_IMAGE_MAX_COUNT: {
+    domain: 'booking', type: 'integer', defaultValue: 10, min: 1, max: 10,
+    description: 'Maximum photos in a new facility photo submission',
+  },
   // Booking and refunds (§8.2)
   BOOKING_ENABLED: {
     domain: 'booking', type: 'boolean', defaultValue: true,
@@ -495,6 +507,10 @@ export function validateConfigCrossKeyRules(
   values: Partial<Record<ConfigKey, boolean | number | string>>,
 ): CrossKeyViolation[] {
   const violations: CrossKeyViolation[] = [];
+
+  if (integerValue(values, 'FACILITY_IMAGE_MIN_COUNT') > integerValue(values, 'FACILITY_IMAGE_MAX_COUNT')) {
+    violations.push({ rule: 'FACILITY_IMAGE_MIN_COUNT <= FACILITY_IMAGE_MAX_COUNT', keys: ['FACILITY_IMAGE_MIN_COUNT', 'FACILITY_IMAGE_MAX_COUNT'] });
+  }
 
   const groupMin = integerValue(values, 'MATCHMAKING_GROUP_MIN_SLOTS');
   const groupMax = integerValue(values, 'MATCHMAKING_GROUP_MAX_SLOTS');

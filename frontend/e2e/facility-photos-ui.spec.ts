@@ -10,10 +10,17 @@ const png = readFileSync(PHOTO_FIXTURE);
 const shown = [1, 2, 3].map(id => ({ id, position: id, url: `/api/v1/media/${id}0`, thumbUrl: `/api/v1/media/${id}1` }));
 const media = (page: Page) => page.route('**/api/v1/media/**', route => route.fulfill({ body: png, contentType: 'image/png' }));
 
-async function ownerPage(page: Page, initial: Partial<Facility> = {}) {
+async function ownerPage(page: Page, initial: Partial<Facility> = {}, limits = { enabled: true, min: 3, max: 10 }) {
   let facility: Facility = { ...ownedFacility(11), images: shown, amenities: ['PARKING'], rules: 'Mang giày.', pendingImageChange: null, lastImageRejection: null, ...initial };
   const writes: { method: string; path: string; body: unknown; images?: number }[] = [];
   await mockOwnerUi(page, {
+    '/api/v1/facilities/image-policy': route => route.fulfill({ json: { data: limits } }),
+    '/api/v1/owner/facilities/11/resubmit': route => {
+      const parts = multipartParts(route.request());
+      writes.push({ method: 'POST', path: '/resubmit', body: parts.payload, images: parts.images });
+      facility = { ...facility, status: 'PENDING_APPROVAL' };
+      return route.fulfill({ json: { data: facility } });
+    },
     '/api/v1/owner/facilities/11': (route: Route) => {
       const method = route.request().method();
       if (method === 'PUT') { const body = route.request().postDataJSON(); writes.push({ method, path: '', body }); facility = { ...facility, ...body, updatedAt: new Date().toISOString() }; }
@@ -40,9 +47,14 @@ async function ownerPage(page: Page, initial: Partial<Facility> = {}) {
 for (const width of [390, 1280]) test(`owner photo panel fits at ${width}px and shows the cover first`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await ownerPage(page);
-  const current = page.getByRole('list', { name: 'Ảnh hiện tại' });
-  await expect(current.getByRole('listitem')).toHaveCount(3);
-  await expect(current.getByRole('listitem').first()).toContainText('Ảnh bìa');
+  const current = page.getByRole('region', { name: 'Ảnh hiện tại', exact: true });
+  await expect(current).toContainText('1 / 3');
+  await expect(current.getByRole('button', { name: 'Ảnh trước' })).toHaveCount(0);
+  await current.getByRole('button', { name: 'Ảnh sau' }).click();
+  await expect(current).toContainText('2 / 3');
+  await current.getByRole('button', { name: 'Ảnh sau' }).click();
+  await expect(current).toContainText('3 / 3');
+  await expect(current.getByRole('button', { name: 'Ảnh sau' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Đổi ảnh', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
@@ -102,10 +114,102 @@ test('admin compares current and proposed photos and approves an image change', 
   });
   await page.goto('/admin/courts/5/reviews');
   await expect(page.getByRole('heading', { name: 'Đề xuất đổi ảnh cơ sở' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Ảnh hiện tại' }).getByRole('listitem')).toHaveCount(3);
-  const proposed = page.getByRole('list', { name: 'Ảnh đề xuất' });
-  await expect(proposed.getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByRole('region', { name: 'Ảnh hiện tại', exact: true })).toContainText('1 / 3');
+  const proposed = page.getByRole('region', { name: 'Ảnh đề xuất', exact: true });
+  await expect(proposed).toContainText('1 / 3');
+  await proposed.getByRole('button', { name: 'Ảnh sau' }).click();
+  await expect(proposed).toContainText('2 / 3');
+  await expect(page.getByRole('region', { name: 'Ảnh hiện tại', exact: true })).toContainText('1 / 3');
+  await proposed.getByRole('button', { name: 'Ảnh trước' }).click();
   await expect(proposed.getByRole('img').first()).toHaveAttribute('src', '/api/v1/media/91');
   await page.getByRole('button', { name: 'Duyệt bộ ảnh mới' }).click();
   await expect.poll(() => commands).toEqual([{ path: '/api/v1/admin/facilities/5/image-changes/10/approve', body: {} }]);
+});
+
+for (const width of [390, 1280]) test(`owner photo hints and validation follow Admin limits at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const limits = { enabled: true, min: 2, max: 4 };
+  const { writes } = await ownerPage(page, { images: [] }, limits);
+  await expect(page.getByText('Cơ sở chưa có ảnh. Hãy bổ sung ít nhất 2 ảnh để người chơi dễ chọn sân.')).toBeVisible();
+  await page.getByRole('button', { name: 'Bổ sung ảnh' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Đổi ảnh cơ sở' });
+  await expect(dialog).toContainText('0/4 ảnh · cần tối thiểu 2 ảnh');
+  await pickPhotos(dialog, 1);
+  await dialog.getByRole('button', { name: 'Gửi Admin duyệt' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Cần ít nhất 2 ảnh cơ sở.');
+  expect(writes).toHaveLength(0);
+  // An already open form refreshes policy on focus; no static "3" or "10" fallback.
+  limits.min = 3; limits.max = 5;
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await expect(dialog).toContainText('1/5 ảnh · cần tối thiểu 3 ảnh');
+  await expect(dialog.getByRole('alert')).toContainText('Cần ít nhất 3 ảnh cơ sở.');
+  await pickPhotos(dialog, 2);
+  await dialog.getByRole('button', { name: 'Gửi Admin duyệt' }).click();
+  await expect.poll(() => writes.filter(write => write.path === '/image-changes').length).toBe(1);
+});
+
+test('lowered maximum keeps existing photos visible but requires a valid replacement set', async ({ page }) => {
+  const { writes } = await ownerPage(page, {}, { enabled: true, min: 1, max: 2 });
+  await expect(page.getByRole('region', { name: 'Ảnh hiện tại', exact: true })).toContainText('1 / 3');
+  await page.getByRole('button', { name: 'Đổi ảnh', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Đổi ảnh cơ sở' });
+  await expect(dialog).toContainText('3/2 ảnh · cần tối thiểu 1 ảnh');
+  await dialog.getByRole('button', { name: 'Gửi Admin duyệt' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Mỗi cơ sở tối đa 2 ảnh.');
+  expect(writes).toHaveLength(0);
+  await dialog.getByRole('button', { name: 'Thao tác ảnh 3' }).click();
+  await page.getByRole('menuitem', { name: 'Xóa ảnh', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Gửi Admin duyệt' }).click();
+  await expect.poll(() => writes.length).toBe(1);
+});
+
+test('rejected facility can replace photos and resubmit using the current policy', async ({ page }) => {
+  const { writes } = await ownerPage(page, { status: 'REJECTED' }, { enabled: true, min: 4, max: 5 });
+  await page.getByRole('button', { name: 'Cập nhật ảnh và gửi lại hồ sơ', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cập nhật ảnh và gửi lại hồ sơ' });
+  await expect(dialog).toContainText('0/5 ảnh · cần tối thiểu 4 ảnh');
+  await pickPhotos(dialog, 4);
+  await dialog.getByRole('button', { name: 'Gửi Admin duyệt' }).click();
+  await expect.poll(() => writes).toEqual([{ method: 'POST', path: '/resubmit', body: {}, images: 4 }]);
+});
+
+test('unavailable photo policy does not present default limits and offers retry', async ({ page }) => {
+  let failed = true;
+  await ownerPage(page, { images: [] });
+  await page.route('**/api/v1/facilities/image-policy', route => failed
+    ? route.fulfill({ status: 503, json: { error: { code: 'UNAVAILABLE', message: 'Thử lại' } } })
+    : route.fulfill({ json: { data: { enabled: true, min: 2, max: 4 } } }));
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Thử lại giới hạn ảnh' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bổ sung ảnh' })).toBeDisabled();
+  await expect(page.getByText(/Hãy bổ sung ít nhất/)).toHaveCount(0);
+  failed = false;
+  await page.getByRole('button', { name: 'Thử lại giới hạn ảnh' }).click();
+  await expect(page.getByText('Cơ sở chưa có ảnh. Hãy bổ sung ít nhất 2 ảnh để người chơi dễ chọn sân.')).toBeVisible();
+});
+
+for (const images of [[], shown]) test(`disabled uploads preserve ${images.length} current photos and hide upload guidance`, async ({ page }) => {
+  await ownerPage(page, { images }, { enabled: false, min: 3, max: 10 });
+  await expect(page.getByText(/Admin đang tạm tắt thêm và thay đổi ảnh cơ sở/)).toBeVisible();
+  await expect(page.getByRole('button', { name: images.length ? 'Đổi ảnh' : 'Bổ sung ảnh', exact: true })).toBeDisabled();
+  await expect(page.getByText(/Hãy bổ sung ít nhất/)).toHaveCount(0);
+  if (images.length) await expect(page.getByRole('region', { name: 'Ảnh hiện tại', exact: true })).toContainText('1 / 3');
+});
+
+test('turning uploads off in an open editor preserves the draft when re-enabled', async ({ page }) => {
+  const limits = { enabled: true, min: 3, max: 10 };
+  const { writes } = await ownerPage(page, {}, limits);
+  await page.getByRole('button', { name: 'Đổi ảnh', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Đổi ảnh cơ sở' });
+  await pickPhotos(dialog, 1);
+  limits.enabled = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await expect(dialog.getByRole('button', { name: 'Gửi Admin duyệt' })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Chọn ảnh', exact: true })).toBeHidden();
+  expect(writes).toHaveLength(0);
+  limits.enabled = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await expect(dialog).toContainText('4/10 ảnh');
+  await expect.poll(() => dialog.locator('img[src^="blob:"]').first().evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(dialog.getByRole('button', { name: 'Gửi Admin duyệt' })).toBeEnabled();
 });

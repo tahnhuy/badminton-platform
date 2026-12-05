@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { LocationFields } from '@/components/common/location-fields';
 import { Alert } from '@/components/ui/alert';
 import React, { useState } from 'react';
+import { useFacilityImagePolicy } from '@/shared/hooks/use-facility-image-policy';
 import { FacilityExtrasFields } from '@/components/common/facility-extras-fields';
 import { emptyFacilityExtras, photosError, type FacilityExtrasDraft } from '@/components/common/facility-extras';
 
@@ -22,7 +23,7 @@ export interface CreateFacilityFormData {
 interface CreateFacilityModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Plan 20: photos (3–10), amenities and rules travel with the form. */
+  /** Plan 20: photos (configured limits), amenities and rules travel with the form. */
   onSubmit: (data: CreateFacilityFormData, extras: FacilityExtrasDraft) => Promise<void>;
 }
 
@@ -45,6 +46,8 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [extras, setExtras] = useState<FacilityExtrasDraft>(emptyFacilityExtras);
+  // The modal stays mounted while closed; only poll the policy while it is open.
+  const policy = useFacilityImagePolicy(isOpen);
 
   if (!isOpen) return null;
 
@@ -89,7 +92,7 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
 
     if (!formData.city) nextErrors.city = 'Chọn tỉnh/thành phố';
     if (!formData.ward) nextErrors.ward = 'Chọn phường/xã';
-    const photos = photosError(extras.images);
+    const photos = policy.data && !policy.isError ? photosError(extras.images, policy.data) : 'Chưa tải được giới hạn ảnh cơ sở. Vui lòng thử lại.';
     if (photos) nextErrors.images = photos;
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -101,7 +104,7 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      await onSubmit(formData, extras);
+      await onSubmit(formData, { ...extras, images: policy.data?.enabled ? extras.images : [] });
       onClose();
       setExtras(emptyFacilityExtras());
       // Reset
@@ -150,8 +153,8 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
       </fieldset>
       <fieldset>
         <legend className="mb-3 text-sm font-bold">3. ẢNH, TIỆN ÍCH VÀ QUY ĐỊNH</legend>
-        <FacilityExtrasFields value={extras} disabled={isSubmitting} photoError={errors.images}
-          onChange={next => { setExtras(next); if (errors.images) setErrors(current => ({ ...current, images: photosError(next.images) })); }} />
+        <FacilityExtrasFields value={extras} disabled={isSubmitting} photoError={errors.images && policy.data ? photosError(extras.images, policy.data) : errors.images}
+          onChange={next => { setExtras(next); if (errors.images) setErrors(current => ({ ...current, images: policy.data ? photosError(next.images, policy.data) : '' })); }} />
       </fieldset>
       <fieldset>
         <legend className="mb-3 text-sm font-bold">4. QUY MÔ SÂN</legend>
