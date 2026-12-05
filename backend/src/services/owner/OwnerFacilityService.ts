@@ -14,6 +14,7 @@ import { notifyAdmins } from '../notifications/admin-notifications';
 import { courtSlotBlockRepository } from '../../repositories/owner/CourtSlotBlockRepository';
 import type { UploadedImage } from '../../contracts/PrivateMediaService';
 import { privateMediaService } from '../media/PrivateMediaService';
+import { facilityImageConfig } from '../../shared/config/facility-image-config';
 import { assertImageCount, facilityImageService } from '../facility/FacilityImageService';
 
 const locationKeys = ['address', 'ward', 'district', 'city'] as const;
@@ -47,7 +48,7 @@ export const ownerFacilityService = {
         ? { reviewId: latestImageReview.id, reason: latestImageReview.rejectionReason, reviewedAt: latestImageReview.reviewedAt } : null,
     };
   },
-  /** New facility with its 3–10 photos (first = cover), sent for Admin onboarding review (plan 20). */
+  /** New facility with its photos within the configured limits (first = cover), sent for Admin onboarding review (plan 20). */
   async create(ownerId: number, input: FacilityBody, files: readonly UploadedImage[]) {
     const location = currentLocationSchema.parse(input);
     return privateMediaService.transaction(async tx => {
@@ -80,7 +81,7 @@ export const ownerFacilityService = {
       return repo.update(ownerId, id, { ...input, ...location }, tx);
     });
   },
-  /** A rejected facility goes back to review; new photos (3–10) may replace the whole set. */
+  /** A rejected facility goes back to review; new photos (current configured count limits) may replace the whole set. */
   async resubmit(ownerId: number, id: number, files: readonly UploadedImage[] = []) {
     return privateMediaService.transaction(async tx => {
       const row = await repo.lock(ownerId, id, tx);
@@ -88,7 +89,8 @@ export const ownerFacilityService = {
       if (row.status !== 'REJECTED') ownerConflict('REVIEW_NOT_RESUBMITTABLE', 'Only rejected submissions can be resubmitted');
       if (files.length) await facilityImageService.replace(id, await facilityImageService.store(files, ownerId, tx), tx);
       const shown = await imagePairs(id, tx);
-      assertImageCount(shown.length);
+      const policy = await facilityImageConfig.get();
+      if (policy.enabled) assertImageCount(shown.length, policy);
       const review = await reviews.create({ facilityId: id, kind: 'ONBOARDING', submittedValues: { ...row, images: shown }, status: 'PENDING', submittedBy: ownerId }, tx);
       await repo.update(ownerId, id, { status: 'PENDING_APPROVAL' }, tx);
       await notifyAdmins(tx, {

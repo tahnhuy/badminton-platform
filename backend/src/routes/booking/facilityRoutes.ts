@@ -8,6 +8,9 @@ const router = Router();
 // Public facility-paged court search (Tech Design §9.1a).
 router.get('/', validate({ query: facilitySearchQuerySchema }), facilityController.searchFacilities);
 
+// Read-only, non-sensitive limits shared by all facility forms. Must precede /:id.
+router.get('/image-policy', facilityController.getImagePolicy);
+
 router.get(
   '/:id',
   validate({ params: courtIdParamSchema, query: facilityDetailQuerySchema }),

@@ -3,6 +3,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { AppError } from '../errors/AppError';
 import { MEDIA_IMAGE_MAX_BYTES, MEDIA_IMAGE_MAX_COUNT } from '../validation/media-images';
 import { FACILITY_IMAGE_MAX } from '../db/schema/facilities';
+import { facilityImageConfig } from '../shared/config/facility-image-config';
 
 // Multipart parsing for private images (Social Tech Design §7.4): memory storage,
 // 5 MB per image, at most 4 images, bounded parts. Mounted by SOC-03 / MSG-04 routes.
@@ -52,11 +53,20 @@ export function parsePrivateImages(field: string, invalidImageCode: string, payl
 
 /** Facility photos (plan 20): field `images`, up to 10 files, JSON in `payload`. */
 export function parseFacilityImages() {
-  return parsePrivateImages('images', 'FACILITY_IMAGE_INVALID', 'payload', 'FACILITY_IMAGE_LIMIT', {
-    maxCount: FACILITY_IMAGE_MAX,
-    limitMessage: `Mỗi cơ sở tối đa ${FACILITY_IMAGE_MAX} ảnh.`,
-    invalidMessage: 'Ảnh cơ sở phải là JPEG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh.',
-  });
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const policy = await facilityImageConfig.get();
+      parsePrivateImages('images', 'FACILITY_IMAGE_INVALID', 'payload', 'FACILITY_IMAGE_LIMIT', {
+        maxCount: policy.enabled ? policy.max : FACILITY_IMAGE_MAX,
+        limitMessage: `Mỗi cơ sở tối đa ${policy.max} ảnh.`,
+        invalidMessage: 'Ảnh cơ sở phải là JPEG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh.',
+      })(req, res, error => {
+        if (error) return next(error);
+        if (!policy.enabled && uploadedImages(req).length) return next(new AppError('FACILITY_IMAGE_UPLOAD_DISABLED', 403, 'Admin đang tạm tắt thêm và thay đổi ảnh cơ sở.'));
+        next();
+      });
+    } catch (error) { next(error); }
+  };
 }
 
 /** Files of a multipart field as UploadedImage values (empty when the request was JSON). */

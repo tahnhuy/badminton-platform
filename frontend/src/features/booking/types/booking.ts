@@ -29,6 +29,7 @@ export interface FacilitySearchItem {
   amenities: string[];
   /** Plan 20: cover photo (thumbnail for cards), null when the facility has none. */
   cover: { url: string; thumbUrl: string } | null;
+  images?: { url: string; thumbUrl: string }[];
 }
 
 /** Plan 20: order of the facility search. */

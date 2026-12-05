@@ -21,6 +21,7 @@ const ITEMS = FACILITIES.map(({ f, courts, price }) => ({
   // Plan 20: card data. Alpha has a cover, four amenities and two more than the card shows.
   courtCount: courts, availableCourtCount: null as number | null,
   amenities: f.id === 1 ? ['PARKING', 'AIR_CONDITIONING', 'SHOWER', 'LOCKER', 'WIFI'] : f.id === 2 ? ['PARKING'] : [],
+  images: f.id === 1 ? [1, 2, 3].map(id => ({ url: `/api/v1/media/${id}0`, thumbUrl: `/api/v1/media/${id}1` })) : [],
   cover: f.id === 1 ? { url: '/api/v1/media/10', thumbUrl: '/api/v1/media/11' } : null,
 }));
 const COURT_IDS = ITEMS.flatMap(item => item.courts.map(c => c.id));
@@ -55,7 +56,7 @@ async function openCourts(page: Page, path = '/courts', override?: (route: Route
     user: account(),
     handlers: {
       '/api/v1/facilities': facilitiesApi(log, override),
-      '/api/v1/media/11': (route: Route) => route.fulfill({ path: 'e2e/profile-live/fixtures/avatar.png', contentType: 'image/png' }),
+      ...Object.fromEntries([11, 21, 31].map(id => [`/api/v1/media/${id}`, (route: Route) => route.fulfill({ path: 'e2e/profile-live/fixtures/avatar.png', contentType: 'image/png' })])),
       // Opening a card lands on the facility page: give it a minimal facility.
       ...Object.fromEntries(FACILITIES.map(({ f }) => [`/api/v1/facilities/${f.id}`, (route: Route) => route.fulfill({ json: { data: { ...f, description: null, status: 'ACTIVE', courts: [], images: [], amenities: [], rules: null, priceRange: null } } })])),
       ...Object.fromEntries(FACILITIES.map(({ f }) => [`/api/v1/facilities/${f.id}/availability`, (route: Route) => route.fulfill({ json: { data: { date: new URL(route.request().url()).searchParams.get('date'), durationMinutes: null, openingTime: f.openingTime, closingTime: f.closingTime, courts: [] } } })])),
@@ -80,13 +81,13 @@ test.describe('desktop', () => {
   test('pages by facility; the whole card opens the facility and one action books', async ({ page }) => {
     const log = await openCourts(page);
     await expect(summary(page)).toContainText('Có 12 cơ sở phù hợp');
-    await expect(page.getByRole('heading', { level: 3 })).toHaveCount(10);
+    await expect(page.locator('main').getByRole('heading', { level: 3 })).toHaveCount(10);
     const alpha = facilityCard(page, 'CLB Alpha Quận 7');
-    await expect(alpha.getByRole('img', { name: 'Ảnh CLB Alpha Quận 7' })).toHaveAttribute('src', '/api/v1/media/11');
+    await expect(alpha.getByRole('img', { name: 'Ảnh 1 của CLB Alpha Quận 7' })).toHaveAttribute('src', '/api/v1/media/11');
     await expect(alpha.getByRole('list', { name: 'Tiện ích' }).getByRole('listitem')).toHaveText(['Chỗ gửi xe', 'Máy lạnh', 'Phòng tắm', '+2 tiện ích khác']);
     await expect(alpha).toContainText('80.000đ');
     await expect(alpha.getByRole('link', { name: 'CLB Alpha Quận 7', exact: true })).toHaveAttribute('href', `/facilities/1?date=${today}`);
-    await expect(alpha.getByRole('link')).toHaveCount(2); // the stretched title link and "Đặt sân"
+    await expect(alpha.getByRole('link')).toHaveCount(3); // photo, stretched title and booking links
     await alpha.click({ position: { x: 60, y: 60 } }); // anywhere on the card (here the photo) opens the facility
     await expect(page).toHaveURL(`/facilities/1?date=${today}`);
     await expect(page.getByRole('heading', { level: 1, name: 'CLB Alpha Quận 7', exact: true })).toBeVisible();
@@ -226,11 +227,11 @@ test.describe('desktop', () => {
 
   test('paging moves focus to the results', async ({ page }) => {
     await openCourts(page); await expect(summary(page)).toContainText('12 cơ sở');
-    await page.getByRole('button', { name: 'Sau' }).click();
+    await page.getByRole('button', { name: 'Sau', exact: true }).click();
     await expect(page).toHaveURL(/page=2/);
     await expect(summary(page)).toBeFocused();
-    await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Sân Phụ 11', 'Sân Phụ 12']);
-    await expect(page.getByRole('button', { name: 'Sau' })).toBeDisabled();
+    await expect(page.locator('main').getByRole('heading', { level: 3 })).toHaveText(['Sân Phụ 11', 'Sân Phụ 12']);
+    await expect(page.getByRole('button', { name: 'Sau', exact: true })).toBeDisabled();
   });
 
   test('empty results offer to clear filters', async ({ page }) => {
@@ -406,4 +407,49 @@ for (const width of [390, 1024, 1280, 1440]) test(`compact search ${width}: one 
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+for (const width of [390, 1280]) test(`facility card slide stays within bounds without navigating at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await openCourts(page);
+  const slide = facilityCard(page, 'CLB Alpha Quận 7').getByRole('region', { name: 'Ảnh CLB Alpha Quận 7' });
+  await expect(slide).toContainText('1 / 3');
+  await page.screenshot({ path: `/tmp/facility-slide-${width}.png` });
+  await expect(slide.getByRole('button', { name: 'Ảnh trước' })).toHaveCount(0);
+  await slide.getByRole('button', { name: 'Ảnh sau' }).click();
+  await expect(slide).toContainText('2 / 3');
+  await expect(page).toHaveURL('/courts');
+  await slide.focus(); await page.keyboard.press('ArrowRight');
+  await expect(slide).toContainText('3 / 3');
+  await expect(slide.getByRole('button', { name: 'Ảnh sau' })).toHaveCount(0);
+  await page.keyboard.press('ArrowRight'); await expect(slide).toContainText('3 / 3');
+  await slide.evaluate(element => {
+    const start = new Touch({ identifier: 0, target: element, clientX: 50, clientY: 100 });
+    const end = new Touch({ identifier: 0, target: element, clientX: 150, clientY: 100 });
+    element.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [start] }));
+    element.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [end] }));
+  });
+  await expect(slide).toContainText('2 / 3');
+  await expect(page).toHaveURL('/courts');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+for (const count of [0, 1, 2, 10]) test(`facility slide handles ${count} photos with reduced motion`, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCourts(page, '/courts', route => route.fulfill({ json: {
+    data: [{ ...ITEMS[0], images: Array.from({ length: count }, () => ({ url: '/api/v1/media/10', thumbUrl: '/api/v1/media/11' })), cover: null }],
+    meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
+  } }));
+  const slide = facilityCard(page, 'CLB Alpha Quận 7').getByRole('region', { name: 'Ảnh CLB Alpha Quận 7' });
+  await expect(slide.getByRole('button', { name: 'Ảnh trước' })).toHaveCount(0);
+  await expect(slide.getByRole('button', { name: 'Ảnh sau' })).toHaveCount(count > 1 ? 1 : 0);
+  if (!count) await expect(slide.getByRole('img')).toHaveCount(0);
+  else {
+    await expect(slide).toContainText(`1 / ${count}`);
+    const bounds = (await slide.boundingBox())!;
+    expect(bounds.height).toBeGreaterThan(150);
+    for (let i = 1; i < count; i++) await slide.getByRole('button', { name: 'Ảnh sau' }).click();
+    await expect(slide).toContainText(`${count} / ${count}`);
+    await expect(slide.getByRole('button', { name: 'Ảnh sau' })).toHaveCount(0);
+  }
 });

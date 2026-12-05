@@ -156,7 +156,7 @@ export class AdminFacilityController {
   createFacility = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const adminId = this.getActorId(req);
-      // Multipart (plan 20): `payload` JSON + 3–10 `images`.
+      // Multipart (plan 20): `payload` JSON + `images` within the configured count limits.
       const body = parsePayload(createFacilityBodySchema, req.body);
       const created = await this.facilityService.createFacility(body, uploadedImages(req), adminId);
 

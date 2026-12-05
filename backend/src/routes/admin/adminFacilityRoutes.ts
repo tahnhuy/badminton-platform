@@ -29,7 +29,7 @@ router.get(
   reviews.queue()
 );
 
-// Multipart (plan 20): `payload` JSON + 3–10 `images`; the controller validates the payload.
+// Multipart (plan 20): `payload` JSON + `images` within the configured count limits; the controller validates the payload.
 router.post(
   '/',
   parseFacilityImages(),

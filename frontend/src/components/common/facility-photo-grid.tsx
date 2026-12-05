@@ -1,11 +1,16 @@
-import { AuthorizedImage } from './AuthorizedImage';
+import { useRef, useState } from 'react';
+import { ImageSlide } from './image-slide';
+import { ImageLightbox } from './image-lightbox';
 
-/** Read-only grid of facility photos (thumbnails, first = cover). */
-export function FacilityPhotoGrid({ images, label }: { images: { thumbUrl: string }[]; label: string }) {
-  return <ol aria-label={label} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-    {images.map((image, index) => <li key={image.thumbUrl} className="relative overflow-hidden rounded-lg border border-border bg-muted">
-      <div className="aspect-4/3"><AuthorizedImage src={image.thumbUrl} alt={`${label} ${index + 1}`} /></div>
-      {index === 0 && <span className="absolute left-2 top-2 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow-sm">Ảnh bìa</span>}
-    </li>)}
-  </ol>;
+/** Facility photo viewer; retained export name for existing owner/admin consumers. */
+export function FacilityPhotoGrid({ images, label }: { images: { thumbUrl: string; url?: string }[]; label: string }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  return <div className="min-w-0">
+    <ImageSlide key={images.map(image => image.thumbUrl).join('|')} label={label} className="aspect-16/10 rounded-2xl"
+      images={images.map((image, index) => ({ url: image.thumbUrl, alt: `ảnh ${index + 1} của ${label}` }))}
+      onOpen={(index, button) => { opener.current = button; setOpen(index); }} />
+    <ImageLightbox title={`Ảnh ${label}`} images={images.map((image, index) => ({ url: image.url ?? image.thumbUrl, alt: `Ảnh ${index + 1} của ${label}` }))}
+      index={open} onIndexChange={setOpen} onClosed={() => opener.current?.focus()} />
+  </div>;
 }

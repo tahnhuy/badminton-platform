@@ -73,7 +73,8 @@ describe('facility search for players (plan 20)', () => {
     const byId = new Map(res.body.data.map((item: { facility: { id: number } }) => [item.facility.id, item]));
     expect(byId.get(alpha.id)).toMatchObject({ courtCount: 2, availableCourtCount: null, amenities: ['PARKING', 'WIFI', 'SHOWER'] });
     expect((byId.get(alpha.id) as { cover: { thumbUrl: string } }).cover.thumbUrl).toBe(alpha.imageUrls[0]);
-    expect(byId.get(beta.id)).toMatchObject({ courtCount: 1, cover: null });
+    expect((byId.get(alpha.id) as { images: { thumbUrl: string }[] }).images.map(image => image.thumbUrl)).toEqual(alpha.imageUrls);
+    expect(byId.get(beta.id)).toMatchObject({ courtCount: 1, cover: null, images: [] });
   });
 
   it('keeps only facilities with every requested amenity and rejects unknown codes', async () => {

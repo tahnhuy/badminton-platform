@@ -12,7 +12,7 @@ const params = v.ownerIdParams;
 router.get('/profile', c.profile);
 router.patch('/profile', validate({ body: v.ownerProfileBody }), c.updateProfile);
 router.get('/facilities', validate({ query: v.ownerPage }), c.facilities);
-// Multipart (plan 20): `payload` JSON + 3–10 `images`; the controller validates the payload.
+// Multipart (plan 20): `payload` JSON + `images` within the configured count limits; the controller validates the payload.
 router.post('/facilities', parseFacilityImages(), c.createFacility);
 router.get('/facilities/:id', validate({ params }), c.detail);
 router.put('/facilities/:id', validate({ params, body: v.ownerFacilityUpdate }), c.updateFacility);

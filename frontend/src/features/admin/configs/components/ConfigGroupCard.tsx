@@ -48,7 +48,7 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
   const byKey = new Map(fields.map(item => [item.configKey, item]));
   const modeItem = group.kind === 'mode-number' ? byKey.get(group.keys[0]) : undefined;
   const firstItem = byKey.get(group.keys[0]);
-  const toggleItem = group.kind === 'toggle-number' && firstItem?.valueType === 'boolean' ? firstItem : undefined;
+  const toggleItem = (group.kind === 'toggle-number' || group.kind === 'toggle-pair') && firstItem?.valueType === 'boolean' ? firstItem : undefined;
   const numberItems = fields.filter(item => item.valueType === 'integer');
 
   const isVisible = (item: ConfigItem): boolean => {
@@ -56,7 +56,7 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
       const mode = drafts[group.keys[0]];
       return item.configKey !== group.keys[0] ? mode === 'LIMITED' : true;
     }
-    if (group.kind === 'toggle-number') {
+    if (group.kind === 'toggle-number' || group.kind === 'toggle-pair') {
       const enabled = drafts[group.keys[0]];
       return item.configKey !== group.keys[0] ? enabled === 'true' : true;
     }
@@ -86,16 +86,16 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
   const orderedUpdates = (): ConfigUpdate[] => {
     const updates = dirtyFields.map(item => ({ item, value: parseValue(item, drafts[item.configKey]) }));
 
-    if (group.kind === 'pair' && updates.length === 2) {
-      const lowerItem = fields[0];
-      const upperItem = fields[1];
-      const currentUpper = Number(upperItem.configValue);
-      const newLower = Number(drafts[lowerItem.configKey]);
-      const lowerUpdate = updates.find(update => update.item.configKey === lowerItem.configKey)!;
-      const upperUpdate = updates.find(update => update.item.configKey === upperItem.configKey)!;
-      return newLower <= currentUpper
-        ? [lowerUpdate, upperUpdate]
-        : [upperUpdate, lowerUpdate];
+    if (group.kind === 'pair' || group.kind === 'toggle-pair') {
+      const [lowerItem, upperItem] = numberItems;
+      const lowerUpdate = updates.find(update => update.item.configKey === lowerItem?.configKey);
+      const upperUpdate = updates.find(update => update.item.configKey === upperItem?.configKey);
+      const numbers = lowerUpdate && upperUpdate
+        ? Number(drafts[lowerItem.configKey]) <= Number(upperItem.configValue)
+          ? [lowerUpdate, upperUpdate] : [upperUpdate, lowerUpdate]
+        : updates.filter(update => update.item.valueType === 'integer');
+      // Apply valid limits before enabling uploads; disabling excludes hidden numeric drafts.
+      return [...numbers, ...updates.filter(update => update.item.valueType !== 'integer')];
     }
 
     return updates;
@@ -130,7 +130,7 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
     if (!isVisible(item)) return null;
     const fieldError = fieldErrors.get(item.configKey);
     return (
-      <div className="flex flex-col gap-1" key={item.configKey}>
+      <div className={group.kind === 'toggle-pair' ? 'row-span-4 grid min-w-0 grid-rows-subgrid gap-1' : 'flex min-w-0 flex-col gap-1'} key={item.configKey}>
         <div className="flex flex-wrap items-center gap-1">
           <span className="text-xs font-bold">{meta.label}</span>
           {item.usingDefault && <Badge className="bg-info-bg text-info">Mặc định</Badge>}
@@ -139,7 +139,7 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
         <div className="flex items-center gap-2">
           <Input type="number" value={drafts[item.configKey]} min={item.min ?? undefined} max={item.max ?? undefined}
             disabled={!item.editable || isSaving} aria-label={meta.label}
-            onChange={event => updateDraft(item.configKey, event.target.value)} className="h-9 font-bold" />
+            onChange={event => updateDraft(item.configKey, event.target.value)} className="h-9 min-w-0 font-bold" />
           {meta.unit && <span className="shrink-0 text-xs font-bold text-muted-foreground">{meta.unit}</span>}
         </div>
         <span className="text-2xs text-muted-foreground">{item.min ?? '—'} đến {item.max ?? 'không giới hạn'}</span>
@@ -152,7 +152,7 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
     const meta = getConfigUiMeta(item);
     const labels = meta.booleanLabels ?? { true: 'Bật', false: 'Tắt' };
     return (
-      <div className="flex flex-col gap-1" key={item.configKey}>
+      <div className="flex min-w-0 flex-col gap-1" key={item.configKey}>
         {showLabel && (
           <div className="flex flex-wrap items-center gap-1">
             <span className="text-xs font-bold">{meta.label}</span>
@@ -210,6 +210,11 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
           </>
         )}
 
+        {group.kind === 'toggle-pair' && toggleItem && <>
+          {renderBoolean(toggleItem, false)}
+          {drafts[toggleItem.configKey] === 'true' && <div className="grid grid-cols-2 items-start gap-x-3 gap-y-1">{numberItems.map(renderNumber)}</div>}
+        </>}
+
         {group.kind === 'pair' && fields.map(renderNumber)}
       </div>
 
@@ -239,9 +244,11 @@ function validatePairedConfigFields(
 
 ) {
   let crossError: string | null = null;
-  if (group.kind === 'pair' && fields.length >= 2) {
-    const lowerItem = fields[0];
-    const upperItem = fields[1];
+  const numbers = fields.filter(item => item.valueType === 'integer');
+  const paired = group.kind === 'pair' || (group.kind === 'toggle-pair' && drafts[group.keys[0]] === 'true');
+  if (paired && numbers.length >= 2) {
+    const lowerItem = numbers[0];
+    const upperItem = numbers[1];
     if (!fieldErrors.has(lowerItem.configKey) && !fieldErrors.has(upperItem.configKey)) {
       const lower = Number(drafts[lowerItem.configKey]);
       const upper = Number(drafts[upperItem.configKey]);

@@ -108,9 +108,9 @@ test('court creation/editing retains endpoints and payloads, and each save close
   await expect.poll(() => sent.length).toBe(2); expect(sent).toEqual([{ method: 'PUT', path: '/api/v1/owner/courts/21', body: { name: 'Sân sửa', description: 'Cũ' } }, { method: 'POST', path: '/api/v1/owner/facilities/11/courts', body: { name: 'Sân mới', description: '' } }]);
 });
 
-test('empty workspace creates a facility with the original defaults and selects it', async ({ page }) => {
+for (const limits of [{ enabled: true, min: 3, max: 10 }, { enabled: true, min: 2, max: 4 }, { enabled: false, min: 3, max: 10 }]) test(`empty workspace creates a facility using photo limits ${limits.enabled ? 'on' : 'off'} ${limits.min}/${limits.max} and selects it`, async ({ page }) => {
   let created: Facility | null = null; let body: unknown; let photos = 0;
-  await mockOwnerUi(page, { '/api/v1/owner/facilities': route => {
+  await mockOwnerUi(page, { '/api/v1/facilities/image-policy': route => route.fulfill({ json: { data: limits } }), '/api/v1/owner/facilities': route => {
     if (route.request().method() === 'POST') { const parts = multipartParts(route.request()); body = parts.payload; photos = parts.images; created = { ...ownedFacility(33), status: 'PENDING_APPROVAL' }; return route.fulfill({ status: 201, json: { data: created } }); }
     return route.fulfill({ json: { data: created ? [created] : [], meta: { page: 1, totalPages: 1, total: created ? 1 : 0, limit: 100 } } });
   }, '/api/v1/owner/facilities/33': route => route.fulfill({ json: { data: created } }) }, []);
@@ -118,12 +118,17 @@ test('empty workspace creates a facility with the original defaults and selects 
   for (const [label, value] of [['Tên cơ sở', ' Cơ sở mới '], ['Điện thoại cơ sở', '0900000000'], ['Giờ mở cửa', '06:00'], ['Giờ đóng cửa', '23:00'], ['Địa chỉ', '1 Đường Mẫu']]) await page.getByLabel(label, { exact: true }).fill(value);
   await chooseLocation(page, 'city', 'Hồ Chí Minh');
   await chooseLocation(page, 'ward', HCM_WARD.name);
-  // Plan 20: at least 3 photos are required before anything is sent.
-  await submit.click(); await expect(page.getByRole('alert').filter({ hasText: 'Cần ít nhất 3 ảnh cơ sở.' })).toBeVisible(); expect(body).toBeUndefined();
-  await pickPhotos(page.getByRole('main'), 3); await page.getByRole('button', { name: 'Wi-Fi' }).click();
+  // All creation validation uses the Admin-configured minimum.
+  if (limits.enabled) {
+    await submit.click(); await expect(page.getByRole('alert').filter({ hasText: `Cần ít nhất ${limits.min} ảnh cơ sở.` })).toBeVisible(); expect(body).toBeUndefined();
+    await pickPhotos(page.getByRole('main'), limits.min);
+  } else {
+    await expect(page.getByRole('button', { name: 'Chọn ảnh', exact: true })).toBeHidden();
+  }
+  await page.getByRole('button', { name: 'Wi-Fi' }).click();
   await submit.click(); await expect(page.getByLabel('Chọn cơ sở', { exact: true })).toHaveAttribute('data-value', '33'); await expect(page).toHaveURL('/owner/facilities?facilityId=33');
   expect(body).toEqual({ name: 'Cơ sở mới', description: '', phone: '0900000000', openingTime: '06:00', closingTime: '23:00', address: '1 Đường Mẫu', ward: HCM_WARD.code, district: '', city: HCM_WARD.provinceCode, amenities: ['WIFI'], rules: null });
-  expect(photos).toBe(3);
+  expect(photos).toBe(limits.enabled ? limits.min : 0);
 });
 
 test('review history keeps server pagination and displays rejection details', async ({ page }) => {

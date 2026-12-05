@@ -99,8 +99,8 @@ for (const width of [390, 1280]) test(`facility ${width}: hero, photos, courts w
   expect(dates[0]).toBe(today);
   await expect(page.getByText('12 Đường Mẫu, Phường Tân Phong, Quận 7, Hồ Chí Minh').first()).toBeVisible();
   await expect(page.getByRole('link', { name: '0900000000' })).toHaveAttribute('href', 'tel:0900000000');
-  await expect(page.getByRole('img', { name: 'Ảnh bìa CLB Cầu Lông' })).toHaveAttribute('src', '/api/v1/media/11');
-  await expect(page.getByRole('button', { name: 'Xem thêm 1 ảnh của CLB Cầu Lông' })).toContainText('+1 ảnh');
+  await expect(page.getByRole('img', { name: 'ảnh 1 của CLB Cầu Lông' })).toHaveAttribute('src', '/api/v1/media/11');
+  await expect(page.locator('[aria-roledescription="trình chiếu ảnh"][aria-label="CLB Cầu Lông"]')).toContainText('1 / 5');
   await expect(page.getByRole('heading', { level: 2, name: 'Danh sách sân (4)' })).toBeVisible();
   const first = page.getByRole('article', { name: 'Sân số 1' });
   await expect(first).toContainText('Đang trống');
@@ -125,6 +125,9 @@ for (const width of [390, 1280]) test(`facility ${width}: hero, photos, courts w
 
 test('facility photos open a lightbox with arrows, a counter and focus return', async ({ page }) => {
   await openFacility(page, '/facilities/7');
+  const gallery = page.locator('[aria-roledescription="trình chiếu ảnh"][aria-label="CLB Cầu Lông"]');
+  await expect(gallery.getByRole('button', { name: 'Ảnh trước' })).toHaveCount(0);
+  await gallery.getByRole('button', { name: 'Ảnh sau' }).click();
   const second = page.getByRole('button', { name: 'Xem ảnh 2 của CLB Cầu Lông' });
   await second.click();
   const box = page.getByRole('dialog', { name: 'Ảnh CLB Cầu Lông' });
@@ -133,7 +136,12 @@ test('facility photos open a lightbox with arrows, a counter and focus return', 
   await page.keyboard.press('ArrowRight'); await expect(box.getByText('3 / 5')).toBeVisible();
   await box.getByRole('button', { name: 'Ảnh trước' }).click(); await box.getByRole('button', { name: 'Ảnh trước' }).click();
   await expect(box.getByText('1 / 5')).toBeVisible();
-  await page.keyboard.press('ArrowLeft'); await expect(box.getByText('5 / 5')).toBeVisible();
+  await expect(box.getByRole('button', { name: 'Ảnh trước' })).toHaveCount(0);
+  await page.keyboard.press('ArrowLeft'); await expect(box.getByText('1 / 5')).toBeVisible();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+  await expect(box.getByText('5 / 5')).toBeVisible();
+  await expect(box.getByRole('button', { name: 'Ảnh sau' })).toHaveCount(0);
+  await page.keyboard.press('ArrowRight'); await expect(box.getByText('5 / 5')).toBeVisible();
   await page.keyboard.press('Escape'); await expect(box).toHaveCount(0); await expect(second).toBeFocused();
 });
 

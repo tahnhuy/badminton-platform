@@ -299,7 +299,7 @@ export class AdminFacilityService {
     return res;
   }
 
-  /** Admin-entered facility with its 3–10 photos (plan 20), stored in one transaction. */
+  /** Admin-entered facility with its photos within the configured limits (plan 20), stored in one transaction. */
   async createFacility(data: CreateFacilityData, files: readonly UploadedImage[], adminId: number): Promise<AdminFacilityDTO> {
     const location = currentLocationSchema.parse(data);
     const { created, images } = await privateMediaService.transaction(async tx => {
