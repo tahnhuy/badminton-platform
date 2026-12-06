@@ -82,7 +82,7 @@ export const configDefinitions = {
   },
   BOOKING_SLOT_STEP_MINUTES: {
     domain: 'booking', type: 'enum', defaultValue: '5', allowedValues: ['5', '10', '15', '20', '30', '60'],
-    description: 'Minute step used to round up current-day booking start times',
+    description: 'Booking duration block in minutes; also rounds up current-day offered start times',
   },
   MAINTENANCE_ADVANCE_WINDOW_DAYS: {
     domain: 'booking', type: 'integer', defaultValue: 90, min: 1,
@@ -523,6 +523,12 @@ export function validateConfigCrossKeyRules(
 
   const minDuration = integerValue(values, 'BOOKING_MIN_DURATION_MINUTES');
   const maxDuration = integerValue(values, 'BOOKING_MAX_DURATION_MINUTES');
+  const bookingStep = Number(values.BOOKING_SLOT_STEP_MINUTES ?? configDefinitions.BOOKING_SLOT_STEP_MINUTES.defaultValue);
+  for (const key of ['BOOKING_MIN_DURATION_MINUTES', 'BOOKING_MAX_DURATION_MINUTES'] as const) {
+    if (integerValue(values, key) % bookingStep !== 0) {
+      violations.push({ rule: `${key} must be a multiple of BOOKING_SLOT_STEP_MINUTES`, keys: [key, 'BOOKING_SLOT_STEP_MINUTES'] });
+    }
+  }
   if (minDuration > maxDuration) {
     violations.push({
       rule: 'BOOKING_MIN_DURATION_MINUTES <= BOOKING_MAX_DURATION_MINUTES',

@@ -12,6 +12,7 @@ import { useBookingMatchContext } from '../hooks/useBookingMatchContext';
 import { useCourtAvailability } from '../hooks/useCourtAvailability';
 import { useNow } from '../hooks/useNow';
 import { addMinutesToTime, findCoveringInterval, formatTime, priceForWindow, todayIso } from '../utils/booking';
+import { bookingDurationError, bookingDurationPolicy } from '../utils/quickBook';
 
 export function CourtDetailPage() {
   const { forMatch } = useBookingMatchContext();
@@ -20,35 +21,39 @@ export function CourtDetailPage() {
   const navigate = useNavigate();
   const courtId = Number(courtIdParam);
   const [date, setDate] = useState(() => searchParams.get('date') || todayIso());
-  const [durationMinutes, setDurationMinutes] = useState(60);
+  const [selectedDuration, setDurationMinutes] = useState<number | null>(null);
   const [startTime, setStartTime] = useState('');
   const { availability, status, error, refresh } = useCourtAvailability(
-    Number.isFinite(courtId) ? courtId : null, date, durationMinutes,
+    Number.isFinite(courtId) ? courtId : null, date, selectedDuration ?? undefined,
   );
+  const policy = bookingDurationPolicy(availability);
+  const durationMinutes = selectedDuration ?? policy?.minDurationMinutes ?? 0;
+  const durationError = bookingDurationError(durationMinutes, policy);
   const now = useNow();
   const normalizedStart = startTime ? formatTime(startTime) : '';
   const endTime = normalizedStart ? addMinutesToTime(normalizedStart, durationMinutes) : '';
   const coveringInterval = useMemo(
-    () => (availability && normalizedStart ? findCoveringInterval(availability.intervals, normalizedStart, durationMinutes) : null),
-    [availability, normalizedStart, durationMinutes],
+    () => (availability && normalizedStart && !durationError ? findCoveringInterval(availability.intervals, normalizedStart, durationMinutes) : null),
+    [availability, normalizedStart, durationMinutes, durationError],
   );
   const estimatedPrice = useMemo(() => {
     if (!coveringInterval || !normalizedStart) return null;
-    // The server estimate is authoritative when the chosen start is the
-    // interval start; for a custom start we derive it from the priced segments.
-    return normalizedStart === formatTime(coveringInterval.startTime)
-      ? coveringInterval.estimatedPrice
-      : priceForWindow(coveringInterval, normalizedStart, durationMinutes);
+    return priceForWindow(coveringInterval, normalizedStart, durationMinutes);
   }, [coveringInterval, normalizedStart, durationMinutes]);
   const minStartTime = availability ? formatTime(availability.openingTime) : undefined;
   const maxStartTime = availability ? addMinutesToTime(formatTime(availability.closingTime), -durationMinutes) : undefined;
+  const selectStart = (value: string) => {
+    setStartTime(formatTime(value));
+    // Once a window is chosen, Admin changes must invalidate it rather than silently changing its duration.
+    if (durationMinutes > 0) setDurationMinutes(durationMinutes);
+  };
   if (!Number.isFinite(courtId)) return <PageContainer>
     <PageHeader title="Chi tiết sân" />
     <EmptyState icon={CalendarX} title="Sân không hợp lệ" description="Đường dẫn không hợp lệ." />
   </PageContainer>;
 
   const handleContinue = () => {
-    if (!normalizedStart || !coveringInterval) return;
+    if (!normalizedStart || !coveringInterval || durationError) return;
     navigate(forMatch(`/bookings/new?courtId=${courtId}&date=${date}&startTime=${normalizedStart}&durationMinutes=${durationMinutes}`));
   };
 
@@ -58,15 +63,17 @@ export function CourtDetailPage() {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-6">
         <CourtTimeFilters date={date} durationMinutes={durationMinutes} startTime={normalizedStart} endTime={endTime}
+          policy={policy} step={availability?.slotStepMinutes ?? 0} durationError={status === 'success' ? durationError : null}
           minStartTime={minStartTime} maxStartTime={maxStartTime} now={now}
-          onDateChange={setDate} onDurationChange={setDurationMinutes} onStartTimeChange={setStartTime}
+          onDateChange={setDate} onDurationChange={setDurationMinutes} onStartTimeChange={selectStart}
           dateLink={forMatch(`/courts/${courtId}/date`)} />
         <CourtAvailabilityPanel availability={availability} status={status} error={error} date={date}
           durationMinutes={durationMinutes} selectedStart={normalizedStart || null}
-          onSelect={value => setStartTime(formatTime(value))} onRetry={() => void refresh()} />
+          onSelect={selectStart} onRetry={() => void refresh()} />
       </div>
       <CourtSelectionSummary date={date} durationMinutes={durationMinutes} startTime={normalizedStart || null}
         endTime={endTime || null} estimatedPrice={estimatedPrice} available={Boolean(coveringInterval)}
+        durationInvalid={Boolean(durationError)}
         checking={status === 'loading'} onContinue={handleContinue} />
     </div>
   </PageContainer>;

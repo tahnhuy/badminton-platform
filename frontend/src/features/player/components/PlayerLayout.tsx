@@ -22,7 +22,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
     <div ref={viewportRef} className={cn('flex min-h-svh flex-col bg-background pb-[calc(4rem+env(safe-area-inset-bottom))] font-sans text-foreground lg:pb-0', messaging && 'h-[var(--messaging-viewport-height,100dvh)] min-h-0 overflow-hidden', room && 'max-[640px]:pb-[env(safe-area-inset-bottom)]')}>
       <SkipLink />
       <PlayerHeader unreadMessages={unreadMessages} />
-      <main id="main-content" tabIndex={-1} className={cn("flex flex-1 flex-col outline-none", messaging && 'min-h-0 overflow-hidden [&>div]:min-h-0')}>{children ?? <RouteTransition><Outlet /></RouteTransition>}</main>
+      <main id="main-content" tabIndex={-1} className={cn("flex flex-1 flex-col outline-none", messaging && 'min-h-0 overflow-hidden [&>div]:min-h-0')}>{children ?? <RouteTransition transitionKey={messaging ? '/messages' : pathname}><Outlet /></RouteTransition>}</main>
       {!messaging && pathname !== '/feed' && <PlayerFooter />}
       <PlayerBottomNav unreadMessages={unreadMessages} hideOnPhone={room} />
       <GlobalChatDock />

@@ -65,10 +65,13 @@ ID là ID trên database vừa reset (`npm run db:reset`). Nếu khác, tìm the
 
 ### 4.1. Khách chưa đăng nhập
 
-1. Mở `/tournaments`. Kiểm tra danh sách, tìm theo tên, lọc trạng thái (`Tất cả`, `Đang mở`, `Sắp đấu`, `Đang đấu`, `Đã xong`), lọc `Miễn phí`, phân trang.
-2. Giải nháp (14) không xuất hiện. Mở trực tiếp `/tournaments/14`: phải là trang "Không tìm thấy giải đấu".
-3. Mở `/tournaments/1`: xem được thông tin, người tham gia, nhánh đấu, lịch thi đấu. Không có nút đăng ký; hệ thống mời đăng nhập.
-4. Mở `/tournaments/rankings`: chuyển tab Đơn/Đôi, lọc theo trình độ.
+Theo yêu cầu ngày 06/12/2026, khách phải đăng nhập trước khi xem giải đấu.
+
+1. Mở `/tournaments`, `/tournaments/1`, `/tournaments/14` và `/tournaments/rankings`: tất cả chuyển tới `/sign-in`, không hiển thị hay gọi API lấy dữ liệu giải.
+2. Gọi trực tiếp các API danh sách, chi tiết, người tham gia, nhánh đấu, lịch thi đấu và bảng xếp hạng khi không có cookie phiên hoặc có cookie phiên không hợp lệ: nhận `401`, không có dữ liệu giải.
+3. Mở `/tournaments/1?source=invite#schedule`, đăng nhập bằng Player: quay lại đúng đường dẫn, gồm query/hash. Kiểm tra ở 390 px và 1280 px.
+4. Sau khi đăng nhập, kiểm tra danh sách, tìm theo tên, lọc trạng thái (`Tất cả`, `Đang mở`, `Sắp đấu`, `Đang đấu`, `Đã xong`), lọc `Miễn phí`, phân trang. Giải nháp (14) không xuất hiện với Player khác; mở trực tiếp vẫn báo không tìm thấy.
+5. Tài khoản đã đăng nhập vẫn xem được thông tin, người tham gia, nhánh đấu, lịch; bảng xếp hạng chuyển tab Đơn/Đôi và lọc trình độ. Court Owner/Admin có quyền xem, các thao tác đăng ký/tổ chức vẫn theo quyền Player/Organizer.
 
 ### 4.2. Player — giải đơn
 
@@ -132,7 +135,7 @@ Mở `/tournaments/mine?role=organized` bằng Organizer của giải tương �
 
 1. Mở giải 4 ở hai cửa sổ (`player09@smashpro.vn` là Organizer, một Player khác).
 2. Organizer nhập kết quả trận đang đánh → cửa sổ Player tự cập nhật trong khoảng 1 giây nếu WebSocket đang bật; nếu không, trang tự làm mới sau 30 giây.
-3. Khách chưa đăng nhập chỉ dùng polling 30 giây, không có nút thao tác.
+3. Court Owner/Admin đã đăng nhập hoặc Player không có socket dùng polling 30 giây. Khách chưa đăng nhập được chuyển tới `/sign-in`, không bắt đầu polling.
 
 ## 5. Kiểm tra nhanh sau khi test
 

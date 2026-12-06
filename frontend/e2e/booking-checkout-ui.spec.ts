@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
 const date = '2026-12-01';
 const summaryPath = `/bookings/new?courtId=1&date=${date}&startTime=18:00&durationMinutes=90&matchId=12`;
 const availability: CourtAvailability = {
+  minDurationMinutes: 60, maxDurationMinutes: 180, slotStepMinutes: 5,
   date, durationMinutes: 90, court: { id: 1, name: 'Sân 01', description: null, status: 'ACTIVE' },
   facility: { id: 1, name: 'CLB Cầu Lông', address: '18 Đường Mẫu', ward: null, district: 'Quận 7', city: 'Hồ Chí Minh', phone: '0900000000' },
   openingTime: '06:00', closingTime: '22:00', intervals: [{ startTime: '17:00', endTime: '22:00', durationMinutes: 300, estimatedPrice: 150000,
@@ -42,6 +43,46 @@ test('slot conflict stays on summary with the original actionable error', async 
   await setup(page, { '/api/v1/bookings': route => route.fulfill({ status: 409, json: { error: { code: 'BOOKING_SLOT_UNAVAILABLE', message: 'Conflict' } } }) });
   await page.goto(summaryPath); await page.getByRole('checkbox').check(); await page.getByRole('button', { name: /^Tiến hành thanh toán/ }).click();
   await expect(page.getByRole('alert')).toContainText('Khung giờ vừa được người khác đặt'); await expect(page).toHaveURL(summaryPath);
+});
+
+for (const duration of [55, 185]) test(`checkout rejects duration ${duration} from a direct URL without creating a hold`, async ({ page }) => {
+  let holds = 0;
+  await setup(page, { '/api/v1/bookings': route => { holds++; return route.fulfill({ json: { data: booking() } }); } });
+  await page.goto(summaryPath.replace('durationMinutes=90', `durationMinutes=${duration}`));
+  await expect(page.getByText('Thời lượng đặt sân phải từ 60 đến 180 phút.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Tiến hành thanh toán/ })).toHaveCount(0);
+  expect(holds).toBe(0);
+});
+
+test('checkout rechecks an Admin policy change before creating a hold', async ({ page }) => {
+  let min = 60; let holds = 0;
+  await setup(page, {
+    '/api/v1/courts/1/availability': route => route.fulfill({ json: { data: { ...availability, minDurationMinutes: min } } }),
+    '/api/v1/bookings': route => { holds++; return route.fulfill({ json: { data: booking() } }); },
+  });
+  await page.goto(summaryPath);
+  await page.getByRole('checkbox').check();
+  min = 120;
+  await page.getByRole('button', { name: /^Tiến hành thanh toán/ }).click();
+  await expect(page.getByText('Thời lượng đặt sân phải từ 120 đến 180 phút.', { exact: true })).toBeVisible();
+  expect(holds).toBe(0);
+});
+
+test('court selection follows the server grid and preserves a chosen duration when Admin changes the minimum', async ({ page }) => {
+  let min = 60;
+  await setup(page, {
+    '/api/v1/courts/1/availability': route => route.fulfill({ json: { data: { ...availability, minDurationMinutes: min, slotStepMinutes: 15 } } }),
+  });
+  await page.goto(`/courts/1?date=${date}`);
+  const start = page.getByLabel('Giờ bắt đầu', { exact: true });
+  await expect(start).toHaveAttribute('step', '900');
+  await start.fill('18:00');
+  await expect(page.getByRole('button', { name: 'Tiếp tục đặt sân' })).toBeVisible();
+  min = 120;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+  await expect(page.getByRole('alert')).toContainText('Thời lượng đặt sân phải từ 120 đến 180 phút.');
+  await expect(page.getByLabel('Giờ kết thúc', { exact: true })).toHaveValue('19:00');
+  await expect(page.getByRole('button', { name: 'Tiếp tục đặt sân' })).toHaveCount(0);
 });
 test('mock payment preserves failure/re-init/success payloads and redirect', async ({ page }) => {
   let attempts = 0; const confirms: unknown[] = []; let current = booking();

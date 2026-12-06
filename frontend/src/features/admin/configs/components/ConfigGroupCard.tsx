@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { getConfigUiMeta } from '../config-ui-meta';
-import { naturalApiError, validateConfigDraft } from '../config-validation';
+import { naturalApiError, validateBookingBlockConfig, validateConfigDraft } from '../config-validation';
 import type { ConfigGroupDefinition } from '../config-groups';
 import type { ConfigItem } from '../types/config';
 import { ConfigRadioOption } from './ConfigRadioOption';
@@ -16,6 +16,7 @@ export interface ConfigUpdate {
 interface ConfigGroupCardProps {
   group: ConfigGroupDefinition;
   items: ConfigItem[];
+  configs: ConfigItem[];
   onSave: (updates: ConfigUpdate[], label: string) => Promise<void>;
 }
 
@@ -35,7 +36,7 @@ function latestUpdated(items: ConfigItem[]): string {
     : formatDate(latest.updatedAt);
 }
 
-export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, onSave }) => {
+export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, configs, onSave }) => {
   const [drafts, setDrafts] = useState<Record<string, string>>(
     Object.fromEntries(items.map(item => [item.configKey, item.configValue])),
   );
@@ -74,6 +75,7 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
   }
 
   let crossError: string | null = validatePairedConfigFields(group, fields, fieldErrors, drafts);
+  if (!crossError && !fieldErrors.size && group.keys.includes('BOOKING_MIN_DURATION_MINUTES')) crossError = validateBookingBlockConfig(configs, drafts);
 
   const hasValidationErrors = fieldErrors.size > 0 || Boolean(crossError);
 

@@ -22,7 +22,7 @@ import { ApiError } from '../../../../shared/api/http-client';
 import { adminConfigService } from '../services/admin-config-service';
 import { DOMAIN_DESCRIPTIONS, getConfigUiMeta } from '../config-ui-meta';
 import { CONFIG_GROUPS, HIDDEN_CONFIG_KEYS } from '../config-groups';
-import { naturalApiError, validateConfigDraft } from '../config-validation';
+import { naturalApiError, validateBookingBlockConfig, validateConfigDraft } from '../config-validation';
 import { ConfigGroupCard, type ConfigUpdate } from '../components/ConfigGroupCard';
 import { ConfigRadioOption } from '../components/ConfigRadioOption';
 import {
@@ -45,10 +45,11 @@ function updatedLabel(item: ConfigItem): string {
 
 interface ConfigCardProps {
   item: ConfigItem;
+  configs: ConfigItem[];
   onSave: (item: ConfigItem, value: string | number | boolean) => Promise<void>;
 }
 
-const ConfigCard: React.FC<ConfigCardProps> = ({ item, onSave }) => {
+const ConfigCard: React.FC<ConfigCardProps> = ({ item, configs, onSave }) => {
   const meta = getConfigUiMeta(item);
   const [draft, setDraft] = useState(item.configValue);
   const [isSaving, setIsSaving] = useState(false);
@@ -57,7 +58,8 @@ const ConfigCard: React.FC<ConfigCardProps> = ({ item, onSave }) => {
   const dirty = draft !== item.configValue;
   const isBoolean = item.valueType === 'boolean';
   const booleanLabels = meta.booleanLabels ?? { true: 'Bật', false: 'Tắt' };
-  const validationError = validateConfigDraft(item, draft);
+  const validationError = validateConfigDraft(item, draft)
+    ?? (item.configKey === 'BOOKING_SLOT_STEP_MINUTES' ? validateBookingBlockConfig(configs, { [item.configKey]: draft }) : null);
 
   const updateDraft = (value: string) => {
     setDraft(value);
@@ -353,12 +355,14 @@ export const SystemConfigPage: React.FC = () => {
                               key={`${unit.group.id}:${unit.items.map(item => item.configValue).join('|')}`}
                               group={unit.group}
                               items={unit.items}
+                              configs={configs}
                               onSave={saveMany}
                             />
                           ) : (
                             <ConfigCard
                               key={`${unit.item.configKey}:${unit.item.configValue}:${unit.item.updatedAt ?? ''}`}
                               item={unit.item}
+                              configs={configs}
                               onSave={saveConfig}
                             />
                           )

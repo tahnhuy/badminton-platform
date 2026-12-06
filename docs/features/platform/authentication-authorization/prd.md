@@ -24,7 +24,7 @@ This PRD is Ready. All business decisions raised in the original Draft have been
 - Related feature references:
   - [Admin User Management PRD](../../admin/user-management/prd.md) (Ready) — account statuses, blocked sign-in, Admin-set password. Several decisions below require follow-up changes to this document (see "Follow-ups for Other Documents"); this PRD does not edit it.
   - [Admin User Management Tech Design](../../admin/user-management/tech-design.md) (Ready) — current-status check on active sessions
-  - [Tournament Management Tech Design](../../tournament/tech-design.md) (Ready) — tournament list and details are public
+  - [Tournament Management Tech Design](../../tournament/tech-design.md) (Ready) — tournament reads require sign-in (project owner, 2026-12-06)
 
 ## Related Documents
 
@@ -82,7 +82,7 @@ This PRD is Ready. All business decisions raised in the original Draft have been
 
 ## 5. Target Users and Roles
 
-- **Unauthenticated visitor** (not a system role; a person with no active session): may register as a Player, sign in, and view public content and court/facility/tournament information (§7.8).
+- **Unauthenticated visitor** (not a system role; a person with no active session): may register as a Player, sign in, and view public content (§7.8). Tournament information and rankings require sign-in (project owner, 2026-12-06).
 - **Player:** self-registers, signs in, and uses Player business areas.
 - **Court Owner:** account is created by an Admin with an initial/temporary password; the Court Owner signs in and must change that password before doing anything else, then uses Court Owner business areas (§14).
 - **Admin:** account is created outside the product (for example, by whoever provisions the environment), never through any in-product flow, including by another Admin. Signs in and uses Admin business areas. Admin does not take part in badminton-playing business (`PROJECT-BRIEF.md` §4).
@@ -228,7 +228,7 @@ The table states which role may use each business area. Detailed rules inside ea
 | Register | Yes (Player only) | — | No (Admin-created, §7.1) | No (created outside product, §7.1) | §7.1, Decision §14 |
 | Sign in / sign out | Sign in | Yes | Yes | Yes | This PRD |
 | View the public landing page at `/` | Yes | No (sent to the role home) | No (sent to the role home) | No (sent to the role home) | "Public landing page" at the end of this PRD (2026-11-22) |
-| View tournament list and details | Yes | Yes | Yes | Yes | Admin Tournament Management Tech Design (public) |
+| View tournament list, details, participants, bracket, schedule and rankings | No | Yes | Yes | Yes | Tournament PRD §5; project owner's access change, 2026-12-06. DRAFT remains Organizer/Admin-only |
 | Browse facilities, courts, prices, available slots | Yes (§14 — provisional, no Booking PRD exists yet to reconcile against) | Yes | Yes | Yes (management view) | Decision, §14 |
 | Matchmaking (requests, invitations, groups, post-match rating) | No | Yes | No | No | `PROJECT-BRIEF.md` §3.1, §4; Decision §14 |
 | Book, pay for, and cancel a court booking as the booker | No | Yes | No | No | `PROJECT-BRIEF.md` §3.2, §4; Decision §14 |

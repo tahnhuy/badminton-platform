@@ -10,7 +10,8 @@ import { staggerClass } from '@/shared/utils/stagger';
 import { useBookingMatchContext } from '../hooks/useBookingMatchContext';
 import { MatchBookingContext } from '../components/MatchBookingContext';
 import { bookingService } from '../services/bookingService';
-import { addDaysIso, formatCurrency, todayIso } from '../utils/booking';
+import { addDaysIso, formatCurrency, formatDuration, priceForWindow, timeToMinutes, todayIso } from '../utils/booking';
+import { bookingDurationPolicy } from '../utils/quickBook';
 import type { CourtAvailability } from '../types/booking';
 
 const DAYS = 7;
@@ -44,11 +45,11 @@ export function SelectDatePage() {
     setStatus('loading');
     const start = todayIso();
     const dates = Array.from({ length: DAYS }, (_, index) => addDaysIso(start, index));
-    const results = await Promise.allSettled(dates.map(date => bookingService.getCourtAvailability(courtId, date, 60)));
+    const results = await Promise.allSettled(dates.map(date => bookingService.getCourtAvailability(courtId, date)));
     setDays(results.map((result, index) => ({
       date: dates[index],
       availability: result.status === 'fulfilled' ? result.value : null,
-      failed: result.status === 'rejected',
+      failed: result.status === 'rejected' || !bookingDurationPolicy(result.value),
     })));
     setStatus('success');
   }, [courtId]);
@@ -88,16 +89,20 @@ export function SelectDatePage() {
 
     {status === 'success' && !allFailed && <ul aria-label="7 ngày tới" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {days.map((day, index) => {
-        const intervals = day.availability?.intervals ?? [];
-        const cheapest = intervals.reduce<number | null>((min, interval) =>
-          interval.estimatedPrice !== null && (min === null || interval.estimatedPrice < min) ? interval.estimatedPrice : min, null);
+        const policy = bookingDurationPolicy(day.availability);
+        const duration = policy?.minDurationMinutes ?? 0;
+        const intervals = policy ? (day.availability?.intervals ?? []).filter(interval => timeToMinutes(interval.endTime) - timeToMinutes(interval.startTime) >= duration) : [];
+        const cheapest = intervals.reduce<number | null>((min, interval) => {
+          const price = priceForWindow(interval, interval.startTime, duration);
+          return price !== null && (min === null || price < min) ? price : min;
+        }, null);
         const full = !day.failed && intervals.length === 0;
-        const disabled = day.failed || full;
+        const disabled = day.failed || full || !policy;
         const isToday = day.date === today;
-        const state = day.failed ? 'Không tải được' : full ? 'Hết chỗ' : `${intervals.length} khung giờ`;
+        const state = day.failed || !policy ? 'Không tải được' : full ? 'Hết chỗ' : `${intervals.length} khung giờ`;
         return <li key={day.date} className={staggerClass(index)}>
           <button type="button" disabled={disabled} onClick={() => navigate(forMatch(`/courts/${courtId}?date=${day.date}`))}
-            aria-label={`${isToday ? 'Hôm nay, ' : ''}${weekdayLabel(day.date)} ${dayMonth(day.date)}: ${state}${!disabled ? `, từ ${formatCurrency(cheapest)} mỗi giờ` : ''}`}
+            aria-label={`${isToday ? 'Hôm nay, ' : ''}${weekdayLabel(day.date)} ${dayMonth(day.date)}: ${state}${!disabled ? `, từ ${formatCurrency(cheapest)} cho ${formatDuration(duration)}` : ''}`}
             className={cn('flex size-full min-h-32 flex-col items-start gap-1 rounded-2xl border p-4 text-left shadow-sm outline-none transition-[border-color,box-shadow,background-color] focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-[border-color,box-shadow,background-color,scale] motion-safe:active:scale-98',
               disabled ? 'cursor-not-allowed border-border bg-muted/60 text-muted-foreground shadow-none' : 'border-border bg-card hover:border-primary/40 hover:shadow-float')}>
             <span className="flex w-full items-center justify-between gap-2 text-xs font-bold uppercase text-muted-foreground">
@@ -106,7 +111,7 @@ export function SelectDatePage() {
             </span>
             <span className={cn('text-xl font-extrabold tabular-nums', !disabled && 'text-foreground')}>{dayMonth(day.date)}</span>
             <span className={cn('mt-auto text-xs font-semibold', day.failed ? 'text-danger' : disabled ? 'text-muted-foreground' : 'text-primary')}>{state}</span>
-            {!disabled && <span className="text-xs text-muted-foreground">Từ {formatCurrency(cheapest)}/giờ</span>}
+            {!disabled && <span className="text-xs text-muted-foreground">Từ {formatCurrency(cheapest)}/{formatDuration(duration)}</span>}
           </button>
         </li>;
       })}

@@ -114,6 +114,8 @@ export interface FacilityCourtScheduleDTO {
 }
 
 export interface FacilityAvailabilityDTO {
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
   slotStepMinutes: number;
   date: string;
   durationMinutes: number | null;
@@ -123,6 +125,8 @@ export interface FacilityAvailabilityDTO {
 }
 
 export interface CourtAvailabilityDTO {
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
   slotStepMinutes: number;
   date: string;
   durationMinutes: number | null;
@@ -408,6 +412,8 @@ export class BookingService {
       date,
       durationMinutes: durationMinutes ?? null,
       slotStepMinutes: config.slotStepMinutes,
+      minDurationMinutes: config.minDurationMinutes,
+      maxDurationMinutes: config.maxDurationMinutes,
       openingTime: facility.openingTime,
       closingTime: facility.closingTime,
       courts: courts.map((court, index) => {
@@ -497,6 +503,8 @@ export class BookingService {
       date,
       durationMinutes: durationMinutes ?? null,
       slotStepMinutes: config.slotStepMinutes,
+      minDurationMinutes: config.minDurationMinutes,
+      maxDurationMinutes: config.maxDurationMinutes,
       court: {
         id: court.courtId,
         name: court.courtName,
@@ -525,12 +533,13 @@ export class BookingService {
     }
     if (
       input.durationMinutes < config.minDurationMinutes ||
-      input.durationMinutes > config.maxDurationMinutes
+      input.durationMinutes > config.maxDurationMinutes ||
+      input.durationMinutes % config.slotStepMinutes !== 0
     ) {
       throw new AppError(
         'BOOKING_DURATION_OUT_OF_RANGE',
         400,
-        `Duration must be between ${config.minDurationMinutes} and ${config.maxDurationMinutes} minutes`
+        `Duration must be between ${config.minDurationMinutes} and ${config.maxDurationMinutes} minutes and a multiple of ${config.slotStepMinutes}`
       );
     }
 

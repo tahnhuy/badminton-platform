@@ -38,7 +38,7 @@ export const CONFIG_GROUPS: ConfigGroupDefinition[] = [
     domain: 'booking',
     kind: 'pair',
     title: 'Thời lượng đặt sân',
-    description: 'Khoảng thời gian hợp lệ cho mỗi lượt đặt sân. Thời lượng tối thiểu không được lớn hơn tối đa.',
+    description: 'Thời lượng tối thiểu không được lớn hơn tối đa; cả hai phải là bội số của bước đặt sân.',
     keys: ['BOOKING_MIN_DURATION_MINUTES', 'BOOKING_MAX_DURATION_MINUTES'],
   },
   {

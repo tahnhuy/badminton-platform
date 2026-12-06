@@ -25,7 +25,7 @@ This document replaces the legacy PRD (2026-09 → 2026-11-15, see git history).
 | S8 | **Không có Post-match Rating** cho trận giải (Brief §5: Out of MVP). |
 | S9 | ~~Công thức nâng trình TBD~~ → thay bằng S16 (2026-11-25). |
 | S10 | Mỗi trận **3 set thắng 2, mỗi set 21 điểm** theo luật cầu lông (cách 2 điểm, trần 30); Organizer nhập tỉ số từng set, hệ thống kiểm tra đúng luật. |
-| S11 | Nhánh đấu, lịch và tỉ số **cập nhật realtime qua WebSocket** cho người đã đăng nhập; khách tự làm mới 30 giây. |
+| S11 | Nhánh đấu, lịch và tỉ số **cập nhật realtime qua WebSocket** cho Player đã đăng nhập; tài khoản đã đăng nhập không có socket tự làm mới 30 giây. Khách phải đăng nhập trước khi xem (cập nhật 2026-12-06). |
 | S12 | Sau khi đóng đăng ký, người chơi **không tự rút** được; không đến thi đấu → Organizer ghi walkover, **không hoàn lệ phí**. |
 | S13 | Thêm: **lịch sử giải trên Profile** (vị trí đạt được), **chia sẻ kết quả lên Social** sau khi giải kết thúc, **nhóm chat của giải** tạo khi đóng đăng ký. |
 | S14 | Mời đồng đội giải đôi bằng **tìm theo tên** hoặc **link mời**; Admin **chỉ huỷ** giải (không điều hành thay); **nhắc trước 30 phút** khi trận sắp bắt đầu. |
@@ -57,7 +57,7 @@ Players organise badminton tournaments with spreadsheets, chat groups and paper 
 - Results live on: tournament history on the Player profile, result posts on the Social feed, and a group chat per tournament.
 - The system builds a fair single-elimination bracket (seeding, BYEs, draw) and an automatic match schedule over the Organizer's courts without player or court clashes.
 - The Organizer updates each match (start, set scores, result) and the system advances winners automatically.
-- Participants and visitors follow the bracket, schedule and results.
+- Participants and other signed-in viewers follow the bracket, schedule and results.
 
 ## 3. Non-Goals (this release)
 
@@ -84,11 +84,11 @@ Players organise badminton tournaments with spreadsheets, chat groups and paper 
 - Match operations: start, set scores, winner/walkover, result correction while the next match has not started, automatic advancement, tournament completion.
 - Notifications for invitations, registration changes, bracket publication, schedule changes, cancellation.
 - Admin: view all tournaments, cancel any tournament (with refunds).
-- Realtime updates of bracket, schedule and scores (WebSocket; polling fallback for visitors).
+- Realtime updates of bracket, schedule and scores (WebSocket; polling fallback for signed-in viewers without a socket).
 - Tournament history (placements) on the Player profile; sharing a result post to the Social feed; a group chat per tournament.
 - Skill rating and level adjustment (up and down) from professional tournament results (TRN-14, Decision #26).
 - Tournament fees in Admin Finance and the Dashboard (TRN-17).
-- Achievement ranking points and public leaderboards for Singles and Doubles (TRN-18, Decision #27).
+- Achievement ranking points and leaderboards for signed-in viewers, for Singles and Doubles (TRN-18, Decision #27).
 
 ### Out of Scope
 
@@ -96,7 +96,8 @@ See §3.
 
 ## 5. Target Users and Roles
 
-- **Visitor (no session):** browse and view non-draft tournaments, bracket, schedule and results (Auth PRD §7.8).
+- **Visitor (no session):** must sign in before viewing tournament lists, details, participants, brackets, schedules or rankings. Direct page visits redirect to `/sign-in`; API reads return `401`. This replaces guest browsing at the project owner's request on **2026-12-06** (Auth PRD §7.8).
+- **Signed-in viewers (Player, Court Owner, Admin):** may view non-draft tournaments and rankings; existing draft visibility and Player/Organizer action permissions remain in force.
 - **Player:** register, manage own Doubles team and invitations, withdraw, follow own matches.
 - **Tournament Organizer:** contextual permission of the Player who created the tournament (`PROJECT-BRIEF.md` §2); manages only that tournament.
 - **Admin:** views all tournaments and may cancel any of them (100% refunds); does not play, organise or enter results, even when the Organizer is suspended (`PROJECT-BRIEF.md` §4).
@@ -157,7 +158,7 @@ See §3.
 - FR-40 The system assigns each playable match a court label ("Sân 1" … "Sân k") and a start time so that no court hosts two overlapping matches, no participant plays two overlapping matches, each participant rests at least the minimum rest time between matches, a match never starts before both of its feeder matches can be finished, and matches stay inside the daily window (overflow moves to the next day).
 - FR-41 The Organizer can edit the court label (free text) and start time of a match that has not started (started matches cannot be moved). This is part of planning the schedule, not the "match rescheduling" (postponement) that `PROJECT-BRIEF.md` §5 keeps out of MVP. The system shows warnings for court or participant clashes and for a match placed before its feeder matches, but saves the edit.
 - FR-42 The Organizer can re-run automatic scheduling; matches already started or finished keep their court and time.
-- FR-43 Participants and visitors see the schedule by time and by court.
+- FR-43 Participants and other signed-in viewers see the schedule by time and by court.
 
 ### 7.6 Match operations and results
 - FR-50 The Organizer starts a match whose two participants are known; the first start moves the tournament to `IN_PROGRESS`.
@@ -170,7 +171,7 @@ See §3.
 - FR-60 Anyone can list and view tournaments that are not `DRAFT`; a `DRAFT` is visible only to its Organizer and Admins.
 - FR-61 A Player sees "my tournaments": organised, registered, team invitations.
 - FR-62 Notifications: team invitation received/answered/expired; partner joined via link; registration confirmed, removed by the Organizer, refunded; registration closed; bracket and schedule published; own match time or court changed; reminder 30 minutes before an own match (once per scheduled time); tournament cancelled; tournament completed.
-- FR-63 Bracket, schedule, match status and scores update live for signed-in Players (WebSocket push); any viewer without a live socket (visitors, Admin, Court Owner, Messaging disabled) refreshes every 30 seconds while the tournament is `READY`/`IN_PROGRESS`.
+- FR-63 Bracket, schedule, match status and scores update live for signed-in Players (WebSocket push); any signed-in viewer without a live socket (Admin, Court Owner, Messaging disabled) refreshes every 30 seconds while the tournament is `READY`/`IN_PROGRESS`.
 
 ### 7.8 Profile, Social and chat
 - FR-70 The Player profile (own and public) shows a "Giải đấu" section: completed professional tournaments the Player took part in, with placement (Vô địch, Á quân, Đồng hạng 3 = lost in the semi-final, Tứ kết, Vòng N) and the tournament link. Cancelled tournaments are not listed.
@@ -181,7 +182,7 @@ See §3.
 - FR-80 After a tournament is completed (and after a correction within 48 h), each participant's skill rating and level are updated per Decision #26; a level change notifies the Player.
 - FR-81 The skill rating number is visible only to its owner (own profile: rating, progress to the next level, history of rating changes and level changes). Other users and visitors see only the level (Decision #28).
 - FR-82 Achievement ranking points are computed per participant at completion: base by placement (Champion 100, Runner-up 70, Semi-final 50, Quarter-final 30, earlier rounds 10) × field strength (mean level rank of the field ÷ 4) × size factor (min(1, N/8)); a Player's ranking total is the sum of their best 4 results in the last 12 months, separately for Singles and Doubles.
-- FR-83 Public leaderboard pages for Singles and Doubles (filter by level, paginated); the profile shows the Player's ranking points and position.
+- FR-83 Session-guarded leaderboard pages for Singles and Doubles (filter by level, paginated); the profile shows the Player's ranking points and position.
 
 ## 8. Business Rules
 
@@ -207,7 +208,7 @@ Detailed rules: `docs/business-rules-config-matrix.md` §4–§5 (updated 2026-1
 
 ## 9. UI/UX Behavior
 
-- Entry point: "Giải đấu" in the Player navigation; public tournament pages for visitors.
+- Entry point: "Giải đấu" in the Player navigation. Tournament pages require sign-in; after a Player signs in, return to their requested page including query and hash.
 - Tournament list: filters by status, match type, fee (free/paid), eligibility ("phù hợp trình độ của tôi"), date.
 - Tournament detail: header (name, status, dates, venue, fee, eligibility, slots left), tabs "Thông tin", "Người tham gia", "Nhánh đấu", "Lịch thi đấu".
 - Registration: one confirmation dialog showing the fee and the wallet balance; a short balance links to wallet top-up.
@@ -272,6 +273,7 @@ Detailed rules: `docs/business-rules-config-matrix.md` §4–§5 (updated 2026-1
 | 26 | Skill level model | Continuous skill rating on the survey's 0–100 scale (start = survey score), Elo-style update per professional match, level = band with ±3 hysteresis, promotion **and demotion** for every Player, faster adjustment (K 6 → 3) while tentative, deterministic replay. Source: `docs/research/bao-cao-cong-thuc-nang-trinh.md`. Updates `PROJECT-BRIEF.md` §3.4/§7 and matrix §6. Final (project owner decides). | Project owner | 2026-11-25 | RESOLVED |
 | 27 | Achievement ranking | Build ranking points + Singles/Doubles leaderboards in this release; display/honour only, never changes levels. | Project owner | 2026-11-25 | RESOLVED |
 | 28 | Skill rating visibility | Rating number visible to its owner only; others see the level. | Project owner | 2026-11-25 | RESOLVED |
+| 29 | Tournament viewing requires sign-in | Remove guest access to tournament pages and tournament/ranking read APIs. Preserve existing signed-in role/context permissions. Supersedes guest browsing and the visitor polling fallback in #17. | Project owner | 2026-12-06 | RESOLVED |
 
 ## 15. Open Questions (non-blocking, proposed defaults)
 

@@ -49,8 +49,13 @@ export interface FreeInterval {
   estimatedPrice: number | null;
 }
 
-export interface CourtAvailability {
+export interface BookingDurationPolicy {
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
   slotStepMinutes: number;
+}
+
+export interface CourtAvailability extends BookingDurationPolicy {
   date: string;
   durationMinutes: number | null;
   court: {
@@ -188,8 +193,7 @@ export interface FacilityCourtSchedule {
   busy: { startTime: string; endTime: string; kind: 'BOOKED' | 'BLOCKED' }[];
 }
 
-export interface FacilityAvailability {
-  slotStepMinutes: number;
+export interface FacilityAvailability extends BookingDurationPolicy {
   date: string;
   durationMinutes: number | null;
   openingTime: string;

@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { DEFAULT_SLOT_STEP_MINUTES, resolveWindow } from '../../utils/quickBook';
-import { useTimelineGesture } from '../../hooks/useTimelineGesture';
+import { bookingDurationPolicy, resolveWindow } from '../../utils/quickBook';
+import { resizeTimelineWindow, useTimelineGesture } from '../../hooks/useTimelineGesture';
 import { vnMinutes } from '../../utils/courtDayStatus';
 import { cn } from '@/shared/utils/cn';
 import type { FacilityAvailability, FacilityCourt } from '../../types/booking';
@@ -39,9 +39,12 @@ export function FacilityScheduleStrip({ date, today, now, courts, data, loading,
   const nowMinute = vnMinutes(now);
   const availabilityMinute = Math.floor(now.getTime() / 60_000);
   const span = Math.max(1, end - start);
-  const step = data?.slotStepMinutes ?? DEFAULT_SLOT_STEP_MINUTES;
+  const step = data?.slotStepMinutes ?? 0;
+  const policy = useMemo(() => bookingDurationPolicy(data), [data]);
+  const initialDuration = policy?.minDurationMinutes ?? 0;
   const slots = useMemo(() => {
     const minutes: number[] = [];
+    if (step <= 0) return minutes;
     for (let minute = Math.ceil(start / step) * step; minute < end; minute += step) minutes.push(minute);
     return minutes;
   }, [start, end, step]);
@@ -49,24 +52,24 @@ export function FacilityScheduleStrip({ date, today, now, courts, data, loading,
   const slotStates = useMemo(() => new Map((data?.courts ?? []).map(schedule => {
     const detail = courts.find(court => court.id === schedule.id);
     return [schedule.id, new Map(slots.map(minute => [minute,
-      resolveWindow(schedule, date, minutesToLabel(minute), 60, new Date(availabilityMinute * 60_000), step, detail),
+      resolveWindow(schedule, date, minutesToLabel(minute), initialDuration, new Date(availabilityMinute * 60_000), policy, step, detail),
     ]))];
-  })), [data, courts, slots, date, availabilityMinute, step]);
+  })), [data, courts, slots, date, availabilityMinute, step, initialDuration, policy]);
   const trackStyle = { width: TIMELINE_COURT_WIDTH + span * zoom };
   const position = (from: number, to: number) => timelinePosition(start, end, from, to);
   const commitWindow = (courtId: number, from: number, to: number) => {
     const schedule = data?.courts.find(court => court.id === courtId);
     const detail = courts.find(court => court.id === courtId);
     const time = minutesToLabel(from);
-    const result = resolveWindow(schedule, date, time, to - from, now, step, detail);
+    const result = resolveWindow(schedule, date, time, to - from, now, policy, step, detail);
     if (result.valid) { setMessage(''); onSelect(courtId, time, to - from); }
     else setMessage(`${schedule?.name ?? 'Sân'}, ${time}–${minutesToLabel(to)}: ${result.reason}`);
   };
-  const gesture = useTimelineGesture({ date, start, end, step,
+  const gesture = useTimelineGesture({ date, start, end, step, policy,
     selection: selectedCourt && selectedStart ? { courtId: selectedCourt, start: timeToMinutes(selectedStart), end: timeToMinutes(selectedStart) + durationMinutes } : null,
     onCommit: window => commitWindow(window.courtId, window.start, window.end),
   });
-  const ready = !loading && !failed && Boolean(data?.courts.length);
+  const ready = !loading && !failed && Boolean(policy && step > 0 && data?.courts.length);
   const viewport = useScheduleViewport({ date, today, nowMinute, start, end, zoom, ready, scope: 'player' });
   useEffect(() => {
     const overlay = selectedRef.current;
@@ -83,11 +86,11 @@ export function FacilityScheduleStrip({ date, today, now, courts, data, loading,
     </div>
     <ScheduleLegend />
     {loading ? <div role="status"><span className="sr-only">Đang tải lịch sân…</span><Skeleton className="h-40 w-full" /></div>
-      : failed ? <div role="alert"><p>Không tải được lịch sân. Thông tin cơ sở vẫn có thể xem bình thường.</p><Button variant="outline" onClick={onRetry}>Tải lại lịch</Button></div>
+      : failed || (data && (!policy || step <= 0)) ? <div role="alert"><p>{failed ? 'Không tải được lịch sân. Thông tin cơ sở vẫn có thể xem bình thường.' : 'Chưa tải được giới hạn đặt sân. Vui lòng tải lại lịch.'}</p><Button variant="outline" onClick={onRetry}>Tải lại lịch</Button></div>
         : !data?.courts.length ? <p>Chưa có lịch sân cho ngày này.</p>
           : <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p id="timeline-help" className="text-xs text-muted-foreground">Click để chọn khung 1 giờ. Kéo trên lịch để chọn khoảng giờ; kéo khung để di chuyển, kéo hai đầu để đổi thời lượng. Bước {step} phút. Dùng ← → và Enter để chọn bằng bàn phím.</p>
+              <p id="timeline-help" className="text-xs text-muted-foreground">Click để chọn {initialDuration} phút. Kéo trên lịch để chọn khoảng giờ; kéo khung để di chuyển, kéo hai đầu để đổi thời lượng ({policy?.minDurationMinutes}–{policy?.maxDurationMinutes} phút). Bước {step} phút. Dùng ← → và Enter để chọn bằng bàn phím.</p>
               <ScheduleZoom zoom={zoom} onChange={setZoom} />
             </div>
             <div ref={viewport} role="region" aria-label="Bảng lịch sân" tabIndex={0} className="max-w-full overflow-x-auto rounded-2xl border border-border focus-visible:ring-2 focus-visible:ring-ring">
@@ -98,13 +101,15 @@ export function FacilityScheduleStrip({ date, today, now, courts, data, loading,
                   const paused = !detail || detail.status !== 'ACTIVE';
                   const maintenance = schedule.condition === 'UNDER_MAINTENANCE' || detail?.condition === 'UNDER_MAINTENANCE';
                   const selected = selectedCourt === schedule.id && Boolean(selectedStart);
-                  const result = resolveWindow(schedule, date, selectedStart, durationMinutes, now, step, detail);
+                  const result = resolveWindow(schedule, date, selectedStart, durationMinutes, now, policy, step, detail);
                   const selectedMinute = timeToMinutes(selectedStart || '00:00');
                   const preview = gesture.preview?.courtId === schedule.id ? gesture.preview : null;
-                  const previewResult = preview ? resolveWindow(schedule, date, minutesToLabel(preview.start), preview.end - preview.start, now, step, detail) : null;
-                  const resize = (edge: 'start' | 'end', delta: number) => commitWindow(schedule.id,
-                    edge === 'start' ? selectedMinute + delta : selectedMinute,
-                    edge === 'end' ? selectedMinute + durationMinutes + delta : selectedMinute + durationMinutes);
+                  const previewResult = preview ? resolveWindow(schedule, date, minutesToLabel(preview.start), preview.end - preview.start, now, policy, step, detail) : null;
+                  const resize = (edge: 'start' | 'end', delta: number) => {
+                    const next = resizeTimelineWindow({ courtId: schedule.id, start: selectedMinute, end: selectedMinute + durationMinutes }, edge,
+                      (edge === 'start' ? selectedMinute : selectedMinute + durationMinutes) + delta, start, end, step, policy);
+                    if (next) commitWindow(next.courtId, next.start, next.end);
+                  };
 
                   return <div key={schedule.id} className="flex border-b border-border last:border-b-0">
                     <ScheduleCourtLabel>{schedule.name}</ScheduleCourtLabel>
@@ -118,9 +123,9 @@ export function FacilityScheduleStrip({ date, today, now, courts, data, loading,
                         const window = slotStates.get(schedule.id)!.get(minute)!;
                         const label = paused ? 'Tạm ngưng' : maintenance ? 'Bảo trì' : window.valid ? 'Trống' : window.reason;
                         return <button data-timeline-slot key={minute} type="button" tabIndex={index === (selected ? Math.max(0, Math.min(slots.length - 1, Math.round((selectedMinute - slots[0]) / step))) : 0) ? 0 : -1} aria-disabled={!window.valid} aria-pressed={selected && time === selectedStart}
-                          aria-label={`${schedule.name}, ${time} – ${minutesToLabel(minute + 60)}: ${label}`}
+                          aria-label={`${schedule.name}, ${time} – ${minutesToLabel(minute + initialDuration)}: ${label}`}
                           className="absolute inset-y-0 z-20 cursor-crosshair outline-none focus-visible:bg-primary/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                          style={position(minute, minute + step)} onClick={event => { if (event.detail === 0) commitWindow(schedule.id, minute, minute + 60); }}
+                          style={position(minute, minute + step)} onClick={event => { if (event.detail === 0) commitWindow(schedule.id, minute, minute + initialDuration); }}
                           onKeyDown={event => { const delta = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0; if (delta) { event.preventDefault(); const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[data-timeline-slot]'); buttons?.[Math.max(0, Math.min(slots.length - 1, index + delta))]?.focus(); } }} />;
                       })}
                       {selected && <div ref={selectedRef} role="status" className={cn('absolute inset-y-1 z-20 flex touch-none items-center justify-center rounded-md border-2 text-xs font-bold', result.valid ? 'border-primary bg-primary/15 text-primary' : 'border-danger bg-danger/15 text-danger')} style={position(selectedMinute, selectedMinute + durationMinutes)}>

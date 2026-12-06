@@ -22,5 +22,6 @@ export function useFacilityAvailability(id: number | null, date: string) {
     queryFn: ({ signal }) => bookingService.getFacilityAvailability(id!, date, undefined, signal),
     enabled: id !== null,
     refetchInterval: 30_000,
+    refetchOnWindowFocus: 'always',
   });
 }

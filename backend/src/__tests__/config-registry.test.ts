@@ -140,6 +140,13 @@ describe('SC-06 full registry and management validation', () => {
       { rule: 'AUTH_SESSION_IDLE_TIMEOUT_MINUTES_ADMIN <= AUTH_SESSION_ABSOLUTE_TIMEOUT_MINUTES_ADMIN', keys: ['AUTH_SESSION_IDLE_TIMEOUT_MINUTES_ADMIN', 'AUTH_SESSION_ABSOLUTE_TIMEOUT_MINUTES_ADMIN'] },
     ]);
   });
+
+  it('requires min/max to be multiples of the configured booking block', () => {
+    expect(validateConfigCrossKeyRules({ BOOKING_SLOT_STEP_MINUTES: '30', BOOKING_MIN_DURATION_MINUTES: 60, BOOKING_MAX_DURATION_MINUTES: 180 })).toEqual([]);
+    expect(validateConfigCrossKeyRules({ BOOKING_SLOT_STEP_MINUTES: '30', BOOKING_MAX_DURATION_MINUTES: 190 })).toEqual([
+      { rule: 'BOOKING_MAX_DURATION_MINUTES must be a multiple of BOOKING_SLOT_STEP_MINUTES', keys: ['BOOKING_MAX_DURATION_MINUTES', 'BOOKING_SLOT_STEP_MINUTES'] },
+    ]);
+  });
 });
 
 describe('SC-12 typed readers', () => {

@@ -8,11 +8,12 @@ const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 const facility = { id: 7, name: 'CLB Cầu Lông', address: '12 Đường Mẫu', ward: null, district: 'Quận 7', city: 'Hồ Chí Minh', phone: '0900000000' };
 const availability = (date: string, intervals: unknown[]) => ({
+  minDurationMinutes: 60, maxDurationMinutes: 180, slotStepMinutes: 5,
   date, durationMinutes: 60, court: { id: 1, name: 'Sân số 1', description: null, status: 'ACTIVE' }, facility,
   openingTime: '06:00:00', closingTime: '22:00:00', intervals,
 });
-const open = (price: number) => [{ startTime: '06:00:00', endTime: '10:00:00', durationMinutes: 240, estimatedPrice: price, segments: [] },
-  { startTime: '17:00:00', endTime: '21:00:00', durationMinutes: 240, estimatedPrice: price + 20000, segments: [] }];
+const open = (price: number) => [{ startTime: '06:00:00', endTime: '10:00:00', durationMinutes: 240, estimatedPrice: price, segments: [{ startTime: '06:00:00', endTime: '10:00:00', price }] },
+  { startTime: '17:00:00', endTime: '21:00:00', durationMinutes: 240, estimatedPrice: price + 20000, segments: [{ startTime: '17:00:00', endTime: '21:00:00', price: price + 20000 }] }];
 
 /** Day 2 is fully booked, day 3 fails; every other day has two intervals. */
 async function openDates(page: Page, { failAll = false, path = '/courts/1/date' } = {}) {
@@ -38,7 +39,7 @@ for (const width of [390, 1280]) test(`select date ${width}: seven day cards tel
   const days = page.getByRole('list', { name: '7 ngày tới' }).getByRole('button');
   await expect(days).toHaveCount(7);
   const first = days.first();
-  await expect(first).toHaveAccessibleName(new RegExp(`^Hôm nay, .+ ${ddmm(today)}: 2 khung giờ, từ 80\\.000đ mỗi giờ$`));
+  await expect(first).toHaveAccessibleName(new RegExp(`^Hôm nay, .+ ${ddmm(today)}: 2 khung giờ, từ 80\\.000đ cho 1 giờ$`));
   await expect(days.nth(2)).toBeDisabled(); await expect(days.nth(2)).toContainText('Hết chỗ');
   await expect(days.nth(3)).toBeDisabled(); await expect(days.nth(3)).toContainText('Không tải được');
   await expect(page.getByText('Một số ngày chưa tải được lịch.')).toBeVisible();
@@ -73,6 +74,7 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
 const interval = (start: string, end: string, minutes: number) => ({ startTime: start, endTime: end, durationMinutes: minutes, segments: [], estimatedPrice: null });
 /** Court 1 free all day; court 4 booked around now (status "Đang có người"). */
 const schedule = (date: string) => ({
+  minDurationMinutes: 60, maxDurationMinutes: 180, slotStepMinutes: 5,
   date, durationMinutes: null, openingTime: '00:00:00', closingTime: '23:59:00',
   courts: [
     { id: 1, name: 'Sân số 1', condition: 'NORMAL', intervals: [interval('00:00', '23:59', 1439)], busy: [] },

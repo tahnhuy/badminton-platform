@@ -52,7 +52,7 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
   },
   BOOKING_SLOT_STEP_MINUTES: {
     label: 'Bước giờ đặt sân',
-    description: 'Giờ bắt đầu trong ngày hiện tại được làm tròn lên mốc số phút này. Ví dụ chọn 10 phút thì các mốc là 08:00, 08:10, 08:20…',
+    description: 'Đơn vị thời lượng mỗi lượt đặt sân. Thời lượng tối thiểu, tối đa và lượt đặt phải là bội số của bước này. Giờ bắt đầu gợi ý hôm nay cũng được làm tròn theo bước.',
     optionLabels: {
       '5': '5 phút',
       '10': '10 phút',

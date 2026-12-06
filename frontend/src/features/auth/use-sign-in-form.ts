@@ -31,9 +31,11 @@ export function useSignInForm() {
     clearSessionMessage();
     try {
       const user = await signIn(values);
-      const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+      const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
       navigate(user.requiresPasswordChange ? '/change-password'
-        : from && isPathInRoleArea(from, user.role) ? from : getRoleHomePath(user.role), { replace: true });
+        : from?.pathname && isPathInRoleArea(from.pathname, user.role)
+          ? { pathname: from.pathname, search: from.search, hash: from.hash }
+          : getRoleHomePath(user.role), { replace: true });
     } catch (reason) {
       setError(signInErrorMessage(reason));
       if (reason instanceof ApiError && reason.code === 'VALIDATION_FAILED') {

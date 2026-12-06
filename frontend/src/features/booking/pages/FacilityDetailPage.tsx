@@ -56,7 +56,7 @@ export function FacilityDetailPage() {
   const changeDate = (value: string) => {
     const next = new URLSearchParams(searchParams);
     next.set('date', facilityDate(value, today));
-    next.set('durationMinutes', String(quick.durationMinutes));
+    if (quick.durationMinutes !== 0 || searchParams.has('durationMinutes')) next.set('durationMinutes', String(quick.durationMinutes));
     next.delete('from'); next.delete('to'); next.delete('startTime'); next.delete('courtId');
     navigate({ pathname: location.pathname, search: `?${next}`, hash: location.hash }, { preventScrollReset: true });
   };

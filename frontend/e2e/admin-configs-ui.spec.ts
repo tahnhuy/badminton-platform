@@ -15,6 +15,7 @@ const BASE: ConfigItem[] = [
   config({ configKey: 'BOOKING_ENABLED', configValue: 'true', valueType: 'boolean', description: 'Bật hoặc tắt đặt sân.' }),
   config({ configKey: 'BOOKING_MIN_DURATION_MINUTES', configValue: '60', min: 30, max: 240, description: 'Tối thiểu.' }),
   config({ configKey: 'BOOKING_MAX_DURATION_MINUTES', configValue: '180', min: 30, max: 480, description: 'Tối đa.' }),
+  config({ configKey: 'BOOKING_SLOT_STEP_MINUTES', configValue: '5', valueType: 'enum', allowedValues: ['5', '10', '15', '20', '30', '60'], description: 'Bước đặt sân.' }),
   config({ configKey: 'TOURNAMENT_ENABLED', configValue: 'false', valueType: 'boolean', domain: 'tournament', description: 'Bật giải.' }),
   config({ configKey: 'LEGACY_READONLY', configValue: 'a', valueType: 'enum', domain: 'report', editable: false, allowedValues: ['a', 'b'], description: 'Cấu hình cũ.' }),
 ];
@@ -35,7 +36,7 @@ function updateHandler(key: string, state: Map<string, ConfigItem>, log: Log) {
 async function openConfigs(page: Page, path = '/admin/configs', override?: (route: Route) => Promise<void> | void, expand = true) {
   const log: Log = { list: [], updates: [] };
   const state = new Map(BASE.map(item => [item.configKey, item]));
-  const handlers = Object.fromEntries(['BOOKING_ENABLED', 'BOOKING_MIN_DURATION_MINUTES', 'BOOKING_MAX_DURATION_MINUTES']
+  const handlers = Object.fromEntries(['BOOKING_ENABLED', 'BOOKING_MIN_DURATION_MINUTES', 'BOOKING_MAX_DURATION_MINUTES', 'BOOKING_SLOT_STEP_MINUTES']
     .map(key => [`/api/v1/admin/configs/${key}`, updateHandler(key, state, log)]));
   await mockAuthApi(page, { user: { ...account('ADMIN'), email: 'configs.admin@example.test' }, handlers: {
     '/api/v1/admin/configs': route => {
@@ -61,6 +62,25 @@ async function openConfigs(page: Page, path = '/admin/configs', override?: (rout
 
 const search = (page: Page) => page.getByLabel('Tìm theo chức năng hoặc mô tả...');
 const article = (page: Page, text: string) => page.getByRole('article').filter({ hasText: text });
+
+test('booking blocks reject max 190 at step 30 and reject incompatible step changes before saving', async ({ page }) => {
+  const log = await openConfigs(page);
+  const step = article(page, 'Bước giờ đặt sân');
+  await chooseSelectOption(step.getByRole('combobox'), '30');
+  await step.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect.poll(() => log.updates.length).toBe(1);
+  const duration = article(page, 'Thời lượng đặt sân');
+  await duration.getByLabel('Thời lượng đặt sân tối đa').fill('190');
+  await expect(duration.getByRole('alert')).toContainText('bội số của bước đặt sân 30 phút');
+  await expect(duration.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+  expect(log.updates.length).toBe(1);
+  await duration.getByLabel('Thời lượng đặt sân tối đa').fill('210');
+  await duration.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect.poll(() => log.updates.length).toBe(2);
+  await chooseSelectOption(step.getByRole('combobox'), '20');
+  await expect(step.getByRole('alert')).toContainText('bội số của bước đặt sân 20 phút');
+  await expect(step.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+});
 
 test.describe('admin configs desktop', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
@@ -106,7 +126,7 @@ test.describe('admin configs desktop', () => {
 
   test('renders domain sections, grouped cards and standalone cards', async ({ page }) => {
     const log = await openConfigs(page);
-    await expect(page.getByText('5 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 cấu hình', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Đặt sân', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Giải đấu', exact: true })).toBeVisible();
     await expect(article(page, 'Thời lượng đặt sân')).toBeVisible();
@@ -114,7 +134,7 @@ test.describe('admin configs desktop', () => {
     await expect(article(page, 'Bật giải đấu')).toBeVisible();
     await expect(article(page, 'legacy readonly')).toContainText('Chỉ đọc');
     const searchBox = (await search(page).boundingBox())!;
-    const countBox = (await page.getByText('5 cấu hình', { exact: true }).boundingBox())!;
+    const countBox = (await page.getByText('6 cấu hình', { exact: true }).boundingBox())!;
     expect(Math.abs((countBox.y + countBox.height / 2) - (searchBox.y + searchBox.height / 2))).toBeLessThanOrEqual(1);
     expect(log.list[0].get('limit')).toBe('500');
   });
@@ -134,7 +154,7 @@ test.describe('admin configs desktop', () => {
 
     await page.getByRole('button', { name: 'Xóa tất cả' }).click();
     await expect(search(page)).toHaveValue('');
-    await expect(page.getByText('5 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 cấu hình', { exact: true })).toBeVisible();
   });
 
   test('prefills the search from ?key=', async ({ page }) => {
@@ -224,7 +244,7 @@ test.describe('admin configs mobile', () => {
     await openConfigs(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     await expect(article(page, 'Thời lượng đặt sân')).toBeVisible();
-    await expect(page.getByText('5 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 cấu hình', { exact: true })).toBeVisible();
   });
 });
 

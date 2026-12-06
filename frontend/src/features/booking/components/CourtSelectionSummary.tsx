@@ -14,10 +14,11 @@ interface CourtSelectionSummaryProps {
   estimatedPrice: number | null;
   available: boolean;
   checking: boolean;
+  durationInvalid?: boolean;
   onContinue: () => void;
 }
 
-function SelectionDetails({ startTime, endTime, date, durationMinutes, estimatedPrice, available, checking }: Omit<CourtSelectionSummaryProps, 'onContinue'> & { startTime: string; endTime: string }) {
+function SelectionDetails({ startTime, endTime, date, durationMinutes, estimatedPrice, available, checking, durationInvalid }: Omit<CourtSelectionSummaryProps, 'onContinue'> & { startTime: string; endTime: string }) {
   const unavailable = !checking && !available;
   return <div role="status" aria-atomic="true" className="flex flex-col gap-5">
     <div className={cn('rounded-2xl border p-4', unavailable ? 'border-caution/30 bg-caution-bg' : 'border-primary/15 bg-accent')}>
@@ -27,7 +28,7 @@ function SelectionDetails({ startTime, endTime, date, durationMinutes, estimated
         Kết thúc <span className="font-semibold text-foreground">{formatTime(endTime)}</span>
       </p>
     </div>
-    {unavailable && <p role="alert" className="flex items-start gap-2 rounded-lg bg-caution-bg p-3 text-xs leading-5 text-caution">
+    {unavailable && !durationInvalid && <p role="alert" className="flex items-start gap-2 rounded-lg bg-caution-bg p-3 text-xs leading-5 text-caution">
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       Khung giờ này không còn trống cho thời lượng đã chọn. Vui lòng chọn giờ bắt đầu khác.
     </p>}
@@ -44,7 +45,7 @@ function SelectionDetails({ startTime, endTime, date, durationMinutes, estimated
   </div>;
 }
 
-export function CourtSelectionSummary({ startTime, endTime, date, durationMinutes, estimatedPrice, available, checking, onContinue }: CourtSelectionSummaryProps) {
+export function CourtSelectionSummary({ startTime, endTime, date, durationMinutes, estimatedPrice, available, checking, durationInvalid, onContinue }: CourtSelectionSummaryProps) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const hasSelection = Boolean(startTime && endTime);
   const canContinue = hasSelection && available && !checking;
@@ -59,7 +60,7 @@ export function CourtSelectionSummary({ startTime, endTime, date, durationMinute
         <m.div key={`${date}-${durationMinutes}-${startTime}`} initial={reducedMotion ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.2 }}>
           <SelectionDetails startTime={startTime} endTime={endTime} date={date} durationMinutes={durationMinutes}
-            estimatedPrice={estimatedPrice} available={available} checking={checking} />
+            estimatedPrice={estimatedPrice} available={available} checking={checking} durationInvalid={durationInvalid} />
           {canContinue && <Button type="button" variant="brand" size="comfortable" onClick={onContinue} className="mt-6 w-full lg:w-auto">
             Tiếp tục đặt sân<ArrowRight aria-hidden="true" />
           </Button>}

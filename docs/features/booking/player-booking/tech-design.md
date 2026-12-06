@@ -393,6 +393,8 @@ errors use `{ error: { code, message, details? } }`.
   The response (and the facility availability response) also carries
   `slotStepMinutes`, the configured `BOOKING_SLOT_STEP_MINUTES`, so clients offer
   start times on the same grid.
+- Duration policy (2026-12-06, amended at the project owner's request): both court and facility availability responses include required top-level `minDurationMinutes`, `maxDurationMinutes` and `slotStepMinutes` from the same Admin-managed `bookingConfig` snapshot. Bounds are inclusive; selectable durations must be divisible by `slotStepMinutes`. Frontend generates only complete blocks within the bounds, without local 60/180/5 defaults or off-grid min/max options. Missing/invalid policy disables selection/quotes/continue until refreshed. Admin cross-key validation rejects bounds not divisible by the step, including incompatible step changes. `createBooking` rejects off-block durations with `BOOKING_DURATION_OUT_OF_RANGE` before creating a hold. A legacy stored cap such as 190/step 30 does not become a selectable 190-minute window: only complete blocks up to 180 can be selected; Admin must correct the cap to save it again.
+- Timeline/panel validation shares the returned bounds. Pointer and keyboard resize stop at the configured min/max; a window still must fit within opening hours and one continuous free/priced interval. Explicit URL windows are not silently corrected: invalid selections retain their requested values, show the current limits and cannot continue or display a valid quote. Availability polling and returning to the visible tab revalidate the current selection. The checkout refreshes availability/policy immediately before creating a hold; failure or an out-of-range duration prevents the POST. `createBooking` remains the final authority if configuration changes again between that refresh and the write.
 - Auth: public (Q5).
 - Status: `200`; `400 VALIDATION_FAILED`; `404 COURT_NOT_FOUND`.
 - App codes: `COURT_NOT_FOUND`, `COURT_NOT_BOOKABLE`, `VALIDATION_FAILED`.
@@ -479,7 +481,7 @@ These are defined in `docs/features/platform/payments-refunds/tech-design.md`
 | `BOOKING_NOT_FOUND` | 404 | Booking id does not exist or is not visible. |
 | `BOOKING_SLOT_UNAVAILABLE` | 409 | Requested interval overlaps an active booking/hold. |
 | `BOOKING_INVALID_TIME_RANGE` | 400 | End <= start, out of opening hours, cross-midnight, or start time already passed. |
-| `BOOKING_DURATION_OUT_OF_RANGE` | 400 | Duration outside `BOOKING_MIN/MAX_DURATION_MINUTES`. |
+| `BOOKING_DURATION_OUT_OF_RANGE` | 400 | Duration outside `BOOKING_MIN/MAX_DURATION_MINUTES` or not divisible by `BOOKING_SLOT_STEP_MINUTES`. |
 | `BOOKING_OUTSIDE_ADVANCE_WINDOW` | 400 | Date outside `BOOKING_ADVANCE_WINDOW_DAYS`. |
 | `BOOKING_DISABLED` | 409 | `BOOKING_ENABLED` is false. |
 | `BOOKING_ACTIVE_LIMIT_REACHED` | 409 | Active-booking limit reached. |

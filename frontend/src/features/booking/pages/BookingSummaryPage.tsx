@@ -20,6 +20,7 @@ import {
   timeToMinutes,
 } from '../utils/booking';
 import type { FreeInterval } from '../types/booking';
+import { bookingDurationError } from '../utils/quickBook';
 
 interface PricedLine {
   startTime: string;
@@ -60,23 +61,24 @@ export function BookingSummaryPage() {
   const courtId = Number(searchParams.get('courtId'));
   const date = searchParams.get('date') ?? '';
   const startTime = searchParams.get('startTime') ?? '';
-  const durationMinutes = Number(searchParams.get('durationMinutes') ?? 60);
+  const durationMinutes = Number(searchParams.get('durationMinutes'));
 
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const isValid = Number.isFinite(courtId) && Boolean(date && startTime) && durationMinutes > 0;
-  const { availability, status, error, isStale } = useCourtAvailability(
+  const isValid = Number.isSafeInteger(courtId) && courtId > 0 && Boolean(date && startTime) && Number.isInteger(durationMinutes) && durationMinutes > 0;
+  const { availability, status, error, isStale, refresh } = useCourtAvailability(
     isValid ? courtId : null,
     date,
     durationMinutes
   );
+  const durationError = bookingDurationError(durationMinutes, availability);
 
   // Match by coverage, not by an exact start string: the server may round the
   // offered start to a step boundary, so identity matching would false-negative.
   const coveringInterval = useMemo(() => {
-    if (!availability || !startTime) return null;
+    if (!availability || !startTime || durationError) return null;
     const startMinutes = timeToMinutes(startTime);
     const endMinutes = startMinutes + durationMinutes;
     return (
@@ -86,7 +88,7 @@ export function BookingSummaryPage() {
         return intervalStart <= startMinutes && intervalEnd >= endMinutes;
       }) ?? null
     );
-  }, [availability, startTime, durationMinutes]);
+  }, [availability, startTime, durationMinutes, durationError]);
 
   const lines = useMemo(() => {
     if (!coveringInterval || !startTime) return [];
@@ -96,9 +98,20 @@ export function BookingSummaryPage() {
   const total = round2(lines.reduce((sum, line) => sum + line.amount, 0));
 
   const handleSubmit = async () => {
+    if (submitting || durationError || !coveringInterval) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
+      const latest = await refresh();
+      if (!latest) {
+        setSubmitError('Chưa xác nhận được cấu hình và lịch sân mới nhất. Vui lòng thử lại.');
+        return;
+      }
+      const latestError = bookingDurationError(durationMinutes, latest);
+      if (latestError) {
+        setSubmitError(latestError);
+        return;
+      }
       const booking = await bookingService.createBooking({
         courtId,
         bookingDate: date,
@@ -107,7 +120,10 @@ export function BookingSummaryPage() {
       });
       navigate(forMatch(`/bookings/${booking.id}/pending`));
     } catch (err) {
-      setSubmitError(
+      if (err instanceof ApiError && err.code === 'BOOKING_DURATION_OUT_OF_RANGE') {
+        await refresh();
+        setSubmitError('Giới hạn thời lượng vừa thay đổi. Vui lòng kiểm tra và chọn lại khung giờ.');
+      } else setSubmitError(
         err instanceof ApiError
           ? err.code === 'BOOKING_SLOT_UNAVAILABLE'
             ? 'Khung giờ vừa được người khác đặt. Vui lòng chọn khung giờ khác.'
@@ -134,6 +150,10 @@ export function BookingSummaryPage() {
         onAction={() => navigate(forMatch(`/courts/${courtId}?date=${date}`))}
       />
     );
+  }
+  if (durationError) {
+    return <StateBlock title="Thời lượng đặt sân không hợp lệ" description={durationError}
+      actionLabel="Chọn lại thời lượng" onAction={() => navigate(forMatch(`/courts/${courtId}?date=${date}`))} />;
   }
   if (!coveringInterval) {
     return (

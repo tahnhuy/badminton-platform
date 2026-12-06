@@ -1,5 +1,9 @@
 # Messaging — Technical Design
 
+## Chuyển hội thoại — 06/12/2026
+
+Theo yêu cầu sửa cảm giác tải lại trang khi đổi chat: `PlayerLayout` truyền cùng `transitionKey="/messages"` cho `RouteTransition` ở inbox và các phòng chat. Chuyển hội thoại hoặc Back/Forward trong workspace không chạy lại hiệu ứng mờ/trượt toàn vùng nội dung và không đặt lại scroll của cửa sổ. Điều hướng sang khu vực khác vẫn dùng hiệu ứng chuyển trang chung. Sidebar giữ bộ lọc và DOM; kết nối WebSocket của workspace giữ nguyên. `ConversationRoomPane` vẫn được gắn key theo hội thoại để cô lập lịch sử, composer, tệp và thao tác đang chờ giữa các phòng; lịch sử của phòng mới vẫn tải qua API hiện có. Không thêm cache, không đổi API, quyền hoặc cơ chế realtime.
+
 ## Giao diện — 04/12/2026
 
 Theo yêu cầu thiết kế lại UI: thông tin/quản trị hội thoại mở trong Dialog side, Chặn/Rời nhóm có bước xác nhận trước callback hiện có. Workspace không có footer; phòng chat điện thoại ẩn tab dưới. Ở ≤640px, bong bóng chat mở `/messages`; desktop giữ dock và thao tác mở rộng. Không đổi API, schema, quyền hoặc giao thức realtime. Xem [phạm vi và kiểm chứng](../../plans/21_thiet-ke-lai-nhan-tin.md).

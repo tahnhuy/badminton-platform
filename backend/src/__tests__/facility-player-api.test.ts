@@ -7,6 +7,7 @@ import { db, facilities, courts, courtPricings, courtSlotBlocks, facilityImages 
 import { privateMediaService } from '../services/media/PrivateMediaService';
 import { addDaysToDateString, todayInAppTimezone } from '../services/booking/availability.service';
 import { createTestUser, testFacilityPhotos } from './test-helpers';
+import { bookingConfig } from '../shared/config/booking-config';
 
 /** Plan 20 F4: player-facing facility search, detail and the per-facility schedule. */
 const TOKEN = `P20${randomBytes(3).toString('hex')}`;
@@ -128,5 +129,44 @@ describe('facility detail and schedule for players (plan 20)', () => {
     expect(JSON.stringify(res.body)).not.toMatch(/playerId|email|fullName/);
     expect((await request(app).get(`/api/v1/facilities/${alpha.id}/availability`)).status).toBe(400);
     expect((await request(app).get('/api/v1/facilities/999999999/availability').query({ date: DAY })).status).toBe(404);
+  });
+
+  it('exposes current Admin duration limits on both availability APIs and enforces them on holds', async () => {
+    const admin = await createTestUser({ role: 'ADMIN' });
+    const player = await createTestUser({ role: 'PLAYER' });
+    const read = async () => {
+      const facility = await request(app).get(`/api/v1/facilities/${alpha.id}/availability`).query({ date: DAY });
+      const court = await request(app).get(`/api/v1/courts/${alpha.courtIds[0]}/availability`).query({ date: DAY });
+      expect(facility.status).toBe(200); expect(court.status).toBe(200);
+      return [facility.body.data, court.body.data];
+    };
+    const change = async (key: string, value: number | string) => {
+      const res = await request(app).patch(`/api/v1/admin/configs/${key}`).set('x-user-id', String(admin.id)).send({ value });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+    };
+    const hold = (durationMinutes: number, startTime = '06:00') => request(app).post('/api/v1/bookings').set('x-user-id', String(player.id))
+      .send({ courtId: alpha.courtIds[0], bookingDate: DAY, startTime, durationMinutes });
+    try {
+      // Warm the config cache first: an Admin update must invalidate it immediately.
+      for (const data of await read()) expect(data).toMatchObject({ minDurationMinutes: 60, maxDurationMinutes: 180 });
+      await change('BOOKING_MAX_DURATION_MINUTES', 240);
+      await change('BOOKING_MIN_DURATION_MINUTES', 90);
+      await change('BOOKING_SLOT_STEP_MINUTES', '15');
+      for (const data of await read()) expect(data).toMatchObject({ minDurationMinutes: 90, maxDurationMinutes: 240, slotStepMinutes: 15 });
+      for (const duration of [60, 245]) {
+        const res = await hold(duration);
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('BOOKING_DURATION_OUT_OF_RANGE');
+      }
+      expect((await hold(210)).status).toBe(201);
+      await change('BOOKING_MIN_DURATION_MINUTES', 30);
+      for (const data of await read()) expect(data).toMatchObject({ minDurationMinutes: 30, maxDurationMinutes: 240, slotStepMinutes: 15 });
+      expect((await hold(35, '12:00')).body.error.code).toBe('BOOKING_DURATION_OUT_OF_RANGE');
+      expect((await hold(45, '12:00')).status).toBe(201);
+      await change('BOOKING_SLOT_STEP_MINUTES', '30');
+      const partialBlock = await hold(190, '16:00');
+      expect(partialBlock.status).toBe(400);
+      expect(partialBlock.body.error.code).toBe('BOOKING_DURATION_OUT_OF_RANGE');
+    } finally { bookingConfig.clearCache(); }
   });
 });
