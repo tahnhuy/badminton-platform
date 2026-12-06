@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FACILITY_AMENITIES, FACILITY_IMAGE_MAX } from '../db/schema/facilities';
 const name = z.string().trim().min(1).max(255);
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/).transform(v => v.slice(0, 5));
 const date = z.iso.date();
@@ -6,7 +7,12 @@ export const ownerIdParams = z.object({ id: z.coerce.number().int().positive().m
 export const ownerPage = z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20), status: z.enum(['ACTIVE', 'SUSPENDED', 'PENDING_APPROVAL', 'REJECTED']).optional() });
 export const ownerCourtBody = z.object({ name, description: z.string().trim().max(5000).optional() }).strict();
 export const ownerLocationBody = z.object({ address: name, ward: name.nullable().optional(), district: z.string().trim().max(255).optional(), city: name, }).strict();
-const facilityFields = ownerLocationBody.extend({ name, description: z.string().trim().max(5000).optional(), phone: z.string().trim().min(1).max(40), openingTime: clock, closingTime: clock });
+/** Amenities from the fixed catalogue, each at most once (plan 20). */
+export const facilityAmenitiesSchema = z.array(z.enum(FACILITY_AMENITIES)).max(FACILITY_AMENITIES.length)
+  .refine(list => new Set(list).size === list.length, 'Duplicate amenity');
+/** House rules shown to players; empty text clears them. */
+export const facilityRulesSchema = z.string().trim().max(2000).transform(value => value || null).nullable();
+const facilityFields = ownerLocationBody.extend({ name, description: z.string().trim().max(5000).optional(), phone: z.string().trim().min(1).max(40), openingTime: clock, closingTime: clock, amenities: facilityAmenitiesSchema.optional(), rules: facilityRulesSchema.optional() });
 export const ownerFacilityBody = facilityFields.refine(v => v.openingTime < v.closingTime, { path: ['closingTime'], message: 'Closing time must be after opening time' });
 export const ownerFacilityUpdate = facilityFields.partial().strict().refine(v => Object.keys(v).length > 0, 'At least one field is required');
 export const ownerCourtDeletionBody = z.object({ reason: z.string().trim().min(1).max(1000) }).strict();
@@ -53,4 +59,12 @@ export const ownerProfileBody = z.object({
   phone: z.string().trim().max(40).regex(/^[+\d ()-]+$/)
     .transform(value => value.replace(/[ ()-]/g, ''))
     .pipe(z.string().regex(/^\+?\d{7,15}$/, 'Enter 7–15 digits, optionally prefixed with +')),
+}).strict();
+
+/** Proposed photo set: kept photos by id and new uploads by index, in display order (first = cover). */
+export const ownerImageChangePayload = z.object({
+  order: z.array(z.union([
+    z.object({ keepImageId: z.number().int().positive() }).strict(),
+    z.object({ newIndex: z.number().int().min(0).max(FACILITY_IMAGE_MAX - 1) }).strict(),
+  ])).min(1).max(FACILITY_IMAGE_MAX),
 }).strict();

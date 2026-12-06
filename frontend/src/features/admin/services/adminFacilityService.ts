@@ -134,13 +134,15 @@ export const adminFacilityService = {
     return handleResponse<{ data: any; message: string }>(res);
   },
 
+  /** Plan 20: multipart body (`payload` JSON + `images` within the configured count limits); the browser sets the multipart boundary. */
   async createFacility(
-    payload: any
+    body: FormData
   ): Promise<{ data: Facility; message: string }> {
+    const csrfToken = getCsrfTokenFromCookie();
     const res = await fetch(`${BASE_URL}`, {
       method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(payload),
+      headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : undefined,
+      body,
     });
     return handleResponse<{ data: Facility; message: string }>(res);
   },

@@ -6,12 +6,13 @@ Bộ seed demo tạo một cộng đồng hoàn chỉnh để kiểm thử thủ
 
 ```bash
 # Tắt `npm run dev` trước (các worker nền không nên chạy song song với seed)
-npm run db:reset -- --yes     # sao lưu DB vào ~/db-backups/, xoá sạch, migrate, seed (~40 giây)
+npm run db:reset -- --yes     # sao lưu DB vào ~/db-backups/, xoá sạch, migrate, seed (~1,5 phút)
 npm run dev
 ```
 
 - `npm run db:seed`: seed một DB vừa migrate và còn trống. Nếu DB đã có người dùng thì lệnh từ chối chạy.
-- Dữ liệu tính theo **ngày chạy** (giờ Việt Nam): "hôm qua", "tuần sau"… luôn đúng với lúc chạy. Sát ngày demo nên chạy lại để lịch "sắp tới" còn hợp lý.
+- Dữ liệu tính theo **ngày chạy** (giờ Việt Nam): "hôm qua", "tuần sau"… luôn đúng với lúc chạy. Dữ liệu có lịch (đặt sân, kèo ghép trận, giải đấu, khoá sân) được rải **liên tục từ ngày chạy đến hết 31/01/2027** (`seed/lib/horizon.ts`); sau mốc đó nên chạy lại.
+- Bài viết, bình luận, cảm xúc, tin nhắn và đánh giá là việc đã xảy ra nên chỉ có đến **thời điểm chạy seed**. Nội dung của chúng nhắc tới các giải và kèo sắp diễn ra đến cuối tháng 1.
 - Seed không bao giờ chạy khi `NODE_ENV=production`. Trên server demo từ xa: `SEED_TARGET=demo npm run db:reset -- --yes`.
 - Đăng nhập trên trình duyệt sau khi reset: phiên cũ đã bị xoá nên cần đăng nhập lại.
 
@@ -22,6 +23,7 @@ npm run dev
 | Vai trò | Email | Ghi chú |
 |---|---|---|
 | **Người chơi demo chính** | `chatok111111@gmail.com` (Đặng Ngọc Tài) | Có mặt ở mọi luồng, xem chi tiết bên dưới |
+| **Người chơi thứ hai** | `ng.nhathuy1025@gmail.com` (Nguyễn Nhật Huy) | Bậc Trung bình khá, ví 3.000.000 đ, có dữ liệu riêng (xem bên dưới). Không nằm trong các nhóm chọn ngẫu nhiên của bước 01–12 |
 | Admin | `admin@smashpro.vn` | |
 | Chủ sân | `owner1@smashpro.vn` | CLB Cầu Lông Phúc Thịnh Quận 7 (8 sân, sân 8 đang bảo trì) |
 | Chủ sân | `owner2@smashpro.vn` | Sân Cầu Lông Tân Bình Pro (12 sân gỗ, sân 12 cần bảo trì) |
@@ -39,6 +41,13 @@ npm run dev
 | `player37@smashpro.vn` | **Ví trống**: đặt sân / đăng ký giải sẽ báo thiếu tiền |
 | `player38@smashpro.vn` | Người **bị báo cáo**: bài lừa đảo (đã bị Admin ẩn), bình luận xúc phạm, tin nhắn đe doạ |
 | `player39@smashpro.vn` | Tài khoản **bị khoá**: đăng nhập bị từ chối |
+
+## Người chơi thứ hai có gì
+- **Ví** 3.000.000 đ (đã trừ tiền sân, phí giải) và 1 tài khoản ngân hàng; 1 yêu cầu rút 300.000 đ đang chờ Admin duyệt.
+- **Đặt sân**: 3 lượt đã chơi (20, 9 và 4 ngày trước), 3 lượt sắp tới (ngày +3 và +12 ở Phúc Thịnh/Tân Bình, +50 ngày ở Phúc Thịnh) cùng lượt của kèo chia tiền sân, 1 lượt đã huỷ có hoàn tiền.
+- **Ghép trận**: 4 trận đã đấu (có đánh giá); làm chủ **kèo đôi** sau 5 ngày (1 người đã vào, 1 đơn chờ duyệt); là thành viên **kèo nhóm** đã chốt có nhóm chat; **lời mời** vào một kèo đôi đang chờ trả lời; làm chủ **kèo chia tiền sân** (4 người đã trả phần của mình).
+- **Giải đấu**: đã đăng ký giải đôi Giáng sinh và giải đôi giao hữu đầu năm, có tên trong giải đã bốc thăm 18/12; **là Organizer** của giải đơn bạn bè ngày 11/01 (đang mở đăng ký) và 1 bản nháp.
+- **Cộng đồng, tin nhắn**: 8 bài viết có bình luận và cảm xúc, 1 bình luận xúc phạm đã báo cáo; nhiều hội thoại: 4 chat 1-1 (có tài khoản demo chính), nhóm "Hội đánh cầu tối thứ 5" nhắn mỗi ngày, nhóm "Team giải đôi Giáng sinh", nhóm chat của kèo nhóm; có tin chưa đọc.
 
 ## Tài khoản demo chính có gì
 
@@ -64,10 +73,12 @@ npm run dev
 1. Lịch sân hôm nay: lượt đang chơi, lượt sắp tới, khoá bảo trì.
 2. Danh sách đơn đặt, huỷ đơn có lý do.
 3. Ví: doanh thu được cộng, yêu cầu rút tiền đang chờ duyệt.
+4. Quản lý cơ sở → Thông tin: khối *Ảnh cơ sở* có **bộ ảnh mới đang chờ Admin duyệt** (rút được); sửa *Tiện ích và quy định* có hiệu lực ngay. Đăng nhập `owner2` để xem đề xuất bị từ chối và lý do.
 
 **Admin** (`admin@smashpro.vn`)
 1. Dashboard: người dùng mới, đặt sân, doanh thu theo ngày.
-2. Duyệt cơ sở của `owner4` (1 cơ sở + 4 sân chờ duyệt).
+2. Duyệt cơ sở của `owner4` (1 cơ sở + 4 sân chờ duyệt; hồ sơ có kèm ảnh).
+   - Duyệt **đề xuất đổi ảnh** của *CLB Cầu Lông Phúc Thịnh Quận 7* (`owner1`): so ảnh hiện tại với ảnh đề xuất rồi duyệt hoặc từ chối. *Sân Cầu Lông Tân Bình Pro* (`owner2`) có một đề xuất đổi ảnh **đã bị từ chối** kèm lý do.
 3. Tài chính: tổng quan, **5 khoản doanh thu chờ duyệt**, **2 yêu cầu rút tiền chờ duyệt**, đối soát (0 chỗ lệch).
 4. Báo cáo vi phạm: 5 báo cáo đang chờ, 1 đã xử lý (bài lừa đảo đã ẩn).
 5. Giải đấu: 14 giải đủ trạng thái (huỷ giải 13 để test hoàn phí); cấu hình hệ thống có lịch sử thay đổi.
@@ -77,7 +88,7 @@ npm run dev
 
 | Phần | Nội dung |
 |---|---|
-| Sân | 3 cơ sở hoạt động, 1 chờ duyệt, 1 bị từ chối, 54 cơ sở Google Places |
+| Sân | 3 cơ sở hoạt động, 1 chờ duyệt, 1 bị từ chối, 54 cơ sở Google Places. Mọi cơ sở có 3–5 ảnh (ảnh Pexels, nguồn ở `backend/src/db/seed/assets/facility-photos/ATTRIBUTION.md`), 3–7 tiện ích và (2/3 số cơ sở) quy định |
 | Đặt sân | ~160 lượt trong 45 ngày qua và 7 ngày tới: đã chơi, đang chơi, sắp tới, hết hạn, người chơi huỷ, chủ sân huỷ |
 | Ghép trận | ~20 trận đã đấu, 5 kèo sắp tới (đang mở, đã chốt có chat, đã huỷ, chia tiền sân) |
 | Giải đấu | 14 giải: 2 đã kết thúc (đơn, đôi), 1 đang đấu (có trận đang đánh), 1 đã bốc thăm, 1 đã đóng đăng ký chờ bốc thăm, 7 đang mở (có phí, miễn phí, giới hạn trình độ, đã đủ người, mới 1 người, giải đôi đang ghép đội…), 1 đã huỷ (hoàn phí), 1 bản nháp; bảng xếp hạng và điểm phong độ |

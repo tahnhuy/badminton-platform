@@ -15,6 +15,7 @@ const BASE: ConfigItem[] = [
   config({ configKey: 'BOOKING_ENABLED', configValue: 'true', valueType: 'boolean', description: 'Bật hoặc tắt đặt sân.' }),
   config({ configKey: 'BOOKING_MIN_DURATION_MINUTES', configValue: '60', min: 30, max: 240, description: 'Tối thiểu.' }),
   config({ configKey: 'BOOKING_MAX_DURATION_MINUTES', configValue: '180', min: 30, max: 480, description: 'Tối đa.' }),
+  config({ configKey: 'BOOKING_SLOT_STEP_MINUTES', configValue: '5', valueType: 'enum', allowedValues: ['5', '10', '15', '20', '30', '60'], description: 'Bước đặt sân.' }),
   config({ configKey: 'TOURNAMENT_ENABLED', configValue: 'false', valueType: 'boolean', domain: 'tournament', description: 'Bật giải.' }),
   config({ configKey: 'LEGACY_READONLY', configValue: 'a', valueType: 'enum', domain: 'report', editable: false, allowedValues: ['a', 'b'], description: 'Cấu hình cũ.' }),
 ];
@@ -35,7 +36,7 @@ function updateHandler(key: string, state: Map<string, ConfigItem>, log: Log) {
 async function openConfigs(page: Page, path = '/admin/configs', override?: (route: Route) => Promise<void> | void, expand = true) {
   const log: Log = { list: [], updates: [] };
   const state = new Map(BASE.map(item => [item.configKey, item]));
-  const handlers = Object.fromEntries(['BOOKING_ENABLED', 'BOOKING_MIN_DURATION_MINUTES', 'BOOKING_MAX_DURATION_MINUTES']
+  const handlers = Object.fromEntries(['BOOKING_ENABLED', 'BOOKING_MIN_DURATION_MINUTES', 'BOOKING_MAX_DURATION_MINUTES', 'BOOKING_SLOT_STEP_MINUTES']
     .map(key => [`/api/v1/admin/configs/${key}`, updateHandler(key, state, log)]));
   await mockAuthApi(page, { user: { ...account('ADMIN'), email: 'configs.admin@example.test' }, handlers: {
     '/api/v1/admin/configs': route => {
@@ -61,6 +62,25 @@ async function openConfigs(page: Page, path = '/admin/configs', override?: (rout
 
 const search = (page: Page) => page.getByLabel('Tìm theo chức năng hoặc mô tả...');
 const article = (page: Page, text: string) => page.getByRole('article').filter({ hasText: text });
+
+test('booking blocks reject max 190 at step 30 and reject incompatible step changes before saving', async ({ page }) => {
+  const log = await openConfigs(page);
+  const step = article(page, 'Bước giờ đặt sân');
+  await chooseSelectOption(step.getByRole('combobox'), '30');
+  await step.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect.poll(() => log.updates.length).toBe(1);
+  const duration = article(page, 'Thời lượng đặt sân');
+  await duration.getByLabel('Thời lượng đặt sân tối đa').fill('190');
+  await expect(duration.getByRole('alert')).toContainText('bội số của bước đặt sân 30 phút');
+  await expect(duration.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+  expect(log.updates.length).toBe(1);
+  await duration.getByLabel('Thời lượng đặt sân tối đa').fill('210');
+  await duration.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect.poll(() => log.updates.length).toBe(2);
+  await chooseSelectOption(step.getByRole('combobox'), '20');
+  await expect(step.getByRole('alert')).toContainText('bội số của bước đặt sân 20 phút');
+  await expect(step.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+});
 
 test.describe('admin configs desktop', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
@@ -106,7 +126,7 @@ test.describe('admin configs desktop', () => {
 
   test('renders domain sections, grouped cards and standalone cards', async ({ page }) => {
     const log = await openConfigs(page);
-    await expect(page.getByText('5 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 cấu hình', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Đặt sân', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Giải đấu', exact: true })).toBeVisible();
     await expect(article(page, 'Thời lượng đặt sân')).toBeVisible();
@@ -114,7 +134,7 @@ test.describe('admin configs desktop', () => {
     await expect(article(page, 'Bật giải đấu')).toBeVisible();
     await expect(article(page, 'legacy readonly')).toContainText('Chỉ đọc');
     const searchBox = (await search(page).boundingBox())!;
-    const countBox = (await page.getByText('5 cấu hình', { exact: true }).boundingBox())!;
+    const countBox = (await page.getByText('6 cấu hình', { exact: true }).boundingBox())!;
     expect(Math.abs((countBox.y + countBox.height / 2) - (searchBox.y + searchBox.height / 2))).toBeLessThanOrEqual(1);
     expect(log.list[0].get('limit')).toBe('500');
   });
@@ -134,7 +154,7 @@ test.describe('admin configs desktop', () => {
 
     await page.getByRole('button', { name: 'Xóa tất cả' }).click();
     await expect(search(page)).toHaveValue('');
-    await expect(page.getByText('5 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 cấu hình', { exact: true })).toBeVisible();
   });
 
   test('prefills the search from ?key=', async ({ page }) => {
@@ -224,7 +244,7 @@ test.describe('admin configs mobile', () => {
     await openConfigs(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     await expect(article(page, 'Thời lượng đặt sân')).toBeVisible();
-    await expect(page.getByText('5 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 cấu hình', { exact: true })).toBeVisible();
   });
 });
 
@@ -279,4 +299,80 @@ test('configuration groups are collapsed by default', async ({ page }) => {
   await expect(article(page, 'Cho phép đặt sân')).toBeHidden();
   await booking.click();
   await expect(article(page, 'Cho phép đặt sân')).toBeVisible();
+});
+
+for (const width of [390, 1280]) test(`Admin changes facility photo bounds at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const items = [
+    config({ configKey: 'FACILITY_IMAGE_UPLOAD_ENABLED', configValue: 'true', valueType: 'boolean' }),
+    config({ configKey: 'FACILITY_IMAGE_MIN_COUNT', configValue: '3', min: 1, max: 10, usingDefault: true }),
+    config({ configKey: 'FACILITY_IMAGE_MAX_COUNT', configValue: '10', min: 1, max: 10, usingDefault: true }),
+  ];
+  const log = await openConfigs(page, '/admin/configs', route => route.fulfill({ json: { data: items, meta: { page: 1, limit: 500, total: 3, totalPages: 1 } } }));
+  for (const item of items) await page.route(`**/api/v1/admin/configs/${item.configKey}`, updateHandler(item.configKey, new Map(items.map(value => [value.configKey, value])), log));
+  const group = article(page, 'Số ảnh cơ sở');
+  const min = group.getByLabel('Số ảnh cơ sở tối thiểu');
+  const max = group.getByLabel('Số ảnh cơ sở tối đa');
+  const minBox = (await min.boundingBox())!;
+  const maxBox = (await max.boundingBox())!;
+  expect(Math.abs(minBox.y - maxBox.y)).toBeLessThanOrEqual(1);
+  await min.fill('5'); await max.fill('4');
+  await expect(group.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+  await min.fill('2'); await max.fill('11');
+  await expect(group.getByRole('alert')).toContainText('từ 1 đến 10 ảnh');
+  await expect(group.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+  await max.fill('4');
+  await group.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect.poll(() => log.updates.map(update => ({ key: update.key, body: update.body }))).toEqual([
+    { key: 'FACILITY_IMAGE_MIN_COUNT', body: { value: 2 } },
+    { key: 'FACILITY_IMAGE_MAX_COUNT', body: { value: 4 } },
+  ]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+for (const width of [390, 1280]) test(`Admin can disable facility photo uploads at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const item = config({ configKey: 'FACILITY_IMAGE_UPLOAD_ENABLED', configValue: 'true', valueType: 'boolean', documentedDefault: 'true' });
+  const items = [item, config({ configKey: 'FACILITY_IMAGE_MIN_COUNT', configValue: '3', min: 1, max: 10, usingDefault: true }), config({ configKey: 'FACILITY_IMAGE_MAX_COUNT', configValue: '10', min: 1, max: 10, usingDefault: true })];
+  const log = await openConfigs(page, '/admin/configs', route => route.fulfill({ json: { data: items, meta: { page: 1, limit: 500, total: 3, totalPages: 1 } } }));
+  await page.route('**/api/v1/admin/configs/FACILITY_IMAGE_UPLOAD_ENABLED', updateHandler(item.configKey, new Map([[item.configKey, item]]), log));
+  const card = article(page, 'Cho phép thêm và thay đổi ảnh cơ sở');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  const min = card.getByLabel('Số ảnh cơ sở tối thiểu', { exact: true });
+  const max = card.getByLabel('Số ảnh cơ sở tối đa', { exact: true });
+  const left = (await min.boundingBox())!;
+  const right = (await max.boundingBox())!;
+  expect(Math.abs(left.y - right.y)).toBeLessThanOrEqual(1);
+  expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+  await min.fill('0');
+  await expect(card.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+  await card.getByLabel('Tạm tắt thêm ảnh', { exact: true }).check();
+  await expect(min).toHaveCount(0);
+  await expect(max).toHaveCount(0);
+  await card.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect.poll(() => log.updates).toEqual([{ key: item.configKey, body: { value: false } }]);
+  await expect(card.getByLabel('Tạm tắt thêm ảnh', { exact: true })).toBeChecked();
+});
+
+test('enabling photo uploads saves valid paired limits before enabling', async ({ page }) => {
+  const items = [
+    config({ configKey: 'FACILITY_IMAGE_UPLOAD_ENABLED', configValue: 'false', valueType: 'boolean' }),
+    config({ configKey: 'FACILITY_IMAGE_MIN_COUNT', configValue: '3', min: 1, max: 10 }),
+    config({ configKey: 'FACILITY_IMAGE_MAX_COUNT', configValue: '4', min: 1, max: 10 }),
+  ];
+  const log = await openConfigs(page, '/admin/configs', route => route.fulfill({ json: { data: items, meta: { page: 1, limit: 500, total: 3, totalPages: 1 } } }));
+  const state = new Map(items.map(item => [item.configKey, item]));
+  for (const item of items) await page.route(`**/api/v1/admin/configs/${item.configKey}`, updateHandler(item.configKey, state, log));
+  const card = article(page, 'Cho phép thêm và thay đổi ảnh cơ sở');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(card.getByRole('spinbutton')).toHaveCount(0);
+  await card.getByLabel('Cho phép thêm ảnh', { exact: true }).check();
+  await card.getByLabel('Số ảnh cơ sở tối thiểu').fill('5');
+  await card.getByLabel('Số ảnh cơ sở tối đa').fill('6');
+  await card.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect.poll(() => log.updates).toEqual([
+    { key: 'FACILITY_IMAGE_MAX_COUNT', body: { value: 6 } },
+    { key: 'FACILITY_IMAGE_MIN_COUNT', body: { value: 5 } },
+    { key: 'FACILITY_IMAGE_UPLOAD_ENABLED', body: { value: true } },
+  ]);
 });

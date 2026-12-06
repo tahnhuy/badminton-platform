@@ -2,12 +2,52 @@ import { expect, test, type Route } from '@playwright/test';
 import { account } from './auth-ui-mocks';
 import { mockTournamentApi, tournament } from './tournament-fixtures';
 
-/** Flow-audit fixes (2026-11-25): public pages, schedule by court, wallet return, Admin tools (mocked API). */
+/** Tournament access, schedule by court, wallet return and Admin tools (mocked API). */
 test.use({ viewport: { width: 1280, height: 900 } });
 
-test('a visitor browses tournaments and is asked to sign in to register', async ({ page }) => {
+for (const width of [390, 1280]) {
+  for (const path of ['/tournaments?q=mua-dong', '/tournaments/7#schedule', '/tournaments/rankings?matchType=DOUBLES']) {
+    test(`a visitor is redirected before tournament data loads: ${path} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await mockTournamentApi(page, { user: null });
+      const requests: string[] = [];
+      page.on('request', request => {
+        if (/\/api\/v1\/(tournaments|tournament-rankings)(\/|\?|$)/.test(request.url())) requests.push(request.url());
+      });
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/sign-in$/);
+      await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: /Giải đơn mùa đông 2026/ })).toHaveCount(0);
+      expect(requests).toEqual([]);
+    });
+  }
+}
+
+test('a Player returns to the requested tournament URL after signing in', async ({ page }) => {
+  await mockTournamentApi(page, { user: null });
+  await page.goto('/tournaments/7?source=invite#schedule');
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.getByLabel('Email', { exact: true }).fill('player@example.com');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('ExistingPassword!');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await expect(page).toHaveURL(/\/tournaments\/7\?source=invite#schedule$/);
+  await expect(page.getByRole('heading', { name: 'Giải đơn mùa đông 2026', exact: true })).toBeVisible();
+});
+
+for (const role of ['COURT_OWNER', 'ADMIN'] as const) {
+  test(`signed-in ${role} can still view tournament details`, async ({ page }) => {
+    await mockTournamentApi(page, { user: account(role), detail: tournament({ viewer: { isOrganizer: false, registrationId: null, eligible: false, ineligibleReason: 'NOT_PLAYER' } }) });
+    await page.goto('/tournaments/7');
+    await expect(page).toHaveURL(/\/tournaments\/7$/);
+    await expect(page.getByRole('heading', { name: 'Giải đơn mùa đông 2026', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Đăng nhập', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Đăng ký tham gia', exact: true })).toHaveCount(0);
+  });
+}
+
+test('signed-in Players filter tournaments by upcoming status and date', async ({ page }) => {
   const asked: string[] = [];
-  await mockTournamentApi(page, { user: null, extra: {
+  await mockTournamentApi(page, { extra: {
     '/api/v1/tournaments': (route: Route) => {
       asked.push(new URL(route.request().url()).search);
       return route.fulfill({ json: { data: [tournament()], meta: { page: 1, limit: 12, total: 1, totalPages: 1 } } });
@@ -16,20 +56,11 @@ test('a visitor browses tournaments and is asked to sign in to register', async 
   await page.goto('/tournaments');
   await expect(page).toHaveURL(/\/tournaments$/);
   await expect(page.getByRole('link', { name: /Giải đơn mùa đông 2026/ })).toBeVisible();
-  // Player-only actions are hidden for visitors.
-  await expect(page.getByRole('link', { name: 'Tạo giải' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Hợp trình độ tôi/ })).toHaveCount(0);
   // "Sắp đấu" chip and the date filter reach the API.
   await page.getByRole('radio', { name: 'Sắp đấu' }).click();
   await page.getByLabel('Từ ngày').fill('2026-12-01');
   await expect.poll(() => asked.at(-1)).toContain('from=2026-12-01T00%3A00%3A00%2B07%3A00');
   expect(asked.at(-1)).toContain('status=READY');
-
-  await page.goto('/tournaments/7');
-  const cta = page.getByRole('link', { name: 'Đăng nhập để đăng ký' });
-  await expect(cta).toHaveAttribute('href', '/sign-in');
-  await cta.click();
-  await expect(page).toHaveURL(/\/sign-in$/);
 });
 
 test('the schedule can be read by court', async ({ page }) => {

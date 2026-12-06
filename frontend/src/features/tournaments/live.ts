@@ -5,7 +5,7 @@ import { tournamentKeys } from './queries';
 /**
  * Realtime refresh of a tournament page (PRD FR-63, Tech Design §7.9; TRN-15).
  * Watches the tournament over the Messaging WebSocket; while the socket is up, polling stops
- * (see `useIsTournamentLive`); without a socket (visitor, Admin, Messaging off, offline) the
+ * (see `useIsTournamentLive`); without a socket (Admin, Court Owner, Messaging off, offline) the
  * queries keep polling every 30 s. Refetches everything after a reconnect.
  */
 

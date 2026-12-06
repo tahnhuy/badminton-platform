@@ -1,14 +1,14 @@
-import { ArrowLeft, ChevronDown, MoreHorizontal, Maximize2, X, ImagePlus, Paperclip, Smile, Send, Download } from 'lucide-react';
+import { Plus, X, ImagePlus, Paperclip, Smile, Send, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Popover, PopoverAnchor, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { cn } from '@/shared/utils/cn';
 import { MessageBubble } from './MessageBubble';
-import { MessagingAvatar, MessagingDialog } from './MessagingUi';
+import { MessagingDialog } from './MessagingUi';
+import { ConversationHeader } from './ConversationHeader';
 import { MessagingImageViewer } from './MessagingImageViewer';
 import { formatBytes } from './message-presentation';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -128,7 +128,6 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
   const [renameTitleInput, setRenameTitleInput] = useState('');
   const [confirmingDissolve, setConfirmingDissolve] = useState(false);
   const [updatingGroup, setUpdatingGroup] = useState(false);
-  const headerFlyoutRef = useRef<HTMLDivElement | null>(null);
 
   // Modals inside room pane
   const [showAddMembersModal, setShowAddMembersModal] = useState(false);
@@ -188,11 +187,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
 
   // Close popovers on outside click
   useEffect(() => {
-    const handleDocClick = (e: MouseEvent) => {
-      if (headerFlyoutRef.current && !headerFlyoutRef.current.contains(e.target as Node)) {
-        setShowHeaderFlyout(false);
-        setConfirmingDissolve(false);
-      }
+    const handleDocClick = () => {
       setOpenMenuMsgId(null);
     };
     document.addEventListener('mousedown', handleDocClick);
@@ -813,9 +808,10 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
     {isDragOver && <div className="pointer-events-none absolute inset-2 z-40 flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-primary bg-accent/95 p-6 text-center font-semibold text-primary">
       <Download aria-hidden="true" className="size-8" />Thả ảnh (tối đa 4) hoặc tệp vào đây để đính kèm</div>}
     <ConversationHeader
+  actionBanner={actionBanner}
+  onDismissBanner={() => setActionBanner(null)}
   showHeaderFlyout={showHeaderFlyout}
   setShowHeaderFlyout={setShowHeaderFlyout}
-  headerFlyoutRef={headerFlyoutRef}
   compact={compact}
   onBackToList={onBackToList}
   activeConvDisplayName={activeConvDisplayName}
@@ -842,10 +838,10 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
   setConfirmingDissolve={setConfirmingDissolve}
   handleDissolveGroup={handleDissolveGroup}
 />
-    {connectionState === 'DISCONNECTED' && !featureDisabled && <Alert variant="warning" role="status">Mất kết nối thời gian thực — đang tự động kết nối lại...<Button type="button" variant="outline" className="ml-2" onClick={runCatchUpSync}>Đồng bộ ngay</Button>
+    {connectionState === 'DISCONNECTED' && !featureDisabled && <Alert variant="warning" role="status">Mất kết nối thời gian thực — đang tự động kết nối lại...<Button type="button" variant="outline" className="ml-2 h-11 px-3" onClick={runCatchUpSync}>Đồng bộ ngay</Button>
     </Alert>}
     {featureDisabled && <Alert variant="destructive">Tính năng nhắn tin hiện đang tạm khóa bảo trì. Bạn vẫn có thể xem lại lịch sử.</Alert>}
-    {actionBanner && <Alert variant="warning" role="status">{actionBanner}<Button type="button" variant="ghost" onClick={() => setActionBanner(null)}>Đóng</Button>
+    {actionBanner && !showHeaderFlyout && <Alert variant="warning" role="status">{actionBanner}<Button type="button" variant="ghost" onClick={() => setActionBanner(null)}>Đóng</Button>
     </Alert>}
     <ConversationHistory
   historyContainerRef={historyContainerRef}
@@ -890,7 +886,6 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
   imagePreviewUrls={imagePreviewUrls}
   setSelectedImages={setSelectedImages}
   setSelectedFile={setSelectedFile}
-  compact={compact}
   showEmojiPicker={showEmojiPicker}
   setShowEmojiPicker={setShowEmojiPicker}
   textareaRef={textareaRef}
@@ -1042,258 +1037,6 @@ async function updateEditedMessage(
   }
 }
 
-type ConversationHeaderProps = {
-  showHeaderFlyout: boolean;
-  setShowHeaderFlyout: React.Dispatch<React.SetStateAction<boolean>>;
-  headerFlyoutRef: React.RefObject<HTMLDivElement | null>;
-  compact: boolean;
-  onBackToList: () => void;
-  activeConvDisplayName: string;
-  activeConversation: ConversationItem;
-  activeCounterpartOnline: boolean;
-  isGroupOwner: boolean;
-  canManageGroup: boolean;
-  setSelectedMemberIds: React.Dispatch<React.SetStateAction<number[]>>;
-  setPlayerSearchQuery: React.Dispatch<React.SetStateAction<string>>;
-  setModalError: React.Dispatch<React.SetStateAction<string | null>>;
-  setShowAddMembersModal: React.Dispatch<React.SetStateAction<boolean>>;
-  isSystemGroup: boolean;
-  handleLeaveGroup: () => Promise<void>;
-  setProfileModalPlayerId: React.Dispatch<React.SetStateAction<number | null>>;
-  handleBlockCounterpart: () => Promise<void>;
-  onExpandToWorkspace: ((conversationId: number) => void) | undefined;
-  onCloseDock: (() => void) | undefined;
-  renameTitleInput: string;
-  setRenameTitleInput: React.Dispatch<React.SetStateAction<string>>;
-  updatingGroup: boolean;
-  handleUpdateGroupSettings: (patch: { title?: string; isLocked?: boolean; }) => Promise<void>;
-  handleKickMember: (targetUserId: number) => Promise<void>;
-  confirmingDissolve: boolean;
-  setConfirmingDissolve: React.Dispatch<React.SetStateAction<boolean>>;
-  handleDissolveGroup: () => Promise<void>;
-};
-
-function ConversationHeader({
-  showHeaderFlyout,
-  setShowHeaderFlyout,
-  headerFlyoutRef,
-  compact,
-  onBackToList,
-  activeConvDisplayName,
-  activeConversation,
-  activeCounterpartOnline,
-  isGroupOwner,
-  canManageGroup,
-  setSelectedMemberIds,
-  setPlayerSearchQuery,
-  setModalError,
-  setShowAddMembersModal,
-  isSystemGroup,
-  handleLeaveGroup,
-  setProfileModalPlayerId,
-  handleBlockCounterpart,
-  onExpandToWorkspace,
-  onCloseDock,
-  renameTitleInput,
-  setRenameTitleInput,
-  updatingGroup,
-  handleUpdateGroupSettings,
-  handleKickMember,
-  confirmingDissolve,
-  setConfirmingDissolve,
-  handleDissolveGroup,
-}: ConversationHeaderProps) {
-  return <Popover open={showHeaderFlyout} onOpenChange={setShowHeaderFlyout}>
-    <PopoverAnchor asChild>
-      <header ref={headerFlyoutRef} className="relative flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card p-3 sm:p-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Button type="button" variant="ghost" size={compact ? 'icon' : 'default'} className={compact ? '' : 'min-[641px]:hidden'} title="Quay lại danh sách" aria-label="Quay lại danh sách" onClick={onBackToList}>
-            <ArrowLeft aria-hidden="true" />{!compact && 'Danh sách'}</Button>
-          <span className="relative shrink-0">
-            <MessagingAvatar name={activeConvDisplayName} group={activeConversation.type === 'GROUP'} />{activeCounterpartOnline && <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-card bg-success" />}</span>
-          <div className="min-w-0 flex-1">
-            <button type="button" className="flex max-w-full items-center gap-1 rounded-md text-left text-sm font-bold outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" aria-label="Cài đặt cuộc trò chuyện" aria-haspopup="dialog" aria-expanded={showHeaderFlyout} onClick={() => setShowHeaderFlyout(v => !v)}>
-              <span className="truncate">{activeConvDisplayName}</span>
-              <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
-            </button>
-            <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">{activeConversation.type === 'GROUP' ? <>
-              <span>{activeConversation.members.length} thành viên</span>{isGroupOwner && <Badge>Chủ nhóm</Badge>}{activeConversation.isLocked && <Badge>Đã khóa</Badge>}</> : activeCounterpartOnline ? <span className="font-semibold text-success">● Đang hoạt động</span> : activeConversation.counterpart?.skillLevel?.name || 'Ngoại tuyến'}</div>
-          </div>
-        </div>
-        <ConversationActions
-          compact={compact}
-          activeConversation={activeConversation}
-          canManageGroup={canManageGroup}
-          setSelectedMemberIds={setSelectedMemberIds}
-          setPlayerSearchQuery={setPlayerSearchQuery}
-          setModalError={setModalError}
-          setShowAddMembersModal={setShowAddMembersModal}
-          isGroupOwner={isGroupOwner}
-          isSystemGroup={isSystemGroup}
-          handleLeaveGroup={handleLeaveGroup}
-          setProfileModalPlayerId={setProfileModalPlayerId}
-          handleBlockCounterpart={handleBlockCounterpart}
-          showHeaderFlyout={showHeaderFlyout}
-          setShowHeaderFlyout={setShowHeaderFlyout}
-          onExpandToWorkspace={onExpandToWorkspace}
-          onCloseDock={onCloseDock}
-        />
-        <ConversationSettings
-          activeConversation={activeConversation}
-          canManageGroup={canManageGroup}
-          renameTitleInput={renameTitleInput}
-          setRenameTitleInput={setRenameTitleInput}
-          updatingGroup={updatingGroup}
-          handleUpdateGroupSettings={handleUpdateGroupSettings}
-          setShowHeaderFlyout={setShowHeaderFlyout}
-          setSelectedMemberIds={setSelectedMemberIds}
-          setPlayerSearchQuery={setPlayerSearchQuery}
-          setModalError={setModalError}
-          setShowAddMembersModal={setShowAddMembersModal}
-          handleKickMember={handleKickMember}
-          isSystemGroup={isSystemGroup}
-          isGroupOwner={isGroupOwner}
-          confirmingDissolve={confirmingDissolve}
-          setConfirmingDissolve={setConfirmingDissolve}
-          handleDissolveGroup={handleDissolveGroup}
-          handleLeaveGroup={handleLeaveGroup}
-          setProfileModalPlayerId={setProfileModalPlayerId}
-          handleBlockCounterpart={handleBlockCounterpart}
-        />
-      </header>
-    </PopoverAnchor>
-  </Popover>;
-}
-
-type ConversationSettingsProps = {
-  activeConversation: ConversationItem;
-  canManageGroup: boolean;
-  renameTitleInput: string;
-  setRenameTitleInput: React.Dispatch<React.SetStateAction<string>>;
-  updatingGroup: boolean;
-  handleUpdateGroupSettings: (patch: { title?: string; isLocked?: boolean; }) => Promise<void>;
-  setShowHeaderFlyout: React.Dispatch<React.SetStateAction<boolean>>;
-  setSelectedMemberIds: React.Dispatch<React.SetStateAction<number[]>>;
-  setPlayerSearchQuery: React.Dispatch<React.SetStateAction<string>>;
-  setModalError: React.Dispatch<React.SetStateAction<string | null>>;
-  setShowAddMembersModal: React.Dispatch<React.SetStateAction<boolean>>;
-  handleKickMember: (targetUserId: number) => Promise<void>;
-  isSystemGroup: boolean;
-  isGroupOwner: boolean;
-  confirmingDissolve: boolean;
-  setConfirmingDissolve: React.Dispatch<React.SetStateAction<boolean>>;
-  handleDissolveGroup: () => Promise<void>;
-  handleLeaveGroup: () => Promise<void>;
-  setProfileModalPlayerId: React.Dispatch<React.SetStateAction<number | null>>;
-  handleBlockCounterpart: () => Promise<void>;
-};
-
-function ConversationSettings({
-  activeConversation,
-  canManageGroup,
-  renameTitleInput,
-  setRenameTitleInput,
-  updatingGroup,
-  handleUpdateGroupSettings,
-  setShowHeaderFlyout,
-  setSelectedMemberIds,
-  setPlayerSearchQuery,
-  setModalError,
-  setShowAddMembersModal,
-  handleKickMember,
-  isSystemGroup,
-  isGroupOwner,
-  confirmingDissolve,
-  setConfirmingDissolve,
-  handleDissolveGroup,
-  handleLeaveGroup,
-  setProfileModalPlayerId,
-  handleBlockCounterpart,
-}: ConversationSettingsProps) {
-  return <PopoverContent portalled={false} align="end" aria-label="Quản lý cuộc trò chuyện" onOpenAutoFocus={e => e.preventDefault()} className="w-96 space-y-4">
-    {activeConversation.type === 'GROUP' ? <>{canManageGroup && <div className="space-y-3">
-      <h2 className="text-sm font-bold">Quản trị của Chủ nhóm</h2>
-      <div className="flex gap-2">
-        <Input aria-label="Tên nhóm" placeholder="Tên nhóm..." maxLength={120} value={renameTitleInput} onChange={e => setRenameTitleInput(e.target.value)} />
-        <Button type="button" disabled={updatingGroup || !renameTitleInput.trim() || renameTitleInput.trim() === activeConversation.title} onClick={() => handleUpdateGroupSettings({ title: renameTitleInput.trim() })}>Lưu tên</Button>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span>{activeConversation.isLocked ? '🔒 Nhóm đang khóa gửi tin' : '🔓 Cho phép thành viên gửi tin'}</span>
-        <Button type="button" variant="outline" disabled={updatingGroup} onClick={() => handleUpdateGroupSettings({ isLocked: !activeConversation.isLocked })}>{activeConversation.isLocked ? 'Mở khóa' : 'Khóa gửi tin'}</Button>
-      </div>
-    </div>}
-      <div className="space-y-3 border-t border-border pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold">Thành viên ({activeConversation.members.length})</h2>{canManageGroup && <Button type="button" variant="outline" onClick={() => { setShowHeaderFlyout(false); setSelectedMemberIds([]); setPlayerSearchQuery(''); setModalError(null); setShowAddMembersModal(true); }}>+ Thêm</Button>}</div>
-        <div className="max-h-60 space-y-2 overflow-y-auto">{activeConversation.members.map(m => {
-          const isCreator = m.id === activeConversation.createdBy; return <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 p-2">
-            <span className="min-w-0 break-words text-sm font-semibold">{m.fullName}{isCreator && <Badge className="ml-1">Chủ nhóm</Badge>}</span>{canManageGroup && !isCreator && <Button type="button" variant="danger-soft" onClick={() => handleKickMember(m.id)}>Xóa</Button>}</div>;
-        })}</div>
-      </div>
-      <div className="border-t border-border pt-3">{isSystemGroup ? <p className="text-xs text-muted-foreground">Nhóm chat của giải đấu do hệ thống quản lý.</p> : isGroupOwner ? !confirmingDissolve ? <Button type="button" variant="danger-soft" onClick={() => setConfirmingDissolve(true)}>Giải tán nhóm chat</Button> : <div className="space-y-2">
-        <p className="text-sm text-destructive">Xác nhận giải tán nhóm? Nhóm sẽ bị đóng với tất cả thành viên.</p>
-        <div className="flex gap-2">
-          <Button type="button" variant="danger" disabled={updatingGroup} onClick={handleDissolveGroup}>Xác nhận giải tán</Button>
-          <Button type="button" variant="outline" onClick={() => setConfirmingDissolve(false)}>Hủy</Button>
-        </div>
-      </div> : <Button type="button" variant="danger-soft" onClick={handleLeaveGroup}>Rời khỏi nhóm</Button>}</div>
-    </> : <div className="space-y-3">
-      <h2 className="text-sm font-bold">Tùy chọn trò chuyện 1-1</h2>{activeConversation.counterpart && <Button type="button" variant="outline" onClick={() => { setShowHeaderFlyout(false); setProfileModalPlayerId(activeConversation.counterpart!.id); }}>Xem hồ sơ người chơi</Button>}{activeConversation.canSend && activeConversation.counterpart && <Button type="button" variant="danger-soft" onClick={handleBlockCounterpart}>Chặn người chơi này</Button>}</div>}
-  </PopoverContent>;
-}
-
-type ConversationActionsProps = {
-  compact: boolean;
-  activeConversation: ConversationItem;
-  canManageGroup: boolean;
-  setSelectedMemberIds: React.Dispatch<React.SetStateAction<number[]>>;
-  setPlayerSearchQuery: React.Dispatch<React.SetStateAction<string>>;
-  setModalError: React.Dispatch<React.SetStateAction<string | null>>;
-  setShowAddMembersModal: React.Dispatch<React.SetStateAction<boolean>>;
-  isGroupOwner: boolean;
-  isSystemGroup: boolean;
-  handleLeaveGroup: () => Promise<void>;
-  setProfileModalPlayerId: React.Dispatch<React.SetStateAction<number | null>>;
-  handleBlockCounterpart: () => Promise<void>;
-  showHeaderFlyout: boolean;
-  setShowHeaderFlyout: React.Dispatch<React.SetStateAction<boolean>>;
-  onExpandToWorkspace: ((conversationId: number) => void) | undefined;
-  onCloseDock: (() => void) | undefined;
-};
-
-function ConversationActions({
-  compact,
-  activeConversation,
-  canManageGroup,
-  setSelectedMemberIds,
-  setPlayerSearchQuery,
-  setModalError,
-  setShowAddMembersModal,
-  isGroupOwner,
-  isSystemGroup,
-  handleLeaveGroup,
-  setProfileModalPlayerId,
-  handleBlockCounterpart,
-  showHeaderFlyout,
-  setShowHeaderFlyout,
-  onExpandToWorkspace,
-  onCloseDock,
-}: ConversationActionsProps) {
-  return <div className={cn('flex flex-wrap items-center gap-1', !compact && 'max-[640px]:w-full max-[640px]:justify-end')}>
-    {!compact && activeConversation.type === 'GROUP' && <>{canManageGroup && <Button type="button" variant="outline" onClick={() => { setSelectedMemberIds([]); setPlayerSearchQuery(''); setModalError(null); setShowAddMembersModal(true); }}>+ Thêm thành viên</Button>}{!isGroupOwner && !isSystemGroup && <Button type="button" variant="danger-soft" onClick={handleLeaveGroup}>Rời nhóm</Button>}</>}
-    {!compact && activeConversation.type === 'DIRECT' && <>{activeConversation.counterpart && <Button type="button" variant="outline" onClick={() => setProfileModalPlayerId(activeConversation.counterpart!.id)}>Xem hồ sơ</Button>}{activeConversation.canSend && activeConversation.counterpart && <Button type="button" variant="danger-soft" onClick={handleBlockCounterpart}>Chặn</Button>}</>}
-    <Button type="button" variant="ghost" size="icon" title="Tùy chọn & Thành viên" aria-label="Tùy chọn & Thành viên" aria-haspopup="dialog" aria-expanded={showHeaderFlyout} onClick={() => setShowHeaderFlyout(v => !v)}>
-      <MoreHorizontal aria-hidden="true" />
-    </Button>
-    {compact && onExpandToWorkspace && <Button type="button" variant="ghost" size="icon" title="Mở trong trang Tin nhắn đầy đủ" aria-label="Mở trong trang Tin nhắn đầy đủ" onClick={() => onExpandToWorkspace(activeConversation.id)}>
-      <Maximize2 aria-hidden="true" />
-    </Button>}
-    {compact && onCloseDock && <Button type="button" variant="ghost" size="icon" title="Thu gọn khung chat" aria-label="Thu gọn khung chat" onClick={onCloseDock}>
-      <X aria-hidden="true" />
-    </Button>}
-  </div>;
-}
-
 type ConversationHistoryProps = {
   historyContainerRef: React.RefObject<HTMLDivElement | null>;
   nextBeforeSeq: number | null;
@@ -1355,7 +1098,7 @@ function ConversationHistory({
   executeSendItem,
   setPendingItems,
 }: ConversationHistoryProps) {
-  return <div ref={historyContainerRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-background/40 p-3 sm:p-5">
+  return <div ref={historyContainerRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-card p-3 sm:p-6">
     {nextBeforeSeq && <div className="mb-3 text-center">
       <Button type="button" variant="outline" disabled={loadingOlder} onClick={handleLoadOlderMessages}>{loadingOlder ? 'Đang tải...' : 'Tải tin nhắn cũ hơn'}</Button>
     </div>}
@@ -1381,7 +1124,6 @@ type MessageComposerProps = {
   imagePreviewUrls: string[];
   setSelectedImages: React.Dispatch<React.SetStateAction<File[]>>;
   setSelectedFile: React.Dispatch<React.SetStateAction<File | null>>;
-  compact: boolean;
   showEmojiPicker: boolean;
   setShowEmojiPicker: React.Dispatch<React.SetStateAction<boolean>>;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
@@ -1402,7 +1144,6 @@ function MessageComposer({
   imagePreviewUrls,
   setSelectedImages,
   setSelectedFile,
-  compact,
   showEmojiPicker,
   setShowEmojiPicker,
   textareaRef,
@@ -1410,7 +1151,8 @@ function MessageComposer({
   handlePaste,
   notifyTypingDebounced,
 }: MessageComposerProps): React.ReactNode {
-  return <form onSubmit={handleSendOrEditSubmit} className="relative shrink-0 space-y-3 border-t border-border bg-card p-3">
+  const [showAttachmentPicker, setShowAttachmentPicker] = useState(false);
+  return <form onSubmit={handleSendOrEditSubmit} className="relative shrink-0 space-y-3 border-t border-border bg-card p-2 sm:p-3">
     {(replyingTo || editingMessage) && <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border-l-2 border-primary bg-accent p-3 text-sm">
       <div className="min-w-0 truncate">{editingMessage ? <b>✏️ Đang chỉnh sửa tin nhắn</b> : <>↩ Đang trả lời <b>{replyingTo?.senderName}</b>: {replyingTo?.body ? replyingTo.body.slice(0, 80) : '[Đính kèm tệp / hình ảnh]'}</>}</div>
       <Button type="button" variant="ghost" onClick={() => { setReplyingTo(null); if (editingMessage) { setEditingMessage(null); setDraftText(''); } }}>Hủy ✕</Button>
@@ -1425,18 +1167,22 @@ function MessageComposer({
       <span className="break-all">📎 Đã chọn tệp: <b>{selectedFile?.name}</b> ({formatBytes(selectedFile?.size || 0)})</span>
       <Button type="button" variant="outline" onClick={() => setSelectedFile(null)}>Xóa đính kèm</Button>
     </div>}</div>}
-    <div className="flex flex-wrap items-end gap-2">
-      <div className={cn("flex items-center gap-1", compact ? "basis-full" : "max-[640px]:basis-full")}>
-        {!editingMessage && <>
-          <label role="button" tabIndex={0} aria-label="Đính kèm ảnh" className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'cursor-pointer' })} title="Đính kèm tối đa 4 ảnh (JPEG/PNG/WebP ≤ 5MB) hoặc dán ảnh Ctrl+V" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.querySelector('input')?.click(); } }}>
-            <ImagePlus aria-hidden="true" />
-            <input className="hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const files = Array.from(e.target.files || []).slice(0, 4); if (files.length > 0) { setSelectedFile(null); setSelectedImages(files); } e.target.value = ''; }} />
+    <div className="flex min-w-0 items-end gap-1 sm:gap-2">
+      {!editingMessage && <Popover open={showAttachmentPicker} onOpenChange={setShowAttachmentPicker}>
+        <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label="Thêm ảnh hoặc tệp"><Plus aria-hidden="true" /></Button></PopoverTrigger>
+        <PopoverContent side="top" align="start" aria-label="Đính kèm" className="w-56 space-y-1 p-2">
+          <label role="button" tabIndex={0} aria-label="Đính kèm ảnh" className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'w-full justify-start gap-3 px-3 cursor-pointer' })} title="Đính kèm tối đa 4 ảnh (JPEG/PNG/WebP ≤ 5MB) hoặc dán ảnh Ctrl+V" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.querySelector('input')?.click(); } }}>
+            <ImagePlus aria-hidden="true" />Ảnh
+            <input className="hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const files = Array.from(e.target.files || []).slice(0, 4); if (files.length > 0) { setSelectedFile(null); setSelectedImages(files); } e.target.value = ''; setShowAttachmentPicker(false); }} />
           </label>
-          <label role="button" tabIndex={0} aria-label="Đính kèm tệp" className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'cursor-pointer' })} title="Đính kèm 1 tệp (PDF/DOCX/XLSX/TXT ≤ 10MB)" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.querySelector('input')?.click(); } }}>
-            <Paperclip aria-hidden="true" />
-            <input className="hidden" type="file" accept=".pdf,.docx,.xlsx,.txt" onChange={e => { const f = e.target.files?.[0] || null; if (f) { setSelectedImages([]); setSelectedFile(f); } e.target.value = ''; }} />
+          <label role="button" tabIndex={0} aria-label="Đính kèm tệp" className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'w-full justify-start gap-3 px-3 cursor-pointer' })} title="Đính kèm 1 tệp (PDF/DOCX/XLSX/TXT ≤ 10MB)" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.querySelector('input')?.click(); } }}>
+            <Paperclip aria-hidden="true" />Tệp
+            <input className="hidden" type="file" accept=".pdf,.docx,.xlsx,.txt" onChange={e => { const f = e.target.files?.[0] || null; if (f) { setSelectedImages([]); setSelectedFile(f); } e.target.value = ''; setShowAttachmentPicker(false); }} />
           </label>
-        </>}
+          <p className="px-3 py-2 text-xs text-muted-foreground">Tối đa 4 ảnh hoặc 1 tệp. Có thể dán ảnh hoặc kéo thả vào hội thoại.</p>
+        </PopoverContent>
+      </Popover>}
+      <Textarea ref={textareaRef} className="min-h-11 max-h-32 field-sizing-content min-w-0 flex-1 resize-none rounded-2xl border-transparent bg-muted/60 px-3 py-2.5 text-base sm:text-sm" aria-label="Nội dung tin nhắn" placeholder={editingMessage ? 'Nhập nội dung chỉnh sửa...' : 'Nhập tin nhắn...'} rows={1} value={draftText} onPaste={handlePaste} onChange={e => { setDraftText(e.target.value); if (e.target.value.trim()) notifyTypingDebounced(); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendOrEditSubmit(e); } else if (e.key === 'Escape' && (replyingTo || editingMessage)) { setReplyingTo(null); setEditingMessage(null); setDraftText(''); } }} />
         <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
           <PopoverTrigger asChild>
             <Button type="button" variant="ghost" size="icon" title="Chèn biểu tượng cảm xúc" aria-label="Chèn biểu tượng cảm xúc">
@@ -1445,10 +1191,8 @@ function MessageComposer({
           </PopoverTrigger>
           <PopoverContent side="top" aria-label="Chọn biểu tượng cảm xúc" className="grid w-72 grid-cols-5 gap-1 p-2">{QUICK_EMOJIS.map(em => <Button type="button" key={em} variant="ghost" size="icon" onClick={() => { setDraftText(prev => `${prev}${em}`); setShowEmojiPicker(false); requestAnimationFrame(() => textareaRef.current?.focus()); }}>{em}</Button>)}</PopoverContent>
         </Popover>
-      </div>
-      <Textarea ref={textareaRef} className="min-h-11 flex-1 resize-none" aria-label="Nội dung tin nhắn" placeholder={editingMessage ? 'Nhập nội dung chỉnh sửa...' : compact ? 'Nhập tin nhắn...' : 'Nhập tin nhắn (hỗ trợ dán ảnh Ctrl+V hoặc kéo thả tệp)...'} rows={1} value={draftText} onPaste={handlePaste} onChange={e => { setDraftText(e.target.value); if (e.target.value.trim()) notifyTypingDebounced(); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendOrEditSubmit(e); } else if (e.key === 'Escape' && (replyingTo || editingMessage)) { setReplyingTo(null); setEditingMessage(null); setDraftText(''); } }} />
-      <Button type="submit" disabled={draftText.trim().length > 2000}>
-        <span>{editingMessage ? 'Lưu' : 'Gửi'}</span>
+      <Button type="submit" size="icon" className="rounded-full" aria-label={editingMessage ? 'Lưu' : 'Gửi'} disabled={draftText.trim().length > 2000}>
+        <span className="sr-only">{editingMessage ? 'Lưu' : 'Gửi'}</span>
         <Send aria-hidden="true" />
       </Button>
     </div>

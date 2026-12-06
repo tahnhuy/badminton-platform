@@ -53,19 +53,21 @@ type ApprovalFilter = 'ALL' | 'FACILITY' | 'COURT';
 
 const TARGET_LABELS: Record<ApprovalFilter, string> = {
   ALL: 'Tất cả loại hồ sơ',
-  FACILITY: 'Cơ sở & đổi địa chỉ',
+  FACILITY: 'Cơ sở, đổi địa chỉ & đổi ảnh',
   COURT: 'Sân',
 };
 
 function reviewLabel(review: FacilityReviewQueueItem): string {
   if (review.kind === 'COURT_DELETION') return 'Yêu cầu xóa sân';
   if (review.kind === 'ADDRESS_CHANGE') return 'Đề xuất đổi địa chỉ';
+  if (review.kind === 'IMAGE_CHANGE') return 'Đề xuất đổi ảnh';
   return review.courtId === null ? 'Hồ sơ cơ sở' : 'Hồ sơ sân';
 }
 
 function kindTone(review: FacilityReviewQueueItem): string {
   if (review.kind === 'COURT_DELETION') return 'bg-danger-bg text-danger';
   if (review.kind === 'ADDRESS_CHANGE') return 'bg-caution-bg text-caution';
+  if (review.kind === 'IMAGE_CHANGE') return 'bg-info-bg text-info';
   return review.courtId === null ? 'bg-success-bg text-success' : 'bg-info-bg text-info';
 }
 

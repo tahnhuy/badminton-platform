@@ -261,8 +261,12 @@ These two bookings are valid.
 For the current day, the earliest offered start is rounded up to the next
 `BOOKING_SLOT_STEP_MINUTES` boundary strictly after the current time in
 `Asia/Ho_Chi_Minh`. Past dates offer no intervals; future dates are not rounded.
-This only shapes the offered start time — creating a Booking still only rejects
-a start in the past.
+Duration blocks (project owner, 2026-12-06): each new booking duration must be
+a multiple of `BOOKING_SLOT_STEP_MINUTES` and within the configured min/max.
+Both duration bounds must also be multiples of the step; Admin updates to any
+of these three keys validate the resulting combination before saving. Existing
+bookings retain their snapshotted times and prices. This does not add a new
+start-time alignment check to Booking creation; past starts remain invalid.
 
 ## 2.3 Booking Price
 
@@ -737,6 +741,12 @@ Reported messages and attachments follow the evidence-retention rule in §3.14.
 ---
 
 # 4. Tournament Rules
+
+**Viewing access (project owner, 2026-12-06):** tournament lists, details,
+participants, brackets, schedules and achievement rankings require an active
+session. Visitors are redirected to sign-in on the frontend and receive `401`
+from the APIs. Signed-in Players, Court Owners and Admins retain read access;
+DRAFT visibility and Player/Organizer action permissions remain unchanged.
 
 ## 4.1 Supported Format
 
@@ -1317,7 +1327,7 @@ received an `expires_at` or equivalent deadline.
   `BOOKING_ADVANCE_WINDOW_DAYS`                                     `7` Maximum advance
                                                                         booking window
 
-  `BOOKING_SLOT_STEP_MINUTES`                                       `5` Current-day start
+  `BOOKING_SLOT_STEP_MINUTES`                                       `5` Booking duration block and current-day start
                                                                         rounding step
                                                                         (ENUM 5/10/15/20/
                                                                         30/60)
@@ -1354,13 +1364,33 @@ received an `expires_at` or equivalent deadline.
    `REFUND_PROCESSING_TIMEOUT_MINUTES`                            `1440` Refund processing timeout
   -------------------------------------------------------------------------------------------
 
-Decision recorded 2026-11-30 (Human owner): `BOOKING_SLOT_STEP_MINUTES` is an
-ENUM of `5`, `10`, `15`, `20`, `30`, `60` minutes, default `5`, and controls
-only the current-day start-time rounding described in §2.2. It does not add a
-start-time alignment rule to Booking creation. Shared-document edits await
+Decision recorded 2026-11-30, amended by the project owner on 2026-12-06:
+`BOOKING_SLOT_STEP_MINUTES` is an ENUM of `5`, `10`, `15`, `20`, `30`, `60`
+minutes, default `5`. It controls booking duration blocks and current-day
+offered-start rounding (§2.2). Min/max and each new booking duration must be
+divisible by it. For example, step 30 permits 60/90/120/150/180, and Admin cannot
+save max 190. Changing the step revalidates both existing bounds. It does not
+add a start-time alignment rule to Booking creation. Shared-document edits await
 teammate PR review before merge.
 
 ------------------------------------------------------------------------
+
+### 8.2.1 Facility image count configuration — approved 2026-12-05
+
+The user requested Admin-managed photo count limits and matching limits/messages across facility forms.
+
+| Key | Default | Allowed values | Meaning |
+| --- | --- | --- | --- |
+| `FACILITY_IMAGE_UPLOAD_ENABLED` | `true` | Boolean | Allow adding/replacing facility photos |
+| `FACILITY_IMAGE_MIN_COUNT` | `3` | Integer 1–10 | Minimum photos in a new facility photo submission |
+| `FACILITY_IMAGE_MAX_COUNT` | `10` | Integer 1–10 | Maximum total photos, including kept photos, in a new submission |
+
+- Minimum must not exceed maximum. Both keys belong to the `booking` configuration domain and use the existing Admin configuration API/audit.
+- Apply to Owner/Admin facility creation, Owner photo-change submissions and rejected-facility resubmissions. Resubmission without new files validates the retained set against current limits.
+- Existing shown photos are preserved. Pending onboarding/photo-change reviews remain decidable with their already accepted photo sets even after limits change. No automatic deletion or invalidation of existing facilities.
+- Frontend hints, empty-state guidance, file selection limits and validation use `GET /api/v1/facilities/image-policy`, not hard-coded counts. Existing cache propagation is at most 60 seconds; forms refetch on focus/entry and every 60 seconds while active. Backend enforces limits independently.
+- Keep the technical hard cap of 10 photos and 5 MiB per file. No per-court photos or new storage service.
+- Upload toggle added at the user’s request on 2026-12-05: when disabled, Owner/Admin may create facilities without photos; photo uploads and new photo-change proposals (including reordering kept photos) are rejected with `FACILITY_IMAGE_UPLOAD_DISABLED` (403). Existing photos remain readable, pending reviews remain decidable/withdrawable, and rejected facilities may resubmit their current set without uploading replacements. Count requirements resume for new submissions when re-enabled; no existing photos are deleted.
 
 ## 8.3 Matchmaking Configuration
 

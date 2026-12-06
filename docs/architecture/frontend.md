@@ -10,7 +10,7 @@ Người dùng đã xác nhận quyết định của nhóm và cho phép thực
 | --- | --- | --- |
 | Style | Tailwind CSS v4 (`@tailwindcss/vite`) | Viết style bằng class Tailwind. Không hard-code màu/khoảng cách; dùng token trong `@theme`. CSS thuần chỉ cho trường hợp Tailwind không làm được (ghi chú lý do). |
 | Component | shadcn/ui trên Radix UI; `class-variance-authority`, `clsx`, `tailwind-merge` | Component sinh bởi shadcn đặt ở `src/components/ui/`, được sửa trực tiếp cho hợp thiết kế. Biến thể (variant) khai báo bằng `cva`; ghép class bằng hàm `cn()` ở `src/shared/utils/cn.ts`. Không tự viết lại dialog/menu/radio/tabs khi đã có bản Radix. |
-| Icon | `lucide-react` | Chỉ dùng một bộ icon. Icon cầu lông đặc thù (cầu, sân) giữ trong `components/common/Icons.tsx`. |
+| Icon | `lucide-react` | Chỉ dùng một bộ icon. Riêng logo quả cầu vẽ tay trong `components/common/shuttlecock-icon.tsx` (`Icons.tsx` đã bỏ ở đợt giao diện 2, 2026-11-30). |
 | Chuyển động | `motion` | Chuyển bước/hiện ẩn khi có nhu cầu. Thời lượng 150–300 ms; CSS animation dùng cho hiệu ứng nhỏ, không cùng điều khiển thuộc tính với Motion. Luôn tôn trọng `prefers-reduced-motion` (`useReducedMotion` hoặc `MotionConfig reducedMotion="user"`). |
 | Thông báo nổi | `sonner` | Một `<Toaster />` duy nhất ở `app/`; dùng cho phản hồi tạm thời, không thay cho thông báo lỗi ngay tại trường nhập. |
 | Form | `react-hook-form` + `zod` | Mỗi form có một schema `zod` trong thư mục tính năng; wizard kiểm tra theo từng bước. Thông báo lỗi chọn theo `error.code` của API như hiện nay. |
@@ -55,7 +55,7 @@ Từ D02, mỗi đợt bắt đầu bằng bước rà soát hiện trạng (pla
 **Quy tắc nền và dữ liệu:**
 
 - Alias `@/*` → `src/*` ở TypeScript và Vite; shadcn utils alias trỏ `@/shared/utils/cn`.
-- Layer thứ tự `theme, base, legacy, components, utilities`; CSS cũ trong `legacy`, không thêm rule mới vào đó. Preflight có thể ảnh hưởng heading/list/image; phải kiểm tra trang cũ và focus, không coi layer là bảo đảm giao diện giữ nguyên.
+- Layer thứ tự `theme, base, components, utilities` (lớp `legacy` đã bỏ ngày 2026-11-30); không thêm CSS trang vào `index.css`. Preflight có thể ảnh hưởng heading/list/image; phải kiểm tra trang cũ và focus, không coi layer là bảo đảm giao diện giữ nguyên.
 - Một QueryClient; feature queries tiếp tục gọi `http-client`. Trước khi cache dữ liệu riêng, triển khai account-scoped keys, cleanup khi logout/đổi phiên, cancellation và invalidation. D00 chỉ kiểm tra providers hiện có, chưa chuyển feature.
 - Retry chỉ lỗi mạng/5xx có thể phục hồi, không retry 401/403/abort/lỗi lập trình; mutation không tự retry. CSRF refresh một lần thuộc HTTP client. Chọn freshness/polling theo feature; Social không thêm fixed polling và Messaging giữ WebSocket/catch-up.
 - Một Toaster cho thao tác tạm thời; field errors ở form. AuthProvider tiếp tục quản lý auth state; không đồng nhất auth context với server session storage.
@@ -184,7 +184,7 @@ frontend/
 │   │   └── common/           # shared composed UI
 │   │       ├── data-table.tsx
 │   │       ├── filter-toolbar.tsx
-│   │       └── Icons.tsx
+│   │       └── shuttlecock-icon.tsx
 │   ├── features/
 │   │   ├── admin/            # pages, components, services, types, utils
 │   │   ├── auth/             # pages, auth-api, auth-provider, auth-context
@@ -256,11 +256,11 @@ server remains the authority.
 | `/matchmaking/invitations` | `PLAYER` | `MatchmakingInvitationsPage` (received/sent) | — | same |
 | `/matchmaking/matches` | `PLAYER` | `MyMatchesPage` (paginated list) | P23 | same |
 | `/matchmaking/matches/:matchId` | `PLAYER` | `MatchDetailPage` (leave; owner booking link) | P23, P47, P67 | same |
-| `/tournaments` | public (`PublicTournamentLayout`: Player shell when signed in as Player) | `TournamentsPage` (lazy; filters incl. dates and "Sắp đấu", search, cards) | P26 | `docs/features/tournament/` (TRN-07) |
+| `/tournaments` | authenticated (`RequireAuth` + `TournamentLayout`: Player shell for Player; light shell for other roles) | `TournamentsPage` (lazy; filters incl. dates and "Sắp đấu", search, cards) | P26 | `docs/features/tournament/` (TRN-07; guest access removed at project owner's request, 2026-12-06) |
 | `/tournaments/mine` | `PLAYER` | `MyTournamentsPage` (`?role=registered\|organized\|invited`) | P27 | same |
-| `/tournaments/rankings` | public | `RankingsPage` (Singles/Doubles, level filter) | — | same (TRN-18) |
+| `/tournaments/rankings` | authenticated | `RankingsPage` (Singles/Doubles, level filter) | — | same (TRN-18) |
 | `/tournaments/join/:token` | `PLAYER` | `TeamJoinPage` (Doubles invite link) | — | same (TRN-09) |
-| `/tournaments/:id` | public | `TournamentDetailPage` (lazy; info, participants, bracket, schedule by time/court; wallet registration; visitors get "Đăng nhập để đăng ký") | P27 | same |
+| `/tournaments/:id` | authenticated | `TournamentDetailPage` (lazy; info, participants, bracket, schedule by time/court; wallet registration; guests redirect to `/sign-in` before content loads) | P27 | same |
 | `/tournaments/new`, `/tournaments/:id/manage` | `PLAYER` (Organizer = creator) | `TournamentManagePage` (lazy; `?section=setup\|participants\|seeds\|schedule\|matches\|finish`) | P28… | same (TRN-08) |
 | `/owner` | `COURT_OWNER` + `OwnerLayout` | `OwnerDashboard` | O01 | `docs/features/court-owner/` |
 | `/owner/facilities` | `COURT_OWNER` | `OwnerFacilityPage` (submission/edit/resubmit/reviews; tabs `?tab=info\|courts\|reviews\|handover`, court editor drawer via `?courtId=`) | O02/O03/O09–O12 | same |
@@ -275,7 +275,7 @@ server remains the authority.
 | `/admin/courts` | `ADMIN` | `CourtManagementPage` | A04 (A05, A16) | `docs/features/admin/court-management/` |
 | `/admin/partnership-requests` | `ADMIN` + Admin shell | `PartnershipRequestsPage` (`features/admin/partnership/`; status tabs with counts, search, detail panel, approve/reject dialogs; `?id=` opens a request from an Admin notification; sidebar badge = pending count) | — | `docs/features/court-owner/partnership-request/` (OPR-06) |
 | `/admin/courts/:facilityId/reviews` | `ADMIN` | `FacilityReviewPage` (onboarding/address decisions and history) | CM-05 | `docs/features/admin/court-management/` |
-| `/admin/dashboard` | `ADMIN` | `AdminPlaceholderPage` | A01 | `docs/features/admin/dashboard/` |
+| `/admin/dashboard` | `ADMIN` | `AdminDashboardPage` | A01 | `docs/features/admin/dashboard/` |
 | `/admin/tournaments` | `ADMIN` | `AdminTournamentsPage` (list all, cancel with refunds; TRN-12) | A06 (A07, A14) | `docs/features/tournament/` + `PROJECT-BRIEF.md` §4 |
 | `/admin/reports` | `ADMIN` | `ReportManagementPage` (list/filter/detail evidence/resolve/hide; base UI-REDO; `?reportId=` opens detail from an Admin notification) | A08 (A09) | `docs/features/admin/report-management/` |
 | `/admin/configs` | `ADMIN` + Admin shell | `SystemConfigPage` (`?key=` filters from an Admin notification) | A19 | `docs/plans/08_cau-hinh-he-thong.md` |
@@ -301,6 +301,7 @@ Several routes are not yet implemented and are listed in §9.
 - authenticated but role not in `allowedRoles` → render `AccessDeniedPage` (not a
   redirect to sign-in).
 - otherwise → render children/`Outlet`.
+- After sign-in, a saved destination permitted for the signed-in role restores its pathname, query and hash (2026-12-06); forced password change still takes priority.
 
 ### 4.4 Role home (`app/role-home.ts`)
 
@@ -352,7 +353,7 @@ The approved transport boundary for auth, booking, and (target) all features.
   state, optional selection (select-all + indeterminate), optional row click.
 - `filter-toolbar.tsx` / `FilterToolbar` — search input, `FilterSelectConfig[]`, active-filter chips,
   clear-all, result count, and a `rightActions` slot.
-- `Icons.tsx` — badminton vectors and exports still consumed by legacy UI; new generic icons use lucide.
+- `shuttlecock-icon.tsx` — the hand-drawn SmashPro shuttlecock mark (lucide has none); every other icon uses lucide.
 - `TimeRangeFilter` — global time-range filter shared by Admin/analytics screens.
   Presets: `day` (Ngày này), `month` (Tháng này), `year` (Năm này), and `custom`
   (Khoảng) with `Từ ngày`/`Đến ngày` inputs. Emits a `TimeRangeValue`
@@ -367,7 +368,7 @@ or filter UI.
 
 ### 6.1 Source of truth for tokens
 
-Figma “Badminton SmashPro” provides style references. Runtime tokens live in `frontend/src/index.css`: `@theme static` emits brand/font/radius/shadow values, base `:root` retains surfaces/legacy names, and `@theme inline` maps shadcn semantic colors. New UI uses the shared tokens/scale rather than hard-coded design values; the palette below is the starting point.
+Figma “Badminton SmashPro” provides style references. Runtime tokens live in `frontend/src/index.css`: `@theme static` emits brand/font/radius/shadow values, base `:root` holds the surface/ink/border values of the semantic tokens (the legacy names were removed on 2026-11-30), and `@theme inline` maps shadcn semantic colors. New UI uses the shared tokens/scale rather than hard-coded design values; the palette below is the starting point.
 
 ### 6.2 Typography
 
@@ -492,8 +493,8 @@ feature’s Tech Design. This section maps the implemented/planned frontend surf
 - Governing spec: player shell is not separately specified; `PlayerLayout` is a
   frontend shell. Profile behavior is governed by `docs/features/player/profile/`
   (Ready); notifications by `docs/features/platform/notifications/` (Ready; in-app polling).
-- Shell: `PlayerLayout`, `PlayerHeader`, `PlayerBottomNav`, `PlayerFooter`; five working areas: Courts / Matchmaking / Community / Messages / Tournaments (TRN-07, 2026-11-25: Tournaments replaced Ratings; `/ratings/given` moved to the account menu and footer as "Đánh giá đã gửi"). Desktop navigation starts at 1024 px; smaller screens use the five-tab bottom navigation. `nav-tabs.ts` is the single source for labels, icons and active-area mapping. `PlayerFooter` renders the shared `SiteFooter` (`components/common/site-footer.tsx`) with the player nav tabs plus My Bookings and Ratings given as working links, the current year and no placeholder destinations. `PlayerSidebar` was removed.
-- Pages: `PlayerPlaceholderPage.tsx` is the reusable placeholder for unimplemented tabs. The unused designed `PlayerHomePage.tsx` and old app-level role-home placeholders were removed during the user-requested cleanup on 2026-11-20; the Player index continues to redirect to `/feed`.
+- Shell: `PlayerLayout`, `PlayerHeader`, `PlayerBottomNav`, `PlayerFooter`; five working areas: Courts / Matchmaking / Community / Messages / Tournaments (TRN-07, 2026-11-25: Tournaments replaced Ratings; `/ratings/given` moved to the account menu and footer as "Đánh giá đã gửi"). Desktop navigation starts at 1024 px; smaller screens use the five-tab bottom navigation. `nav-tabs.ts` is the single source for labels, icons and active-area mapping. `PlayerFooter` composes `CommunityFooter` following the revised visual reference (2026-12-04): pale green waves, decorative vector court/shuttle/player art, brand introduction, four feature cards, grouped existing links, a real partnership link and a copyright strip. Mobile uses two-column feature cards and native disclosures for lower navigation; interactive links reserve room for the chat bubble. It contains no sample user counts, contact details or links to unimplemented policy/support pages. Player and Owner share `BrandedFooter` for artwork, feature cards, grouped links and copyright. `CommunityFooter` supplies Player content; `OwnerFooter` supplies a compact Owner variant with facility/schedule/pricing/wallet cards, management/finance link groups, court art and a facility-context CTA. `/feed` omits the page footer and shows a small utility/copyright block in its desktop right rail; its destinations remain available through main/account navigation on mobile. Landing keeps its separate public footer (2026-12-04). `PlayerSidebar` was removed.
+- Pages: the placeholder page for unimplemented tabs was removed on 2026-11-30 (UI wave 2) once every tab had a real page. The unused designed `PlayerHomePage.tsx` and old app-level role-home placeholders were removed during the user-requested cleanup on 2026-11-20; the Player index continues to redirect to `/feed`.
 - Target Figma: P04 (home/dashboard), P05/P45 (notifications), P42/P44 (account),
   P46 (activity), P39/P40/P41 (history), P77–P86 (generic/empty/error states).
 - Not in scope (Figma-only content, do not implement): extra editable profile
@@ -528,7 +529,7 @@ feature’s Tech Design. This section maps the implemented/planned frontend surf
 
 - Governing spec: `docs/features/admin/{user-management,court-management,dashboard,report-management}/`
   (Ready) and `PROJECT-BRIEF.md` §4 (admin scope).
-- Pages: `UserManagementPage`, `CourtManagementPage`, `AdminPlaceholderPage`
+- Pages: `UserManagementPage`, `CourtManagementPage` (the unused `AdminPlaceholderPage` was removed on 2026-11-30)
   (dashboard/tournaments/reports placeholders).
 - Shell components: `AdminSidebar`, `AdminHeader` (breadcrumbs + debounced global
   search), `TablePagination`, `Toast`.
@@ -753,7 +754,7 @@ unilaterally decide them.
    `frontend/src/App.tsx` for route registration have been corrected to the
    feature-folder convention and `frontend/src/app/router.tsx` (C2).
    The Court Owner folder is standardized on `features/court-owner/` (C3).
-6. **Remaining legacy styling.** Migrated UI uses the DS01 token/type/radius and Tailwind spacing scales. The unconverted date/facility and placeholder content still contain legacy inline styles (Register was rebuilt in AUTH-31, 2026-11-22); these require separately scoped work, not additional overriding rules.
+6. **Remaining legacy styling.** Resolved 2026-11-30 (UI wave 2): the date picker and facility pages were rebuilt on the design system, the placeholders removed and the `legacy` CSS layer dropped.
 7. **API response-shape drift (docs fixed 2026-10-10).** The Admin User
    Management Tech Design is aligned to the global `meta: { page, limit, total,
    totalPages }` shape, and the Admin court/report Tech Designs are aligned to
@@ -1081,7 +1082,7 @@ Tiêu đề: `h1` đầu tiên trên trang là tiêu đề của việc người
 ### Thông báo, logo và OTP (2026-11-29)
 
 - **Thông báo:** dùng `toast.success/error/warning/info` của Sonner; giao diện đặt một chỗ ở `components/ui/sonner.tsx` (thẻ trắng, icon lucide theo loại, nút đóng bên phải). Có mô tả thì truyền `description`. Không dùng `richColors` hay style riêng từng chỗ.
-- **Logo:** `ShuttlecockIcon` trong `components/common/Icons.tsx` (quả cầu đứng, nét kiểu lucide); `public/favicon.svg` dùng cùng hình trên ô xanh thương hiệu. lucide không có icon cầu lông, nên icon cầu lông vẽ tay trong `Icons.tsx`.
+- **Logo:** `ShuttlecockIcon` trong `components/common/shuttlecock-icon.tsx` (quả cầu đứng, nét kiểu lucide); `public/favicon.svg` dùng cùng hình trên ô xanh thương hiệu. lucide không có icon cầu lông, nên chỉ hình này vẽ tay.
 - **OTP đăng ký:** hai cấu hình admin. `OTP_TTL_MINUTES` là hạn của mỗi mã, tính từ lần gửi gần nhất. `PENDING_REGISTRATION_TTL_MINUTES` là phiên đăng ký: trong thời gian này mã hết hạn vẫn gửi lại được; hết phiên thì API trả `AUTH_REGISTRATION_EXPIRED` và trang xác minh đưa về bước nhập thông tin. Trang xác minh hiện giờ hết hạn thật, không ghi cứng số phút.
 - **Giờ trong backend:** cột thời gian lưu UTC; `db/index.ts` bật `pg.defaults.parseInputDatesAsUTC` để `Date` truyền vào SQL thô cũng là UTC trên mọi máy. Giao diện hiển thị `Asia/Ho_Chi_Minh`.
 
@@ -1093,6 +1094,7 @@ Không trang nào được "hiện ra một cái đùng". Mọi thao tác bấm 
 | --- | --- |
 | **Đổi trang** (bấm menu, lối tắt, "Xem tất cả", liên kết trong thẻ) | Đã tự động: các khung trang (người chơi, chủ sân, admin, trang giải đấu công khai) bọc `<Outlet />` bằng `components/common/route-transition.tsx`. Khi đổi đường dẫn trong app, nội dung hiện mờ dần và trượt lên 8 px trong 280 ms (Web Animations API); riêng khung admin dùng `slide={false}` (chỉ mờ dần), vì header/sidebar cố định không được nằm trong containing block tạo bởi `translate` và cửa sổ tự cuộn về đầu. **Không dựng lại trang** (giữ bộ lọc, dữ liệu đang nhập của trang có nhiều đường dẫn con, ví dụ tài chính admin); **không chạy ở lần mở trang đầu** (tải trang, gõ URL); chỉ đổi tham số URL (bộ lọc, tab) thì không chạy. **Khung trang mới phải dùng `RouteTransition`.** |
 | **Menu chính** | Ô đang chọn là một nền trượt sang mục mới (`PlayerHeader` → `MainNav`), liên kết nhún nhẹ khi nhấn (`motion-safe:active:scale-97`). |
+| **Chuyển hội thoại Tin nhắn** | Inbox và `/messages/:conversationId` dùng cùng `RouteTransition transitionKey="/messages"` (2026-12-06): chuyển chat, quay lại inbox và Back/Forward trong workspace không phát lại hiệu ứng mờ/trượt toàn trang hoặc đặt lại scroll cửa sổ. Sidebar, bộ lọc và socket của workspace giữ nguyên; vùng hội thoại tải dữ liệu riêng. Khi chuyển sang khu vực khác, hiệu ứng chuyển trang chung vẫn chạy. |
 | **Nút, liên kết dạng thẻ** | Có trạng thái hover (đổi nền hoặc viền), mũi tên trượt nhẹ khi hover; nút chính nhún khi nhấn (`active:scale-98`). |
 | **Khối nội dung khi vào trang** | Có thể dùng `motion-safe:animate-rise`, xếp trễ bằng `[animation-delay:…]` (xem trang cộng đồng, đăng ký). |
 | **Cảm xúc bài viết** | `components/common/ReactionButton.tsx` (kiểu Facebook): bấm = Thích hoặc gỡ; rê chuột 0,25 s hoặc nhấn giữ 0,5 s = thanh 6 cảm xúc nổi trên nút; phím mũi tên lên mở thanh. Cập nhật lạc quan, lỗi thì trả về như cũ. Hiệu ứng bằng `motion/react` (lò xo, tắt khi giảm chuyển động): thanh bung lên, emoji nảy lần lượt; emoji đang rê phóng to, các emoji khác thu nhỏ; chọn = emoji nảy vào nút kèm vòng lan tỏa cùng màu; hủy = emoji thu nhỏ biến mất, ngón cái nét viền hiện lại. Số cảm xúc/bình luận lăn lên/xuống (`components/common/rolling-number.tsx`). Chưa thả cảm xúc: icon `ThumbsUp` nét viền (lucide), đã thả: emoji màu. |
@@ -1156,8 +1158,8 @@ The shared `Select` encodes Radix item values internally and keeps an invisible 
 
 ### Shells and navigation
 
-- `PlayerProfileLayout` retains the account-keyed ProfileProvider; PlayerLayout composes skip link, header, outlet, the shared footer, five-tab mobile navigation and GlobalChatDock. Profile identity and unread counts come from the existing shared profile provider and Messaging unread hook. The Auth AccountMenu is shared with Admin.
-- OwnerLayout retains facility loading/selection/query/context and account behavior. OwnerHeader/OwnerNavigation/OwnerFooter share `owner-nav-links.ts` as the single link definition; the footer appends the selected facility query, and the selector uses the shared `Select`. No Owner page imports legacy CSS.
+- `PlayerProfileLayout` retains the account-keyed ProfileProvider; PlayerLayout composes skip link, header, outlet, the shared footer, mobile navigation and GlobalChatDock. The infinite-scroll `/feed` uses sidebar utilities instead of a page footer. On `/messages` and its room routes, the shell fits the visible viewport and omits the footer; at ≤640px an open room hides bottom navigation and returning to the inbox restores it (Messaging UI review, 2026-12-04). Profile identity and unread counts come from the existing shared profile provider and Messaging unread hook. The Auth AccountMenu is shared with Admin.
+- OwnerLayout retains facility loading/selection/query/context and account behavior. OwnerHeader/OwnerNavigation/OwnerFooter share `owner-nav-links.ts` as the single link definition; the branded footer appends the selected facility query to every card, navigation link, logo and facility CTA, shows the current facility name, and uses keyboard-accessible mobile disclosures above the bottom navigation; and the selector uses the shared `Select`. No Owner page imports legacy CSS.
 - AdminMain shares presentation only. User/Court/placeholder pages retain their own sidebar/mobile state and existing routing/lifecycle. Admin search retains its service, debounce and existing result paths. Unsupported static badges/identity/metrics were removed in favor of existing API/Auth data.
 - GlobalChatDock remains Player-only and hidden on `/messages/*`. Drag/clamp/storage, unread/WebSocket behavior and the 165 ms close state are retained; Motion handles presentation only. Mobile bubble avoids the shell navigation, and workspace height/composer layout reserve that navigation.
 
@@ -1165,16 +1167,16 @@ The shared `Select` encodes Radix item values internally and keeps an invisible 
 
 - Booking detail/checkout compose AvailabilityGrid, BookingStatus/BookingPageShell and pending/detail/success panels. Shared native DateTimeField and payment/summary dialogs preserve caller calculations, expiry/read cadence, actions and navigation. `/courts/:courtId/date` and `/facilities/:facilityId` remain outside this migration's narrowed scope.
 - Matchmaking and Ratings use the shared page, table and confirmation/dialog primitives. The approved D12 GROUP roster/leave-copy corrections follow the existing API/rules; team ordering, permissions and command payloads remain with the feature. Ratings uses Radix RadioGroup, retaining its keyboard/draft/submit behavior. Historical backend rating-adjustment behavior was not redesigned by the UI work.
-- Messaging keeps effects, commands, history cursors, retry UUIDs, read markers, typing, permissions and reconnect/catch-up in its existing controller/hooks/service. `MessagingUi` and `StartConversationDialogs` share list/filter/identity/start views between workspace and dock. `MessageBubble`, `MessagingImageViewer` and `message-presentation` contain display concerns. Header Popover stays inside its header DOM so the existing outside-ref behavior remains valid. Runtime table widths, bubble offsets and image zoom use dynamic style values; semantic classes own static styling.
+- Messaging keeps effects, commands, history cursors, retry UUIDs, read markers, typing, permissions and reconnect/catch-up in its existing controller/hooks/service. `MessagingUi` and `StartConversationDialogs` share list/filter/identity/start views between workspace and dock. `MessageBubble`, `MessagingImageViewer` and `message-presentation` contain display concerns. ConversationHeader uses the shared side Dialog for on-demand information/member/settings UI, with focus trap/Escape/focus return; the previous header Popover/outside-ref listener has been removed. A single start menu is shared by workspace and dock; phone message actions use one Popover with six direct reaction choices. At ≤640px the floating bubble navigates to `/messages`; desktop retains its compact dock. Leave/block now have a presentation confirmation before the same callbacks (2026-12-04). Runtime table widths, bubble offsets and image zoom use dynamic style values; semantic classes own static styling.
 - DialogContent defaults remain compatible with consumers. `closeDisabled` preserves busy close buttons; `overlayClassName`/content classes allow Rating/LeaveMatch overlays above the dock. Admin status dismissal and Owner side-drawer dismissal retain their original policies. Focus-return gaps explicitly retained in the plan remain backlog.
 
 ### Cleanup and remaining legacy
 
-Obsolete feature stylesheets, uppercase table/filter adapters, the unused common Dialog/`useModalA11y`/community stylesheet and 11 unused SVG exports were removed after checking all consumers. `Icons.tsx` retains badminton vectors and exports still used by Auth/Booking; new generic icons use lucide.
+Obsolete feature stylesheets, uppercase table/filter adapters, the unused common Dialog/`useModalA11y`/community stylesheet and 11 unused SVG exports were removed after checking all consumers. `Icons.tsx` was removed in UI wave 2 (2026-11-30): the dashboard icons moved to lucide and the shuttlecock mark to `shuttlecock-icon.tsx`.
 
 The unused Player home, app role-home placeholders and old request-form validator were removed after checking imports/test consumers. Unused LoadingCards, two icon exports, two feature type declarations, the DialogClose alias and animate-fade-in class were also removed.
 
-Only `src/index.css` remains as a stylesheet: DS01 tokens/base plus `@layer legacy` for the unconverted date/facility screens and existing routed placeholder content (Register's legacy rules were removed by AUTH-31, 2026-11-22). Do not delete those consumers or infer that all product UI is complete from stage completion.
+Only `src/index.css` remains as a stylesheet: DS01 tokens plus a few element defaults in `base`. UI wave 2 (2026-11-30) rebuilt the last inline-styled screens (date picker, facility page), removed the routed placeholders, the `legacy` layer and the old CSS variables, and the dead `dashboard-*` class names of the Admin dashboard.
 
 The UI-only constraint, earlier approved behavior exceptions and remaining API/logic work are recorded in plan §2.1/§4. No library, transport or backend migration is implied by these presentation boundaries.
 
@@ -1202,3 +1204,48 @@ Design approved by the human owner on 2026-11-22: prototype `docs/design/smashpr
 ### Shared location controls — approved 2026-11-30
 
 `components/common/location-select.tsx` and `location-fields.tsx` compose approved Radix Popover and existing UI primitives. `shared/hooks/use-location-catalog.ts` fetches the public internal catalog once via React Query. City/ward values are selected codes, search drafts stay local, province changes clear ward. Current-address writes require both levels; old district data is shown only as reference. Applied to booking discovery, match discovery/booking, external court forms, owner facility/address proposals, partnership request and admin facility forms/filters. Full contract: `docs/features/platform/locations/tech-design.md`.
+
+## Trang sân — đợt giao diện 2 (Kế hoạch 20, 2026-12-03)
+
+Nguồn: [`plans/20_thiet-ke-lai-trang-san.md`](../plans/20_thiet-ke-lai-trang-san.md) (tiến độ và lệch kế hoạch), bàn giao ở [`plans/20_ban-giao.md`](../plans/20_ban-giao.md). Mẫu tham khảo do người dùng gửi; **chỉ hiển thị dữ liệu thật** (không bản đồ, đánh giá, yêu thích, số liệu giới thiệu). Không thêm thư viện: ảnh/lightbox dùng Radix Dialog + `AuthorizedImage`, chip dùng `ToggleGroup`, sắp xếp dùng `Select`, menu neo là `<a href="#…">`.
+
+**Ảnh cơ sở**
+- Mỗi cơ sở 3–10 ảnh (`FACILITY_IMAGE_MIN/MAX` trong `shared/constants/facility-amenities.ts`, khớp backend), ảnh đầu là **ảnh bìa**. Thẻ và gallery dùng `thumbUrl` (~800 px); chỉ lightbox mở `url` gốc. Ảnh là media riêng tư (`/api/v1/media/:id`, cần phiên).
+- Chọn ảnh: `components/common/image-set-field.tsx` (+ `image-set.ts`): nút "Chọn ảnh" hoặc kéo thả, xem trước bằng object URL (thu hồi khi bỏ ảnh/unmount), menu mỗi ảnh (đặt làm ảnh bìa, dời trước/sau, xóa) để dùng được bằng bàn phím. Multipart: `payload` JSON + các file `images`; thứ tự gửi bằng `imageSetParts` (`{ keepImageId }` / `{ newIndex }`).
+- Cơ sở chưa có ảnh: `FacilityCoverFallback` (hình sân vẽ nét, trang trí). Sân không có ảnh riêng: `components/common/court-number-art.tsx` (hình sân đánh số).
+- Xem ảnh lớn: `components/common/image-lightbox.tsx` (←/→, "2 / 5", mở từ state nên người mở tự trả focus qua `onClosed`).
+
+**Tiện ích và quy định**
+- Danh mục cố định 10 mã ở `shared/constants/facility-amenities.ts` (nhãn + icon lucide), dùng chung chủ sân, Admin, người chơi; test backend `facility-amenities-sync.test.ts` giữ khớp với `FACILITY_AMENITIES`. Chọn bằng `components/common/amenity-picker.tsx`. Quy định là văn bản tự do (≤ 2000 ký tự), hiển thị giữ xuống dòng.
+
+**Chủ sân / Admin**
+- Form tạo cơ sở (chủ sân: `OwnerForm` + `children`/`validate`; Admin: `CreateFacilityModal`) thêm `FacilityExtrasFields` (ảnh, tiện ích, quy định), chặn gửi khi dưới 3 ảnh.
+- Trang cơ sở của chủ sân: `FacilityMediaPanel` — ảnh hiện tại, "Đổi ảnh" gửi đề xuất cho Admin (ảnh cũ vẫn hiển thị trong lúc chờ), rút đề xuất, lý do từ chối gần nhất; tiện ích/quy định lưu ngay.
+- Duyệt (Admin): review `IMAGE_CHANGE` so ảnh hiện tại và ảnh đề xuất (`FacilityPhotoGrid`, `reviewPhotos`).
+
+**`/courts` (tối giản theo góp ý người dùng 2026-12-03)**
+- `PageHeader` ngắn → một khung `CourtSearchFilters` → thanh kết quả/sắp xếp/lưới-danh sách. Đã bỏ hero lớn, thanh tìm kiếm nổi, hướng dẫn thành hàng riêng và dải lọc nhanh để giảm các tầng trước kết quả.
+- Nút **Tiện ích** nằm ngay trong khung tìm kiếm, mở Radix `Popover` chứa `AmenityPicker` (đúng 10 mã schema); số tiện ích đã chọn hiện trên nút. Bộ lọc là lựa chọn truy vấn, không khẳng định tiện ích của các sân đang hiển thị. Ngày mặc định Hôm nay chỉ hiện ở nút ngày; các chip/xóa tất cả chỉ xuất hiện khi có tên/khu vực/ngày/giờ tùy chỉnh. `amenities`, `sort`, phân trang và `matchId` giữ trên URL; lưới/danh sách vẫn nhớ bằng `localStorage` có `try/catch`.
+- Thẻ lấy tiện ích từ API → `facilities.amenities`; DB rỗng trả `[]`, UI không tự gán tiện ích. Danh mục nhãn/icon trong frontend chỉ ánh xạ các mã hợp lệ của schema, có test đồng bộ. Dữ liệu seed minh họa và dữ liệu đã xác minh thực tế là hai khái niệm khác nhau; xem mục rà soát nguồn trong bàn giao kế hoạch 20.
+- `FacilityCard`: ảnh bìa, "Còn trống N/M sân" khi lọc khung giờ, tối đa 3 tiện ích + "+N", giá từ. **Cả thẻ là link** vào trang cơ sở (tên cơ sở là link phủ thẻ — một link duy nhất cho bàn phím/trình đọc màn hình); nút "Đặt sân" nằm trên lớp phủ, mở trang cơ sở ở `#dat-san`.
+
+**`/facilities/:id` (mẫu 4)**
+- Hero (đường dẫn, mô tả, địa chỉ, giờ, hotline) + `FacilityGallery` (ảnh bìa, 3 ảnh nhỏ, "+N ảnh"; trên điện thoại ảnh lên đầu); `FacilityAnchorNav` dính dưới header (`top-16`, `IntersectionObserver`, `aria-current`); các khối có `scroll-mt-32`.
+- Dữ liệu qua TanStack Query: `useFacilityDetail` và `useFacilityAvailability` (lịch mọi sân trong ngày, làm mới 30 s). Trạng thái từng sân tính ở `utils/courtDayStatus.ts` theo giờ Asia/Ho_Chi_Minh, luôn có chữ (không chỉ màu).
+- Cột bên dính: `FacilityQuickBooking` (**Đặt sân nhanh**, `id="dat-san"`), Giờ hoạt động (Đang mở/Đã đóng cửa), Bảng giá tham khảo. Dưới 1024 px, thanh đặt sân dính đáy mở cùng form `QuickBookPanel` trong Radix `DialogContent variant="sheet"`; vào URL có `#dat-san` cũng mở sheet, đóng trả focus về nút vừa mở.
+- `FacilityScheduleStrip`: timeline tỉ lệ theo phút (mặc định 2px/phút), nhãn mỗi 60 phút, vạch phụ 30 phút; zoom hiện nhãn 30 phút. Nền trống/đặt/khóa và cửa sổ chọn là các lớp độc lập, biên dữ liệu không sinh cột. Mỗi start theo `slotStepMinutes` từ availability có nút chọn khung bằng `minDurationMinutes` từ cùng response; hover không cập nhật state và không hiện preview. Min/max và bước thời lượng lấy từ cấu hình Admin qua API, không gán cứng ở frontend; dropdown, URL và resize bằng chuột/bàn phím chỉ nhận bội số của bước trong giới hạn min/max (2026-12-06). Kết quả khả dụng của các start được memo hóa, chỉ cửa sổ draft được kiểm tra lại khi kéo. `useTimelineGesture` giữ draft cục bộ: kéo khoảng trống tạo cửa sổ (cả hai hướng), kéo giữa cửa sổ để di chuyển, kéo hai mép để đổi thời lượng. Thả mới ghi một cửa sổ đầy đủ lên URL/panel; không hợp lệ báo đỏ và giữ lựa chọn cũ, Escape/pointercancel hủy. Touch giữ cuộn tự nhiên trên khoảng trống, các tay nắm hỗ trợ kéo và phím mũi tên; phím ←/→ dịch một bước, Enter chọn. `aria-disabled` giữ các giờ không hợp lệ có thể đọc lý do nhưng không đổi lựa chọn. `resolveWindow` dùng chung với panel kiểm tra toàn bộ duration và tính giá qua các segments. URL lưu `date`, `courtId`, `startTime`, `durationMinutes`; hỗ trợ link `from`/`to` cũ. Refresh/Back/Forward khôi phục cửa sổ, polling chỉ kiểm tra lại. Overlay liên tục vẫn hiện khi không hợp lệ; tự cuộn ngang vào vùng nhìn thấy. Hôm nay tô phần đã qua và vạch bây giờ theo múi giờ Việt Nam. Khi mở cơ sở/đổi ngày, viewport hôm nay cuộn đến giờ hiện tại (giới hạn trong giờ hoạt động); ngày tương lai bắt đầu ở giờ mở cửa. Nếu có cửa sổ đặt trên URL thì ưu tiên đưa cửa sổ vào vùng nhìn thấy. Clock/polling không kéo lại vị trí người dùng đã cuộn. Tên sân sticky, mobile cuộn ngang và chọn giờ mở sheet; desktop giữ focus tại lịch. Lọc Tất cả/Đang trống chạy ở client.
+- `useQuickBook` + `utils/quickBook.ts` (form React Hook Form + schema Zod): cửa sổ đặt dùng chung trên URL; giữ `matchId` và hỗ trợ link tìm kiếm `from`/`to`. Thời lượng mặc định 60 phút, các lựa chọn giống lịch một sân (giữ thêm thời lượng tìm kiếm nếu khác); giờ bắt đầu từ khoảng trống thật, chỉ các mốc theo `slotStepMinutes` từ backend. Sân tạm ngưng/bảo trì bị loại. `resolveWindow` gọi `findCoveringInterval` + `priceForWindow` để tính tạm giá qua các đoạn giá; polling và `useNow` kiểm tra lại lựa chọn, không âm thầm đổi sân khi khung mất chỗ. Lịch lỗi chặn đặt nhưng không làm hỏng thông tin cơ sở.
+- "Đặt sân ngay" chỉ điều hướng `/bookings/new?courtId=&date=&startTime=&durationMinutes=` (giữ `matchId`); không tạo booking/giữ chỗ ở trang cơ sở. Ngày không hợp lệ/đã qua trên URL dùng hôm nay theo giờ Việt Nam. Chi tiết cơ sở giữ dữ liệu cùng cơ sở trong lúc tải ngày mới để sheet không bị đóng; availability luôn tách theo ngày.
+- `CourtDetailHeader` lấy ảnh bìa nhỏ từ truy vấn chi tiết cơ sở; thiếu ảnh hoặc tải ảnh lỗi không chặn lịch sân.
+
+**Kiểm thử:** `e2e/facility-quick-book-ui.spec.ts` (khung tìm kiếm, nhiều mức giá, trạng thái lịch, sheet/focus, đổi ngày, polling/lỗi và giờ bắt đầu đã qua), `e2e/court-search-ui.spec.ts`, `e2e/booking-date-facility-ui.spec.ts`, `e2e/facility-photos-ui.spec.ts`; mock multipart bằng `e2e/multipart-helpers.ts` (`multipartParts`, `pickPhotos`). `mockAuthApi` khớp **đúng nguyên đường dẫn**, nên mỗi API (`/facilities/:id`, `/facilities/:id/availability`, `/media/:id`) cần handler riêng.
+
+### Timeline lịch sân dùng chung cho Player và Court Owner
+
+`components/schedule/ScheduleTimeline.tsx` dùng chung trục theo phút, nhãn 60 phút/vạch phụ 30 phút, zoom 1–4px/phút (mặc định 2), cột tên sân sticky 96px, màu Trống/Đã đặt/Khóa/Ngoài giờ và vạch bây giờ. `useScheduleViewport` khởi tạo vị trí theo cơ sở/ngày khi lịch hiển thị: hôm nay đến giờ hiện tại, ngày khác đến giờ mở cửa; polling, đồng hồ và đổi tab không ghi đè cuộn tay. Player ưu tiên đưa cửa sổ đặt trên URL vào vùng nhìn thấy.
+
+`FacilityScheduleStrip` giữ các thao tác click/kéo cửa sổ đặt và đồng bộ panel/URL. `OwnerScheduleGrid` vẽ các slot server thành dải đúng vị trí phút; booking hoặc giá đổi lúc lẻ không sinh cột hay thay đổi độ rộng trục. Owner giữ toàn bộ 00:00–24:00 để giám sát, booking mở drawer bằng chuột/bàn phím và trả focus về booking sau khi đóng, nhãn giải đấu không lộ liên hệ người chơi; khóa/mở khóa và lịch sử vẫn qua các thao tác quản lý hiện có. Lịch owner cuộn dọc độc lập và giữ header khi có nhiều sân.
+
+Kiểm thử mock API qua `playwright.timeline.config.ts`: `facility-quick-book-ui.spec.ts` và `owner-schedule-ui.spec.ts`, gồm tỉ lệ thời gian, biên lẻ, zoom, giờ hiện tại, cuộn/polling/tab, drawer booking và thao tác bảo trì ở 390px/1280px.
+
+Footer regression checks: `playwright.footer.config.ts` runs `player-shell-ui.spec.ts` and `owner-shell-ui.spec.ts` with mocked APIs. Checks cover preserved Player destinations/chat-bubble clearance, Owner role content, facility switching and the empty workspace, mobile disclosures, bottom-navigation clearance and responsive screenshots.

@@ -1,7 +1,8 @@
 import { adminHandoverRoutes } from '../owner/facilityHandoverRoutes';
 import { z } from 'zod';
 import { ownerPage, ownerIdParams } from '../../validation/owner';
-import { facilityReviewQueueQuerySchema } from '../../validation/admin';
+import { facilityExtrasBodySchema, facilityReviewQueueQuerySchema } from '../../validation/admin';
+import { parseFacilityImages } from '../../middleware/private-image-upload.middleware';
 import { facilityReviewController as reviews } from '../../controllers/admin/FacilityReviewController';
 import { Router } from 'express';
 import {
@@ -10,7 +11,6 @@ import {
   facilityIdParamSchema,
   courtParamsSchema,
   updateFacilityStatusBodySchema,
-  createFacilityBodySchema,
   updateCourtProfileBodySchema,
 } from '../../controllers/admin/AdminFacilityController';
 import { authenticate, requireRole } from '../../middleware/auth.middleware';
@@ -29,10 +29,17 @@ router.get(
   reviews.queue()
 );
 
+// Multipart (plan 20): `payload` JSON + `images` within the configured count limits; the controller validates the payload.
 router.post(
   '/',
-  validate({ body: createFacilityBodySchema }),
+  parseFacilityImages(),
   adminFacilityController.createFacility
+);
+
+router.put(
+  '/:id/amenities',
+  validate({ params: facilityIdParamSchema, body: facilityExtrasBodySchema }),
+  adminFacilityController.updateExtras
 );
 
 router.get(
@@ -94,6 +101,7 @@ for (const approve of [true, false]) {
   router.post(`/:facilityId/courts/:courtId/deletion-requests/${action}`, validate({ params: courtReviewParams, body: decision }), reviews.decide(approve, 'COURT_DELETION', true));
   router.post(`/:facilityId/courts/:courtId/${action}`, validate({ params: courtReviewParams, body: decision }), reviews.decide(approve, 'ONBOARDING', true));
   router.post(`/:id/address-change-requests/:reviewId/${action}`, validate({ params: addressReviewParams, body: z.object({ reason }).strict() }), reviews.decide(approve, 'ADDRESS_CHANGE'));
+  router.post(`/:id/image-changes/:reviewId/${action}`, validate({ params: addressReviewParams, body: z.object({ reason }).strict() }), reviews.decide(approve, 'IMAGE_CHANGE'));
 }
 router.get('/:id/reviews', validate({ params: ownerIdParams, query: ownerPage }), reviews.history());
 router.get('/:facilityId/courts/:courtId/reviews', validate({ params: courtReviewParams, query: ownerPage }), reviews.history(true));

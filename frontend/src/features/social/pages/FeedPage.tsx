@@ -1,3 +1,4 @@
+import { PlayerMiniFooter } from '@/features/player/components/PlayerFooter';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ImagePlus, Newspaper, Palette, PenLine, RefreshCw, Trophy } from 'lucide-react';
@@ -124,6 +125,7 @@ export function FeedPage() {
       <aside aria-label="Hoạt động nổi bật" className="hidden flex-col gap-4 lg:sticky lg:top-22 lg:flex">
         <OpenMatchesWidget />
         <TopRankingWidget />
+        <PlayerMiniFooter />
       </aside>
     </div>
     {composer && <PostComposer type="FREE" initialBackground={withBackground ? 'forest' : null} skills={skills.data?.data ?? []} onClose={() => { setComposer(false); setWithBackground(false); }} onSaved={saved} />}

@@ -1,5 +1,13 @@
 # Messaging — Technical Design
 
+## Chuyển hội thoại — 06/12/2026
+
+Theo yêu cầu sửa cảm giác tải lại trang khi đổi chat: `PlayerLayout` truyền cùng `transitionKey="/messages"` cho `RouteTransition` ở inbox và các phòng chat. Chuyển hội thoại hoặc Back/Forward trong workspace không chạy lại hiệu ứng mờ/trượt toàn vùng nội dung và không đặt lại scroll của cửa sổ. Điều hướng sang khu vực khác vẫn dùng hiệu ứng chuyển trang chung. Sidebar giữ bộ lọc và DOM; kết nối WebSocket của workspace giữ nguyên. `ConversationRoomPane` vẫn được gắn key theo hội thoại để cô lập lịch sử, composer, tệp và thao tác đang chờ giữa các phòng; lịch sử của phòng mới vẫn tải qua API hiện có. Không thêm cache, không đổi API, quyền hoặc cơ chế realtime.
+
+## Giao diện — 04/12/2026
+
+Theo yêu cầu thiết kế lại UI: thông tin/quản trị hội thoại mở trong Dialog side, Chặn/Rời nhóm có bước xác nhận trước callback hiện có. Workspace không có footer; phòng chat điện thoại ẩn tab dưới. Ở ≤640px, bong bóng chat mở `/messages`; desktop giữ dock và thao tác mở rộng. Không đổi API, schema, quyền hoặc giao thức realtime. Xem [phạm vi và kiểm chứng](../../plans/21_thiet-ke-lai-nhan-tin.md).
+
 ## Nhóm chat liên kết kèo — 2026-11-08
 
 Bổ sung ngoại lệ cho nhóm độc lập: theo [Matchmaking PRD](../matchmaking/matchmaking/prd.md), chủ kèo tạo nhóm cho danh sách đã chốt bằng endpoint của Matchmaking; một liên kết mỗi kèo. Khi người chơi tự rút hoặc bị chủ kèo loại thành công, hệ thống phải gỡ thành viên khỏi nhóm liên kết và thu hồi quyền đọc/gửi/nhận realtime; không xóa tin nhắn cũ. Các nhóm độc lập khác không bị ảnh hưởng. Nhóm vẫn tồn tại sau khi kết thúc trận, không tự khóa 24h. Working tree đã bổ sung gỡ thành viên qua RecruitmentChatPort trong transaction rời kèo theo yêu cầu sửa lỗi của người dùng. Membership chuyển LEFT, xóa trạng thái typing; quyền REST/media và WebSocket kiểm tra membership hiện tại. Sự kiện member_changed chỉ phát sau commit; lỗi phát sự kiện không hoàn tác quyền đã thu hồi. Các phát biểu cũ “không bao giờ đồng bộ membership theo kèo” được thay thế trong phạm vi ngoại lệ này. Tự thêm lại khi quay lại vẫn TBD, không thay đổi trạng thái Ready của tài liệu.

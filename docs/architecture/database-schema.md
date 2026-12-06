@@ -347,6 +347,8 @@ A Player cannot report themselves.
   `city`           varchar     City
   `opening_time`   time        Opening time
   `closing_time`   time        Closing time
+  `amenities`      varchar[]   Not null, default `{}`; subset of the fixed catalogue `PARKING \| AIR_CONDITIONING \| CHANGING_ROOM \| SHOWER \| RESTROOM \| LOCKER \| WIFI \| CANTEEN \| EQUIPMENT_RENTAL \| LIGHTING` (CHECK `chk_facility_amenities`, GIN index `facilities_amenities_idx`); edited freely by the Owner/Admin (plan 20, migration 0048)
+  `rules`          text        Nullable; house rules shown to players, ≤ 2000 chars (service validation); edited freely (plan 20)
   `data_source`    varchar     Nullable; `OWNER_DECLARED \| ADMIN_ENTERED \| GOOGLE_PLACES_IMPORT \| DEMO_SEED`; CHECK `chk_facility_data_source`
   `source_ref`     varchar     Nullable; source identifier (e.g. Google `placeId`)
   `confirmed_at`   timestamp   Nullable; real confirmation time (separate from source)
@@ -354,6 +356,19 @@ A Player cannot report themselves.
   `deleted_at`     timestamp   Soft-delete marker; nullable
   `created_at`     timestamp   Creation timestamp
   `updated_at`     timestamp   Last update timestamp
+
+## 3.5a FACILITY_IMAGES (plan 20, migration 0048)
+
+Photos currently shown for a facility: 3–10 per facility (`FACILITY_IMAGE_MIN`/`MAX`, enforced by services); position 1 is the cover. Images proposed in an `IMAGE_CHANGE` review are not stored here until an Admin approves them; approval replaces the whole set in one transaction.
+
+  Column            Type        Constraints / Meaning
+  ----------------- ----------- ------------------------------
+  `id`              bigint      PK
+  `facility_id`     bigint      FK → `FACILITIES.id`
+  `media_id`        bigint      FK → `MEDIA_FILES.id`; normalized original; UNIQUE `uq_facility_image_media`
+  `thumb_media_id`  bigint      FK → `MEDIA_FILES.id`; ~800 px thumbnail; UNIQUE `uq_facility_image_thumb`
+  `position`        integer     1..10, CHECK `chk_facility_image_position`; UNIQUE (`facility_id`, `position`)
+  `created_at`      timestamp   Creation timestamp
 
 ## 3.6 COURTS
 
@@ -1051,7 +1066,7 @@ CHECK end_time > start_time; CHECK status vocabulary; partial GiST EXCLUDE `(cou
 | id | bigint | PK; identifies one submission attempt |
 | facility_id | bigint nullable | FK FACILITIES.id; exactly one target |
 | court_id | bigint nullable | FK COURTS.id; exactly one target |
-| kind | varchar | ONBOARDING or ADDRESS_CHANGE |
+| kind | varchar | ONBOARDING, ADDRESS_CHANGE, COURT_DELETION or IMAGE_CHANGE (plan 20: `submitted_values` = `{ images: [{ mediaId, thumbMediaId }] }`, first image is the cover) |
 | submitted_values | jsonb | Not null; validated metadata/location snapshot, no secrets |
 | status | varchar | PENDING, APPROVED or REJECTED |
 | submitted_by | bigint | FK USERS.id, submitting Owner |
@@ -1060,7 +1075,7 @@ CHECK end_time > start_time; CHECK status vocabulary; partial GiST EXCLUDE `(cou
 | created_at | timestamp | Submission time, not null |
 | reviewed_at | timestamp nullable | Required on a completed review |
 
-CHECK exactly one of facility_id/court_id; ADDRESS_CHANGE requires facility_id. CHECK kind/status vocabulary; pending rows have null reviewer/time/rejection reason; decided rows require reviewer/time; rejected rows require non-empty rejection_reason. Partial unique indexes on each target/kind WHERE status='PENDING', and target/created_at indexes for paginated history. Service enforces Owner/Admin permissions, immutable pending onboarding snapshots and append-only decided attempts. Each resubmission creates a new attempt against the same resource. Admin decides the pending review and updates resource fields/status in one transaction. Approved address remains live while an ADDRESS_CHANGE attempt is pending or rejected; operational status is never changed by that review.
+CHECK exactly one of facility_id/court_id; ADDRESS_CHANGE and IMAGE_CHANGE require facility_id. The approved images stay live while an IMAGE_CHANGE attempt is pending or rejected. CHECK kind/status vocabulary; pending rows have null reviewer/time/rejection reason; decided rows require reviewer/time; rejected rows require non-empty rejection_reason. Partial unique indexes on each target/kind WHERE status='PENDING', and target/created_at indexes for paginated history. Service enforces Owner/Admin permissions, immutable pending onboarding snapshots and append-only decided attempts. Each resubmission creates a new attempt against the same resource. Admin decides the pending review and updates resource fields/status in one transaction. Approved address remains live while an ADDRESS_CHANGE attempt is pending or rejected; operational status is never changed by that review.
 
 
 ## 3.34 WALLET_ACCOUNTS (G0 D9, 2026-11-15)

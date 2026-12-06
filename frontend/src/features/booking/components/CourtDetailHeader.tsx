@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/common/page-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { AuthorizedImage } from '@/components/common/AuthorizedImage';
+import { useFacilityDetail } from '../hooks/useFacility';
 import type { CourtAvailability } from '../types/booking';
 import { formatTimeRange } from '../utils/booking';
 
@@ -27,6 +29,8 @@ interface CourtDetailHeaderProps {
 }
 
 export function CourtDetailHeader({ availability, date, linkTo }: CourtDetailHeaderProps) {
+  const facility = useFacilityDetail(availability?.facility.id ?? null, date);
+  const cover = facility.data?.images?.[0];
   return <section className="relative isolate overflow-hidden rounded-panel border border-primary bg-primary bg-linear-to-br from-primary to-brand-hover p-6 text-primary-foreground shadow-panel sm:p-8">
     <CourtLines />
     <div className="relative flex flex-col gap-5">
@@ -38,6 +42,7 @@ export function CourtDetailHeader({ availability, date, linkTo }: CourtDetailHea
       {availability && <div className="flex max-w-2xl flex-col gap-3 text-sm">
         <Link to={linkTo(`/facilities/${availability.facility.id}?date=${date}`)}
           className="inline-flex min-h-11 w-fit items-center rounded-md font-semibold text-primary-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground">
+          {cover && <span className="mr-3 size-12 shrink-0 overflow-hidden rounded-lg [&_img]:size-full [&_img]:object-cover"><AuthorizedImage src={cover.thumbUrl} alt={`Ảnh ${availability.facility.name}`} /></span>}
           {availability.facility.name}
         </Link>
         <p className="flex items-start gap-2 text-primary-foreground/85"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

@@ -1,13 +1,29 @@
 import { administrativeProvinces, administrativeWards } from './locations';
 import { sql } from 'drizzle-orm';
-import { foreignKey, pgTable, bigint, integer, varchar, text, timestamp, decimal, time, date, jsonb, index, check, customType } from 'drizzle-orm/pg-core';
+import { foreignKey, pgTable, bigint, integer, varchar, text, timestamp, decimal, time, date, jsonb, index, check, customType, uniqueIndex } from 'drizzle-orm/pg-core';
 import { users } from './users';
+import { mediaFiles } from './media';
 
 const int4range = customType<{ data: string }>({ dataType: () => 'int4range' });
 const daterange = customType<{ data: string }>({ dataType: () => 'daterange' });
 
 export const DATA_SOURCES = ['OWNER_DECLARED', 'ADMIN_ENTERED', 'GOOGLE_PLACES_IMPORT', 'DEMO_SEED'] as const;
 export type DataSource = (typeof DATA_SOURCES)[number];
+
+/**
+ * Fixed amenity catalogue of a facility (plan 20, 2026-12-03). Owners tick them; players filter by them.
+ * Labels and icons live in the frontend (`shared/constants/facility-amenities.ts`); a test keeps both lists equal.
+ */
+export const FACILITY_AMENITIES = [
+  'PARKING', 'AIR_CONDITIONING', 'CHANGING_ROOM', 'SHOWER', 'RESTROOM',
+  'LOCKER', 'WIFI', 'CANTEEN', 'EQUIPMENT_RENTAL', 'LIGHTING',
+] as const;
+export type FacilityAmenity = (typeof FACILITY_AMENITIES)[number];
+const AMENITY_ARRAY = sql.raw(`ARRAY[${FACILITY_AMENITIES.map(code => `'${code}'`).join(', ')}]::varchar[]`);
+
+/** Photos of a facility: at least 3, at most 10; position 1 is the cover (plan 20). */
+export const FACILITY_IMAGE_MIN = 3;
+export const FACILITY_IMAGE_MAX = 10;
 
 export const facilities = pgTable('facilities', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity(),
@@ -25,6 +41,8 @@ export const facilities = pgTable('facilities', {
   legacyAddress: jsonb('legacy_address').$type<Record<string, unknown>>(),
   openingTime: time('opening_time').notNull(),
   closingTime: time('closing_time').notNull(),
+  amenities: varchar('amenities').array().notNull().default(sql`'{}'::varchar[]`),
+  rules: text('rules'),
   dataSource: varchar('data_source'),
   sourceRef: varchar('source_ref'),
   confirmedAt: timestamp('confirmed_at'),
@@ -39,6 +57,23 @@ export const facilities = pgTable('facilities', {
   statusCheck: check('chk_facility_status', sql`${t.status} IN ('ACTIVE', 'SUSPENDED', 'PENDING_APPROVAL', 'REJECTED')`),
   dataSourceCheck: check('chk_facility_data_source', sql`${t.dataSource} IS NULL OR ${t.dataSource} IN ('OWNER_DECLARED', 'ADMIN_ENTERED', 'GOOGLE_PLACES_IMPORT', 'DEMO_SEED')`),
   idxFacilitiesStatusCreated: index('facilities_status_created_idx').on(t.status, t.createdAt),
+  amenitiesCheck: check('chk_facility_amenities', sql`${t.amenities} <@ ${AMENITY_ARRAY}`),
+  amenitiesIndex: index('facilities_amenities_idx').using('gin', t.amenities),
+}));
+
+/** Images shown for a facility. Proposed images waiting for Admin review live in the review, not here. */
+export const facilityImages = pgTable('facility_images', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity(),
+  facilityId: bigint('facility_id', { mode: 'number' }).notNull().references(() => facilities.id),
+  mediaId: bigint('media_id', { mode: 'number' }).notNull().references(() => mediaFiles.id),
+  thumbMediaId: bigint('thumb_media_id', { mode: 'number' }).notNull().references(() => mediaFiles.id),
+  position: integer('position').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, t => ({
+  positionCheck: check('chk_facility_image_position', sql`${t.position} BETWEEN 1 AND ${sql.raw(String(FACILITY_IMAGE_MAX))}`),
+  facilityPosition: uniqueIndex('uq_facility_image_position').on(t.facilityId, t.position),
+  media: uniqueIndex('uq_facility_image_media').on(t.mediaId),
+  thumb: uniqueIndex('uq_facility_image_thumb').on(t.thumbMediaId),
 }));
 
 export const SURFACE_TYPES = ['PVC', 'WOOD', 'PU_ACRYLIC', 'OTHER'] as const;

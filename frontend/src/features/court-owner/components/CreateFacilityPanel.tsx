@@ -1,3 +1,4 @@
+import { useFacilityImagePolicy } from '@/shared/hooks/use-facility-image-policy';
 import { useState } from 'react';
 import { Building2, Plus } from 'lucide-react';
 import { ContentPanel } from '@/components/common/content-panel';
@@ -10,6 +11,8 @@ import { Feedback } from './OwnerUi';
 import { useOwnerAction } from '../hooks/useOwnerAction';
 import { ownerApi } from '../services/owner-api';
 import type { Facility } from '../types/owner';
+import { FacilityExtrasFields } from '@/components/common/facility-extras-fields';
+import { emptyFacilityExtras, facilityFormData, photosError, type FacilityExtrasDraft } from '@/components/common/facility-extras';
 
 const HINT = 'Cơ sở và sân chỉ nhận đặt sau khi Admin duyệt và đã có giá hợp lệ.';
 
@@ -17,8 +20,17 @@ const HINT = 'Cơ sở và sân chỉ nhận đặt sau khi Admin duyệt và đ
 function CreateFacilityForm({ onCreated }: { onCreated: () => void }) {
   const workspace = useOwnerWorkspace();
   const action = useOwnerAction();
+  const policy = useFacilityImagePolicy();
+  // Plan 20: photos within the configured limits, amenities and rules go with the facility in one multipart request.
+  const [extras, setExtras] = useState<FacilityExtrasDraft>(emptyFacilityExtras);
+  const [photoError, setPhotoError] = useState('');
+  const validate = () => { const message = policy.data && !policy.isError ? photosError(extras.images, policy.data) : 'Chưa tải được giới hạn ảnh cơ sở. Vui lòng thử lại.'; setPhotoError(message); return !message; };
   return <>
-    <OwnerForm fields={[...metadataFields, ...locationFields]} title="Gửi cơ sở để duyệt" busy={action.busy} submit={values => void action.run(async () => { const result = await ownerApi.write<Facility>('/facilities', values); workspace.select(result.data.id); workspace.refresh(); onCreated(); })} />
+    <OwnerForm fields={[...metadataFields, ...locationFields]} title="Gửi cơ sở để duyệt" busy={action.busy} validate={validate}
+      submit={values => void action.run(async () => { const result = await ownerApi.upload<Facility>('/facilities', facilityFormData(values, extras, policy.data?.enabled ?? false)); workspace.select(result.data.id); workspace.refresh(); onCreated(); })}>
+      <FacilityExtrasFields value={extras} disabled={action.busy} photoError={photoError && policy.data ? photosError(extras.images, policy.data) : photoError}
+        onChange={next => { setExtras(next); if (photoError) setPhotoError(policy.data ? photosError(next.images, policy.data) : ''); }} />
+    </OwnerForm>
     <Feedback {...action} />
   </>;
 }

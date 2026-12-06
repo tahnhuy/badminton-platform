@@ -719,3 +719,13 @@ Backend management surface implemented and verified:
 ### Admin config visibility — confirmed 2026-11-27
 
 At the user's request, `/admin/configs` hides the retired tournament payment timeout, tournament post-match rating switch, tournament no-show grace period and matchmaking request expiration keys. It also hides all legacy peer-rating adjustment settings (`PLAYER_SKILL_ADJUSTMENT_ENABLED`, `PLAYER_SKILL_ADJUSTMENT_MIN_RATINGS`, `PLAYER_SKILL_ADJUSTMENT_MIN_MATCHES`, `PLAYER_SKILL_ADJUSTMENT_THRESHOLD`, `PLAYER_SKILL_ADJUSTMENT_COOLDOWN_DAYS`). `SKILL_RATING_*` settings remain visible. This changes UI visibility only: backend definitions, stored values, API editability and migrations remain unchanged. RT-10 is outside this change.
+
+
+## Facility photo limits — 2026-12-05
+
+Admin management now includes `FACILITY_IMAGE_MIN_COUNT` (default 3) and `FACILITY_IMAGE_MAX_COUNT` (default 10) in the booking domain. Both accept integers 1–10; shared cross-key validation rejects min > max. Existing persistence, audit and cache invalidation apply; no schema migration is required, as absent rows resolve to registered defaults until saved.
+
+The Admin UI groups both settings under “Số ảnh cơ sở” and uses existing pair validation/write ordering. Forms read the effective pair through `GET /api/v1/facilities/image-policy`; only these non-sensitive values are exposed. Contract and submission/pending-review semantics: business matrix §8.2.1 and Court Owner Tech Design, “Facility image count configuration”.
+
+
+Photo upload toggle (user request, 2026-12-05): `FACILITY_IMAGE_UPLOAD_ENABLED`, boolean, default true, booking domain. Managed/audited by the same Admin API and grouped with min/max in one settings card; enabling reveals both numeric inputs in one row, including on mobile. `GET /api/v1/facilities/image-policy` now returns `{ data: { enabled, min, max } }`; cache invalidation/propagation remains unchanged. Disabled-state behavior is specified in matrix §8.2.1 and the Court Owner photo toggle section.

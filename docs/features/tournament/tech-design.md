@@ -17,7 +17,7 @@ Layer-first, like the rest of the backend:
 
 ```text
 backend/src/
-  routes/tournaments/                 tournamentRoutes.ts (public + player + organizer), mounted at /api/v1/tournaments
+  routes/tournaments/                 tournamentRoutes.ts (session + player + organizer), mounted at /api/v1/tournaments
   routes/admin/                       admin tournament list + cancel (existing admin router)
   controllers/tournaments/            thin HTTP adapters
   services/tournaments/
@@ -79,15 +79,15 @@ A match is *playable* when both registration slots are filled; at that moment `m
 
 ## 3. API Design
 
-All under `/api/v1/tournaments`. JSON `camelCase`; list responses `{ data, meta: { page, limit, total } }`; errors use the platform error envelope. Mutations need a session + CSRF.
+All under `/api/v1/tournaments`. JSON `camelCase`; list responses `{ data, meta: { page, limit, total } }`; errors use the platform error envelope. All reads and mutations require a session; mutations also need CSRF. At the project owner's request (2026-12-06), `tournamentRoutes` and `rankingRoutes` apply `authenticate` at router level: missing, invalid or expired sessions receive `401`, including non-draft reads. Signed-in Court Owners and Admins retain read access; Player/Organizer actions retain their existing role/context checks.
 
 ### 3.1 Tournaments
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
-| GET | `/` | public (optional session) | Filters: `status`, `matchType`, `free`, `eligibleForMe` (session), `from`, `to` (on `tournament_start`), `q` (name), `page`, `limit` (≤ 50, default 12); never returns `DRAFT`. Order: open for registration, in progress, ready/closed, completed, cancelled; upcoming first |
+| GET | `/` | signed-in account | Filters: `status`, `matchType`, `free`, `eligibleForMe`, `from`, `to` (on `tournament_start`), `q` (name), `page`, `limit` (≤ 50, default 12); never returns `DRAFT`. Order: open for registration, in progress, ready/closed, completed, cancelled; upcoming first |
 | GET | `/mine` | Player | `role=organized|registered|invited` |
-| GET | `/:id` | public (DRAFT: Organizer/Admin) | Detail + `confirmedCount`, `slotsLeft`, `organizer`, `viewer` block (`isOrganizer`, `registrationId`, `eligible`, `ineligibleReason`: `NOT_SIGNED_IN` · `NOT_PLAYER` · `ORGANIZER` · `BELOW_MIN_LEVEL` · `ABOVE_MAX_LEVEL` · null) |
+| GET | `/:id` | signed-in account (DRAFT: Organizer/Admin) | Detail + `confirmedCount`, `slotsLeft`, `organizer`, `viewer` block (`isOrganizer`, `registrationId`, `eligible`, `ineligibleReason`: `NOT_PLAYER` · `ORGANIZER` · `BELOW_MIN_LEVEL` · `ABOVE_MAX_LEVEL` · null); unauthenticated requests fail before detail is read |
 | POST | `/` | Player | Create `DRAFT` |
 | PATCH | `/:id` | Organizer | Body includes `version`; editing rules §6.2 |
 | POST | `/:id/open` · `/:id/close` · `/:id/cancel` · `/:id/complete` | Organizer (cancel also Admin via admin route) | Body `{ version, reason? }` |
@@ -96,7 +96,7 @@ All under `/api/v1/tournaments`. JSON `camelCase`; list responses `{ data, meta:
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
-| GET | `/:id/registrations` | public (not DRAFT) | Confirmed participants (names, avatar, level, seed after draw) |
+| GET | `/:id/registrations` | signed-in account (not DRAFT) | Confirmed participants (names, avatar, level, seed after draw) |
 | POST | `/:id/registrations` | Player | Singles: `{}`; Doubles: `{ teamId }` (captain). Debits fee. Double submits are safe through the tournament row lock + duplicate check + wallet idempotency key |
 | DELETE | `/:id/registrations/:registrationId` | Player owner / captain | Withdraw while `OPEN_FOR_REGISTRATION` only; refund |
 | POST | `/:id/registrations/:registrationId/remove` | Organizer | `{ reason }` (1–300 chars); before draw; refund |
@@ -115,13 +115,13 @@ All under `/api/v1/tournaments`. JSON `camelCase`; list responses `{ data, meta:
 | GET | `/:id/seeds` | Organizer | Confirmed registrations + `suggestedSeedNo` + current `seedNo` |
 | PUT | `/:id/seeds` | Organizer | `{ seeds: [{ registrationId, seedNo }] }`; `REGISTRATION_CLOSED` only |
 | POST | `/:id/draw` | Organizer | `{ version }` → bracket + initial schedule, `READY` |
-| GET | `/:id/bracket` | public (not DRAFT) | Rounds, matches, slots, BYEs, winners, scores |
+| GET | `/:id/bracket` | signed-in account (not DRAFT) | Rounds, matches, slots, BYEs, winners, scores |
 
 ### 3.4 Schedule and matches
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
-| GET | `/:id/schedule` | public (not DRAFT) | Matches with `courtLabel`, `scheduledAt`, `estimatedEndAt`, status; `conflicts` only for Organizer |
+| GET | `/:id/schedule` | signed-in account (not DRAFT) | Matches with `courtLabel`, `scheduledAt`, `estimatedEndAt`, status; `conflicts` only for Organizer |
 | POST | `/:id/schedule/auto` | Organizer | Re-run for matches not started (`READY`/`IN_PROGRESS`) |
 | PATCH | `/:id/matches/:tournamentMatchId/schedule` | Organizer | `{ courtLabel, scheduledAt }`; returns saved match + `warnings[]` |
 | POST | `/:id/matches/:tournamentMatchId/start` | Organizer | Both slots filled |
@@ -133,8 +133,9 @@ Path ids for matches are `TOURNAMENT_MATCHES.id`.
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
-| GET | `/api/v1/players/:id/tournaments` | public (same visibility as the public profile) | Completed tournaments with `placement` (`CHAMPION`, `RUNNER_UP`, `SEMI_FINAL`, `QUARTER_FINAL`, `ROUND_OF_n`) and `rankingPoints`, paginated |
-| GET | `/api/v1/tournament-rankings?matchType=SINGLES|DOUBLES&level=&page=` | public | Leaderboard (§7.11): position, player (name, avatar, level), total points, tournaments counted |
+| GET | `/api/v1/players/:id/tournaments` | Player (same visibility as the player profile) | Completed tournaments with `placement` (`CHAMPION`, `RUNNER_UP`, `SEMI_FINAL`, `QUARTER_FINAL`, `ROUND_OF_n`) and `rankingPoints`, paginated |
+| GET | `/api/v1/tournament-rankings?matchType=SINGLES|DOUBLES&level=&page=` | signed-in account | Leaderboard (§7.11): position, player (name, avatar, level), total points, tournaments counted |
+| GET | `/api/v1/tournament-rankings/players/:id` | signed-in account | Player's Singles/Doubles ranking summary |
 | GET | `/api/v1/players/me/skill-rating` | Player (owner only) | `R`, level, tentative flag, progress to next band, rating events and level changes (§7.10); `R` never appears in public player reads |
 | POST | `/:id/share` | Organizer or top-4 Player, tournament `COMPLETED` | `{ body? }` (≤ 2000) → creates Social post type `TOURNAMENT_RESULT`; one per user per tournament |
 | GET | `/:id` (detail) | — | adds `conversationId` for chat members only, `viewer.canShare`, `viewer.sharedPostId` |
@@ -317,7 +318,7 @@ From the resolved bracket of a `COMPLETED` tournament: final winner `CHAMPION`, 
 
 - `MessagingWsHub` accepts two client messages: `{ type: 'tournament.watch', tournamentId }` and `{ type: 'tournament.unwatch', tournamentId }`; the hub checks visibility (§8) and keeps a per-connection watch set (max 5).
 - After commit of any change to bracket, schedule, match status/score or tournament status, `TournamentRealtime.publish(tournamentId, scope)` sends `{ type: 'tournament.updated', data: { tournamentId, scope: 'STATUS'|'BRACKET'|'SCHEDULE'|'MATCH', tournamentMatchId?, version } }` to watching connections. Payload carries no private data; clients invalidate the related React Query keys and refetch.
-- The WS hub accepts only `PLAYER` sessions and only while Messaging is enabled. Any client **without a socket** (visitors, Admin, Court Owner, Messaging disabled, connection lost) polls every 30 s while `READY`/`IN_PROGRESS`; clients refetch on reconnect.
+- The WS hub accepts only `PLAYER` sessions and only while Messaging is enabled. Any signed-in client **without a socket** (Admin, Court Owner, Messaging disabled, connection lost) polls every 30 s while `READY`/`IN_PROGRESS`; clients refetch on reconnect.
 
 ### 7.10 Skill rating and level adjustment (TRN-14)
 
@@ -377,13 +378,16 @@ Resource type `TOURNAMENT` (route `/tournaments/:id`), resolver checks visibilit
 
 | Route | Who | Content |
 | --- | --- | --- |
-| `/tournaments` | public | List + filters |
-| `/tournaments/:id` | public | Tabs: Thông tin · Người tham gia · Nhánh đấu · Lịch thi đấu; register/withdraw/team panel |
+| `/tournaments` | signed-in account | List + filters |
+| `/tournaments/rankings` | signed-in account | Singles/Doubles leaderboard + level filter |
+| `/tournaments/:id` | signed-in account | Tabs: Thông tin · Người tham gia · Nhánh đấu · Lịch thi đấu; register/withdraw/team panel |
 | `/tournaments/new`, `/tournaments/:id/manage` | Organizer | Setup form; console tabs: Người tham gia · Hạt giống & bốc thăm · Lịch (board courts × time, edit dialog, warnings) · Trận đấu (start, score entry, walkover, correct) · Kết thúc |
 | `/tournaments/mine` | Player | Organized / registered / invitations |
 | `/admin/tournaments` | Admin | List + cancel |
-| Profile (`/profile`, public player modal/page) | public | "Giải đấu" section with placement badges |
+| Profile (`/profile`, player modal/page) | Player | "Giải đấu" section with placement badges |
 | Feed | Player | `TOURNAMENT_RESULT` card; share dialog on the tournament page after completion |
+
+The router wraps `TournamentLayout` with the shared `RequireAuth`: session bootstrap completes before rendering; guests redirect to `/sign-in` with the requested location. Players retain their shell; signed-in Court Owners/Admins retain the lightweight tournament shell. Player sign-in returns to the permitted requested location including search/hash.
 
 Realtime hook `useTournamentLive(tournamentId)` sends watch/unwatch over the existing messaging socket and invalidates queries on `tournament.updated`; falls back to 30 s `refetchInterval` without a socket.
 

@@ -383,3 +383,10 @@ This PRD does not contain database schema, SQL, migrations, indexes, or field de
 
 ### 14.3 Owner contact phone — approved 2026-11-27
 Human owner (chat request, 2026-11-27): the Owner can see and change the contact phone on the account page (O08). The change takes effect immediately; there is no Admin review and no OTP/password re-confirmation. Scope: `court_owner_profiles.phone` only (existing NOT NULL column, no schema change); business name stays read-only; the phone cannot be cleared; value is normalised like the Player contact (7–15 digits, optional `+`; spaces, parentheses and hyphens are stripped). It is separate from each facility's contact phone (managed on the facility). This supersedes only the "no profile-edit" part of F20; eKYC, bank, MFA and role switch stay excluded. Teammate PR review of this documentation change remains outstanding.
+
+## Facility photos, amenities and rules — approved 2026-12-03 (Plan 20)
+
+- A new facility (created by its owner or by an Admin) must include **3–10 photos**; the first photo is the cover shown to players.
+- After approval, the owner can propose a new photo set; **an Admin must approve it**. Until then players keep seeing the approved photos; a rejection keeps them and tells the owner why. The owner can withdraw a pending proposal.
+- Owners tick **amenities** from a fixed list (parking, air conditioning, changing room, shower, restroom, locker, Wi-Fi, canteen/drinks, equipment rental, competition lighting) and write optional **house rules**; both apply immediately, without review.
+- Seeded demo facilities all have photos, amenities and, for most, rules.

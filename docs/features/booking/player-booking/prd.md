@@ -236,6 +236,7 @@ real-time confirmation rather than an owner approval queue
   a single calendar day; cross-midnight booking is not supported.
 - Minimum and maximum booking durations are governed by
   `BOOKING_MIN_DURATION_MINUTES` (60) and `BOOKING_MAX_DURATION_MINUTES` (180).
+- Whole duration blocks (project owner, 2026-12-06): min/max and every new booking duration must be multiples of `BOOKING_SLOT_STEP_MINUTES`. Admin changes to min/max or step must validate all three values together. With step 30, max 190 cannot be saved and a 190-minute booking cannot be created. Existing bookings are unchanged.
 - The advance booking window is governed by `BOOKING_ADVANCE_WINDOW_DAYS` (7).
 - Active-booking limits are governed by `BOOKING_ACTIVE_LIMIT_MODE` (`LIMITED`)
   and `BOOKING_MAX_ACTIVE_PER_PLAYER` (5). A booking counts as active while it is

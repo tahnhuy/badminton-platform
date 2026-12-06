@@ -21,23 +21,23 @@ import type { SeedContext, SeedPlayer } from '../context';
  * and handed to the real scheduler (MatchmakingExpiryService), which starts and completes it.
  * Upcoming recruitments use their real dates.
  */
-type MatchType = 'SINGLES' | 'DOUBLES' | 'GROUP';
-interface Spec { key: string; host: SeedPlayer; type: MatchType; start: Date; postedAt: Date; members: SeedPlayer[]; title: string; venue: Venue | null }
-interface Venue { name: string; district: string; address: string }
+export type MatchType = 'SINGLES' | 'DOUBLES' | 'GROUP';
+export interface Spec { key: string; host: SeedPlayer; type: MatchType; start: Date; postedAt: Date; members: SeedPlayer[]; title: string; venue: Venue | null }
+export interface Venue { name: string; district: string; address: string }
 
-const VENUES: Venue[] = [
+export const VENUES: Venue[] = [
   { name: 'CLB Cầu Lông Phúc Thịnh Quận 7', district: 'Quận 7', address: '18D Huỳnh Tấn Phát' },
   { name: 'Sân Cầu Lông Tân Bình Pro', district: 'Tân Bình', address: '102 Cộng Hòa' },
   { name: 'CLB Cầu Lông Hoàng Thành Quận 10', district: 'Quận 10', address: '245 Thành Thái' },
   { name: 'Nhà thi đấu Rạch Miễu', district: 'Phú Nhuận', address: '1 Hoa Phượng' },
 ];
-const TITLES: Record<MatchType, string[]> = {
+export const TITLES: Record<MatchType, string[]> = {
   SINGLES: ['Tìm bạn đánh đơn buổi tối', 'Đơn giao lưu nhẹ nhàng', 'Cần 1 bạn đánh đơn trình trung bình'],
   DOUBLES: ['Đôi giao lưu sau giờ làm', 'Ghép đôi tối cuối tuần', 'Tìm 3 bạn đánh đôi vui vẻ'],
   GROUP: ['Giao lưu nhóm cuối tuần', 'Nhóm đánh xoay vòng buổi sáng', 'Kèo đông người · ai cũng được vào sân'],
 };
-const CAPACITY: Record<MatchType, number> = { SINGLES: 2, DOUBLES: 4, GROUP: 6 };
-const DURATION: Record<MatchType, number> = { SINGLES: 90, DOUBLES: 90, GROUP: 120 };
+export const CAPACITY: Record<MatchType, number> = { SINGLES: 2, DOUBLES: 4, GROUP: 6 };
+export const DURATION: Record<MatchType, number> = { SINGLES: 90, DOUBLES: 90, GROUP: 120 };
 const APPLICATION_TIMEOUT_MIN = 1440;
 const INVITATION_TIMEOUT_MIN = 15;
 
@@ -67,23 +67,7 @@ export async function seedMatchmaking(ctx: SeedContext): Promise<void> {
   const shadow = clock.at(1, '01:00');
   let completed = 0;
   for (const spec of past) {
-    const ids = await createRecruitment(ctx, spec, shadow, lowest, highest);
-    // Members joined over the following days; the host closed the roster the day before.
-    const closeAt = new Date(Math.min(spec.start.getTime() - 12 * 3_600_000, spec.postedAt.getTime() + 2 * 86_400_000));
-    for (const [n, member] of spec.members.entries()) {
-      const joinAt = new Date(spec.postedAt.getTime() + (n + 1) * (closeAt.getTime() - spec.postedAt.getTime()) / (spec.members.length + 1));
-      await join(ctx, spec, ids.requestId, member, joinAt, n % 2 === 0 ? 'INVITE' : 'APPLY', true);
-    }
-    await closeRoster(spec.host.id, ids.requestId, closeAt);
-    await moveToRealStart(ids.requestId, spec.start, DURATION[spec.type]);
-    const completedAt = new Date(spec.start.getTime() + DURATION[spec.type] * 60_000);
-    // The real scheduler starts and completes the match (started_at/completed_at from start_at).
-    await stampAt(completedAt, () => matchmakingExpiryService.runOnce());
-    const [link] = await db.select({ matchId: matchmakingMatches.matchId }).from(matchmakingMatches).where(eq(matchmakingMatches.matchmakingRequestId, ids.requestId));
-    const [match] = await db.select({ status: matches.status }).from(matches).where(eq(matches.id, link.matchId));
-    if (match.status !== 'COMPLETED') throw new Error(`Past match ${spec.key}: status ${match.status}, expected COMPLETED`);
-    await db.update(matches).set({ updatedAt: completedAt }).where(eq(matches.id, link.matchId));
-    ctx.completedMatches.push({ matchId: link.matchId, playerIds: [spec.host.id, ...spec.members.map(m => m.id)], completedAt });
+    await runPastMatch(ctx, spec, shadow, lowest, highest);
     completed += 1;
   }
 
@@ -175,13 +159,37 @@ export async function seedMatchmaking(ctx: SeedContext): Promise<void> {
   ctx.log(`Ghép trận: ${completed} trận đã đấu; sắp tới: ${created.join('; ')}`);
 }
 
-async function levelBounds(): Promise<[number, number]> {
+/**
+ * A finished match: recruitment created at the shadow start, filled and closed by the real
+ * services, moved to its real start, then started and completed by the real scheduler.
+ */
+export async function runPastMatch(ctx: SeedContext, spec: Spec, shadow: Date, lowest: number, highest: number): Promise<void> {
+  const ids = await createRecruitment(ctx, spec, shadow, lowest, highest);
+  // Members joined over the following days; the host closed the roster the day before.
+  const closeAt = new Date(Math.min(spec.start.getTime() - 12 * 3_600_000, spec.postedAt.getTime() + 2 * 86_400_000));
+  for (const [n, member] of spec.members.entries()) {
+    const joinAt = new Date(spec.postedAt.getTime() + (n + 1) * (closeAt.getTime() - spec.postedAt.getTime()) / (spec.members.length + 1));
+    await join(ctx, spec, ids.requestId, member, joinAt, n % 2 === 0 ? 'INVITE' : 'APPLY', true);
+  }
+  await closeRoster(spec.host.id, ids.requestId, closeAt);
+  await moveToRealStart(ids.requestId, spec.start, DURATION[spec.type]);
+  const completedAt = new Date(spec.start.getTime() + DURATION[spec.type] * 60_000);
+  // The real scheduler starts and completes the match (started_at/completed_at from start_at).
+  await stampAt(completedAt, () => matchmakingExpiryService.runOnce());
+  const [link] = await db.select({ matchId: matchmakingMatches.matchId }).from(matchmakingMatches).where(eq(matchmakingMatches.matchmakingRequestId, ids.requestId));
+  const [match] = await db.select({ status: matches.status }).from(matches).where(eq(matches.id, link.matchId));
+  if (match.status !== 'COMPLETED') throw new Error(`Past match ${spec.key}: status ${match.status}, expected COMPLETED`);
+  await db.update(matches).set({ updatedAt: completedAt }).where(eq(matches.id, link.matchId));
+  ctx.completedMatches.push({ matchId: link.matchId, playerIds: [spec.host.id, ...spec.members.map(m => m.id)], completedAt });
+}
+
+export async function levelBounds(): Promise<[number, number]> {
   const rows = await db.execute(sql`SELECT MIN(id) AS lo, MAX(id) AS hi FROM skill_levels`);
   const row = rows.rows[0] as { lo: string; hi: string };
   return [Number(row.lo), Number(row.hi)];
 }
 
-async function createRecruitment(ctx: SeedContext, spec: Spec, startAt: Date, lowest: number, highest: number) {
+export async function createRecruitment(ctx: SeedContext, spec: Spec, startAt: Date, lowest: number, highest: number) {
   const draft: Record<string, unknown> = {
     matchType: spec.type, startAt: startAt.toISOString(), minSkillLevelId: lowest, maxSkillLevelId: highest,
     costNote: spec.type === 'SINGLES' ? 'Chia đôi tiền sân.' : 'Dự kiến 60.000–80.000đ/người, chia đều tiền sân.',
@@ -197,7 +205,7 @@ async function createRecruitment(ctx: SeedContext, spec: Spec, startAt: Date, lo
 }
 
 /** Invite (host → player, accepted) or Apply (player → host, accepted by the host), dated `when`. */
-async function join(ctx: SeedContext, spec: Spec, requestId: number, member: SeedPlayer, when: Date, kind: 'INVITE' | 'APPLY', accept: boolean): Promise<void> {
+export async function join(ctx: SeedContext, spec: Spec, requestId: number, member: SeedPlayer, when: Date, kind: 'INVITE' | 'APPLY', accept: boolean): Promise<void> {
   const id = await stampAt(when, async () => {
     if (kind === 'INVITE') {
       const invitation = await matchInvitationService.sendInvitation(spec.host.id, requestId, member.id) as { id?: number; invitationId?: number };
@@ -210,13 +218,14 @@ async function join(ctx: SeedContext, spec: Spec, requestId: number, member: See
     return application.id;
   });
   // Expiry keeps the configured window from the (back-dated) creation, capped at the start.
-  const timeout = (kind === 'INVITE' ? INVITATION_TIMEOUT_MIN : APPLICATION_TIMEOUT_MIN) * 60_000;
+  // Answered invitations are capped at 15 minutes; a pending one keeps the full window.
+  const timeout = (kind === 'INVITE' && accept ? INVITATION_TIMEOUT_MIN : APPLICATION_TIMEOUT_MIN) * 60_000;
   const expiresAt = new Date(Math.min(when.getTime() + timeout, spec.start.getTime()));
   await db.update(matchmakingInvitations).set({ expiresAt }).where(eq(matchmakingInvitations.id, id));
 }
 
 /** Join with the first candidate the services accept (skill range, schedule and block rules). */
-async function joinFirst(ctx: SeedContext, spec: Spec, requestId: number, candidates: SeedPlayer[], when: Date, kind: 'INVITE' | 'APPLY', accept: boolean): Promise<SeedPlayer> {
+export async function joinFirst(ctx: SeedContext, spec: Spec, requestId: number, candidates: SeedPlayer[], when: Date, kind: 'INVITE' | 'APPLY', accept: boolean): Promise<SeedPlayer> {
   for (const candidate of ctx.random.shuffle(candidates)) {
     if (candidate.id === spec.host.id || candidate.joinedAt.getTime() >= when.getTime()) continue;
     try {
@@ -230,13 +239,13 @@ async function joinFirst(ctx: SeedContext, spec: Spec, requestId: number, candid
 }
 
 /** Host closes the roster ("chốt danh sách"): creates the Match; the request row is UPDATED, so date it too. */
-async function closeRoster(hostId: number, requestId: number, when: Date): Promise<void> {
+export async function closeRoster(hostId: number, requestId: number, when: Date): Promise<void> {
   await stampAt(when, () => recruitmentLifecycleService.close(hostId, requestId));
   await db.update(matchmakingRequests).set({ closedEarlyAt: when, updatedAt: when }).where(eq(matchmakingRequests.id, requestId));
 }
 
 /** The roster was filled at the shadow start; move every scheduling column to the real start. */
-async function moveToRealStart(requestId: number, start: Date, durationMinutes: number): Promise<void> {
+export async function moveToRealStart(requestId: number, start: Date, durationMinutes: number): Promise<void> {
   await db.execute(sql`UPDATE matchmaking_requests SET start_at = ${await at('matchmaking_requests', 'start_at', start)},
     expires_at = ${await at('matchmaking_requests', 'expires_at', start)} WHERE id = ${requestId}`);
   await db.execute(sql`UPDATE matchmaking_invitations SET expires_at = LEAST(expires_at, ${ts(start)}) WHERE request_id = ${requestId}`);

@@ -6,6 +6,10 @@
 - Bản báo cáo cũ **983 dòng**, bao gồm §13–§22, được giữ nguyên tại [lịch sử](frontend-modernization-history.md). File này là nguồn trạng thái hiện tại.
 - **Ủy quyền hiện tại:** phân tích → triển khai → cleanup → kiểm chứng → cập nhật tài liệu/trạng thái → commit bằng tiếng Anh, không trailer tác giả → làm đợt kế tiếp. Không tự push. Review tổng hợp sau khi hoàn tất phạm vi đã chốt; chỉ dừng hỏi khi có blocker/quyết định mới hoặc đổi hướng.
 
+## Bổ sung theo yêu cầu ngày 2026-12-06
+
+- Gallery trang chi tiết cơ sở: **DONE**, áp dụng mẫu đã được người dùng duyệt; nền trắng, ảnh trái/thông tin phải và khung 16:10 nhỏ. Giữ nghiệp vụ và data layer; lint/build PASS, 37 E2E PASS và backend thật 390/1280 px đã kiểm tra. Xem [phạm vi và kiểm chứng](reviews/facility-gallery-layout.md). Không thuộc ủy quyền commit các đợt lịch sử; chưa commit.
+
 ## 1. Trạng thái hiện tại
 
 Có **29 mục**: **29 DONE** (D24 theo yêu cầu riêng của người dùng 27/11, chưa commit). Đây là số đợt, không phải số màn hình hay tỷ lệ hoàn thiện sản phẩm.
@@ -92,6 +96,10 @@ Trạng thái hiện tại: `NOT_STARTED` → `UX_REVIEW` → `IN_PROGRESS` → 
 - Đã dọn 92 artifact (71 ảnh/5 JSON/3 ghi chú trong evidence và 13 ảnh preview prototype), khoảng 14,55 MiB khỏi cây mã nguồn; giữ hai ảnh khoảng 0,29 MiB. Các nhận xét/quyết định/kết quả kiểm tra dạng văn bản được giữ. Không sửa code, test hoặc lịch sử commit trong lượt dọn này.
 
 ## 3. Các đợt vừa đóng và việc đang làm
+
+- 04/12/2026: người dùng yêu cầu thay footer Player theo mẫu mới sau khi không chấp nhận bản quá tối giản; khối thương hiệu, thẻ chức năng, sóng xanh và minh họa cầu lông. Owner giữ footer gọn; Feed giữ mini footer. [Phạm vi và bàn giao](reviews/footer-reference-redesign.md). Player 18/18, Owner 11/11, Feed 15/15, build/lint và dev thật PASS; người dùng đã xem/đồng ý, commit kèm bàn giao trên `refactor/ui-wave-2` theo yêu cầu push lên `origin`.
+
+- 04/12/2026: đã triển khai/kiểm chứng thiết kế lại giao diện nhắn tin theo yêu cầu tiếp theo của người dùng; không mở thêm giai đoạn modernization. Workspace/room/dock, bảng thông tin, composer và mobile; giữ API/realtime/dữ liệu. [Phạm vi và bàn giao](../../../plans/21_thiet-ke-lai-nhan-tin.md): 55/55 UI test, 3/3 E2E backend thật và build/lint PASS. Commit kèm bàn giao; chưa push.
 
 - 27/11/2026: theo yêu cầu riêng, hoàn thiện trang hồ sơ cơ sở/sân dùng chung với approvals, bảng cuộn hai chiều và bỏ khối Hồ sơ sân ghép dưới bảng; [bàn giao](reviews/admin-shared-review-page.md).
 

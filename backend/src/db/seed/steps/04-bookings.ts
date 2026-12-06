@@ -19,9 +19,9 @@ import type { SeedContext, SeedFacility, SeedPlayer } from '../context';
  * services. Past bookings use the same persistence path as createBooking minus its
  * "not in the past" and advance-window guards, then the real state sweep completes them.
  */
-type Outcome = 'PLAYED' | 'EXPIRED' | 'UPCOMING' | 'CANCELLED_BY_PLAYER' | 'CANCELLED_BY_OWNER';
+export type Outcome = 'PLAYED' | 'EXPIRED' | 'UPCOMING' | 'CANCELLED_BY_PLAYER' | 'CANCELLED_BY_OWNER';
 
-interface Plan {
+export interface Plan {
   player: SeedPlayer;
   facility: SeedFacility;
   courtId: number;
@@ -39,8 +39,14 @@ const OWNER_CANCEL_REASONS = ['Sân cần sửa đèn chiếu sáng đột xuấ
 /** Settlements created in the last 2 days use manual review (auto-credit off); step 05 decides the older ones. */
 const MANUAL_EARNING_DAYS = 2;
 
-const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-const toHhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+export const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+export const toHhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+/** Price of `[start, end)` minutes at a demo venue, from its configured hourly price bands. */
+export function priceOfBooking(facility: SeedFacility, start: number, end: number): number {
+  const prices = DEMO_FACILITIES.find(f => f.name === facility.name)!.prices;
+  return prices.reduce((sum, p) => sum + Math.max(0, Math.min(end, toMin(p.end)) - Math.max(start, toMin(p.start))) * p.price / 60, 0);
+}
 
 export async function seedBookings(ctx: SeedContext): Promise<void> {
   const { clock, random } = ctx;
@@ -58,10 +64,7 @@ export async function seedBookings(ctx: SeedContext): Promise<void> {
   // Maintenance blocks first: bookings must avoid them (the service rejects blocked slots).
   const blocks = await seedSlotBlocks(ctx, venues, reserve);
 
-  const priceOf = (facility: SeedFacility, start: number, end: number) => {
-    const prices = DEMO_FACILITIES.find(f => f.name === facility.name)!.prices;
-    return prices.reduce((sum, p) => sum + Math.max(0, Math.min(end, toMin(p.end)) - Math.max(start, toMin(p.start))) * p.price / 60, 0);
-  };
+  const priceOf = priceOfBooking;
   const nowMin = (clock.now.getTime() + 7 * 3_600_000) % 86_400_000 / 60_000;
   const plans: Plan[] = [];
   const upcoming = new Map<number, number>();
@@ -146,8 +149,21 @@ export async function seedBookings(ctx: SeedContext): Promise<void> {
   for (let i = 0; i < 5; i += 1) attempt('CANCELLED_BY_PLAYER', random.int(1, 7));
   for (let i = 0; i < 2; i += 1) attempt('CANCELLED_BY_OWNER', random.int(1, 6));
 
+  await executePlans(plans, { manualFrom: clock.at(-MANUAL_EARNING_DAYS, '00:00').getTime() });
+  const swept = await runStateSweep();
+  const counts = plans.reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.outcome]: (acc[p.outcome] ?? 0) + 1 }), {});
+  ctx.log(`Đặt sân: ${plans.length} lượt (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')}), ${blocks} khoá bảo trì; chuyển trạng thái ${swept}`);
+}
+
+/**
+ * Runs planned bookings in creation-time order through the real services (create, wallet payment,
+ * optional cancellation + refund). Owner earnings of bookings created before `options.manualFrom`
+ * (epoch ms) are credited automatically; later ones stay PENDING for Admin review. `Infinity`
+ * credits every earning automatically.
+ */
+export async function executePlans(plans: Plan[], options: { manualFrom: number }): Promise<void> {
   plans.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-  const manualFrom = clock.at(-MANUAL_EARNING_DAYS, '00:00').getTime();
+  const { manualFrom } = options;
   let ownerCancels = 0;
   for (const plan of plans) {
     const paid = plan.outcome !== 'EXPIRED';
@@ -186,13 +202,10 @@ export async function seedBookings(ctx: SeedContext): Promise<void> {
     }
   }
 
-  const swept = await runStateSweep();
-  const counts = plans.reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.outcome]: (acc[p.outcome] ?? 0) + 1 }), {});
-  ctx.log(`Đặt sân: ${plans.length} lượt (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')}), ${blocks} khoá bảo trì; chuyển trạng thái ${swept}`);
 }
 
 /** createBooking's persistence (court/pricing revalidation, overlap and block checks, pricing details) for a past date. */
-async function persistPastBooking(plan: Plan): Promise<number> {
+export async function persistPastBooking(plan: Pick<Plan, 'player' | 'courtId' | 'date' | 'start' | 'duration'>): Promise<number> {
   const persist = (bookingService as unknown as { persistBooking(input: Record<string, unknown>): Promise<number> }).persistBooking.bind(bookingService);
   const end = toHhmm(toMin(plan.start) + plan.duration);
   return persist({
@@ -205,7 +218,7 @@ async function persistPastBooking(plan: Plan): Promise<number> {
 }
 
 /** The real booking-state worker (expire holds, start, complete), then date each transition. */
-async function runStateSweep(): Promise<number> {
+export async function runStateSweep(): Promise<number> {
   let total = 0;
   for (;;) {
     const result = await bookingStateService.runOnce(500);

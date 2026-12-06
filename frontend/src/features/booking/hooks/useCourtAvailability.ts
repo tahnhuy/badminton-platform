@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { bookingService } from '../services/bookingService';
 import { ApiError } from '../../../shared/api/http-client';
 import type { CourtAvailability } from '../types/booking';
+import { useVisibilityRefresh } from '@/shared/hooks/useVisibilityRefresh';
 
 const POLL_INTERVAL_MS = 8000;
 
@@ -10,7 +11,7 @@ export type AvailabilityStatus = 'loading' | 'success' | 'error';
 export function useCourtAvailability(
   courtId: number | null,
   date: string,
-  durationMinutes: number
+  durationMinutes?: number
 ) {
   const [availability, setAvailability] = useState<CourtAvailability | null>(null);
   const [status, setStatus] = useState<AvailabilityStatus>('loading');
@@ -33,6 +34,7 @@ export function useCourtAvailability(
       setIsStale(false);
       setLastUpdatedAt(new Date());
       hasDataRef.current = true;
+      return data;
     } catch (err) {
       if (requestIdRef.current !== requestId) return;
       const message =
@@ -49,6 +51,8 @@ export function useCourtAvailability(
     }
   }, [courtId, date, durationMinutes]);
 
+  useVisibilityRefresh(() => { void load(); });
+
   useEffect(() => {
     if (courtId === null) return;
     hasDataRef.current = false;
@@ -60,7 +64,10 @@ export function useCourtAvailability(
     const timer = window.setInterval(() => {
       void load();
     }, POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      requestIdRef.current += 1;
+    };
   }, [courtId, date, durationMinutes, load]);
 
   return { availability, status, error, isStale, lastUpdatedAt, refresh: load };

@@ -9,7 +9,7 @@ export interface ConfigUiMeta {
 }
 
 export const DOMAIN_DESCRIPTIONS: Record<ConfigDomain, string> = {
-  booking: 'Cấu hình đặt sân, huỷ lượt đặt và thời gian thanh toán.',
+  booking: 'Cấu hình đặt sân, huỷ lượt đặt, thời gian thanh toán và số ảnh cơ sở.',
   tournament: 'Cấu hình tổ chức giải đấu, đăng ký và xử lý trận.',
   team: 'Cấu hình đội thi đấu đôi và lời mời thành viên.',
   matchmaking: 'Cấu hình tìm kèo, ghép trận và giới hạn bài đăng.',
@@ -23,6 +23,13 @@ export const DOMAIN_DESCRIPTIONS: Record<ConfigDomain, string> = {
 };
 
 const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
+  FACILITY_IMAGE_UPLOAD_ENABLED: {
+    label: 'Cho phép thêm và thay đổi ảnh cơ sở',
+    description: 'Khi tắt, cơ sở mới có thể tạo không ảnh. Ảnh hiện tại vẫn xem được và hồ sơ đã gửi vẫn duyệt được.',
+    booleanLabels: { true: 'Cho phép thêm ảnh', false: 'Tạm tắt thêm ảnh' },
+  },
+  FACILITY_IMAGE_MIN_COUNT: { label: 'Số ảnh cơ sở tối thiểu', description: 'Số ảnh ít nhất khi tạo cơ sở hoặc gửi bộ ảnh thay thế.', unit: 'ảnh' },
+  FACILITY_IMAGE_MAX_COUNT: { label: 'Số ảnh cơ sở tối đa', description: 'Tổng số ảnh nhiều nhất trong bộ ảnh gửi mới, kể cả ảnh giữ lại. Giới hạn kỹ thuật là 10 ảnh.', unit: 'ảnh' },
   BOOKING_ENABLED: {
     label: 'Cho phép đặt sân',
     description: 'Bật hoặc tạm tắt toàn bộ chức năng đặt sân của người chơi.',
@@ -45,7 +52,7 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
   },
   BOOKING_SLOT_STEP_MINUTES: {
     label: 'Bước giờ đặt sân',
-    description: 'Giờ bắt đầu trong ngày hiện tại được làm tròn lên mốc số phút này. Ví dụ chọn 10 phút thì các mốc là 08:00, 08:10, 08:20…',
+    description: 'Đơn vị thời lượng mỗi lượt đặt sân. Thời lượng tối thiểu, tối đa và lượt đặt phải là bội số của bước này. Giờ bắt đầu gợi ý hôm nay cũng được làm tròn theo bước.',
     optionLabels: {
       '5': '5 phút',
       '10': '10 phút',

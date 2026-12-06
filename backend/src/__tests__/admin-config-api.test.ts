@@ -7,6 +7,9 @@ import { createTestUser } from './test-helpers';
 import { clearConfigCache } from '../shared/config/config-registry';
 
 const MANAGED_KEYS = [
+  'FACILITY_IMAGE_UPLOAD_ENABLED',
+  'FACILITY_IMAGE_MIN_COUNT',
+  'FACILITY_IMAGE_MAX_COUNT',
   'BOOKING_ENABLED',
   'BOOKING_ACTIVE_LIMIT_MODE',
   'BOOKING_MAX_ACTIVE_PER_PLAYER',
@@ -51,7 +54,7 @@ describe('Admin configuration API', () => {
       .set('x-user-id', String(adminId));
 
     expect(res.status).toBe(200);
-    expect(res.body.meta).toMatchObject({ page: 1, limit: 5, total: 13, totalPages: 3 });
+    expect(res.body.meta).toMatchObject({ page: 1, limit: 5, total: 16, totalPages: 4 });
     expect(res.body.data).toHaveLength(5);
     const bookingEnabled = res.body.data.find((item: { configKey: string }) => item.configKey === 'BOOKING_ENABLED');
     expect(bookingEnabled).toMatchObject({
@@ -152,6 +155,23 @@ describe('Admin configuration API', () => {
     const audits = await db.select().from(systemConfigAudit)
       .where(eq(systemConfigAudit.configKey, 'BOOKING_SLOT_STEP_MINUTES'));
     expect(audits).toHaveLength(1);
+  });
+
+  it('rejects duration bounds and step changes that do not form complete booking blocks', async () => {
+    const change = (key: string, value: number | string) => request(app).patch(`/api/v1/admin/configs/${key}`).set('x-user-id', String(adminId)).send({ value });
+    expect((await change('BOOKING_SLOT_STEP_MINUTES', '30')).status).toBe(200);
+    const auditsBefore = await db.select().from(systemConfigAudit);
+    for (const [key, value] of [['BOOKING_MAX_DURATION_MINUTES', 190], ['BOOKING_MIN_DURATION_MINUTES', 65], ['BOOKING_SLOT_STEP_MINUTES', '20']] as const) {
+      // 20 divides the defaults 60/180, so first use an aligned-to-30 maximum of 210.
+      if (key === 'BOOKING_SLOT_STEP_MINUTES') expect((await change('BOOKING_MAX_DURATION_MINUTES', 210)).status).toBe(200);
+      const res = await change(key, value);
+      expect(res.status, JSON.stringify(res.body)).toBe(400);
+      expect(res.body.error.code).toBe('CONFIG_VALUE_INVALID');
+      expect(res.body.error.details[0].code).toBe('CROSS_KEY_RULE');
+    }
+    expect((await db.select().from(systemConfigAudit)).length).toBe(auditsBefore.length + 1);
+    expect((await request(app).get('/api/v1/admin/configs/BOOKING_MAX_DURATION_MINUTES').set('x-user-id', String(adminId))).body.data.configValue).toBe('210');
+    expect((await request(app).get('/api/v1/admin/configs/BOOKING_SLOT_STEP_MINUTES').set('x-user-id', String(adminId))).body.data.configValue).toBe('30');
   });
 
   it('validates enum, range and cross-key rules without writing', async () => {

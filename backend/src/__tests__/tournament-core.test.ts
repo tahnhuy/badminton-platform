@@ -120,6 +120,46 @@ describe('pure rules', () => {
 });
 
 describe('create and visibility', () => {
+  it('requires an active session for tournament and ranking reads', async () => {
+    const t = await openTournament(await player());
+    const paths = [
+      '/api/v1/tournaments',
+      `/api/v1/tournaments/${t.id}`,
+      `/api/v1/tournaments/${t.id}/registrations`,
+      `/api/v1/tournaments/${t.id}/bracket`,
+      `/api/v1/tournaments/${t.id}/schedule`,
+      '/api/v1/tournament-rankings?matchType=SINGLES',
+      `/api/v1/tournament-rankings/players/${t.id}`,
+    ];
+    for (const path of paths) {
+      for (const cookie of [undefined, 'sid=invalid-session']) {
+        const req = request(app).get(path);
+        if (cookie) req.set('Cookie', cookie);
+        const res = await req;
+        expect(res.status, `${path}: ${cookie ?? 'no cookie'}`).toBe(401);
+        expect(res.body.error.code).toBe('AUTH_SESSION_INVALID');
+        expect(res.body).not.toHaveProperty('data');
+      }
+    }
+  });
+
+  it.each(['PLAYER', 'COURT_OWNER', 'ADMIN'] as const)('keeps non-draft reads available to signed-in %s accounts', async role => {
+    const organizer = await player();
+    const t = await openTournament(organizer);
+    const viewerId = role === 'PLAYER' ? await player() : (await createTestUser({ role })).id;
+    for (const path of [
+      '/api/v1/tournaments',
+      `/api/v1/tournaments/${t.id}`,
+      `/api/v1/tournaments/${t.id}/registrations`,
+      `/api/v1/tournaments/${t.id}/bracket`,
+      `/api/v1/tournaments/${t.id}/schedule`,
+      '/api/v1/tournament-rankings?matchType=SINGLES',
+      `/api/v1/tournament-rankings/players/${organizer}`,
+    ]) {
+      expect((await as(viewerId).get(path)).status, path).toBe(200);
+    }
+  });
+
   it('creates a DRAFT with defaults; only Players may create', async () => {
     const organizer = await player();
     const res = await as(organizer).post('/api/v1/tournaments', body({ participantLimit: undefined }));
@@ -145,17 +185,17 @@ describe('create and visibility', () => {
     expect((await as(organizer).post('/api/v1/tournaments', body({ unknown: 1 }))).status).toBe(400);
   });
 
-  it('hides a DRAFT from visitors and other Players but not from its Organizer and Admins', async () => {
+  it('requires sign-in and hides a DRAFT from other Players but not from its Organizer and Admins', async () => {
     const organizer = await player();
     const other = await player();
     const admin = await createTestUser({ role: 'ADMIN' });
     const t = await createTournament(organizer);
     const url = `/api/v1/tournaments/${t.id}`;
-    expect((await as(null).get(url)).status).toBe(404);
+    expect((await as(null).get(url)).status).toBe(401);
     expect((await as(other).get(url)).body.error.code).toBe('TOURNAMENT_NOT_FOUND');
     expect((await as(organizer).get(url)).status).toBe(200);
     expect((await as(admin.id).get(url)).status).toBe(200);
-    expect((await as(null).get('/api/v1/tournaments')).body.data).toEqual([]);
+    expect((await as(other).get('/api/v1/tournaments')).body.data).toEqual([]);
     const mine = await as(organizer).get('/api/v1/tournaments/mine?role=organized');
     expect(mine.body.data.map((x: { id: number }) => x.id)).toEqual([t.id]);
   });
@@ -262,7 +302,7 @@ describe('detail viewer block and listing', () => {
     const organizer = await player(4);
     const t = await openTournament(organizer, { minSkillLevelId: levelIdByRank.get(3), maxSkillLevelId: levelIdByRank.get(5) });
     const url = `/api/v1/tournaments/${t.id}`;
-    expect((await as(null).get(url)).body.data.viewer).toEqual({ isOrganizer: false, registrationId: null, eligible: false, ineligibleReason: 'NOT_SIGNED_IN', canShare: false, sharedPostId: null });
+    expect((await as(null).get(url)).status).toBe(401);
     expect((await as(organizer).get(url)).body.data.viewer).toMatchObject({ isOrganizer: true, ineligibleReason: 'ORGANIZER' });
     expect((await as(await player(2)).get(url)).body.data.viewer.ineligibleReason).toBe('BELOW_MIN_LEVEL');
     expect((await as(await player(6)).get(url)).body.data.viewer.ineligibleReason).toBe('ABOVE_MAX_LEVEL');
@@ -274,12 +314,12 @@ describe('detail viewer block and listing', () => {
     expect(view).toMatchObject({ confirmedCount: 1, slotsLeft: 7, minSkillLevel: { rank: 3 }, maxSkillLevel: { rank: 5 } });
   });
 
-  it('filters the public list and the registered tab', async () => {
+  it('filters the signed-in list and the registered tab', async () => {
     const organizer = await player(4);
     const free = await openTournament(organizer, { name: 'Giải miễn phí', entryFee: 0 });
     const paid = await openTournament(organizer, { name: 'Giải có phí đôi', matchType: 'DOUBLES' });
     const strong = await openTournament(organizer, { name: 'Giải trình cao', minSkillLevelId: levelIdByRank.get(6) });
-    const ids = async (query: string, viewer: number | null = null) =>
+    const ids = async (query: string, viewer: number = organizer) =>
       (await as(viewer).get(`/api/v1/tournaments${query}`)).body.data.map((x: { id: number }) => x.id).sort();
     expect(await ids('')).toEqual([free.id, paid.id, strong.id].sort());
     expect(await ids('?free=true')).toEqual([free.id]);

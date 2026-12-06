@@ -51,3 +51,14 @@ export function naturalApiError(error: unknown, fallback: string): string {
   }
   return apiError?.message || fallback;
 }
+
+/** Validate the saved related values together with this card's drafts. */
+export function validateBookingBlockConfig(items: ConfigItem[], drafts: Record<string, string>): string | null {
+  const read = (key: string) => Number(drafts[key] ?? items.find(item => item.configKey === key)?.configValue);
+  const step = read('BOOKING_SLOT_STEP_MINUTES');
+  const min = read('BOOKING_MIN_DURATION_MINUTES');
+  const max = read('BOOKING_MAX_DURATION_MINUTES');
+  if (![step, min, max].every(Number.isSafeInteger) || step <= 0) return 'Chưa có đủ cấu hình bước giờ và thời lượng. Vui lòng tải lại.';
+  if (min % step !== 0 || max % step !== 0) return `Thời lượng tối thiểu và tối đa phải là bội số của bước đặt sân ${step} phút.`;
+  return null;
+}

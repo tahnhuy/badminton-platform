@@ -13,37 +13,30 @@ Tài liệu chi tiết và quy ước chính thức nằm trong [kiến trúc fr
 | `src/components/ui/` | Primitive shadcn/Radix như Button, Input, Dialog, DropdownMenu |
 | `src/components/common/` | UI ghép dùng chung: PageContainer/PageHeader, ContentPanel, DataTable, FilterToolbar, ConfirmDialog |
 | `src/shared/` | HTTP client, auth guard, hook và utility dùng chung; `shared/utils/cn.ts` ghép class |
-| `src/index.css` | Entry CSS, token thiết kế, base và CSS legacy còn consumer |
+| `src/index.css` | Entry CSS: Tailwind, token thiết kế và vài mặc định phần tử trong `base` |
 | `public/` | Asset tĩnh được phục vụ trực tiếp |
 | `e2e/` | Test Playwright và fixture được bảo trì |
 | `dist/` | Kết quả sinh bởi `npm run build`; sửa giao diện trong `src/` |
 
 ## CSS và giao diện hiện tại
 
-`main.tsx` import `index.css` một lần. File này nạp Tailwind CSS v4 và `tw-animate-css`, khai báo token màu/font/bo góc/đổ bóng, ánh xạ token semantic của component và giữ CSS legacy trong `@layer legacy`.
+`main.tsx` import `index.css` một lần. File này nạp Tailwind CSS v4 và `tw-animate-css`, khai báo token màu/font/bo góc/đổ bóng, ánh xạ token semantic của component và đặt vài mặc định phần tử (màu `body`, con trỏ của nút, thanh cuộn) trong `@layer base`.
 
 Thứ tự layer hiện có:
 
 ```text
-theme → base → legacy → components → utilities
+theme → base → components → utilities
 ```
 
-Layer quyết định ưu tiên CSS; nó không giới hạn selector vào một trang. Legacy vẫn có các rule toàn cục như `body`, `button`, `input`, bên cạnh các class `auth-*`.
+Layer quyết định ưu tiên CSS: class Tailwind (utilities) luôn thắng các mặc định trong `base`. Lớp `legacy` và các biến CSS cũ (`--bg-app`, `--text-primary`…) đã bỏ ở đợt giao diện 2 (2026-11-30).
 
 Giao diện đã chuyển dùng class Tailwind ngay trong component, với token như `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border-border`. Primitive dùng Radix/shadcn; icon phổ thông dùng lucide, chuyển động dùng Motion và thông báo nổi dùng Sonner. Ví dụ cách ghép trang có sẵn ở `components/common/page-layout.tsx`; các biến thể nút ở `components/ui/button-variants.ts`.
 
 Token chung trong `index.css` tác động nhiều màn. Bố cục hoặc style riêng của một trang nằm trong class của component tương ứng; thêm biến thể dùng chung ở component khi có nhu cầu tái sử dụng. Giá trị động như vị trí chat nổi, độ rộng cột hoặc zoom ảnh vẫn có thể đi qua style/CSS variable/Motion theo quy ước hiện có.
 
-## Nhận biết phần giao diện cũ
+## Phần giao diện cũ
 
-Các phần sau vẫn đang chạy và chưa chuyển hết:
-
-- `/register`: `features/auth/register-page.tsx`, `AuthLayout`/`AuthAlert` và CSS `auth-*` trong `index.css`.
-- `/courts/:courtId/date`: `features/booking/pages/SelectDatePage.tsx`, phần trình bày chính còn style inline.
-- `/facilities/:facilityId`: `features/booking/pages/FacilityDetailPage.tsx`, phần trình bày chính còn style inline.
-- Placeholder Giải đấu Player và các placeholder Admin: nội dung còn style inline, dù khung điều hướng đã chuyển.
-
-Đây là phần tương thích còn dùng, không phải mẫu để phát triển UI mới. Quy ước hiện có là giữ CSS cho consumer chưa chuyển, rồi xóa selector/import/component hết dùng sau khi thay consumer cuối; không thêm rule mới vào `@layer legacy`. Chỉ giữ file CSS không đồng nghĩa mọi trang vẫn dùng cách cũ, và hoàn thành các đợt trong kế hoạch không đồng nghĩa toàn bộ màn đã chuyển.
+Đợt giao diện 2 (2026-11-30) chuyển nốt hai trang đặt sân (`SelectDatePage`, `FacilityDetailPage`), xóa các trang placeholder, bỏ `@layer legacy` cùng biến CSS cũ và thay `Icons.tsx` bằng lucide (logo quả cầu nằm ở `components/common/shuttlecock-icon.tsx`). Mọi file giao diện giờ dựng bằng class Tailwind và token; `check:ui` kiểm tra các file trong `ui-check.config.json`. Không thêm file CSS hay biến CSS kiểu cũ.
 
 ## Khi làm một trang hoặc chức năng mới
 

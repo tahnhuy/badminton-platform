@@ -1,4 +1,5 @@
 import type { TransactionContext } from '../../contracts/TransactionContext';
+import { facilityImageService, proposedImagesOf } from '../facility/FacilityImageService';
 import { reviewDto } from '../../repositories/owner/OwnerReviewRepository';
 import { db } from '../../db';
 import { AppError } from '../../errors/AppError';
@@ -16,6 +17,8 @@ export const facilityReviewService = {
   async list(query: DashboardRangeQuery & { sort?: 'newest' | 'oldest'; search?: string; status?: 'PENDING' | 'APPROVED' | 'REJECTED'; target?: 'FACILITY' | 'COURT' }, page: number, limit: number) {
     const bounds = resolveDashboardRange(query);
     const { rows, total } = await repo.list(page, limit, { sort: query.sort, search: query.search, status: query.status, target: query.target, start: bounds.start, end: bounds.end });
+    const facilityIds = [...new Set(rows.map(row => row.facilityId ?? row.courtFacilityId).filter((id): id is number => typeof id === 'number'))];
+    const shown = await facilityImageService.listFor(facilityIds);
     const items = rows.map(row => ({
       id: row.id,
       kind: row.kind,
@@ -28,13 +31,16 @@ export const facilityReviewService = {
       courtId: row.courtId,
       facilityName: row.facilityName ?? row.courtFacilityName,
       courtName: row.courtName,
+      // Plan 20: photos shown now and photos carried by the attempt (onboarding or image change).
+      currentImages: row.facilityId ? shown.get(row.facilityId) ?? [] : [],
+      proposedImages: row.courtId ? [] : facilityImageService.proposalDto(row.submittedValues as Record<string, unknown>),
     }));
     return paginated(items, total, page, limit);
   },
   pendingCount() {
     return repo.pendingCount();
   },
-  async decide(adminId: number, facilityId: number, reviewId: number, approve: boolean, kind: 'ONBOARDING' | 'ADDRESS_CHANGE' | 'COURT_DELETION', reason?: string, courtId?: number) {
+  async decide(adminId: number, facilityId: number, reviewId: number, approve: boolean, kind: 'ONBOARDING' | 'ADDRESS_CHANGE' | 'COURT_DELETION' | 'IMAGE_CHANGE', reason?: string, courtId?: number) {
     return db.transaction(async tx => {
       const facility = await repo.lockFacility(facilityId, tx);
       if (!facility || facility.deletedAt) missing();
@@ -79,6 +85,9 @@ async function applyReviewDecision(
       if (review.submittedBy !== facility.ownerId) throw new AppError('COURT_DELETION_STALE', 409, 'Chủ sở hữu sân đã thay đổi.');
       if (!await repo.deleteCourt(courtId, tx)) throw new AppError('COURT_DELETION_ACTIVE_BOOKINGS', 409, 'Sân còn booking sắp diễn ra hoặc đang chơi. Vui lòng xử lý lịch trước khi duyệt xóa.');
     }
+  } else if (kind === 'IMAGE_CHANGE') {
+    // Plan 20: the approved set stays live until approval; approval replaces it whole.
+    if (approve) await facilityImageService.replace(facilityId, proposedImagesOf(review.submittedValues), tx);
   } else if (kind === 'ONBOARDING') {
     if ((court ?? facility).status !== 'PENDING_APPROVAL') conflict();
     if (courtId === undefined) await repo.facilityStatus(facilityId, approve ? 'ACTIVE' : 'REJECTED', tx);
@@ -135,7 +144,7 @@ async function notifyFacilityReviewDecision(
   cleanReason: string | undefined,
   reviewId: number,
 ) {
-  const kindLabel = kind === 'ONBOARDING' ? 'Hồ sơ cơ sở' : 'Yêu cầu đổi địa chỉ cơ sở';
+  const kindLabel = kind === 'ONBOARDING' ? 'Hồ sơ cơ sở' : kind === 'IMAGE_CHANGE' ? 'Yêu cầu đổi ảnh cơ sở' : 'Yêu cầu đổi địa chỉ cơ sở';
   await notifyFacilityOwner(tx, facilityId, facility.ownerId, {
     type: approve ? 'OWNER_FACILITY_REVIEW_APPROVED' : 'OWNER_FACILITY_REVIEW_REJECTED',
     title: approve ? 'Hồ sơ cơ sở đã được duyệt' : 'Hồ sơ cơ sở bị từ chối',

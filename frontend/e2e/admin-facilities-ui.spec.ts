@@ -2,13 +2,14 @@ import { chooseLocation, HCM_WARD } from './location-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseSelectOption } from './e2e-helpers';
 import { account, mockAuthApi } from './auth-ui-mocks';
+import { multipartParts, pickPhotos } from './multipart-helpers';
 const active = { id: 5, facilityCode: '#FAC-005', name: 'Cơ sở Năm', grade: 'Grade 2', address: '1 Đường Mẫu', city: 'Hồ Chí Minh', district: 'Quận 7', ward: null, phone: '0900000000', description: null, openingTime: '06:00', closingTime: '22:00', owner: { id: 2, name: 'Chủ sân Hai', phone: '0900000000', email: 'owner@example.test' }, courtStats: { totalCourts: 2, activeCourts: 1, surfaceSummary: 'PVC', specNote: '', conditionSummary: { NEEDS_MAINTENANCE: 0, UNDER_MAINTENANCE: 0, UNSPECIFIED: 0 } }, status: 'ACTIVE', statusNote: 'Đang nhận đặt sân', imageUrl: null, deletedAt: null, createdAt: '2026-11-01', updatedAt: '2026-11-01', courts: [{ id: 9, name: 'Sân Chín', status: 'PENDING_APPROVAL', deletedAt: null, description: null }] };
 const suspended = { ...active, id: 6, name: 'Cơ sở Sáu', status: 'SUSPENDED' };
 async function list(page: Page, rows = [active, suspended]) {
-  const queries: URLSearchParams[] = [], writes: { method: string; path: string; body: any }[] = [];
+  const queries: URLSearchParams[] = [], writes: { method: string; path: string; body: any; images?: number }[] = [];
   await mockAuthApi(page, { user: account('ADMIN'), handlers: {
     '/api/v1/admin/facilities': route => {
-      if (route.request().method() !== 'GET') { writes.push({ method: route.request().method(), path: '', body: route.request().postDataJSON() }); return route.fulfill({ json: { data: active } }); }
+      if (route.request().method() !== 'GET') { const parts = multipartParts(route.request()); writes.push({ method: route.request().method(), path: '', body: parts.payload, images: parts.images }); return route.fulfill({ json: { data: active } }); }
       queries.push(new URL(route.request().url()).searchParams); return route.fulfill({ json: { data: { items: rows, meta: { page: 1, limit: 10, total: rows.length, totalPages: 2 }, stats: { totalFacilities: 2, provincesCovered: 1, quarterGrowth: 0, totalBwfCourts: 4, yonexCount: 0, pvcCount: 4, activeFacilities: 1, sellingRate: 50, suspendedFacilities: 1, pendingViolations: 0 } } } });
     },
     ...Object.fromEntries([5, 6].map(id => [`/api/v1/admin/facilities/${id}`, (route: any) => { writes.push({ method: route.request().method(), path: `/${id}`, body: route.request().postData() ? route.request().postDataJSON() : null }); return route.fulfill({ status: route.request().method() === 'DELETE' ? 204 : 200, ...(route.request().method() === 'DELETE' ? {} : { json: { data: active } }) }); }])),
@@ -17,11 +18,21 @@ async function list(page: Page, rows = [active, suspended]) {
 for (const width of [390, 1280]) test(`facilities and create modal stay within ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 950 }); await list(page); await expect(page.getByRole('link', { name: 'Hồ sơ duyệt', exact: true })).toHaveCount(2); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0); await page.getByRole('button', { name: 'Thêm cơ sở mới', exact: true }).click(); await expect(page.getByRole('dialog').getByLabel('Số lượng sân')).toHaveValue('4'); await expect(page.getByRole('dialog').getByRole('combobox', { name: /^Tỉnh \/ thành phố/ })).toContainText('Chọn địa phương'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0); await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toHaveCount(0);
 });
-test('facility create keeps validation and the untrimmed payload/defaults', async ({ page }) => {
-  const { writes } = await list(page); await page.getByRole('button', { name: 'Thêm cơ sở mới', exact: true }).click(); const d = page.getByRole('dialog'); await d.getByRole('button', { name: 'Tạo cơ sở', exact: true }).click(); await expect(d.getByText('Vui lòng nhập tên cơ sở', { exact: true })).toBeVisible(); expect(writes).toEqual([]);
+for (const enabled of [true, false]) test(`facility create keeps validation and payload with photo upload ${enabled}`,  async ({ page }) => {
+  const { writes } = await list(page);
+  await page.route('**/api/v1/facilities/image-policy', route => route.fulfill({ json: { data: { enabled, min: 3, max: 10 } } }));
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await page.getByRole('button', { name: 'Thêm cơ sở mới', exact: true }).click(); const d = page.getByRole('dialog'); await d.getByRole('button', { name: 'Tạo cơ sở', exact: true }).click(); await expect(d.getByText('Vui lòng nhập tên cơ sở', { exact: true })).toBeVisible(); expect(writes).toEqual([]);
   for (const [label, value] of [['Tên cụm sân / cơ sở', '  Cơ sở Mới  '], ['Địa chỉ chi tiết', '  123 Đường Mẫu  '], ['Họ & Tên chủ sân', 'Chủ sân Mới'], ['Số điện thoại', '0900000000'], ['Email đăng ký quản lý', 'owner.new@example.test']]) await d.getByLabel(label, { exact: false }).fill(value);
   await chooseLocation(page, 'city', 'Hồ Chí Minh', d); await chooseLocation(page, 'ward', 'Phường Gò Vấp', d);
-  await d.getByRole('button', { name: 'Tạo cơ sở', exact: true }).click(); await expect(d).toHaveCount(0); expect(writes[0].body).toEqual({ name: '  Cơ sở Mới  ', address: '  123 Đường Mẫu  ', city: '79', ward: HCM_WARD.code, district: '', ownerName: 'Chủ sân Mới', ownerPhone: '0900000000', ownerEmail: 'owner.new@example.test', courtCount: 4 });
+  if (enabled) {
+    await d.getByRole('button', { name: 'Tạo cơ sở', exact: true }).click(); await expect(d.getByRole('alert').filter({ hasText: 'Cần ít nhất 3 ảnh cơ sở.' })).toBeVisible(); expect(writes).toEqual([]);
+    await pickPhotos(d, 3);
+  } else {
+    await expect(d.getByRole('button', { name: 'Chọn ảnh', exact: true })).toBeHidden();
+  }
+  await d.getByRole('button', { name: 'Tạo cơ sở', exact: true }).click(); await expect(d).toHaveCount(0); expect(writes[0].body).toEqual({ name: '  Cơ sở Mới  ', address: '  123 Đường Mẫu  ', city: '79', ward: HCM_WARD.code, district: '', ownerName: 'Chủ sân Mới', ownerPhone: '0900000000', ownerEmail: 'owner.new@example.test', courtCount: 4, amenities: [], rules: null });
+  expect(writes[0].images).toBe(enabled ? 3 : 0);
 });
 test('suspend/reactivate/delete keep their existing availability and exact requests', async ({ page }) => {
   const { writes } = await list(page); await page.getByRole('button', { name: 'Tạm đình chỉ cơ sở', exact: true }).click(); const d = page.getByRole('dialog'); await page.keyboard.press('Escape'); await expect(d).toBeVisible(); await page.mouse.click(2, 2); await expect(d).toBeVisible(); await expect(d.getByRole('button', { name: 'Đóng', exact: true })).toHaveCount(0); await chooseSelectOption(d.getByLabel('Lý do tạm đình chỉ'), 'TOS_VIOLATION'); await d.getByLabel('Ghi chú nội bộ Admin').fill('Ghi chú giữ hành vi cũ'); await d.getByRole('button', { name: 'Xác nhận đình chỉ', exact: true }).click(); await expect(d).toHaveCount(0); expect(writes[0]).toEqual({ method: 'PATCH', path: '/5', body: { status: 'SUSPENDED', reason: 'TOS_VIOLATION', note: 'Ghi chú giữ hành vi cũ' } });
@@ -92,4 +103,22 @@ test('Admin reads the deletion reason and approves through the court deletion en
   await expect(page.getByRole('button', { name: 'Từ chối hồ sơ', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Duyệt xóa sân', exact: true }).click();
   await expect.poll(() => commands[0]).toEqual({ path: '/api/v1/admin/facilities/5/courts/9/deletion-requests/approve', body: { reviewId: 10 } });
+});
+
+test('Admin facility form uses configured photo limits, including changes while open', async ({ page }) => {
+  const { writes } = await list(page);
+  const limits = { enabled: true, min: 2, max: 4 };
+  await page.route('**/api/v1/facilities/image-policy', route => route.fulfill({ json: { data: limits } }));
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await page.getByRole('button', { name: 'Thêm cơ sở mới', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('0/4 ảnh · cần tối thiểu 2 ảnh');
+  await pickPhotos(dialog, 1);
+  await dialog.getByRole('button', { name: 'Tạo cơ sở', exact: true }).click();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'Cần ít nhất 2 ảnh cơ sở.' })).toBeVisible();
+  expect(writes).toHaveLength(0);
+  limits.min = 5; limits.max = 6;
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await expect(dialog).toContainText('1/6 ảnh · cần tối thiểu 5 ảnh');
+  await expect(dialog.getByRole('alert').filter({ hasText: 'Cần ít nhất 5 ảnh cơ sở.' })).toBeVisible();
 });

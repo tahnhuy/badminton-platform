@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  CheckShieldIcon,
-  CourtIcon,
-  ReportIcon,
-  TournamentIcon,
-  UsersIcon,
-  WalletIcon,
-} from '../../../../components/common/Icons';
+import { Flag, LayoutGrid, ShieldCheck, Trophy, Users, Wallet } from 'lucide-react';
 import type { DashboardKpis } from '../types/dashboard';
 import { MetricCard } from './MetricCard';
 
@@ -42,11 +35,11 @@ export const KpiBentoGrid: React.FC<KpiBentoGridProps> = ({ kpis, isLoading }) =
   const reports = kpis?.reports;
 
   return (
-    <div className="dashboard-kpi-grid grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy={isLoading}>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy={isLoading}>
       <MetricCard
         label="Người chơi"
         value={users ? formatNumber(users.totalPlayers) : '—'}
-        icon={<UsersIcon size={20} color="var(--color-brand)" />}
+        icon={<Users className="size-5 text-primary" />}
         tone="success"
         isLoading={isLoading}
         stats={[
@@ -61,7 +54,7 @@ export const KpiBentoGrid: React.FC<KpiBentoGridProps> = ({ kpis, isLoading }) =
       <MetricCard
         label="Chờ phê duyệt"
         value={facilities ? formatNumber(facilities.pendingApproval) : '—'}
-        icon={<CheckShieldIcon size={20} color="var(--color-caution)" />}
+        icon={<ShieldCheck className="size-5 text-caution" />}
         tone="warning"
         isLoading={isLoading}
         footnote="Cơ sở do chủ sân gửi đang chờ Admin duyệt."
@@ -70,7 +63,7 @@ export const KpiBentoGrid: React.FC<KpiBentoGridProps> = ({ kpis, isLoading }) =
       <MetricCard
         label="Đặt sân & doanh thu ước tính"
         value={bookings ? formatNumber(bookings.totalBookings) : '—'}
-        icon={<WalletIcon size={20} color="var(--color-brand-accent)" />}
+        icon={<Wallet className="size-5 text-brand-accent" />}
         isLoading={isLoading}
         stats={[
           { label: 'Tỷ lệ lấp sân', value: bookings ? formatPercent(bookings.slotFillRate) : '—' },
@@ -86,7 +79,7 @@ export const KpiBentoGrid: React.FC<KpiBentoGridProps> = ({ kpis, isLoading }) =
       <MetricCard
         label="Giải đấu"
         value={tournaments ? formatNumber(tournaments.inProgress) : '—'}
-        icon={<TournamentIcon size={20} color="var(--color-info)" />}
+        icon={<Trophy className="size-5 text-info" />}
         isLoading={isLoading}
         stats={[
           {
@@ -106,7 +99,7 @@ function renderFacilitiesKpi(facilities: { totalFacilities: number; totalCourts:
   return <MetricCard
     label="Cơ sở & sân"
     value={facilities ? formatNumber(facilities.totalFacilities) : '—'}
-    icon={<CourtIcon size={20} color="var(--color-info)" />}
+    icon={<LayoutGrid className="size-5 text-info" />}
     isLoading={isLoading}
     stats={[
       { label: 'Tổng số sân', value: facilities ? formatNumber(facilities.totalCourts) : '—' },
@@ -119,7 +112,7 @@ function renderReportsKpi(reports: { unresolved: number; } | undefined, isLoadin
   return <MetricCard
     label="Báo cáo chưa xử lý"
     value={reports ? formatNumber(reports.unresolved) : '—'}
-    icon={<ReportIcon size={20} color="var(--color-danger)" />}
+    icon={<Flag className="size-5 text-danger" />}
     tone={reports && reports.unresolved > 0 ? 'danger' : 'default'}
     isLoading={isLoading}
     footnote="Báo cáo vi phạm đang ở trạng thái OPEN." />;

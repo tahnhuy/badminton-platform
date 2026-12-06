@@ -10,7 +10,13 @@ export interface Facility {
   id: number; name: string; description: string | null; phone: string; address: string; ward: string | null;
   district: string; city: string; provinceCode?: string | null; wardCode?: string | null; openingTime: string; closingTime: string;
   status: string; updatedAt: string; courtCount?: number; courts?: Court[]; latestOnboardingReview?: Review | null; pendingAddressReview?: Review | null;
+  /** Plan 20 */
+  amenities?: string[]; rules?: string | null; images?: FacilityImage[];
+  pendingImageChange?: { reviewId: number; submittedAt: string; images: { url: string; thumbUrl: string }[] } | null;
+  lastImageRejection?: { reviewId: number; reason: string | null; reviewedAt: string | null } | null;
 }
+/** A photo shown for a facility (first = cover). */
+export interface FacilityImage { id: number; position: number; url: string; thumbUrl: string }
 export interface StandardDefinition { code: string; name: string; requiresExpiry: boolean }
 export interface StandardClaim { id: number; standardCode: string; standardName: string; status: string; surfaceBrand: string; surfaceModel: string; issuer: string; referenceNo: string; issuedAt: string | null; expiresAt: string | null; rejectionReason: string | null; reviewedAt: string | null; createdAt: string; evidenceMediaIds: number[] }
 export interface Pricing { id: number; startTime: string; endTime: string; pricePerHour: number; validFrom: string; validTo: string | null }

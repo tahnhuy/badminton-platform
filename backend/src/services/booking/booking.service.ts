@@ -1,4 +1,5 @@
 import { courtOccupancyRepository } from '../../repositories/facility/CourtOccupancyRepository';
+import { facilityImageService, type FacilityImageDto } from '../facility/FacilityImageService';
 import { db } from '../../db';
 import { courtRepository, CourtSummary } from '../../repositories/facility/CourtRepository';
 import { courtStandardRepository } from '../../repositories/facility/CourtStandardRepository';
@@ -48,6 +49,9 @@ export interface CourtSearchInput {
   date?: string;
   startTime?: string;
   endTime?: string;
+  /** Plan 20 */
+  amenities?: string[];
+  sort?: 'price_asc' | 'price_desc' | 'name';
   page: number;
   limit: number;
 }
@@ -90,9 +94,40 @@ export interface FacilitySearchItemDTO {
   facility: CourtSummaryDTO['facility'];
   priceFrom: number | null;
   courts: { id: number; name: string; description: string | null; priceFrom: number | null }[];
+  /** Plan 20: bookable priced courts of the facility. */
+  courtCount: number;
+  /** Plan 20: courts free in the requested window; null without a window. */
+  availableCourtCount: number | null;
+  amenities: string[];
+  /** Plan 20: cover photo, or null when the facility has none. */
+  cover: { url: string; thumbUrl: string } | null;
+  images: FacilityImageDto[];
+}
+
+/** Plan 20: one court of a facility on one day: free intervals and busy ranges (no booker identity). */
+export interface FacilityCourtScheduleDTO {
+  id: number;
+  name: string;
+  condition: string | null;
+  intervals: FreeInterval[];
+  busy: { startTime: string; endTime: string; kind: 'BOOKED' | 'BLOCKED' }[];
+}
+
+export interface FacilityAvailabilityDTO {
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
+  slotStepMinutes: number;
+  date: string;
+  durationMinutes: number | null;
+  openingTime: string;
+  closingTime: string;
+  courts: FacilityCourtScheduleDTO[];
 }
 
 export interface CourtAvailabilityDTO {
+  minDurationMinutes: number;
+  maxDurationMinutes: number;
+  slotStepMinutes: number;
   date: string;
   durationMinutes: number | null;
   court: { id: number; name: string; description: string | null; status: string };
@@ -151,6 +186,12 @@ export interface FacilityCourtDTO {
   description: string | null;
   status: string;
   priceFrom: number | null;
+  /** Plan 20: highest hourly price on the date. */
+  priceTo: number | null;
+  surfaceType: string | null;
+  surfaceBrand: string | null;
+  surfaceThicknessMm: number | null;
+  condition: string | null;
   standards: { code: string; name: string; reviewedAt: Date | null }[];
 }
 
@@ -167,6 +208,11 @@ export interface FacilityDetailDTO {
   openingTime: string;
   closingTime: string;
   courts: FacilityCourtDTO[];
+  /** Plan 20 */
+  amenities: string[];
+  rules: string | null;
+  images: FacilityImageDto[];
+  priceRange: { min: number; max: number } | null;
 }
 
 interface BookingJoinedRow {
@@ -313,26 +359,93 @@ export class BookingService {
    * Facilities are ordered by their lowest matching price, then id, so pages are stable.
    */
   async searchFacilities(input: CourtSearchInput) {
-    const matching = await this.findMatchingCourts(input);
+    const { matching, bookable } = await this.matchCourts(input);
     const groups = new Map<number, FacilitySearchItemDTO>();
     for (const court of matching) {
-      const group = groups.get(court.facility.id) ?? { facility: court.facility, priceFrom: null, courts: [] };
+      const group = groups.get(court.facility.id) ?? {
+        facility: court.facility, priceFrom: null, courts: [], courtCount: bookable.get(court.facility.id) ?? 0,
+        availableCourtCount: null, amenities: [], cover: null, images: [],
+      };
       group.courts.push({ id: court.id, name: court.name, description: court.description, priceFrom: court.priceFrom });
       if (court.priceFrom != null) {
         group.priceFrom = group.priceFrom == null ? court.priceFrom : Math.min(group.priceFrom, court.priceFrom);
       }
       groups.set(court.facility.id, group);
     }
-    const items = [...groups.values()];
+    const hasWindow = Boolean(input.date && input.startTime && input.endTime);
+    const amenities = await courtRepository.facilityAmenities([...groups.keys()]);
+    let items = [...groups.values()];
     for (const item of items) {
       item.courts.sort((a, b) => (a.priceFrom ?? 0) - (b.priceFrom ?? 0)
         || a.name.localeCompare(b.name, 'vi', { numeric: true }) || a.id - b.id);
+      item.amenities = amenities.get(item.facility.id) ?? [];
+      item.availableCourtCount = hasWindow ? item.courts.length : null;
     }
-    items.sort((a, b) => (a.priceFrom ?? 0) - (b.priceFrom ?? 0) || a.facility.id - b.facility.id);
-    return paginate(items, input.page, input.limit);
+    // Plan 20: facilities having every requested amenity.
+    if (input.amenities?.length) items = items.filter(item => input.amenities!.every((code: string) => item.amenities.includes(code)));
+    items.sort(facilityOrder(input.sort));
+    const page = paginate(items, input.page, input.limit);
+    const photos = await facilityImageService.listFor(page.items.map(item => item.facility.id));
+    for (const item of page.items) {
+      item.images = photos.get(item.facility.id) ?? [];
+      const cover = item.images[0];
+      item.cover = cover ? { url: cover.url, thumbUrl: cover.thumbUrl } : null;
+    }
+    return page;
+  }
+
+  /** Plan 20: every court of an ACTIVE facility on one day, for the facility page schedule and quick booking. */
+  async getFacilityAvailability(facilityId: number, date: string, durationMinutes?: number | null): Promise<FacilityAvailabilityDTO> {
+    const result = await courtRepository.findFacilityWithCourts(facilityId, date);
+    if (!result) throw new NotFoundError('Facility not found', 'FACILITY_NOT_FOUND');
+    const { facility, courts } = result;
+    const ids = courts.map(court => court.id);
+    const now = new Date();
+    const [pricings, occupied, blocked, config] = await Promise.all([
+      Promise.all(ids.map(id => courtRepository.findPricingsForDate(id, date))),
+      bookingRepository.findActiveIntervalsForCourts(ids, date, now),
+      courtOccupancyRepository.activeBlocks(ids, date),
+      bookingConfig.get(),
+    ]);
+    const notBefore = notBeforeMinutesForDate(date, now, config.slotStepMinutes);
+    return {
+      date,
+      durationMinutes: durationMinutes ?? null,
+      slotStepMinutes: config.slotStepMinutes,
+      minDurationMinutes: config.minDurationMinutes,
+      maxDurationMinutes: config.maxDurationMinutes,
+      openingTime: facility.openingTime,
+      closingTime: facility.closingTime,
+      courts: courts.map((court, index) => {
+        const booked = occupied.filter((row: { courtId: number }) => row.courtId === court.id);
+        const blocks = blocked.filter(row => row.courtId === court.id);
+        return {
+          id: court.id,
+          name: court.name,
+          condition: court.condition,
+          intervals: computeFreeIntervals({
+            openingTime: facility.openingTime,
+            closingTime: facility.closingTime,
+            pricings: toPricingIntervals(pricings[index]),
+            occupied: [...booked, ...blocks],
+            durationMinutes: durationMinutes ?? null,
+            notBeforeMinutes: notBefore,
+          }),
+          busy: [
+            ...booked.map((row: { startTime: string; endTime: string }) => ({ startTime: row.startTime, endTime: row.endTime, kind: 'BOOKED' as const })),
+            ...blocks.map(row => ({ startTime: row.startTime, endTime: row.endTime, kind: 'BLOCKED' as const })),
+          ].sort((a, b) => a.startTime.localeCompare(b.startTime)),
+        };
+      }),
+    };
   }
 
   private async findMatchingCourts(input: Omit<CourtSearchInput, 'page' | 'limit'>): Promise<CourtSummaryDTO[]> {
+    return (await this.matchCourts(input)).matching;
+  }
+
+  /** Matching courts plus, per facility, how many bookable priced courts it has (plan 20). */
+  private async matchCourts(input: Omit<CourtSearchInput, 'page' | 'limit'>): Promise<{ matching: CourtSummaryDTO[]; bookable: Map<number, number> }> {
     const pricingDate = input.date ?? todayInAppTimezone();
     const rows = await courtRepository.findAllBookableCourts({
       name: input.name,
@@ -353,7 +466,9 @@ export class BookingService {
     }
 
     matching.sort((a, b) => (a.priceFrom ?? 0) - (b.priceFrom ?? 0));
-    return matching;
+    const bookable = new Map<number, number>();
+    for (const row of priced) bookable.set(row.facilityId, (bookable.get(row.facilityId) ?? 0) + 1);
+    return { matching, bookable };
   }
 
   async getCourtAvailability(
@@ -387,6 +502,9 @@ export class BookingService {
     return {
       date,
       durationMinutes: durationMinutes ?? null,
+      slotStepMinutes: config.slotStepMinutes,
+      minDurationMinutes: config.minDurationMinutes,
+      maxDurationMinutes: config.maxDurationMinutes,
       court: {
         id: court.courtId,
         name: court.courtName,
@@ -415,12 +533,13 @@ export class BookingService {
     }
     if (
       input.durationMinutes < config.minDurationMinutes ||
-      input.durationMinutes > config.maxDurationMinutes
+      input.durationMinutes > config.maxDurationMinutes ||
+      input.durationMinutes % config.slotStepMinutes !== 0
     ) {
       throw new AppError(
         'BOOKING_DURATION_OUT_OF_RANGE',
         400,
-        `Duration must be between ${config.minDurationMinutes} and ${config.maxDurationMinutes} minutes`
+        `Duration must be between ${config.minDurationMinutes} and ${config.maxDurationMinutes} minutes and a multiple of ${config.slotStepMinutes}`
       );
     }
 
@@ -868,6 +987,10 @@ export class BookingService {
       openingTime: facility.openingTime,
       closingTime: facility.closingTime,
       courts: courts.map(court => ({ ...court, standards: standards.get(court.id) ?? [] })),
+      amenities: facility.amenities ?? [],
+      rules: facility.rules ?? null,
+      images: await facilityImageService.listOne(facility.id),
+      priceRange: priceRangeOf(courts),
     };
   }
 
@@ -1396,3 +1519,18 @@ export const matchBookingPort: MatchBookingPort = {
   createMatchHold: (input) => bookingService.createMatchHold(input),
   releaseMatchHold: (input) => bookingService.releaseMatchHold(input),
 };
+
+/** Plan 20: result order of the facility search. */
+function facilityOrder(sort: CourtSearchInput['sort']) {
+  return (a: FacilitySearchItemDTO, b: FacilitySearchItemDTO) => {
+    if (sort === 'name') return a.facility.name.localeCompare(b.facility.name, 'vi', { numeric: true }) || a.facility.id - b.facility.id;
+    const price = (a.priceFrom ?? 0) - (b.priceFrom ?? 0);
+    return (sort === 'price_desc' ? -price : price) || a.facility.id - b.facility.id;
+  };
+}
+
+function priceRangeOf(courts: { priceFrom: number | null; priceTo: number | null }[]) {
+  const lows = courts.flatMap(court => court.priceFrom == null ? [] : [court.priceFrom]);
+  const highs = courts.flatMap(court => court.priceTo == null ? [] : [court.priceTo]);
+  return lows.length ? { min: Math.min(...lows), max: Math.max(...highs, ...lows) } : null;
+}

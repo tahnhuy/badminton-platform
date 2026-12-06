@@ -42,12 +42,16 @@ describe('demo seed', { timeout: 300_000 }, () => {
     });
     expect(stdout).toContain('Kiểm tra:');
     expect(stdout).toContain('đối soát Tài chính 0 chỗ lệch');
+    // The seed's own check that scheduled data is continuous from today to the end of the demo timeline.
+    expect(stdout).toContain('dữ liệu liên tục đến 2027-01-31');
 
     const db = new Client({ connectionString: url });
     await db.connect();
     try {
       const count = async (query: string) => Number((await db.query(query)).rows[0].n);
-      expect(await count(`SELECT COUNT(*) AS n FROM users WHERE role = 'PLAYER'`)).toBe(40);
+      // 40 demo players plus the second featured account (ng.nhathuy1025@gmail.com).
+      expect(await count(`SELECT COUNT(*) AS n FROM users WHERE role = 'PLAYER'`)).toBe(41);
+      expect(await count(`SELECT COUNT(*) AS n FROM users WHERE role = 'PLAYER' AND email = 'ng.nhathuy1025@gmail.com'`)).toBe(1);
       expect(await count(`SELECT COUNT(*) AS n FROM users WHERE email = 'chatok111111@gmail.com'`)).toBe(1);
       expect(await count(`SELECT COUNT(*) AS n FROM bookings`)).toBeGreaterThan(100);
       expect(await count(`SELECT COUNT(*) AS n FROM matches WHERE status = 'COMPLETED'`)).toBeGreaterThan(10);

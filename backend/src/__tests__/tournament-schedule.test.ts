@@ -68,10 +68,11 @@ describe('schedule', () => {
     // Semi 2: feeders end 09:30 + 15 rest = 09:45. Final: semis end 10:15/10:30 + 15 = 10:45.
     expect(items.filter(m => m.roundIndex === 1).map(m => m.scheduledAt)).toEqual([at(90), at(105)]);
     expect(items.find(m => m.roundIndex === 2)!.scheduledAt).toBe(at(165));
-    // Visitors see the schedule without the Organizer's warnings.
-    const publicView = await api(null).get(`/api/v1/tournaments/${tournamentId}/schedule`);
-    expect(publicView.body.data).not.toHaveProperty('warnings');
-    expect(publicView.body.data.matches).toHaveLength(7);
+    // Signed-in spectators see the schedule without the Organizer's warnings.
+    const spectatorView = await api(await player()).get(`/api/v1/tournaments/${tournamentId}/schedule`);
+    expect(spectatorView.status).toBe(200);
+    expect(spectatorView.body.data).not.toHaveProperty('warnings');
+    expect(spectatorView.body.data.matches).toHaveLength(7);
   });
 
   it('saves a manual edit with warnings, forbids other users, and locks started matches', async () => {

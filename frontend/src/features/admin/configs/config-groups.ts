@@ -1,6 +1,6 @@
 import type { ConfigDomain } from './types/config';
 
-export type ConfigGroupKind = 'pair' | 'mode-number' | 'toggle-number';
+export type ConfigGroupKind = 'pair' | 'mode-number' | 'toggle-number' | 'toggle-pair';
 
 export interface ConfigGroupDefinition {
   id: string;
@@ -29,11 +29,16 @@ export const HIDDEN_CONFIG_KEYS: ReadonlySet<string> = new Set([
 
 export const CONFIG_GROUPS: ConfigGroupDefinition[] = [
   {
+    id: 'facility-image-count', domain: 'booking', kind: 'toggle-pair', title: 'Cho phép thêm và thay đổi ảnh cơ sở',
+    description: 'Bật để chọn số ảnh tối thiểu và tối đa, từ 1 đến 10 ảnh. Khi tắt, cơ sở mới có thể tạo không ảnh; ảnh hiện tại và hồ sơ đã gửi được giữ nguyên.',
+    keys: ['FACILITY_IMAGE_UPLOAD_ENABLED', 'FACILITY_IMAGE_MIN_COUNT', 'FACILITY_IMAGE_MAX_COUNT'],
+  },
+  {
     id: 'booking-duration',
     domain: 'booking',
     kind: 'pair',
     title: 'Thời lượng đặt sân',
-    description: 'Khoảng thời gian hợp lệ cho mỗi lượt đặt sân. Thời lượng tối thiểu không được lớn hơn tối đa.',
+    description: 'Thời lượng tối thiểu không được lớn hơn tối đa; cả hai phải là bội số của bước đặt sân.',
     keys: ['BOOKING_MIN_DURATION_MINUTES', 'BOOKING_MAX_DURATION_MINUTES'],
   },
   {

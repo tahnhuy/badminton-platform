@@ -1,6 +1,7 @@
 import { chooseLocation } from '../location-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { createE2EUser, loginViaUi, resetDatabase, vnDate } from '../e2e-helpers';
+import { pickPhotos } from '../multipart-helpers';
 
 async function createFacility(page: Page) {
   await page.goto('/owner');
@@ -11,6 +12,7 @@ async function createFacility(page: Page) {
   await page.getByLabel('Địa chỉ').fill('1 Duong E2E');
   await chooseLocation(page, 'city', 'Hồ Chí Minh');
   await chooseLocation(page, 'ward', 'Phường Gò Vấp');
+  await pickPhotos(page.getByRole('main'), 3); // plan 20: 3–10 photos are required
   const response = page.waitForResponse(
     (res) => res.url().endsWith('/api/v1/owner/facilities') && res.request().method() === 'POST'
   );
@@ -113,12 +115,50 @@ test.describe('Demo: owner onboarding + admin approval', () => {
 
     const facilityCard = playerPage.getByRole('article', { name: 'Owner E2E Club' });
     await expect(facilityCard).toBeVisible();
-    await expect(facilityCard.getByRole('link', { name: /Sân E2E 01/ })).toBeVisible();
+    // Plan 20 card: cover photo from the owner's submission, free courts in the window, facility links.
+    await expect(facilityCard.getByRole('img', { name: 'Ảnh Owner E2E Club' })).toBeVisible();
+    await expect(facilityCard.getByText('Còn trống 1/1 sân')).toBeVisible();
     await expect(facilityCard.getByText('100.000đ', { exact: true })).toBeVisible();
-    await expect(facilityCard.getByRole('link', { name: /Sân E2E 01/ })).toHaveAttribute(
-      'href',
-      new RegExp(`/courts/${courtId}`)
-    );
+    await expect(facilityCard.getByRole('link', { name: 'Owner E2E Club', exact: true })).toHaveAttribute('href', new RegExp(`/facilities/${facilityId}\\?date=${vnDate(1)}`));
+    expect(courtId).toBeGreaterThan(0);
+
+    // The search window reaches quick booking and its existing checkout without creating a hold.
+    const bookingWrites: string[] = [];
+    playerPage.on('request', request => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/bookings') bookingWrites.push(request.url());
+    });
+    await facilityCard.getByRole('link', { name: 'Đặt sân tại Owner E2E Club' }).click();
+    const quick = playerPage.getByRole('form', { name: 'Đặt sân nhanh' });
+    await expect(quick.getByRole('combobox', { name: 'Giờ bắt đầu' })).toContainText('10:00');
+    await quick.getByRole('combobox', { name: 'Sân', exact: true }).click();
+    await playerPage.getByRole('option', { name: 'Sân E2E 01', exact: true }).click();
+    await expect(quick).toContainText('100.000đ');
+    await quick.getByRole('button', { name: 'Đặt sân ngay' }).click();
+    await expect(playerPage).toHaveURL(new RegExp(`/bookings/new\\?courtId=${courtId}&date=${vnDate(1)}&startTime=10:00&durationMinutes=60$`));
+    await expect(playerPage.getByRole('heading', { name: 'Xác nhận thông tin & Thanh toán' })).toBeVisible();
+    expect(bookingWrites).toEqual([]);
+
+    // Submitted replacement photos stay private until the Admin approves the new set.
+    await playerPage.goto(`/facilities/${facilityId}?date=${vnDate(1)}`);
+    const cover = playerPage.getByRole('img', { name: 'Ảnh bìa Owner E2E Club' });
+    await expect(cover).toBeVisible();
+    const originalCover = await cover.getAttribute('src');
+    await page.goto(`/owner/facilities?facilityId=${facilityId}`);
+    await page.getByRole('button', { name: 'Đổi ảnh', exact: true }).click();
+    const photoDialog = page.getByRole('dialog', { name: 'Đổi ảnh cơ sở' });
+    await pickPhotos(photoDialog, 1);
+    await photoDialog.getByRole('button', { name: 'Thao tác ảnh 4' }).click();
+    await page.getByRole('menuitem', { name: 'Đặt làm ảnh bìa' }).click();
+    await photoDialog.getByRole('button', { name: 'Gửi Admin duyệt' }).click();
+    await expect(page.getByRole('region', { name: 'Bộ ảnh chờ duyệt' })).toBeVisible();
+    await playerPage.reload();
+    await expect(cover).toHaveAttribute('src', originalCover!);
+    await adminPage.goto(`/admin/courts/${facilityId}/reviews`);
+    await adminPage.getByRole('button', { name: 'Duyệt bộ ảnh mới' }).click();
+    await expect(adminPage.getByRole('button', { name: 'Duyệt bộ ảnh mới' })).toHaveCount(0);
+    await playerPage.reload();
+    await expect(cover).toBeVisible();
+    await expect(cover).not.toHaveAttribute('src', originalCover!);
 
     await adminContext.close();
     await playerContext.close();

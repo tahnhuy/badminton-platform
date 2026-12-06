@@ -198,7 +198,7 @@ export async function authenticate(
 /**
  * Identifies the viewer when a session (or, in tests, an identity header) is present,
  * and lets visitors through otherwise. An invalid or expired session is treated as a
- * visitor instead of failing the request (public read endpoints, Tournament §3.1).
+ * visitor instead of failing the request. Only use on intentionally public endpoints.
  */
 export async function optionalAuthenticate(
   req: Request,

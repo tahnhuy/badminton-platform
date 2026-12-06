@@ -105,7 +105,8 @@ describe('draw', () => {
     ]));
     expect(await db.select().from(matchPlayers)).toHaveLength(4);
 
-    const bracket = await api(null).get(`/api/v1/tournaments/${tournamentId}/bracket`);
+    const bracket = await api(regs[0].playerId).get(`/api/v1/tournaments/${tournamentId}/bracket`);
+    expect(bracket.status, JSON.stringify(bracket.body)).toBe(200);
     expect(bracket.body.data).toMatchObject({ generated: true, totalRounds: 3 });
     const byeIds = bracket.body.data.rounds.flatMap((round: { matches: Array<{ slot1: { fromBye: boolean; registrationId: number }; slot2: { fromBye: boolean; registrationId: number } }> }) =>
       round.matches.flatMap(m => [m.slot1, m.slot2]).filter(s => s.fromBye).map(s => s.registrationId));
@@ -146,8 +147,11 @@ describe('draw', () => {
 
   it('hides the bracket of a DRAFT and reports an empty bracket before the draw', async () => {
     const { tournamentId } = await closedTournament([4, 4]);
-    expect((await api(null).get(`/api/v1/tournaments/${tournamentId}/bracket`)).body.data).toEqual({ generated: false, totalRounds: 0, rounds: [] });
+    const viewer = await player();
+    const bracket = await api(viewer).get(`/api/v1/tournaments/${tournamentId}/bracket`);
+    expect(bracket.status, JSON.stringify(bracket.body)).toBe(200);
+    expect(bracket.body.data).toEqual({ generated: false, totalRounds: 0, rounds: [] });
     await db.update(tournaments).set({ status: 'DRAFT' }).where(eq(tournaments.id, tournamentId));
-    expect((await api(null).get(`/api/v1/tournaments/${tournamentId}/bracket`)).status).toBe(404);
+    expect((await api(viewer).get(`/api/v1/tournaments/${tournamentId}/bracket`)).status).toBe(404);
   });
 });

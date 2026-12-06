@@ -5,10 +5,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { formatDuration } from '../utils/booking';
-
-const DURATION_OPTIONS = [60, 90, 120, 150, 180];
+import { bookingDurationOptions } from '../utils/quickBook';
+import type { BookingDurationPolicy } from '../types/booking';
 
 interface CourtTimeFiltersProps {
+  policy: BookingDurationPolicy | null;
+  step: number;
+  durationError: string | null;
   date: string;
   durationMinutes: number;
   startTime: string;
@@ -22,7 +25,7 @@ interface CourtTimeFiltersProps {
   onStartTimeChange: (time: string) => void;
 }
 
-export function CourtTimeFilters({ date, durationMinutes, startTime, endTime, minStartTime, maxStartTime, now, dateLink, onDateChange, onDurationChange, onStartTimeChange }: CourtTimeFiltersProps) {
+export function CourtTimeFilters({ policy, step, durationError, date, durationMinutes, startTime, endTime, minStartTime, maxStartTime, now, dateLink, onDateChange, onDurationChange, onStartTimeChange }: CourtTimeFiltersProps) {
   return <section aria-labelledby="court-time-title" className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
     <div className="mb-5 flex items-center gap-3">
       <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><CalendarDays className="size-5" /></span>
@@ -36,11 +39,11 @@ export function CourtTimeFilters({ date, durationMinutes, startTime, endTime, mi
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         <Label htmlFor="court-duration">Thời lượng</Label>
-        <Select id="court-duration" className="h-13 bg-soft text-base" value={String(durationMinutes)} onChange={value => onDurationChange(Number(value))} options={DURATION_OPTIONS.map(option => ({ value: String(option), label: formatDuration(option) }))} />
+        <Select id="court-duration" className="h-13 bg-soft text-base" value={String(durationMinutes)} disabled={!policy || step <= 0} placeholder="Chọn thời lượng" onChange={value => onDurationChange(Number(value))} options={bookingDurationOptions(policy).map(option => ({ value: String(option), label: formatDuration(option) }))} />
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         <Label htmlFor="court-start">Giờ bắt đầu</Label>
-        <Input id="court-start" type="time" step={300} value={startTime} min={minStartTime} max={maxStartTime}
+        <Input id="court-start" type="time" step={step > 0 ? step * 60 : undefined} disabled={!policy} value={startTime} min={minStartTime} max={maxStartTime}
           aria-describedby="court-end-hint" onChange={event => onStartTimeChange(event.target.value)} />
       </div>
       <div className="flex min-w-0 flex-col gap-2">
@@ -56,5 +59,6 @@ export function CourtTimeFilters({ date, durationMinutes, startTime, endTime, mi
         Bây giờ <time className="font-medium tabular-nums">{now.toLocaleTimeString('vi-VN')}</time>
       </p>
     </div>
+    {durationError && <p role="alert" className="mt-3 text-sm text-danger">{durationError}</p>}
   </section>;
 }

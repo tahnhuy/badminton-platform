@@ -51,6 +51,18 @@ export interface EnumConfigDefinition extends ConfigDefinitionBase {
 export type ConfigDefinition = BooleanConfigDefinition | IntegerConfigDefinition | EnumConfigDefinition;
 
 export const configDefinitions = {
+  FACILITY_IMAGE_UPLOAD_ENABLED: {
+    domain: 'booking', type: 'boolean', defaultValue: true,
+    description: 'Allow new facility photo submissions; existing photos and reviews remain readable',
+  },
+  FACILITY_IMAGE_MIN_COUNT: {
+    domain: 'booking', type: 'integer', defaultValue: 3, min: 1, max: 10,
+    description: 'Minimum photos in a new facility photo submission',
+  },
+  FACILITY_IMAGE_MAX_COUNT: {
+    domain: 'booking', type: 'integer', defaultValue: 10, min: 1, max: 10,
+    description: 'Maximum photos in a new facility photo submission',
+  },
   // Booking and refunds (§8.2)
   BOOKING_ENABLED: {
     domain: 'booking', type: 'boolean', defaultValue: true,
@@ -70,7 +82,7 @@ export const configDefinitions = {
   },
   BOOKING_SLOT_STEP_MINUTES: {
     domain: 'booking', type: 'enum', defaultValue: '5', allowedValues: ['5', '10', '15', '20', '30', '60'],
-    description: 'Minute step used to round up current-day booking start times',
+    description: 'Booking duration block in minutes; also rounds up current-day offered start times',
   },
   MAINTENANCE_ADVANCE_WINDOW_DAYS: {
     domain: 'booking', type: 'integer', defaultValue: 90, min: 1,
@@ -496,6 +508,10 @@ export function validateConfigCrossKeyRules(
 ): CrossKeyViolation[] {
   const violations: CrossKeyViolation[] = [];
 
+  if (integerValue(values, 'FACILITY_IMAGE_MIN_COUNT') > integerValue(values, 'FACILITY_IMAGE_MAX_COUNT')) {
+    violations.push({ rule: 'FACILITY_IMAGE_MIN_COUNT <= FACILITY_IMAGE_MAX_COUNT', keys: ['FACILITY_IMAGE_MIN_COUNT', 'FACILITY_IMAGE_MAX_COUNT'] });
+  }
+
   const groupMin = integerValue(values, 'MATCHMAKING_GROUP_MIN_SLOTS');
   const groupMax = integerValue(values, 'MATCHMAKING_GROUP_MAX_SLOTS');
   if (groupMin > groupMax) {
@@ -507,6 +523,12 @@ export function validateConfigCrossKeyRules(
 
   const minDuration = integerValue(values, 'BOOKING_MIN_DURATION_MINUTES');
   const maxDuration = integerValue(values, 'BOOKING_MAX_DURATION_MINUTES');
+  const bookingStep = Number(values.BOOKING_SLOT_STEP_MINUTES ?? configDefinitions.BOOKING_SLOT_STEP_MINUTES.defaultValue);
+  for (const key of ['BOOKING_MIN_DURATION_MINUTES', 'BOOKING_MAX_DURATION_MINUTES'] as const) {
+    if (integerValue(values, key) % bookingStep !== 0) {
+      violations.push({ rule: `${key} must be a multiple of BOOKING_SLOT_STEP_MINUTES`, keys: [key, 'BOOKING_SLOT_STEP_MINUTES'] });
+    }
+  }
   if (minDuration > maxDuration) {
     violations.push({
       rule: 'BOOKING_MIN_DURATION_MINUTES <= BOOKING_MAX_DURATION_MINUTES',

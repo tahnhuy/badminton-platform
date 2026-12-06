@@ -1,4 +1,5 @@
 import { provinceFilter, wardFilter, checkLocationFilter } from './location';
+import { FACILITY_AMENITIES } from '../db/schema/facilities';
 import { z } from 'zod';
 
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -36,6 +37,11 @@ export const courtSearchQuerySchema = z
     date: dateStringSchema.optional(),
     startTime: timeStringSchema.optional(),
     endTime: timeStringSchema.optional(),
+    /** Plan 20: facilities having every listed amenity, e.g. `PARKING,WIFI`. */
+    amenities: z.string().trim().max(300).transform(value => value.split(',').map(code => code.trim()).filter(Boolean))
+      .pipe(z.array(z.enum(FACILITY_AMENITIES)).max(FACILITY_AMENITIES.length)).optional(),
+    /** Plan 20: result order; default keeps the lowest price first. */
+    sort: z.enum(['price_asc', 'price_desc', 'name']).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(50).default(10),
   })
@@ -79,6 +85,13 @@ export const courtAvailabilityQuerySchema = z.object({
 export const facilityDetailQuerySchema = z.object({
   date: dateStringSchema.optional(),
 });
+
+/** Plan 20: schedule of every court of a facility on one day. */
+export const facilityAvailabilityQuerySchema = z.object({
+  date: dateStringSchema,
+  durationMinutes: z.coerce.number().int().min(1).max(1440).optional(),
+});
+export type FacilityAvailabilityQuery = z.infer<typeof facilityAvailabilityQuerySchema>;
 
 export const bookingIdParamSchema = z.object({
   id: z.coerce.number().int().positive(),

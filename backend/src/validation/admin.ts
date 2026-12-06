@@ -1,4 +1,5 @@
 import { provinceFilter } from './location';
+import { facilityAmenitiesSchema, facilityRulesSchema } from './owner';
 import { z } from 'zod';
 import { isIsoDate } from '../shared/validation/iso-date';
 
@@ -117,7 +118,15 @@ export const createFacilityBodySchema = z.object({
     .default(4),
   openingTime: z.string().optional(),
   closingTime: z.string().optional(),
+  amenities: facilityAmenitiesSchema.optional(),
+  rules: facilityRulesSchema.optional(),
 });
+
+/** Amenities and house rules of a facility (plan 20); at least one field. */
+export const facilityExtrasBodySchema = z.object({
+  amenities: facilityAmenitiesSchema.optional(),
+  rules: facilityRulesSchema.optional(),
+}).strict().refine(value => Object.keys(value).length > 0, 'At least one field is required');
 
 // ==========================================
 // Admin Report Schemas (Report Management Tech Design §2; RP-01/RP-02)

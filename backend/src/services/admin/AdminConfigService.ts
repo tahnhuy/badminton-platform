@@ -138,10 +138,6 @@ export class AdminConfigService {
     const currentRow = rows.find(row => row.configKey === configKey) as StoredRow | undefined;
     const currentValue = currentRow ? parseConfigValue(definition, currentRow.configValue) : definition.defaultValue;
 
-    if (String(currentValue) === String(candidateValue)) {
-      return toItem(configKey, currentRow);
-    }
-
     const effective: Record<string, boolean | number | string> = {};
     for (const row of rows) {
       const rowDefinition = getConfigDefinition(row.configKey);
@@ -150,12 +146,16 @@ export class AdminConfigService {
     }
     effective[configKey] = candidateValue;
 
-    const violations = validateConfigCrossKeyRules(effective);
+    const changesBookingBlock = ['BOOKING_MIN_DURATION_MINUTES', 'BOOKING_MAX_DURATION_MINUTES', 'BOOKING_SLOT_STEP_MINUTES'].includes(configKey);
+    const violations = validateConfigCrossKeyRules(effective)
+      .filter(violation => changesBookingBlock || !violation.keys.includes('BOOKING_SLOT_STEP_MINUTES'));
     if (violations.length > 0) {
       throw new AppError('CONFIG_VALUE_INVALID', 400, `Cross-key rule violated: ${violations[0].rule}`, [
         { field: violations[0].keys.join(','), code: 'CROSS_KEY_RULE' },
       ]);
     }
+
+    if (String(currentValue) === String(candidateValue)) return toItem(configKey, currentRow);
 
     const now = new Date();
     await db.transaction(async tx => {

@@ -562,7 +562,7 @@ Test tooling is set in `tech-stack.md` (Decision #14):
 | 15.6-1 | Role change | Review | No endpoint or service function changes `users.role` |
 | 15.6-2 | Court Owner account on Player-only routes | Unit on `requireRole` + API with test-only routes here; API in each Player feature's Tech Design | `403 AUTH_FORBIDDEN_ROLE` |
 | 15.6-3 | Visitor calls a protected route or opens a guarded page | API (`GET /auth/me`, `POST /auth/password/change`) + E2E (Playwright sign-in scenario, after sign-out) | `401`; UI redirects to `/sign-in` |
-| 15.6-4 | Visitor browses public tournament or facility pages | Owned by Tournament/Booking Tech Designs | Those routes do not use `authenticate` |
+| 15.6-4 | Visitor opens tournament pages or calls tournament/ranking read APIs | Tournament Tech Design §3, §12 (project owner, 2026-12-06) | Pages redirect to `/sign-in`; APIs use `authenticate` and return `401`. Booking access is owned separately by Booking Tech Design |
 | 15.6-5 | `PLAYER` or `COURT_OWNER` on an Admin route | Unit on `requireRole` + API with test-only routes + E2E (Playwright role-denial scenario); API on the first Admin User Management route | `403 AUTH_FORBIDDEN_ROLE`; E2E shows the access-denied page |
 | 15.6-6 | `ADMIN` on Player-only actions | Unit on `requireRole` + API with test-only routes here; API in each Player feature's Tech Design | `403 AUTH_FORBIDDEN_ROLE` |
 | 15.6-7 to 15.6-9 | Organizer rules | Owned by the Tournament Tech Design (§5) | — |

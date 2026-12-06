@@ -95,3 +95,18 @@ export function registerPayload(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+/** Plan 20: a facility needs 3–10 photos; small solid JPEGs, each a different colour. */
+export async function testFacilityPhotos(count = 3): Promise<{ buffer: Buffer; mimetype: string }[]> {
+  const { default: sharp } = await import('sharp');
+  return Promise.all(Array.from({ length: count }, (_, index) => sharp({
+    create: { width: 64, height: 48, channels: 3, background: { r: (index * 53) % 256, g: 120, b: (index * 97) % 256 } },
+  }).jpeg().toBuffer().then(buffer => ({ buffer, mimetype: 'image/jpeg' }))));
+}
+
+/** Sends a facility form the way the app does (plan 20): JSON in `payload` plus photos in `images`. */
+export async function withFacilityPhotos<T extends { field(name: string, value: string): T; attach(field: string, file: Buffer, options: { filename: string; contentType: string }): T }>(req: T, payload: unknown, count = 3): Promise<T> {
+  let next = req.field('payload', JSON.stringify(payload));
+  for (const [index, photo] of (await testFacilityPhotos(count)).entries()) next = next.attach('images', photo.buffer, { filename: `photo-${index}.jpg`, contentType: photo.mimetype });
+  return next;
+}

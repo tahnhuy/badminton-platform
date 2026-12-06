@@ -1,5 +1,5 @@
 import { RouteTransition } from '../components/common/route-transition';
-import { PublicTournamentLayout } from '../features/tournaments/components/PublicTournamentLayout';
+import { TournamentLayout } from '../features/tournaments/components/TournamentLayout';
 import { AdminTournamentsPage, FacilityReviewPage, FacilityApprovalPage, StandardClaimReviewPage, UserManagementPage, CourtManagementPage, AdminDashboardPage, ReportManagementPage, SystemConfigPage, AdminFinancePage, AdminNotificationsPage, AdminNotificationDetailPage, PartnershipRequestsPage } from './admin-pages';
 import { Suspense } from 'react';
 
@@ -103,9 +103,9 @@ export const router = createBrowserRouter([
     children: [
       // Public index (AUTH-34): visitor → landing page; signed-in → role home.
       { index: true, element: <HomeGate /> },
-      // Public tournament pages (PRD §5 Visitor): Player shell when signed in as a Player.
+      // Tournament reads require a session for every role (PRD §5, 2026-12-06).
       {
-        element: <PublicTournamentLayout />,
+        element: <RequireAuth><TournamentLayout /></RequireAuth>,
         children: [
           { path: 'tournaments', element: <LazyTournamentsPage /> },
           { path: 'tournaments/rankings', element: <LazyRankingsPage /> },

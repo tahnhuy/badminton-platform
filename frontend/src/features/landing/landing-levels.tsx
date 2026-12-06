@@ -8,7 +8,7 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { SkillLevel } from '@/features/auth/auth-api';
 import { skillLevelsQuery } from '@/features/auth/register/register-queries';
-import { ShuttlecockIcon } from '@/components/common/Icons';
+import { ShuttlecockIcon } from '@/components/common/shuttlecock-icon';
 import { cn } from '@/shared/utils/cn';
 import { CONTAINER, EASE, FOCUS_ON_LIGHT, NUDGE_ICON, reveal, SECTION_TARGET } from './landing-ui';
 import { Accent } from './landing-accent';

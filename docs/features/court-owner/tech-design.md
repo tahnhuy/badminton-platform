@@ -648,3 +648,28 @@ Replaces the F08-A exclusion of structured court parameters (PRD §8.3).
 - Owner facility detail includes each court's `pendingDeletionReview`. Requests and rejection reasons appear in the existing court review history; Admin's approval queue identifies deletion requests separately.
 - `POST /api/v1/admin/facilities/:facilityId/courts/:courtId/deletion-requests/approve|reject` accepts `reviewId`; rejection also requires `reason`. The transaction locks the facility, rechecks ownership and the pending review, and refuses approval if the court has an upcoming/ongoing confirmed booking or an unexpired payment hold. The shared facility lock serializes approval with booking creation.
 - Approval sets `deleted_at` and `SUSPENDED`; existing bookings, payments and review records remain intact. A rejected request leaves the court unchanged and allows resubmission. Admin submission/Owner decision notifications use the existing notification channels.
+
+## Facility photos, amenities and rules — Plan 20 (2026-12-03)
+
+Plan: `docs/plans/20_thiet-ke-lai-trang-san.md` (decisions Q1–Q9). Schema: `database-schema.md` §3.5, §3.5a (migration 0048).
+
+- **Creation needs photos.** `POST /api/v1/owner/facilities` is multipart: `payload` JSON (facility fields plus optional `amenities[]`, `rules`) and `images` within the current configured count limits (defaults 3–10) (JPEG/PNG/WebP, ≤ 5 MB each; the first is the cover). Photos, the facility, `facility_images` and the `ONBOARDING` review (its `submitted_values.images` lists the photo pairs) are written in one transaction; a failure removes the stored files. Errors: `FACILITY_IMAGES_REQUIRED` (below configured minimum), `FACILITY_IMAGE_LIMIT` (above configured maximum), `FACILITY_IMAGE_INVALID`.
+- **Thumbnails.** Each photo is normalized (EXIF removed) and stored with a ~800 px thumbnail as a separate `media_files` row.
+- **Resubmission.** `POST /owner/facilities/:id/resubmit` accepts the same multipart `images` to replace the whole set of a rejected facility; without files the current set is kept (validated against the current configured limits).
+- **Photo changes after approval need Admin review.** `POST /owner/facilities/:id/image-changes` (multipart `payload` `{ order: [{ keepImageId } | { newIndex }] }` + new `images`) creates an `IMAGE_CHANGE` review for `ACTIVE`/`SUSPENDED` facilities; one pending proposal per facility (`REVIEW_ALREADY_PENDING`); invalid order → `FACILITY_IMAGE_ORDER_INVALID`. The approved photos stay live until approval. `DELETE /owner/facilities/:id/image-changes/pending` withdraws it (the pending row is removed; decided attempts are never removed).
+- **Amenities and rules** are edited through `PUT /owner/facilities/:id` (`amenities` from the fixed catalogue, `rules` ≤ 2000 characters, blank clears) and apply at once, without review (blocked only while onboarding is pending, like other fields).
+- **Detail** (`GET /owner/facilities/:id`) adds `images`, `pendingImageChange` (proposed photos, submitted time), `lastImageRejection` (reason) and `amenities`/`rules`.
+- **Access.** Resolver `facility-image`: photos of an `ACTIVE` facility are readable by any signed-in user; photos of other facilities and proposed photos only by the owner and Admins.
+
+### Facility image count configuration — 2026-12-05
+
+`FACILITY_IMAGE_MIN_COUNT` / `FACILITY_IMAGE_MAX_COUNT` are managed by Admin in the booking domain (defaults 3/10, integers 1–10, min ≤ max; matrix §8.2.1). `facilityImageConfig` reads the shared registry/cache. Multipart parsing enforces the configured maximum new-file count; service validation enforces the final set including retained images. New submissions/resubmissions use current limits. Approval of previously submitted reviews retains the accepted set and only applies the storage hard cap, leaving current photos unchanged until approval.
+
+Owner creation and photo-change forms and the Admin creation form share `useFacilityImagePolicy`; hints, errors and the Owner empty-photo prompt use returned limits. Queries refresh on focus/entry and every 60 seconds, and same-client Admin writes invalidate the policy query. Missing/unavailable policy shows loading/retry and blocks photo submission instead of displaying default counts. Rejected facilities expose a replacement-photo resubmission action using the existing multipart endpoint, so a raised minimum does not leave the Owner unable to correct the rejected set.
+
+
+### Facility photo upload toggle — 2026-12-05
+
+`FACILITY_IMAGE_UPLOAD_ENABLED` (booking domain, default true) controls new uploads and photo-change submissions for Owner/Admin. The shared photo policy includes `enabled` along with `min`/`max`. When false, facility creation accepts zero images and ignores count requirements; attempts to upload images or submit a new image-change review return 403 `FACILITY_IMAGE_UPLOAD_DISABLED`. Rejected-facility resubmission without new images preserves the current set, including an empty set, without applying min/max while disabled. Existing photos, approvals/rejections and withdrawal of submitted reviews retain their behavior.
+
+The Admin has one combined settings card, “Cho phép thêm và thay đổi ảnh cơ sở”; only selecting enable reveals min/max, with both numeric inputs in a single row on desktop and mobile. Owner/Admin creation forms hide and disable photo selection and omit any already-selected files from the submitted multipart body when disabled. Existing-facility editors disable submit, show the disabled notice, and hide the minimum-photo guidance; drafts remain intact if re-enabled while the editor is open. Photo-free facilities use the existing viewer fallback. Re-enabling restores configured min/max requirements for subsequent submissions.
