@@ -63,7 +63,8 @@ describe('Singles registration', () => {
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect(res.body.data).toMatchObject({ status: 'CONFIRMED', registrationType: 'SINGLES', paidAmount: 0, refundedAt: null });
     expect(await db.select().from(payments)).toHaveLength(0);
-    const list = await api(null).get(`/api/v1/tournaments/${t.id}/registrations`);
+    const list = await api(p).get(`/api/v1/tournaments/${t.id}/registrations`);
+    expect(list.status, JSON.stringify(list.body)).toBe(200);
     expect(list.body.data).toEqual([{
       registrationId: res.body.data.id, seedNo: null, registeredAt: expect.any(String), teamName: null,
       players: [{ id: p, fullName: `Người chơi ${p}`, avatarUrl: null, skillLevel: expect.objectContaining({ rank: 4 }) }],
