@@ -6,6 +6,10 @@
 - Bản báo cáo cũ **983 dòng**, bao gồm §13–§22, được giữ nguyên tại [lịch sử](frontend-modernization-history.md). File này là nguồn trạng thái hiện tại.
 - **Ủy quyền hiện tại:** phân tích → triển khai → cleanup → kiểm chứng → cập nhật tài liệu/trạng thái → commit bằng tiếng Anh, không trailer tác giả → làm đợt kế tiếp. Không tự push. Review tổng hợp sau khi hoàn tất phạm vi đã chốt; chỉ dừng hỏi khi có blocker/quyết định mới hoặc đổi hướng.
 
+## Bổ sung theo yêu cầu ngày 2026-12-06
+
+- Gallery trang chi tiết cơ sở: **DONE**, áp dụng mẫu đã được người dùng duyệt; nền trắng, ảnh trái/thông tin phải và khung 16:10 nhỏ. Giữ nghiệp vụ và data layer; lint/build PASS, 37 E2E PASS và backend thật 390/1280 px đã kiểm tra. Xem [phạm vi và kiểm chứng](reviews/facility-gallery-layout.md). Không thuộc ủy quyền commit các đợt lịch sử; chưa commit.
+
 ## 1. Trạng thái hiện tại
 
 Có **29 mục**: **29 DONE** (D24 theo yêu cầu riêng của người dùng 27/11, chưa commit). Đây là số đợt, không phải số màn hình hay tỷ lệ hoàn thiện sản phẩm.

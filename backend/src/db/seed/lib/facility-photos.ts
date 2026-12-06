@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'fs';
 import path from 'path';
+import venueSources from '../data/facility-photo-sources.json';
 import { FACILITY_AMENITIES, type FacilityAmenity } from '../../schema/facilities';
 
 /**
@@ -45,6 +46,20 @@ export function seedFacilityPhotos(index: number, count = 3 + (index % 3)): { bu
   const start = (index * 3) % rest.length;
   const picked = [cover, ...Array.from({ length: count - 1 }, (_, offset) => rest[(start + offset) % rest.length])];
   return picked.map(photo => ({ buffer: photo.buffer, mimetype: 'image/jpeg' }));
+}
+
+/** Match real venue photos by stable Google place ID, never by import/database order.
+ * Where fewer than three source photos are available, retain licensed demo illustrations
+ * as supplementary photos to satisfy the existing upload policy. See venue-photos/README.md.
+ */
+export function seedImportedFacilityPhotos(placeId: string | null, index: number): { buffer: Buffer; mimetype: string }[] {
+  const source = venueSources.find(venue => venue.placeId === placeId);
+  if (!source?.photos.length) return seedFacilityPhotos(index);
+  const photos = source.photos.map(photo => ({
+    buffer: readFileSync(path.join(PHOTO_DIR, '..', 'venue-photos', photo.file)),
+    mimetype: 'image/jpeg',
+  }));
+  return [...photos, ...seedFacilityPhotos(index, 3).slice(0, Math.max(0, 3 - photos.length))];
 }
 
 /** 3–7 amenities from the catalogue, in catalogue order; most venues have parking and restrooms. */

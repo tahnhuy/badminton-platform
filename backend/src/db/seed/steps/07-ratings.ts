@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { db } from '../../index';
 import { ratingService } from '../../../services/ratings/RatingService';
 import { at as sqlTime, stampAt } from '../lib/stamp';
+import type { Random } from '../lib/random';
 import type { SeedContext } from '../context';
 
 const COMMENTS = [
@@ -13,14 +14,15 @@ const COMMENTS = [
  * Post-match ratings through the real RatingService (participants only, no self-rating, at
  * most 3 per request). `player_ratings` is immutable by trigger, so the back-dating of the rows
  * just created happens in one transaction that disables and re-enables that trigger.
+ * Rates the matches in `ctx.completedMatches` from index `from` on (default: all of them).
  */
-export async function seedRatings(ctx: SeedContext): Promise<void> {
-  const { random, clock } = ctx;
+export async function seedRatings(ctx: SeedContext, from = 0, random: Random = ctx.random): Promise<void> {
+  const { clock } = ctx;
   const latest = clock.now.getTime() - 10 * 60_000;
   const dated: Array<{ ids: number[]; at: Date }> = [];
   let total = 0;
 
-  for (const match of ctx.completedMatches) {
+  for (const match of ctx.completedMatches.slice(from)) {
     for (const rater of match.playerIds) {
       if (!random.chance(0.65)) continue;
       const targets = random.shuffle(match.playerIds.filter(id => id !== rater)).slice(0, 3);

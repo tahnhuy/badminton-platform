@@ -114,6 +114,7 @@ export interface FacilityCourtScheduleDTO {
 }
 
 export interface FacilityAvailabilityDTO {
+  slotStepMinutes: number;
   date: string;
   durationMinutes: number | null;
   openingTime: string;
@@ -122,6 +123,7 @@ export interface FacilityAvailabilityDTO {
 }
 
 export interface CourtAvailabilityDTO {
+  slotStepMinutes: number;
   date: string;
   durationMinutes: number | null;
   court: { id: number; name: string; description: string | null; status: string };
@@ -405,6 +407,7 @@ export class BookingService {
     return {
       date,
       durationMinutes: durationMinutes ?? null,
+      slotStepMinutes: config.slotStepMinutes,
       openingTime: facility.openingTime,
       closingTime: facility.closingTime,
       courts: courts.map((court, index) => {
@@ -493,6 +496,7 @@ export class BookingService {
     return {
       date,
       durationMinutes: durationMinutes ?? null,
+      slotStepMinutes: config.slotStepMinutes,
       court: {
         id: court.courtId,
         name: court.courtName,

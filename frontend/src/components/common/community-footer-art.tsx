@@ -48,3 +48,17 @@ export function FooterPlayerArt() {
     <g className="fill-primary/20"><circle cx="107" cy="67" r="12" /><path d="M96 82Q105 77 117 83L136 119L117 139L89 122Z" /><path d="M30 179L50 172L55 180L30 187Q23 185 30 179M163 172L178 177L188 185Q190 191 181 189L160 181Z" /></g>
   </svg>;
 }
+
+/** Court illustration for the Owner footer, using the same brand palette as Player art. */
+export function FooterCourtArt() {
+  return <svg aria-hidden="true" focusable="false" viewBox="0 0 230 180" className="pointer-events-none h-auto w-full select-none">
+    <ellipse cx="115" cy="153" rx="100" ry="12" className="fill-primary/5" />
+    <path d="M18 120L102 36L216 91L134 163Z" className="fill-brand-lime/25 stroke-primary/30" strokeWidth="2" strokeLinejoin="round" />
+    <g fill="none" className="stroke-primary/40" strokeWidth="1.5" strokeLinejoin="round">
+      <path d="M30 116L104 46L204 94L132 153ZM43 104L147 155M91 49L191 105M67 81L171 132M105 67L73 101M155 91L124 126" />
+      <path d="M62 84V62L177 117V137M62 62L177 117M62 69L177 124M77 69V91M95 78V100M113 87V109M131 96V118M149 105V127M167 113V135" />
+    </g>
+    <circle cx="184" cy="35" r="19" className="fill-primary/8" />
+    <path d="M176 35L182 41L193 29" fill="none" className="stroke-primary/60" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}

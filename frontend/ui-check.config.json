@@ -6,10 +6,13 @@
     "src/app/providers.tsx",
     "src/components/ui/*.ts",
     "src/components/ui/*.tsx",
+    "src/components/schedule/*.tsx",
+    "src/components/schedule/*.ts",
     "src/components/common/brand-logo.tsx",
     "src/components/common/shuttlecock-icon.tsx",
     "src/components/common/site-footer.tsx",
     "src/components/common/community-footer.tsx",
+    "src/components/common/branded-footer.tsx",
     "src/components/common/community-footer-art.tsx",
     "src/components/common/labeled-input.tsx",
     "src/components/common/password-input.tsx",
@@ -265,7 +268,8 @@
     "src/features/booking/hooks/useFacility.ts",
     "src/features/booking/hooks/useQuickBook.ts",
     "src/features/booking/utils/quickBook.ts",
-    "src/features/booking/utils/courtDayStatus.ts"
+    "src/features/booking/utils/courtDayStatus.ts",
+    "src/features/booking/components/facility/FacilityGallery.tsx"
   ],
   "legacyStylesheets": [
     "src/index.css"

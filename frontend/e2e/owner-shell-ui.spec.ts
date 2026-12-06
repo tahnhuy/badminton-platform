@@ -84,3 +84,55 @@ test('Owner skip link takes keyboard focus into the main content', async ({ page
   await expect(page.getByRole('link', { name: 'Bỏ qua tới nội dung chính' })).toBeFocused();
   await page.keyboard.press('Enter'); await expect(page.getByRole('main')).toBeFocused();
 });
+
+for (const width of [390, 1280]) test(`branded Owner footer ${width}: role content, facility links and mobile navigation clearance`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await mockOwnerUi(page); await page.goto('/owner/account?facilityId=22');
+  const footer = page.locator('footer');
+  await expect(footer.getByRole('heading', { level: 2 })).toContainText('Quản lý sân hiệu quả.');
+  await expect(footer).toContainText(ownerFacilities[1].name);
+  const cards = footer.locator('a.group');
+  await expect(cards).toHaveCount(4);
+  const paths = ['/facilities', '/schedule', '/pricing', '/wallet'];
+  for (const [index, path] of paths.entries()) await expect(cards.nth(index)).toHaveAttribute('href', `/owner${path}?facilityId=22`);
+  await expect(footer.getByRole('link', { name: 'Về trang đầu SmashPro' })).toHaveAttribute('href', '/owner?facilityId=22');
+  await expect(footer.getByRole('link', { name: 'Quản lý cơ sở đang chọn' })).toHaveAttribute('href', '/owner/facilities?facilityId=22');
+  await expect(footer.getByRole('link', { name: 'Hợp tác chủ sân', exact: true })).toHaveCount(0);
+  await expect(footer.locator('a[href="#"],a[href^="tel:"],a[href^="mailto:"]')).toHaveCount(0);
+  if (width < 640) {
+    const summary = footer.locator('summary').filter({ hasText: 'Quản lý sân' });
+    await expect(footer.getByRole('navigation').getByRole('link')).toHaveCount(0);
+    await summary.focus(); await page.keyboard.press('Enter');
+    await expect(footer.getByRole('navigation').getByRole('link', { name: 'Quản lý cơ sở', exact: true })).toBeVisible();
+    const finance = footer.locator('summary').filter({ hasText: 'Tài chính' });
+    await finance.focus(); await page.keyboard.press('Enter');
+  }
+  await expect(footer.getByRole('navigation').getByRole('link')).toHaveCount(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await footer.screenshot({ path: `/tmp/smashpro-owner-footer-${width}.png` });
+  if (width < 1024) {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const bounds = (await footer.boundingBox())!;
+    const bottomNav = page.getByRole('navigation', { name: 'Kênh Chủ sân' });
+    const navBounds = (await bottomNav.boundingBox())!;
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(navBounds.y + 1);
+  }
+});
+
+test('Owner footer updates every link when the selected facility changes', async ({ page }) => {
+  await mockOwnerUi(page); await page.goto('/owner/account?facilityId=22');
+  await chooseSelectOption(page.getByLabel('Chọn cơ sở', { exact: true }), '11');
+  const footer = page.locator('footer');
+  await expect(footer).toContainText(`tiện ích của ${ownerFacilities[0].name}`);
+  for (const href of await footer.locator('a').evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute('href')))) expect(href).toMatch(/^\/owner(\/[a-z-]+)?\?facilityId=11$/);
+  await footer.getByRole('link', { name: 'Quản lý cơ sở đang chọn' }).click();
+  await expect(page).toHaveURL('/owner/facilities?facilityId=11');
+  await expect(page.getByLabel('Tên cơ sở', { exact: true }).last()).toHaveValue(ownerFacilities[0].name);
+});
+
+test('Owner footer without a facility offers the existing facility setup route', async ({ page }) => {
+  await mockOwnerUi(page, {}, []); await page.goto('/owner');
+  const footer = page.locator('footer');
+  await expect(footer.getByRole('link', { name: 'Thêm cơ sở', exact: true })).toHaveAttribute('href', '/owner/facilities');
+  for (const href of await footer.locator('a').evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute('href')))) expect(href).not.toMatch(/undefined|null|facilityId=/);
+});

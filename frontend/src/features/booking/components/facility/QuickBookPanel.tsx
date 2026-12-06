@@ -45,7 +45,7 @@ export function QuickBookPanel({ date, today, state, loading, failed, onDateChan
     {loading ? <p role="status" className="text-sm text-muted-foreground">Đang kiểm tra lịch sân…</p>
       : failed ? <div role="alert" className="rounded-lg bg-danger-bg p-3 text-sm text-danger"><p>Chưa tải được lịch sân.</p><Button variant="outline" type="button" className="mt-2 h-11" onClick={onRetry}>Thử lại lịch sân</Button></div>
         : !starts.length ? <p role="status" className="text-sm text-muted-foreground">Không còn sân trống với thời lượng này. Hãy chọn ngày hoặc thời lượng khác.</p>
-          : startTime && !state.valid ? <p role="status" className="text-sm text-muted-foreground">{courtId ? 'Sân hoặc khung giờ đã chọn không còn khả dụng. Vui lòng chọn lại.' : 'Chọn sân trống để xem tạm tính.'}</p> : null}
+          : startTime && !state.valid ? <p role="status" className="text-sm text-muted-foreground">{courtId ? state.reason : 'Chọn sân trống để xem tạm tính.'}</p> : null}
     <div aria-live="polite" className="rounded-2xl bg-accent p-4">
       <p className="text-xs font-semibold text-muted-foreground">Tạm tính</p>
       <p className="mt-1 text-2xl font-extrabold text-primary">{formatCurrency(disabled ? null : price)}</p>

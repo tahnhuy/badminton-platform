@@ -132,8 +132,8 @@ for (const width of [390, 1280]) test(`full-day timeline scrolls independently a
   await setup(page, {}, 'grid');
   const timeline = page.getByRole('region', { name: 'Lịch sân 24 giờ', exact: true });
   await expect.poll(() => timeline.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
-  await expect(timeline.getByRole('columnheader', { name: '00:00–01:00', exact: true })).toBeAttached();
-  await expect(timeline.getByRole('columnheader', { name: '23:00–24:00', exact: true })).toBeAttached();
+  await expect(timeline.locator('[data-timeline-tick="0"]')).toHaveText('00:00');
+  await expect(timeline.locator('[data-timeline-tick="1440"]')).toHaveText('24:00');
   expect(await timeline.evaluate(node => node.scrollWidth > node.clientWidth)).toBeTruthy();
   await timeline.evaluate(node => { node.scrollLeft = node.scrollWidth; });
   expect(await timeline.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
@@ -154,15 +154,63 @@ test('booking history scrolls in both directions and timeline preserves partial-
   expect(await region.evaluate(node => node.scrollLeft > 0 && node.scrollTop > 0)).toBeTruthy();
   await page.getByRole('tab', { name: 'Lưới sân', exact: true }).click();
   const timeline = page.getByRole('region', { name: 'Lịch sân 24 giờ', exact: true });
-  await expect(timeline.getByRole('columnheader', { name: '08:00–08:15', exact: true })).toBeAttached();
-  await expect(timeline.getByRole('columnheader', { name: '09:00–09:45', exact: true })).toBeAttached();
-  await expect(timeline.getByRole('button', { name: /08:15–09:00/ })).toHaveCount(1);
+  await expect(timeline.locator('[data-timeline-tick="495"]')).toHaveCount(0);
+  const bookingBlock = timeline.getByRole('button', { name: /08:15–09:45/ });
+  await expect(bookingBlock).toHaveCount(1);
+  expect((await bookingBlock.boundingBox())!.width).toBeCloseTo(180, 0);
   await expect(timeline.getByRole('button', { name: /08:00–08:15/ })).toHaveCount(0);
 });
 
-test('timeline cells show colors without visible slot details', async ({ page }) => {
+test('timeline shares player status colors and shows readable state labels', async ({ page }) => {
   await setup(page, {}, 'grid');
   const timeline = page.getByRole('region', { name: 'Lịch sân 24 giờ', exact: true });
-  for (const text of await timeline.locator('tbody td').allTextContents()) expect(text.trim()).toBe('');
-  await expect(timeline.getByRole('button', { name: /Sân 01, 08:00–09:00/ })).toHaveCount(1);
+  await expect(timeline.getByRole('button', { name: /Sân 01, 08:00–09:00/ })).toHaveClass(/bg-danger-bg/);
+  await expect(timeline.getByRole('img', { name: /Sân 01, 07:00–08:00/ })).toHaveClass(/bg-success-bg/);
+  await expect(timeline.getByRole('img', { name: /Sân 01, 09:00–10:00/ })).toHaveClass(/bg-caution-bg/);
+  await expect(timeline.getByRole('button', { name: /Sân 01, 08:00–09:00/ })).toContainText('Đã đặt');
+  await expect(timeline.getByRole('button', { name: /Sân 01, 10:00–11:00/ })).toContainText('Giải đấu');
+});
+
+for (const width of [390, 1280]) test(`owner minute timeline ${width}: proportional ranges, zoom and keyboard booking details`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await setup(page, { '/api/v1/owner/facilities/11/schedule': route => route.fulfill({ json: { data: { ...schedule, courts: [{ ...schedule.courts[0], slots: [
+    { ...schedule.courts[0].slots[2], startTime: '08:05', endTime: '09:05' },
+    { ...schedule.courts[0].slots[3], startTime: '09:05', endTime: '09:35' },
+  ] }] } } }) }, 'grid');
+  const timeline = page.getByRole('region', { name: 'Lịch sân 24 giờ', exact: true });
+  const booked = timeline.getByRole('button', { name: /08:05–09:05/ });
+  const blocked = timeline.getByRole('img', { name: /09:05–09:35/ });
+  const first = (await booked.boundingBox())!;
+  expect(first.width / (await blocked.boundingBox())!.width).toBeCloseTo(2, 1);
+  expect(first.width).toBeCloseTo(120, 0);
+  if (width === 1280) await page.screenshot({ path: '/tmp/badminton-owner-timeline.png' });
+  await page.getByRole('button', { name: 'Phóng to', exact: true }).click();
+  expect((await booked.boundingBox())!.width).toBeCloseTo(180, 0);
+  await expect(timeline.locator('[data-timeline-tick="510"]')).toHaveText('08:30');
+  await expect(timeline.locator('[data-timeline-tick="485"]')).toHaveCount(0);
+  await booked.focus(); await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Chi tiết booking' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(booked).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+for (const width of [390, 1280]) test(`owner today viewport ${width}: starts at now and preserves scrolling across polls and tabs`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.clock.install({ time: new Date('2030-01-01T15:35:00+07:00') });
+  await setup(page, { '/api/v1/owner/facilities/11/schedule': route => route.fulfill({ json: { data: { ...schedule, date: new URL(route.request().url()).searchParams.get('date') } } }) }, 'grid');
+  const timeline = page.getByRole('region', { name: 'Lịch sân 24 giờ', exact: true });
+  const expected = await timeline.evaluate(node => Math.min(1870, node.scrollWidth - node.clientWidth));
+  await expect.poll(() => timeline.evaluate(node => node.scrollLeft)).toBe(expected);
+  await expect(timeline.locator('[title="Bây giờ"]').first()).toBeAttached();
+  await timeline.evaluate(node => { node.scrollLeft = 600; });
+  await page.clock.fastForward(10000);
+  await expect.poll(() => timeline.evaluate(node => node.scrollLeft)).toBe(600);
+  await page.getByRole('tab', { name: 'Danh sách khoảng giờ', exact: true }).click();
+  await page.getByRole('tab', { name: 'Lưới sân', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Lưới sân', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(timeline).toBeVisible();
+  await expect.poll(() => timeline.evaluate(node => node.scrollLeft)).toBe(600);
+  await page.getByLabel('Ngày xem lịch', { exact: true }).fill('2030-01-02');
+  await expect.poll(() => timeline.evaluate(node => node.scrollLeft)).toBe(720);
 });

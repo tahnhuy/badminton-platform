@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Clock3, CloudOff, LayoutGrid, MapPin, Phone } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronRight, Clock3, CloudOff, LayoutGrid, MapPin, Navigation, Phone } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { PageContainer } from '@/components/common/page-layout';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -34,7 +33,7 @@ const SECTIONS = [
 ];
 
 /**
- * Facility page (plan 20, mock 4): hero with the photos, section links, courts with their state on the chosen
+ * Facility page (plan 20, mock 4): compact gallery beside facility details, section links, courts with their state on the chosen
  * day, schedule, amenities, rules and location; quick booking, hours and pricing on the side (sheet on phones).
  */
 export function FacilityDetailPage() {
@@ -57,21 +56,22 @@ export function FacilityDetailPage() {
   const changeDate = (value: string) => {
     const next = new URLSearchParams(searchParams);
     next.set('date', facilityDate(value, today));
-    next.delete('from'); next.delete('to');
-    quick.resetDay();
+    next.set('durationMinutes', String(quick.durationMinutes));
+    next.delete('from'); next.delete('to'); next.delete('startTime'); next.delete('courtId');
     navigate({ pathname: location.pathname, search: `?${next}`, hash: location.hash }, { preventScrollReset: true });
   };
   const openBooking = (courtId: number, startTime?: string) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    quick.chooseCourt(courtId, startTime);
-    navigate({ pathname: location.pathname, search: location.search, hash: '#dat-san' }, { replace: true, preventScrollReset: true });
+    const chosen = quick.chooseCourt(courtId, startTime);
+    navigate({ pathname: location.pathname, search: chosen.search, hash: '#dat-san' }, { replace: true, preventScrollReset: true });
     // Repeated selections while already at the anchor should still bring the panel into view.
     if (location.hash === '#dat-san') document.getElementById('dat-san')?.scrollIntoView({ block: 'center' });
   };
-  const selectScheduleSlot = (courtId: number, startTime: string) => {
+  const selectScheduleSlot = (courtId: number, startTime: string, durationMinutes: number) => {
     // Keep desktop users in the schedule; only phone selections need to reveal the sheet.
-    if (mobile) openBooking(courtId, startTime);
-    else quick.chooseCourt(courtId, startTime);
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const chosen = quick.chooseWindow(courtId, startTime, durationMinutes);
+    if (mobile) navigate({ pathname: location.pathname, search: chosen.search, hash: '#dat-san' }, { replace: true, preventScrollReset: true });
   };
   const continueBooking = () => {
     if (!quick.valid || schedule.isPending || schedule.isError) return;
@@ -95,9 +95,9 @@ export function FacilityDetailPage() {
     {back}
     <div role="status" className="flex flex-col gap-6">
       <span className="sr-only">Đang tải thông tin cơ sở…</span>
-      <div className="grid gap-6 rounded-panel bg-muted/60 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="flex flex-col gap-3"><Skeleton className="h-6 w-20 rounded-full" /><Skeleton className="h-9 w-3/4" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /></div>
+      <div className="grid gap-6 border-t border-border pt-6 lg:grid-cols-2">
         <Skeleton className="aspect-16/10 rounded-2xl" />
+        <div className="flex flex-col gap-3"><Skeleton className="h-6 w-20 rounded-full" /><Skeleton className="h-9 w-3/4" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /></div>
       </div>
       <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map(index => <Skeleton key={index} className="h-36 rounded-2xl" />)}</div>
     </div>
@@ -112,34 +112,38 @@ export function FacilityDetailPage() {
     && ['free', 'soon'].includes(courtDayStatus(schedules.get(court.id), court.condition, isToday, nowMinutes).tone)
     && (schedules.get(court.id)?.intervals.length ?? 0) > 0));
 
-  return <PageContainer className="gap-5 pb-28 lg:pb-8">
+  return <PageContainer className="max-w-320 gap-5 pb-28 lg:pb-8">
     <MatchBookingContext />
-    <section aria-labelledby="facility-name" className="relative isolate grid gap-6 overflow-hidden rounded-panel bg-primary bg-linear-to-br from-primary to-brand-hover p-5 text-primary-foreground shadow-panel motion-safe:animate-rise sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <nav aria-label="Đường dẫn" className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+      <Link to={forMatch('/courts')} className="rounded-md hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Sân cầu lông</Link>
+      <ChevronRight aria-hidden="true" className="size-3" /><span>{facility.city}</span>
+      {facility.ward && <><ChevronRight aria-hidden="true" className="size-3" /><span>{facility.ward}</span></>}
+    </nav>
+    <section aria-labelledby="facility-name" className="grid items-start gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:grid-cols-2">
+      <FacilityGallery name={facility.name} images={facility.images ?? []} />
       <div className="flex min-w-0 flex-col gap-4">
-        <nav aria-label="Đường dẫn" className="flex flex-wrap items-center gap-1 text-xs text-primary-foreground/80">
-          <Link to={forMatch('/courts')} className="rounded-md outline-none hover:text-primary-foreground hover:underline focus-visible:ring-2 focus-visible:ring-primary-foreground">Sân cầu lông</Link>
-          <ChevronRight aria-hidden="true" className="size-3" /><span>{facility.city}</span>
-          {facility.ward && <><ChevronRight aria-hidden="true" className="size-3" /><span>{facility.ward}</span></>}
-        </nav>
-        <Badge className="w-fit border border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">CƠ SỞ</Badge>
-        <h1 id="facility-name" className="text-2xl font-extrabold tracking-tight sm:text-3xl">{facility.name}</h1>
-        {facility.description && <p className="max-w-2xl text-sm leading-6 text-primary-foreground/90">{facility.description}</p>}
-        <p className="flex items-start gap-2 text-sm text-primary-foreground/85"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{address}</p>
-        <div className="flex flex-wrap gap-2">
-          <p className="flex w-fit items-center gap-2 rounded-lg border border-primary-foreground/20 bg-primary-foreground/10 px-3 py-2 text-xs font-medium">
-            <Clock3 aria-hidden="true" className="size-4" />Giờ mở cửa: {formatTimeRange(facility.openingTime, facility.closingTime)}
-          </p>
-          <p className="flex w-fit items-center gap-2 rounded-lg border border-primary-foreground/20 bg-primary-foreground/10 px-3 py-2 text-xs font-medium">
-            <Phone aria-hidden="true" className="size-4" />Hotline:{' '}
-            {facility.phone ? <a href={`tel:${facility.phone}`} className="rounded-md font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground">{facility.phone}</a> : 'Đang cập nhật'}
-          </p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">Sân cầu lông</p>
+        <h1 id="facility-name" className="text-2xl font-bold tracking-tight sm:text-3xl">{facility.name}</h1>
+        <p className="flex items-start gap-2 text-sm leading-6 text-muted-foreground"><MapPin aria-hidden="true" className="mt-1 size-4 shrink-0" />{address}</p>
+        <div className="flex flex-col gap-4 border-t border-border pt-5">
+          <div className="flex items-center gap-3">
+            <Clock3 aria-hidden="true" className="size-5 shrink-0 text-primary" />
+            <div><p className="text-sm text-muted-foreground">Giờ hoạt động</p><p className="text-lg font-semibold tabular-nums">{formatTimeRange(facility.openingTime, facility.closingTime)}</p></div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Phone aria-hidden="true" className="size-5 shrink-0 text-primary" />
+            <div><p className="text-sm text-muted-foreground">Hotline</p>
+              {facility.phone ? <a href={`tel:${facility.phone}`} className="rounded-md text-lg font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{facility.phone}</a> : <p className="text-sm text-muted-foreground">Đang cập nhật</p>}
+            </div>
+          </div>
         </div>
-        <Button asChild variant="outline" className="mt-auto h-11 w-fit bg-card/95 text-foreground">
-          <Link to={forMatch('/courts')}><ArrowLeft aria-hidden="true" />Quay lại danh sách sân</Link>
-        </Button>
+        {facility.description && <p className="text-sm leading-6 text-muted-foreground">{facility.description}</p>}
+        <div className="flex flex-col gap-2">
+          <Button asChild className="h-12 w-full"><a href="#lich-san"><CalendarDays aria-hidden="true" />Xem lịch &amp; đặt sân</a></Button>
+          <Button asChild variant="outline" className="h-11 w-full"><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer"><Navigation aria-hidden="true" />Chỉ đường<span className="sr-only"> (mở trong tab mới)</span></a></Button>
+        </div>
+        {back}
       </div>
-      {/* Photos first on phones (mock 4), on the right from `lg`. */}
-      <div className="order-first min-w-0 lg:order-none"><FacilityGallery name={facility.name} images={facility.images ?? []} /></div>
     </section>
 
     <FacilityAnchorNav sections={SECTIONS} />
@@ -165,8 +169,8 @@ export function FacilityDetailPage() {
             </ul>}
           {facility.courts.length > 0 && shownCourts.length === 0 && <p className="text-sm text-muted-foreground">Không có sân đang trống trong bộ lọc này.</p>}
         </section>
-        <FacilityScheduleStrip date={date} today={today} now={now} courts={facility.courts} data={schedule.data}
-          loading={schedule.isPending} failed={schedule.isError} selectedCourt={quick.courtId} selectedStart={quick.startTime}
+        <FacilityScheduleStrip key={facility.id} date={date} today={today} now={now} courts={facility.courts} data={schedule.data}
+          loading={schedule.isPending} failed={schedule.isError} selectedCourt={quick.courtId} selectedStart={quick.startTime} durationMinutes={quick.durationMinutes}
           onDateChange={changeDate} onRetry={() => void schedule.refetch()} onSelect={selectScheduleSlot} />
         <AmenitiesSection amenities={facility.amenities ?? []} />
         <RulesSection rules={facility.rules ?? null} />

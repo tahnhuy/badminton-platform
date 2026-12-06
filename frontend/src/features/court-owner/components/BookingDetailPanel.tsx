@@ -29,6 +29,7 @@ function refundLabel(status: string): string {
 export function BookingDetailPanel({ id, close, onCancelled }: { id: number; close: () => void; onCancelled?: () => void }) {
   const resource = useOwnerResource<{ data: OwnerBooking }>(`/bookings/${id}`, true);
   const ref = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const booking = resource.data?.data;
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -56,7 +57,7 @@ export function BookingDetailPanel({ id, close, onCancelled }: { id: number; clo
   };
 
   return <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent variant="side" overlayClassName="z-[100]" className="z-[100] flex flex-col gap-5" showClose={false} aria-describedby={undefined} tabIndex={-1} ref={ref}
-    onInteractOutside={event => event.preventDefault()} onOpenAutoFocus={event => { event.preventDefault(); ref.current?.focus(); }} onCloseAutoFocus={event => event.preventDefault()} onKeyDown={focusDialogEdge}>
+    onInteractOutside={event => event.preventDefault()} onOpenAutoFocus={event => { event.preventDefault(); opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; ref.current?.focus(); }} onCloseAutoFocus={event => { event.preventDefault(); if (opener.current?.isConnected) opener.current.focus({ preventScroll: true }); }} onKeyDown={focusDialogEdge}>
     <Button type="button" variant="outline" className="h-11 self-start" onClick={close}>Đóng chi tiết</Button><DialogTitle>Chi tiết booking</DialogTitle>
     <ResourceState {...resource} retry={resource.reload}>{booking && <><h3 className="text-2xl font-extrabold tracking-tight">{booking.bookingCode}</h3><Status value={booking.status} />
       <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-5 gap-y-3 rounded-lg bg-muted/60 p-4 text-sm [&_dt]:font-semibold [&_dt]:text-muted-foreground [&_dd]:break-words"><dt>Ngày</dt><dd>{booking.bookingDate}</dd><dt>Khoảng giờ</dt><dd>{booking.startTime.slice(0, 5)}–{booking.endTime.slice(0, 5)}</dd><dt>Số tiền booking</dt><dd>{booking.totalAmount.toLocaleString('vi-VN')} VNĐ</dd><dt>Hoàn tiền</dt><dd>{refundLabel(booking.refundStatus)}</dd></dl>

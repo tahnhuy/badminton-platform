@@ -1,40 +1,46 @@
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { FacilityAvailability, FacilityCourt } from '../types/booking';
-import { findCoveringInterval, priceForWindow } from '../utils/booking';
-import { bookableCourt, quickBookSchema, quickStarts, readQuickWindow, windowAvailable, type QuickBookValues } from '../utils/quickBook';
+import { DEFAULT_SLOT_STEP_MINUTES, bookableCourt, quickBookSchema, quickStarts, readQuickWindow, resolveWindow, type QuickBookValues } from '../utils/quickBook';
 
-/** Selection is local. Polls revalidate it without silently switching the chosen court or time. */
+/** URL owns the shared window, including browser Back/Forward and refresh. */
 export function useQuickBook(courts: FacilityCourt[], availability: FacilityAvailability | undefined, date: string, params: URLSearchParams, now: Date) {
-  const form = useForm<QuickBookValues>({ resolver: zodResolver(quickBookSchema), defaultValues: { date, courtId: 0, ...readQuickWindow(params) } });
-  const watched = useWatch({ control: form.control });
-  const stored = { date: watched.date ?? date, courtId: watched.courtId ?? 0, startTime: watched.startTime ?? '', durationMinutes: watched.durationMinutes ?? 60 };
-  // Browser Back/Forward can change the day without going through the date input's handler.
-  const selection = stored.date === date ? stored : { ...stored, date, courtId: 0, startTime: '' };
+  const navigate = useNavigate();
+  const location = useLocation();
+  const parsedCourt = Number(params.get('courtId'));
+  const selection = { date, courtId: Number.isSafeInteger(parsedCourt) && parsedCourt > 0 ? parsedCourt : 0, ...readQuickWindow(params) };
   const { courtId, startTime, durationMinutes } = selection;
+  const form = useForm<QuickBookValues>({ resolver: zodResolver(quickBookSchema), values: selection });
+  const step = availability?.slotStepMinutes ?? DEFAULT_SLOT_STEP_MINUTES;
   const schedules = availability?.date === date ? availability.courts.filter(schedule => {
     const court = courts.find(item => item.id === schedule.id);
     return court && bookableCourt(court, schedule);
-  }) ?? [] : [];
-  const starts = [...new Set(schedules.flatMap(court => quickStarts(court, date, durationMinutes, now)))].sort();
-  const eligible = schedules.filter(court => windowAvailable(court, date, startTime, durationMinutes, now));
-  const selected = eligible.find(court => court.id === courtId);
-  const interval = selected ? findCoveringInterval(selected.intervals, startTime, durationMinutes) : null;
-  const price = interval ? priceForWindow(interval, startTime, durationMinutes) : null;
-  const chooseCourt = (id: number, time?: string) => {
-    const court = schedules.find(item => item.id === id);
-    const start = time ?? (court && windowAvailable(court, date, startTime, durationMinutes, now)
-      ? startTime : court ? quickStarts(court, date, durationMinutes, now)[0] ?? '' : '');
-    form.reset({ ...selection, courtId: id, startTime: start });
+  }) : [];
+  const resolve = (id: number, time = startTime) => resolveWindow(schedules.find(court => court.id === id), date, time, durationMinutes, now, step, courts.find(court => court.id === id));
+  const starts = [...new Set(schedules.flatMap(court => quickStarts(court, date, durationMinutes, now, step)))].sort();
+  const eligible = schedules.filter(court => resolve(court.id).valid);
+  const result = resolve(courtId);
+  const update = (patch: Partial<QuickBookValues>) => {
+    const next = { ...selection, ...patch };
+    const query = new URLSearchParams(params);
+    query.set('date', next.date);
+    query.set('durationMinutes', String(next.durationMinutes));
+    if (next.courtId) query.set('courtId', String(next.courtId)); else query.delete('courtId');
+    if (next.startTime) query.set('startTime', next.startTime); else query.delete('startTime');
+    query.delete('from'); query.delete('to');
+    navigate({ pathname: location.pathname, search: `?${query}`, hash: location.hash }, { preventScrollReset: true });
+    // Returned search lets the page combine a mobile sheet anchor in the same navigation.
+    return { search: `?${query}` };
   };
   return {
-    ...selection, starts, eligible, price, valid: Boolean(selected && price !== null),
+    ...selection, starts, eligible, price: result.price, valid: result.valid, reason: result.reason,
     courtName: courts.find(court => court.id === courtId)?.name,
-    chooseCourt,
+    chooseCourt: (id: number, time?: string) => update({ courtId: id, startTime: time ?? (startTime || quickStarts(schedules.find(court => court.id === id) ?? { id, name: '', condition: null, intervals: [], busy: [] }, date, durationMinutes, now, step)[0] || '') }),
+    chooseWindow: (id: number, time: string, duration: number) => update({ courtId: id, startTime: time, durationMinutes: duration }),
     submit: form.handleSubmit,
-    setStart: (value: string) => form.reset({ ...selection, startTime: value, courtId: 0 }),
-    setDuration: (value: number) => form.reset({ ...selection, durationMinutes: value }),
-    resetDay: () => form.reset({ ...selection, startTime: '', courtId: 0 }),
+    setStart: (value: string) => { update({ startTime: value }); },
+    setDuration: (value: number) => { update({ durationMinutes: value }); },
   };
 }
 export type QuickBookState = ReturnType<typeof useQuickBook>;

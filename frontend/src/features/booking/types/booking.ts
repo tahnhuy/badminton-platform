@@ -50,6 +50,7 @@ export interface FreeInterval {
 }
 
 export interface CourtAvailability {
+  slotStepMinutes: number;
   date: string;
   durationMinutes: number | null;
   court: {
@@ -188,6 +189,7 @@ export interface FacilityCourtSchedule {
 }
 
 export interface FacilityAvailability {
+  slotStepMinutes: number;
   date: string;
   durationMinutes: number | null;
   openingTime: string;
