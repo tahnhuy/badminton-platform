@@ -108,7 +108,7 @@ export function OwnerSchedulePage() {
       <TabsList aria-label="Chế độ xem lịch"><TabsTrigger value="grid">Lưới sân</TabsTrigger><TabsTrigger value="list">Danh sách khoảng giờ</TabsTrigger><TabsTrigger value="history">Lịch sử booking</TabsTrigger></TabsList>
       <TabsContent value="grid" forceMount className="pt-6"><ResourceState {...resource} retry={resource.reload}>
         {courts.length === 0 && resource.data && <p className="rounded-lg bg-muted/60 p-4 text-sm leading-6 text-muted-foreground">Cơ sở chưa có sân. Thêm sân trong Quản lý cơ sở.</p>}
-        {resource.data && <ContentPanel title="Lịch sân & Giám sát" icon={CalendarDays}><OwnerScheduleGrid schedule={resource.data.data} detail={setDetail} opening={opening} active={tab === 'grid'} /></ContentPanel>}
+        {resource.data && <ContentPanel title="Lịch sân & Giám sát" icon={CalendarDays}><OwnerScheduleGrid key={facilityId} schedule={resource.data.data} detail={setDetail} opening={opening} active={tab === 'grid'} /></ContentPanel>}
       </ResourceState></TabsContent>
       <TabsContent value="list" forceMount className="pt-6"><ResourceState {...resource} retry={resource.reload}>
         {resource.data && <ContentPanel title="Các khoảng giờ & thao tác" icon={CalendarDays}><DataTable scrollable data={rows} keyExtractor={row => row.key} emptyState={<p>Không có sân để hiển thị.</p>} columns={[

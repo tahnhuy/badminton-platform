@@ -108,6 +108,7 @@ export function formatDisplayDate(iso: string): string {
 }
 
 export function formatDuration(minutes: number): string {
+  if (minutes % 30 !== 0) return `${minutes} phút`;
   const hours = minutes / 60;
   return Number.isInteger(hours) ? `${hours} giờ` : `${hours.toFixed(1)} giờ`;
 }

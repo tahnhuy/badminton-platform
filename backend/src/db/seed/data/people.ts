@@ -80,6 +80,23 @@ export const DEMO_PLAYERS: DemoPlayer[] = [
   }),
 ];
 
+/**
+ * Second featured player account (requested 2026-12-06). It is created AFTER the community
+ * (step 13) and never enters the random pools of steps 01–12, so the rest of the dataset is
+ * unchanged; step 13+ give it its own history and plans. Same demo password as every account.
+ */
+export const FEATURED_PLAYER_KEY = 'nhathuy';
+export const FEATURED_PLAYER: DemoPlayer = {
+  key: FEATURED_PLAYER_KEY,
+  email: 'ng.nhathuy1025@gmail.com',
+  fullName: 'Nguyễn Nhật Huy',
+  level: 'AVERAGE_PLUS',
+  phone: '0903102500',
+  joinedDaysAgo: 28,
+  avatarUrl: AVATARS[1],
+  topUp: 3_000_000,
+};
+
 /** `court_owner_profiles` stores only the business name and phone (no personal name/avatar). */
 export interface DemoOwner {
   key: string;

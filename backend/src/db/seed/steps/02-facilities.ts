@@ -10,7 +10,7 @@ import { ownerPricingService } from '../../../services/owner/OwnerPricingService
 import { facilityReviewService } from '../../../services/admin/FacilityReviewService';
 import { DEMO_FACILITIES, type DemoFacility } from '../data/facilities';
 import { seedGooglePlacesFacilities } from '../lib/google-places';
-import { seedFacilityAmenities, seedFacilityPhotos, seedFacilityRules } from '../lib/facility-photos';
+import { seedFacilityAmenities, seedFacilityPhotos, seedFacilityRules, seedImportedFacilityPhotos } from '../lib/facility-photos';
 import { privateMediaService } from '../../../services/media/PrivateMediaService';
 import { facilityImageService } from '../../../services/facility/FacilityImageService';
 import { stampAt, ts } from '../lib/stamp';
@@ -32,17 +32,17 @@ export async function seedFacilities(ctx: SeedContext): Promise<void> {
   if (report.invalid.length > 0) ctx.log(`  ! Google Places: bỏ qua ${report.invalid.length} địa điểm không hợp lệ`);
   await dressImportedFacilities(importedAt);
   await seedImageChangeReviews(ctx);
-  ctx.log(`Sân: ${DEMO_FACILITIES.length} cơ sở demo, ${report.imported} cơ sở Google Places (mỗi cơ sở 3–5 ảnh)`);
+  ctx.log(`Sân: ${DEMO_FACILITIES.length} cơ sở demo, ${report.imported} cơ sở Google Places (ảnh theo place ID, ảnh minh họa khi thiếu; xem venue-photos/README.md)`);
 }
 
 /** Plan 20: imported venues get photos, amenities and rules as if entered at import time. */
 async function dressImportedFacilities(importedAt: Date): Promise<void> {
-  const imported = await db.select({ id: facilities.id, ownerId: facilities.ownerId }).from(facilities)
+  const imported = await db.select({ id: facilities.id, ownerId: facilities.ownerId, sourceRef: facilities.sourceRef }).from(facilities)
     .where(eq(facilities.dataSource, 'GOOGLE_PLACES_IMPORT')).orderBy(facilities.id);
   for (const [offset, facility] of imported.entries()) {
     const index = DEMO_FACILITIES.length + offset;
     await stampAt(importedAt, () => privateMediaService.transaction(async tx => {
-      const pairs = await facilityImageService.store(seedFacilityPhotos(index), facility.ownerId, tx);
+      const pairs = await facilityImageService.store(seedImportedFacilityPhotos(facility.sourceRef, index), facility.ownerId, tx);
       await facilityImageService.replace(facility.id, pairs, tx);
     }));
     await db.update(facilities).set({ amenities: seedFacilityAmenities(index), rules: seedFacilityRules(index) }).where(eq(facilities.id, facility.id));

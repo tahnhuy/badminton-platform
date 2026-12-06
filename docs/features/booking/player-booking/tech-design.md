@@ -390,6 +390,9 @@ errors use `{ error: { code, message, details? } }`.
   default 5), so an offered start is always in the future and stable within the
   step window; past dates return no intervals. A requested start-time is validated
   strictly (no start in the past), which the rounding guarantees in normal use.
+  The response (and the facility availability response) also carries
+  `slotStepMinutes`, the configured `BOOKING_SLOT_STEP_MINUTES`, so clients offer
+  start times on the same grid.
 - Auth: public (Q5).
 - Status: `200`; `400 VALIDATION_FAILED`; `404 COURT_NOT_FOUND`.
 - App codes: `COURT_NOT_FOUND`, `COURT_NOT_BOOKABLE`, `VALIDATION_FAILED`.

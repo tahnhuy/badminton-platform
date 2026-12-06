@@ -1,6 +1,15 @@
 import type { FacilityCourt, FacilityCourtSchedule } from '../types/booking';
 import { z } from 'zod';
-import { bookingStartInstant, findCoveringInterval, minutesToLabel, timeToMinutes } from './booking';
+import { vnMinutes } from './courtDayStatus';
+import { findCoveringInterval, minutesToLabel, priceForWindow, timeToMinutes } from './booking';
+
+export const DEFAULT_SLOT_STEP_MINUTES = 5;
+
+/** Same strict future floor as backend availability, in Vietnam time. */
+export function notBeforeMinutesForDate(date: string, now: Date, step: number) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(now);
+  return date < today ? 1440 : date > today ? 0 : Math.min(1440, Math.ceil((vnMinutes(now) + 1) / step) * step);
+}
 
 export const QUICK_DURATIONS = [60, 90, 120, 150, 180];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -18,7 +27,9 @@ export function readQuickWindow(params: URLSearchParams) {
   const from = params.get('from') ?? '';
   const to = params.get('to') ?? '';
   const valid = TIME.test(from) && TIME.test(to) && from < to;
-  return { startTime: valid ? from : '', durationMinutes: valid ? timeToMinutes(to) - timeToMinutes(from) : 60 };
+  const start = params.get('startTime') ?? '';
+  const duration = Number(params.get('durationMinutes'));
+  return { startTime: TIME.test(start) ? start : valid ? from : '', durationMinutes: Number.isInteger(duration) && duration > 0 && duration <= 1440 ? duration : valid ? timeToMinutes(to) - timeToMinutes(from) : 60 };
 }
 
 /** Same-day only; reject malformed URL dates before they reach the API or date controls. */
@@ -32,23 +43,35 @@ export function bookableCourt(court: FacilityCourt, schedule: FacilityCourtSched
   return court.status === 'ACTIVE' && court.condition !== 'UNDER_MAINTENANCE' && schedule?.condition !== 'UNDER_MAINTENANCE';
 }
 
-/** Offer the exact interval start plus five-minute choices, matching the existing time input's step. */
-export function quickStarts(court: FacilityCourtSchedule, date: string, duration: number, now: Date) {
+/** Offer starts aligned to the backend slot step. */
+export function quickStarts(court: FacilityCourtSchedule, date: string, duration: number, now: Date, step = DEFAULT_SLOT_STEP_MINUTES) {
   const starts = new Set<string>();
+  const notBefore = notBeforeMinutesForDate(date, now, step);
   for (const interval of court.intervals) {
     const first = timeToMinutes(interval.startTime);
     const last = timeToMinutes(interval.endTime) - duration;
     const add = (minute: number) => {
       const time = minutesToLabel(minute);
-      if (bookingStartInstant(date, time).getTime() > now.getTime()) starts.add(time);
+      if (minute >= notBefore) starts.add(time);
     };
-    if (first <= last) add(first);
-    for (let minute = Math.ceil(first / 5) * 5; minute <= last; minute += 5) add(minute);
+    for (let minute = Math.ceil(first / step) * step; minute <= last; minute += step) add(minute);
   }
   return [...starts].sort();
 }
 
-export function windowAvailable(court: FacilityCourtSchedule, date: string, start: string, duration: number, now: Date) {
-  return TIME.test(start) && bookingStartInstant(date, start).getTime() > now.getTime()
-    && findCoveringInterval(court.intervals, start, duration) !== null;
+/** Shared by the timeline and panel; never changes the requested window. */
+export function resolveWindow(court: FacilityCourtSchedule | undefined, date: string, start: string, duration: number, now: Date, step = DEFAULT_SLOT_STEP_MINUTES, detail?: FacilityCourt) {
+  const invalid = (reason: string) => ({ valid: false, interval: null, price: null, reason });
+  if (!court || (detail && !bookableCourt(detail, court))) return invalid('Sân tạm ngưng hoặc đang bảo trì.');
+  if (!TIME.test(start) || duration <= 0 || timeToMinutes(start) % step !== 0) return invalid(`Chọn giờ theo bước ${step} phút.`);
+  if (timeToMinutes(start) < notBeforeMinutesForDate(date, now, step)) return invalid('Giờ bắt đầu đã qua.');
+  const interval = findCoveringInterval(court.intervals, start, duration);
+  if (!interval) return invalid('Không đủ thời gian trống, ngoài giờ mở bán hoặc trùng lịch đặt/khóa.');
+  const price = priceForWindow(interval, start, duration);
+  if (price === null) return invalid('Chưa có giá cho toàn bộ khoảng đã chọn.');
+  return { valid: true, interval, price, reason: null };
+}
+
+export function windowAvailable(court: FacilityCourtSchedule, date: string, start: string, duration: number, now: Date, step = DEFAULT_SLOT_STEP_MINUTES) {
+  return resolveWindow(court, date, start, duration, now, step).valid;
 }

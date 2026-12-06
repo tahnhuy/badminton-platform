@@ -37,7 +37,7 @@ export function OwnerLayout() {
         <div className="min-w-0" key={facilityId ?? 'no-facility'}><RouteTransition><Outlet /></RouteTransition></div>
       </OwnerWorkspace.Provider>}
     </ResourceState></main>
-    <OwnerFooter query={query} />
+    <OwnerFooter query={query} facilityName={facilities.find(facility => facility.id === facilityId)?.name} />
     <OwnerNavigation query={query} mobile />
   </div>;
 }

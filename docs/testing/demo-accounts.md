@@ -6,12 +6,13 @@ Bộ seed demo tạo một cộng đồng hoàn chỉnh để kiểm thử thủ
 
 ```bash
 # Tắt `npm run dev` trước (các worker nền không nên chạy song song với seed)
-npm run db:reset -- --yes     # sao lưu DB vào ~/db-backups/, xoá sạch, migrate, seed (~40 giây)
+npm run db:reset -- --yes     # sao lưu DB vào ~/db-backups/, xoá sạch, migrate, seed (~1,5 phút)
 npm run dev
 ```
 
 - `npm run db:seed`: seed một DB vừa migrate và còn trống. Nếu DB đã có người dùng thì lệnh từ chối chạy.
-- Dữ liệu tính theo **ngày chạy** (giờ Việt Nam): "hôm qua", "tuần sau"… luôn đúng với lúc chạy. Sát ngày demo nên chạy lại để lịch "sắp tới" còn hợp lý.
+- Dữ liệu tính theo **ngày chạy** (giờ Việt Nam): "hôm qua", "tuần sau"… luôn đúng với lúc chạy. Dữ liệu có lịch (đặt sân, kèo ghép trận, giải đấu, khoá sân) được rải **liên tục từ ngày chạy đến hết 31/01/2027** (`seed/lib/horizon.ts`); sau mốc đó nên chạy lại.
+- Bài viết, bình luận, cảm xúc, tin nhắn và đánh giá là việc đã xảy ra nên chỉ có đến **thời điểm chạy seed**. Nội dung của chúng nhắc tới các giải và kèo sắp diễn ra đến cuối tháng 1.
 - Seed không bao giờ chạy khi `NODE_ENV=production`. Trên server demo từ xa: `SEED_TARGET=demo npm run db:reset -- --yes`.
 - Đăng nhập trên trình duyệt sau khi reset: phiên cũ đã bị xoá nên cần đăng nhập lại.
 
@@ -22,6 +23,7 @@ npm run dev
 | Vai trò | Email | Ghi chú |
 |---|---|---|
 | **Người chơi demo chính** | `chatok111111@gmail.com` (Đặng Ngọc Tài) | Có mặt ở mọi luồng, xem chi tiết bên dưới |
+| **Người chơi thứ hai** | `ng.nhathuy1025@gmail.com` (Nguyễn Nhật Huy) | Bậc Trung bình khá, ví 3.000.000 đ, có dữ liệu riêng (xem bên dưới). Không nằm trong các nhóm chọn ngẫu nhiên của bước 01–12 |
 | Admin | `admin@smashpro.vn` | |
 | Chủ sân | `owner1@smashpro.vn` | CLB Cầu Lông Phúc Thịnh Quận 7 (8 sân, sân 8 đang bảo trì) |
 | Chủ sân | `owner2@smashpro.vn` | Sân Cầu Lông Tân Bình Pro (12 sân gỗ, sân 12 cần bảo trì) |
@@ -39,6 +41,13 @@ npm run dev
 | `player37@smashpro.vn` | **Ví trống**: đặt sân / đăng ký giải sẽ báo thiếu tiền |
 | `player38@smashpro.vn` | Người **bị báo cáo**: bài lừa đảo (đã bị Admin ẩn), bình luận xúc phạm, tin nhắn đe doạ |
 | `player39@smashpro.vn` | Tài khoản **bị khoá**: đăng nhập bị từ chối |
+
+## Người chơi thứ hai có gì
+- **Ví** 3.000.000 đ (đã trừ tiền sân, phí giải) và 1 tài khoản ngân hàng; 1 yêu cầu rút 300.000 đ đang chờ Admin duyệt.
+- **Đặt sân**: 3 lượt đã chơi (20, 9 và 4 ngày trước), 3 lượt sắp tới (ngày +3 và +12 ở Phúc Thịnh/Tân Bình, +50 ngày ở Phúc Thịnh) cùng lượt của kèo chia tiền sân, 1 lượt đã huỷ có hoàn tiền.
+- **Ghép trận**: 4 trận đã đấu (có đánh giá); làm chủ **kèo đôi** sau 5 ngày (1 người đã vào, 1 đơn chờ duyệt); là thành viên **kèo nhóm** đã chốt có nhóm chat; **lời mời** vào một kèo đôi đang chờ trả lời; làm chủ **kèo chia tiền sân** (4 người đã trả phần của mình).
+- **Giải đấu**: đã đăng ký giải đôi Giáng sinh và giải đôi giao hữu đầu năm, có tên trong giải đã bốc thăm 18/12; **là Organizer** của giải đơn bạn bè ngày 11/01 (đang mở đăng ký) và 1 bản nháp.
+- **Cộng đồng, tin nhắn**: 8 bài viết có bình luận và cảm xúc, 1 bình luận xúc phạm đã báo cáo; nhiều hội thoại: 4 chat 1-1 (có tài khoản demo chính), nhóm "Hội đánh cầu tối thứ 5" nhắn mỗi ngày, nhóm "Team giải đôi Giáng sinh", nhóm chat của kèo nhóm; có tin chưa đọc.
 
 ## Tài khoản demo chính có gì
 

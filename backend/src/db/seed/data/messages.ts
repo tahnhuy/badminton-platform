@@ -12,6 +12,8 @@ export interface ConversationScript {
   startHour: string;
   /** Number of final messages the main account has not read yet. */
   unreadForMain?: number;
+  /** Same for other players, by key (e.g. the second featured account). */
+  unreadFor?: Record<string, number>;
   lines: ScriptLine[];
 }
 

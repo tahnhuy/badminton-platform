@@ -23,15 +23,15 @@ import type { SeedContext, SeedPlayer } from '../context';
  * the bracket out on those days; matches are played and the tournament completed through the
  * real services (fees, Organizer credit, ranking points and skill-rating replay included).
  */
-type Kind = 'SINGLES' | 'DOUBLES';
-interface Spec {
+export type Kind = 'SINGLES' | 'DOUBLES';
+export interface Spec {
   key: string; name: string; organizer: SeedPlayer; type: Kind; fee: number; limit: number; description: string; venue: string;
   createdAt: Date; regStart: Date; regEnd: Date; start: Date; end: Date;
   minLevelId?: number | null; maxLevelId?: number | null;
 }
 
-const VIEW = (player: SeedPlayer) => ({ id: player.id, role: 'PLAYER' as const });
-const MATCH_MINUTES = 45;
+export const VIEW = (player: SeedPlayer) => ({ id: player.id, role: 'PLAYER' as const });
+export const MATCH_MINUTES = 45;
 
 export async function seedTournaments(ctx: SeedContext): Promise<void> {
   const { clock, random } = ctx;
@@ -202,7 +202,7 @@ export async function seedTournaments(ctx: SeedContext): Promise<void> {
   }
 }
 
-function createInput(spec: Spec, temporary?: { regEnd: Date; start: Date; end: Date }) {
+export function createInput(spec: Spec, temporary?: { regEnd: Date; start: Date; end: Date }) {
   return {
     name: spec.name, description: spec.description, matchType: spec.type, participantLimit: spec.limit, entryFee: spec.fee,
     minSkillLevelId: spec.minLevelId ?? null, maxSkillLevelId: spec.maxLevelId ?? null, venueNote: spec.venue,
@@ -212,19 +212,19 @@ function createInput(spec: Spec, temporary?: { regEnd: Date; start: Date; end: D
   } as never;
 }
 
-async function levelIds(codes: string[]): Promise<number[]> {
+export async function levelIds(codes: string[]): Promise<number[]> {
   const rows = await db.execute(sql`SELECT id, code FROM skill_levels`);
   const byCode = new Map((rows.rows as Array<{ id: string; code: string }>).map(r => [r.code, Number(r.id)]));
   return codes.map(code => { const id = byCode.get(code); if (!id) throw new Error(`Unknown skill level ${code}`); return id; });
 }
 
-async function version(id: number): Promise<number> {
+export async function version(id: number): Promise<number> {
   const [row] = await db.select({ version: tournaments.version }).from(tournaments).where(eq(tournaments.id, id));
   return row.version;
 }
 
 /** Create + open. Past/near deadlines get a temporary future registration end, restored by `setRealDates`. */
-async function createAndOpen(ctx: SeedContext, spec: Spec): Promise<number> {
+export async function createAndOpen(ctx: SeedContext, spec: Spec): Promise<number> {
   const future = spec.regEnd.getTime() > ctx.clock.now.getTime() + 60 * 60_000;
   const temporary = future ? undefined : {
     regEnd: ctx.clock.minutesFromNow(24 * 60), start: ctx.clock.minutesFromNow(25 * 60), end: ctx.clock.minutesFromNow(48 * 60),
@@ -234,13 +234,13 @@ async function createAndOpen(ctx: SeedContext, spec: Spec): Promise<number> {
   return created.id;
 }
 
-async function registerSingles(ctx: SeedContext, spec: Spec, id: number, player: SeedPlayer, when: Date): Promise<void> {
+export async function registerSingles(ctx: SeedContext, spec: Spec, id: number, player: SeedPlayer, when: Date): Promise<void> {
   if (spec.fee > 0) await ensureFunds(player.id, spec.fee, when, player.joinedAt);
   await stampAt(when, () => tournamentRegistrationService.registerSingles(VIEW(player), id));
 }
 
 /** Captain creates a team, invites the partner who accepts; `register` = captain registers and pays. */
-async function registerTeam(ctx: SeedContext, spec: Spec, id: number, captain: SeedPlayer, partner: SeedPlayer, name: string, when: Date, register: boolean): Promise<void> {
+export async function registerTeam(ctx: SeedContext, spec: Spec, id: number, captain: SeedPlayer, partner: SeedPlayer, name: string, when: Date, register: boolean): Promise<void> {
   const team = await stampAt(when, () => tournamentTeamService.create(VIEW(captain), id, name));
   // Invite and accept in one stamp: back-dating the invitation first would also move its expiry
   // into the past, and the real service would then refuse the acceptance.
@@ -260,7 +260,7 @@ async function registerTeam(ctx: SeedContext, spec: Spec, id: number, captain: S
 }
 
 /** Open, register everyone, close, set the real dates and draw (status READY). */
-async function prepareDrawn(ctx: SeedContext, spec: Spec, entries: SeedPlayer[][]): Promise<number> {
+export async function prepareDrawn(ctx: SeedContext, spec: Spec, entries: SeedPlayer[][]): Promise<number> {
   const id = await createAndOpen(ctx, spec);
   const span = spec.regEnd.getTime() - spec.regStart.getTime();
   for (const [n, entry] of entries.entries()) {

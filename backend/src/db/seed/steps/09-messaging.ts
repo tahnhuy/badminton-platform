@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { db } from '../../index';
 import { messagingService } from '../../../services/messaging/MessagingService';
-import { CONVERSATIONS } from '../data/messages';
+import { CONVERSATIONS, type ConversationScript } from '../data/messages';
 import { MAIN_PLAYER_KEY } from '../data/people';
 import { at, stampAt } from '../lib/stamp';
 import { uuidFor } from '../lib/ids';
@@ -9,10 +9,15 @@ import type { SeedContext } from '../context';
 
 /** Direct and group chats through the real Messaging service, with replies, reactions and unread lines. */
 export async function seedMessaging(ctx: SeedContext): Promise<void> {
+  await seedConversations(ctx, CONVERSATIONS);
+}
+
+/** Plays `scripts` through the Messaging service; `unreadForMain` leaves the demo account's inbox badge. */
+export async function seedConversations(ctx: SeedContext, scripts: ConversationScript[], idPrefix = 'message'): Promise<void> {
   const latest = ctx.clock.now.getTime() - 2 * 60_000;
   const main = ctx.players.get(MAIN_PLAYER_KEY)!;
   let messages = 0;
-  for (const [index, script] of CONVERSATIONS.entries()) {
+  for (const [index, script] of scripts.entries()) {
     const ids = script.members.map(key => ctx.players.get(key));
     if (ids.some(p => !p || !p.active)) throw new Error(`Conversation ${index}: unknown or inactive member`);
     const [creator, ...others] = ids.map(p => p!.id);
@@ -27,7 +32,7 @@ export async function seedMessaging(ctx: SeedContext): Promise<void> {
       if (sentAt.getTime() > latest) continue;
       const sender = ctx.players.get(line.from)!.id;
       const sent = await stampAt(sentAt, () => messagingService.sendMessage(sender, conversationId, {
-        text: line.text, parentId: null, clientMessageId: uuidFor(`message-${index}-${n}`), images: [], files: [],
+        text: line.text, parentId: null, clientMessageId: uuidFor(`${idPrefix}-${index}-${n}`), images: [], files: [],
       }));
       messages += 1;
       if (line.react) {
@@ -37,6 +42,13 @@ export async function seedMessaging(ctx: SeedContext): Promise<void> {
           WHERE message_id = ${sent.message.id}`);
       }
     }
+
+    const unread = new Map<number, number>();
+    if (script.unreadForMain) unread.set(main.id, script.unreadForMain);
+    for (const [key, n] of Object.entries(script.unreadFor ?? {})) unread.set(ctx.players.get(key)!.id, n);
+    const unreadCase = unread.size > 0
+      ? sql`CASE cm.user_id ${sql.join([...unread].map(([id, n]) => sql`WHEN ${id} THEN ${n}`), sql` `)} ELSE 0 END`
+      : sql`0`;
 
     // Conversation and membership rows are UPDATED by every send: align them with the history.
     await db.execute(sql`
@@ -49,11 +61,11 @@ export async function seedMessaging(ctx: SeedContext): Promise<void> {
         first_sent_at = (SELECT MIN(created_at) FROM messages m WHERE m.conversation_id = cm.conversation_id AND m.sender_id = cm.user_id),
         updated_at = COALESCE((SELECT MAX(created_at) FROM messages m WHERE m.conversation_id = cm.conversation_id), ${await at('conversation_members', 'updated_at', startedAt)}),
         last_read_seq = GREATEST(0, (SELECT last_seq FROM conversations c WHERE c.id = cm.conversation_id)
-          - CASE WHEN cm.user_id = ${main.id} THEN ${script.unreadForMain ?? 0} ELSE 0 END)
+          - ${unreadCase})
       WHERE cm.conversation_id = ${conversationId}`);
   }
-  const unread = await db.execute(sql`
+  const unreadRows = await db.execute(sql`
     SELECT COUNT(*) AS n FROM conversation_members cm JOIN messages m ON m.conversation_id = cm.conversation_id
     WHERE cm.user_id = ${main.id} AND m.seq > cm.last_read_seq AND m.sender_id <> ${main.id}`);
-  ctx.log(`Tin nhắn: ${CONVERSATIONS.length} hội thoại, ${messages} tin; tài khoản demo chính có ${(unread.rows[0] as { n: string }).n} tin chưa đọc`);
+  ctx.log(`Tin nhắn: ${scripts.length} hội thoại, ${messages} tin; tài khoản demo chính có ${(unreadRows.rows[0] as { n: string }).n} tin chưa đọc`);
 }

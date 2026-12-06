@@ -6,14 +6,14 @@ const NEXT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).
 const court = (id: number, condition = 'NORMAL', status = 'ACTIVE') => ({ id, name: `Sân ${id}`, status, condition, description: null, standards: [], priceFrom: 80000 });
 const facility = { id: 7, name: 'Cơ sở Đặt nhanh', address: '12 Đường Mẫu', city: 'Hồ Chí Minh', ward: null, district: '', phone: '', description: null, status: 'ACTIVE', openingTime: '17:00', closingTime: '22:00', images: [], amenities: [], rules: null, priceRange: { min: 80000, max: 120000 }, courts: [court(1), court(2), court(3, 'UNDER_MAINTENANCE'), court(4, 'NORMAL', 'INACTIVE')] };
 const free = (startTime: string, endTime: string, durationMinutes: number, price: number) => ({ startTime, endTime, durationMinutes, estimatedPrice: null, segments: [{ startTime, endTime, price }] });
-const schedule = (date = DAY) => ({ date, durationMinutes: null, openingTime: '17:00', closingTime: '22:00', courts: [
+const schedule = (date = DAY) => ({ date, slotStepMinutes: 5, durationMinutes: null, openingTime: '17:00', closingTime: '22:00', courts: [
   { id: 1, name: 'Sân 1', condition: 'NORMAL', intervals: [{ ...free('18:00', '21:00', 180, 80000), segments: [{ startTime: '18:00', endTime: '19:00', price: 80000 }, { startTime: '19:00', endTime: '21:00', price: 120000 }] }], busy: [{ startTime: '17:00', endTime: '18:00', kind: 'BOOKED' }, { startTime: '21:00', endTime: '22:00', kind: 'BLOCKED' }] },
   { id: 2, name: 'Sân 2', condition: 'NORMAL', intervals: [free('19:00', '20:00', 60, 90000)], busy: [{ startTime: '17:00', endTime: '18:20', kind: 'BOOKED' }, { startTime: '18:20', endTime: '19:00', kind: 'BLOCKED' }, { startTime: '20:00', endTime: '22:00', kind: 'BOOKED' }] },
   { id: 3, name: 'Sân 3', condition: 'UNDER_MAINTENANCE', intervals: [free('17:00', '22:00', 300, 80000)], busy: [] },
   { id: 4, name: 'Sân 4', condition: 'NORMAL', intervals: [free('17:00', '22:00', 300, 80000)], busy: [] },
 ] });
 
-async function setup(page: Page, path = `/facilities/7?date=${DAY}`, opts: { fail?: boolean; empty?: boolean; delay?: number } = {}) {
+async function setup(page: Page, path = `/facilities/7?date=${DAY}`, opts: { fail?: boolean; empty?: boolean; delay?: number; step?: number; openingTime?: string } = {}) {
   let fail = opts.fail ?? false; let empty = opts.empty ?? false;
   const requests: string[] = []; const mutations: string[] = [];
   page.on('request', request => { if (request.method() !== 'GET' && request.url().includes('/api/v1/bookings')) mutations.push(request.url()); });
@@ -23,7 +23,7 @@ async function setup(page: Page, path = `/facilities/7?date=${DAY}`, opts: { fai
       const date = new URL(route.request().url()).searchParams.get('date')!; requests.push(date);
       if (opts.delay) await new Promise(resolve => setTimeout(resolve, opts.delay));
       return fail ? route.fulfill({ status: 503, json: { error: { code: 'INTERNAL_ERROR', message: 'Bận' } } })
-        : route.fulfill({ json: { data: empty ? { ...schedule(date), courts: [] } : schedule(date) } });
+        : route.fulfill({ json: { data: empty ? { ...schedule(date), courts: [] } : { ...schedule(date), slotStepMinutes: opts.step ?? 5, openingTime: opts.openingTime ?? facility.openingTime } } });
     },
     '/api/v1/courts/1/availability': route => route.fulfill({ json: { data: { ...schedule(), court: court(1), facility, intervals: schedule().courts[0].intervals } } }),
   } });
@@ -53,10 +53,10 @@ for (const width of [390, 1024, 1280, 1440]) test(`schedule ${width}: accurate b
   await page.setViewportSize({ width, height: 900 });
   const state = await setup(page);
   const region = page.getByRole('region', { name: 'Bảng lịch sân' });
-  await expect(region.getByRole('button', { name: 'Sân 2, 18:00 – 18:20: Đã đặt', exact: true })).toBeDisabled();
-  await expect(region.getByRole('button', { name: 'Sân 2, 18:20 – 19:00: Khóa', exact: true })).toBeDisabled();
-  await expect(region.getByRole('button', { name: 'Sân 3, 19:00 – 20:00: Bảo trì', exact: true })).toBeDisabled();
-  await expect(region.getByRole('button', { name: 'Sân 4, 19:00 – 20:00: Tạm ngưng', exact: true })).toBeDisabled();
+  await expect(region.getByRole('button', { name: /Sân 2, 18:00/ })).toHaveAttribute('aria-disabled', 'true');
+  await expect(region.getByRole('button', { name: /Sân 2, 18:20/ })).toHaveAttribute('aria-disabled', 'true');
+  await expect(region.getByRole('button', { name: 'Sân 3, 19:00 – 20:00: Bảo trì', exact: true })).toHaveAttribute('aria-disabled', 'true');
+  await expect(region.getByRole('button', { name: 'Sân 4, 19:00 – 20:00: Tạm ngưng', exact: true })).toHaveAttribute('aria-disabled', 'true');
   await region.getByRole('button', { name: 'Sân 1, 19:00 – 20:00: Trống', exact: true }).click();
   if (width < 1024) await expect(page.getByRole('dialog', { name: 'Đặt sân nhanh' })).toBeVisible();
   await expect(form(page).getByRole('combobox', { name: 'Sân', exact: true })).toContainText('Sân 1');
@@ -85,14 +85,15 @@ test('mobile direct hash opens the sheet; day changes clear selection and keep m
   await select(page, 'Sân', 'Sân 1');
   await form(page).getByLabel('Ngày chơi').fill(NEXT);
   await expect.poll(() => state.requests.at(-1)).toBe(NEXT);
-  await expect(page).toHaveURL(new RegExp(`date=${NEXT}&matchId=12#dat-san$`));
+  expect(new URL(page.url()).searchParams.get('date')).toBe(NEXT);
+  expect(new URL(page.url()).searchParams.get('matchId')).toBe('12');
   await expect(form(page).getByRole('button', { name: 'Đặt sân ngay' })).toBeDisabled();
   await expect(form(page).getByRole('combobox', { name: 'Giờ bắt đầu' })).toContainText('Chọn giờ bắt đầu');
   await select(page, 'Thời lượng', '1 giờ');
   await select(page, 'Giờ bắt đầu', '19:00'); await select(page, 'Sân', 'Sân 2');
   await expect(form(page)).toContainText('90.000đ');
   await page.goBack();
-  await expect(form(page).getByLabel('Ngày chơi')).toHaveValue(DAY);
+  await expect(form(page).getByLabel('Ngày chơi')).toHaveValue(NEXT);
   await expect(form(page).getByRole('button', { name: 'Đặt sân ngay' })).toBeDisabled();
 });
 
@@ -151,7 +152,7 @@ for (const width of [1024, 1440]) for (const hash of ['', '#dat-san']) test(`sch
   await expect(first).toBeEnabled();
   await page.locator('#lich-san').evaluate(element => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 150));
   await first.scrollIntoViewIfNeeded();
-  const initialUrl = page.url();
+  const initialHash = new URL(page.url()).hash;
   const before = await page.evaluate(() => ({ y: scrollY, x: document.querySelector('[aria-label="Bảng lịch sân"]')!.scrollLeft }));
   for (const courtId of [1, 2, 1]) {
     const slot = region.getByRole('button', { name: `Sân ${courtId}, 19:00 – 20:00: Trống`, exact: true });
@@ -162,7 +163,197 @@ for (const width of [1024, 1440]) for (const hash of ['', '#dat-san']) test(`sch
     await expect(form(page)).toContainText(courtId === 1 ? '120.000đ' : '90.000đ');
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(before.y);
     expect(await region.evaluate(element => element.scrollLeft)).toBe(before.x);
-    expect(page.url()).toBe(initialUrl);
+    expect(new URL(page.url()).hash).toBe(initialHash);
+    expect(new URL(page.url()).searchParams.get('courtId')).toBe(String(courtId));
   }
   expect(state.mutations).toEqual([]);
+});
+
+for (const width of [390, 1280]) test(`minute window ${width}: odd start, price boundary, duration conflict and URL restore`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await setup(page, `/facilities/7?date=${DAY}&courtId=1&startTime=18:35&durationMinutes=60`);
+  const region = page.getByRole('region', { name: 'Bảng lịch sân' });
+  await expect(region.getByRole('status')).toContainText('18:35–19:35');
+  const overlay = await region.getByRole('status').boundingBox();
+  const slot = await region.getByRole('button', { name: 'Sân 1, 18:35 – 19:35: Trống', exact: true }).boundingBox();
+  expect(overlay!.width / slot!.width).toBeCloseTo(12, 1);
+  if (width < 1024) await page.getByRole('button', { name: 'Đặt sân', exact: true }).click();
+  await expect(form(page)).toContainText('103.333');
+  await select(page, 'Thời lượng', '3 giờ');
+  await expect(form(page).getByRole('button', { name: 'Đặt sân ngay' })).toBeDisabled();
+  if (width < 1024) await page.keyboard.press('Escape');
+  await expect(region.getByRole('status')).toContainText('18:35–21:35 · Không khả dụng');
+  await page.reload();
+  await expect(region.getByRole('status')).toContainText('18:35–21:35 · Không khả dụng');
+  await page.goBack();
+  if (width < 1024) await page.keyboard.press('Escape');
+  await expect(region.getByRole('status')).toContainText('18:35–19:35');
+});
+
+test('timeline keyboard moves one configured step and rejects insufficient duration', async ({ page }) => {
+  await setup(page, `/facilities/7?date=${DAY}&courtId=1&startTime=19:00&durationMinutes=60`);
+  const region = page.getByRole('region', { name: 'Bảng lịch sân' });
+  const slot = region.getByRole('button', { name: 'Sân 1, 19:00 – 20:00: Trống', exact: true });
+  await slot.focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
+  await expect(region.getByRole('status')).toContainText('19:05–20:05');
+  const invalid = region.getByRole('button', { name: /Sân 1, 20:05 – 21:05:/ });
+  await expect(invalid).toHaveAttribute('aria-disabled', 'true');
+  await invalid.focus(); await page.keyboard.press('Enter');
+  expect(new URL(page.url()).searchParams.get('startTime')).toBe('19:05');
+});
+
+test('backend 15-minute step controls both timeline and panel', async ({ page }) => {
+  await setup(page, `/facilities/7?date=${DAY}&courtId=1&startTime=19:00&durationMinutes=60`, { step: 15 });
+  const region = page.getByRole('region', { name: 'Bảng lịch sân' });
+  await expect(region.getByRole('button', { name: /Sân 1, 19:05/ })).toHaveCount(0);
+  const slot = region.getByRole('button', { name: 'Sân 1, 19:00 – 20:00: Trống', exact: true });
+  await slot.focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
+  await expect(region.getByRole('status')).toContainText('19:15–20:15');
+  await form(page).getByRole('combobox', { name: 'Giờ bắt đầu' }).click();
+  await expect(page.getByRole('option', { name: '19:05', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('option', { name: '19:15', exact: true })).toBeVisible();
+});
+
+async function pointAt(page: Page, time: string, courtId = 1) {
+  const row = page.getByRole('region', { name: 'Bảng lịch sân' }).getByRole('group', { name: `Sân ${courtId}`, exact: true });
+  // Bounds are independent of occupancy and of the selected overlay above the slot.
+  const target = row.locator(`[data-timeline-slot][aria-label^="Sân ${courtId}, ${time} "]`);
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  return { x: box.x + 1, y: box.y + box.height / 2 };
+}
+
+test('hover leaves the schedule unchanged; pointer down shows an hour and dragging commits a priced window', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await setup(page);
+  const region = page.getByRole('region', { name: 'Bảng lịch sân' });
+  const from = await pointAt(page, '18:30');
+  await page.mouse.move(from.x, from.y);
+  await expect(region.locator('[data-timeline-preview]')).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get('startTime')).toBeNull();
+  const unchanged = await region.innerHTML();
+  await page.mouse.move(from.x + 60, from.y, { steps: 20 });
+  expect(await region.innerHTML()).toBe(unchanged);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await expect(region.locator('[data-timeline-preview]')).toContainText('18:30–19:30 · 60 phút');
+  const to = await pointAt(page, '20:00');
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await expect(region.locator('[data-timeline-preview]')).toContainText('18:30–20:00 · 90 phút');
+  expect(new URL(page.url()).searchParams.get('startTime')).toBeNull();
+  await page.mouse.up();
+  await expect(region.getByRole('status')).toContainText('18:30–20:00');
+  await expect(form(page)).toContainText('160.000đ');
+  expect(new URL(page.url()).searchParams.get('durationMinutes')).toBe('90');
+});
+
+test('resize both edges, move a window, reject a collision and cancel a draft', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await setup(page, `/facilities/7?date=${DAY}&courtId=1&startTime=18:30&durationMinutes=60`);
+  const region = page.getByRole('region', { name: 'Bảng lịch sân' });
+  const right = region.getByRole('button', { name: 'Điều chỉnh giờ kết thúc Sân 1', exact: true });
+  await right.scrollIntoViewIfNeeded();
+  let box = (await right.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+  let target = await pointAt(page, '20:00');
+  await page.mouse.move(target.x, target.y, { steps: 10 }); await page.mouse.up();
+  await expect(region.getByRole('status')).toContainText('18:30–20:00');
+  const left = region.getByRole('button', { name: 'Điều chỉnh giờ bắt đầu Sân 1', exact: true });
+  box = (await left.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+  target = await pointAt(page, '19:00');
+  await page.mouse.move(target.x, target.y, { steps: 10 }); await page.mouse.up();
+  await expect(region.getByRole('status')).toContainText('19:00–20:00');
+  const move = region.getByRole('button', { name: /Di chuyển khung Sân 1/ });
+  box = (await move.boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + box.height / 2); await page.mouse.down();
+  await page.mouse.move(box.x + 80, box.y + box.height / 2, { steps: 10 }); await page.mouse.up();
+  await expect(region.getByRole('status')).toContainText('19:30–20:30');
+  await expect(form(page)).toContainText('120.000đ');
+  box = (await right.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+  target = await pointAt(page, '21:30');
+  await page.mouse.move(target.x, target.y, { steps: 12 });
+  await expect(region.locator('[data-timeline-preview]')).toHaveClass(/border-danger/);
+  await page.mouse.up();
+  await expect(region.getByRole('status')).toContainText('19:30–20:30');
+  await expect(page.locator('#lich-san')).toContainText('Không đủ thời gian trống');
+  box = (await right.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+  await page.mouse.move(box.x + 20, box.y + box.height / 2);
+  await page.keyboard.press('Escape'); await page.mouse.up();
+  await expect(region.getByRole('status')).toContainText('19:30–20:30');
+  await right.focus(); await page.keyboard.press('ArrowLeft');
+  await expect(region.getByRole('status')).toContainText('19:30–20:25');
+  await expect(form(page)).toContainText('55 phút');
+});
+
+test('drag backwards selects the exact range', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await setup(page);
+  const from = await pointAt(page, '20:00');
+  await page.mouse.move(from.x, from.y); await page.mouse.down();
+  const to = await pointAt(page, '19:00');
+  await page.mouse.move(to.x, to.y, { steps: 10 }); await page.mouse.up();
+  await expect(page.getByRole('region', { name: 'Bảng lịch sân' }).getByRole('status')).toContainText('19:00–20:00');
+});
+
+test.describe('touch timeline', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 900 } });
+  test('tap chooses an hour and touch resize updates the mobile panel', async ({ page }) => {
+    await setup(page);
+    const from = await pointAt(page, '19:00');
+    await page.touchscreen.tap(from.x + 3, from.y);
+    await expect(page.getByRole('dialog', { name: 'Đặt sân nhanh' })).toBeVisible();
+    await expect(form(page)).toContainText('19:00 – 20:00');
+    await page.keyboard.press('Escape');
+    const region = page.getByRole('region', { name: 'Bảng lịch sân' });
+    const right = region.getByRole('button', { name: 'Điều chỉnh giờ kết thúc Sân 1', exact: true });
+    await right.scrollIntoViewIfNeeded();
+    const box = (await right.boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let offset = 5; offset <= 30; offset += 5) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - offset, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page.getByRole('dialog', { name: 'Đặt sân nhanh' })).toBeVisible();
+    await expect(form(page)).toContainText('19:00 – 19:45');
+    await expect(form(page)).toContainText('45 phút');
+    await cdp.detach();
+  });
+});
+
+for (const width of [390, 1280]) test(`today viewport ${width}: opens at now and preserves manual scrolling`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.clock.install({ time: new Date(`${DAY}T15:35:00+07:00`) });
+  await setup(page, `/facilities/7?date=${DAY}`, { openingTime: '00:00' });
+  const region = page.getByRole('region', { name: 'Bảng lịch sân' });
+  await expect(region).toBeVisible();
+  await expect.poll(() => region.evaluate(element => element.scrollLeft)).toBe(1870);
+  // 15:35 sits directly to the right of the sticky court labels.
+  const nowLine = region.locator('[title="Bây giờ"]').first();
+  const lineBox = (await nowLine.boundingBox())!;
+  const regionBox = (await region.boundingBox())!;
+  expect(lineBox.x - regionBox.x).toBeCloseTo(97, 0);
+  await region.evaluate(element => { element.scrollLeft = 600; });
+  await page.clock.fastForward(35000);
+  await expect.poll(() => region.evaluate(element => element.scrollLeft)).toBe(600);
+  // Future dates start at opening time; returning to today resets to the current time.
+  await page.getByLabel('Ngày xem lịch').fill(NEXT);
+  await expect.poll(() => region.evaluate(element => element.scrollLeft)).toBe(0);
+  await page.getByLabel('Ngày xem lịch').fill(DAY);
+  await expect.poll(() => region.evaluate(element => element.scrollLeft)).toBe(1870);
+});
+
+test('today viewport prioritizes a linked booking window over now', async ({ page }) => {
+  await page.clock.install({ time: new Date(`${DAY}T15:35:00+07:00`) });
+  await setup(page, `/facilities/7?date=${DAY}&courtId=1&startTime=19:00&durationMinutes=60`, { openingTime: '00:00' });
+  const region = page.getByRole('region', { name: 'Bảng lịch sân' });
+  const selected = region.getByRole('status');
+  await expect(selected).toContainText('19:00–20:00');
+  const box = (await selected.boundingBox())!;
+  const view = (await region.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(view.x + 96);
+  expect(box.x + box.width).toBeLessThanOrEqual(view.x + view.width);
 });

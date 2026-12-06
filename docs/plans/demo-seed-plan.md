@@ -134,7 +134,7 @@ Bước kiểm tra cuối (`99-verify`) làm seed thất bại nếu: sổ ví l
 - Test `backend/src/__tests__/demo-seed.test.ts` chạy toàn bộ seed trên một DB nháp riêng (~45 giây) và kiểm tra bước tự kiểm của seed.
 - Tài liệu test cũ đã chuyển sang tài khoản mới; ba hướng dẫn phụ thuộc dữ liệu riêng của seed cũ (`09_matchmaking-split-booking.md`, `rating-danh-gia-manual-test.md`, `features/matchmaking/ratings/testing-guide.md`) có ghi chú ở đầu và cần viết lại theo dữ liệu mới.
 
-- Đặt sân chỉ tới **+7 ngày** (cấu hình `BOOKING_ADVANCE_WINDOW_DAYS = 7`), không phải +14.
+- Giai đoạn 1–5: đặt sân chỉ tới **+7 ngày** (`BOOKING_ADVANCE_WINDOW_DAYS = 7`), không phải +14. Từ 2026-12-06 xem mục 9: Admin nâng cửa sổ này để lịch đặt sân kéo dài đến 31/01/2027.
 - **Đặt sân chia tiền** làm ở bước 06 (ghép trận) thay vì bước 04, vì cần một trận đã chốt danh sách.
 - **Chưa có ảnh** trong bài viết và tin nhắn (dùng nền màu cho bài ngắn). Có thể bổ sung ở giai đoạn 5.
 - Seed nạp `app.ts` (dựng ứng dụng, không mở cổng, không chạy worker) để các "port" như kiểm tra chặn được đăng ký giống khi server chạy.
@@ -150,3 +150,23 @@ Bước kiểm tra cuối (`99-verify`) làm seed thất bại nếu: sổ ví l
 
 - Các lệnh `db:seed:social`, `db:seed:ratings`, `db:seed:reports`, `db:seed:admin-notifications`, `db:seed:split`, `db:seed:audit-scroll` bị bỏ. Dữ liệu tương ứng nằm trong bộ seed mới.
 - `db:reset` **xoá toàn bộ DB dev** trên máy người chạy. Có sao lưu tự động, nhưng nên báo trước cho cả nhóm.
+
+## 9. Mở rộng timeline đến 31/01/2027 (2026-12-06)
+Yêu cầu: dữ liệu liên tục từ ngày chạy seed đến hết tháng 1/2027, thêm người chơi `ng.nhathuy1025@gmail.com`, giữ nguyên số lượng người dùng còn lại, vẫn chạy bằng `npm run db:reset -- --yes`.
+
+| Bước | Nội dung |
+|---|---|
+| 13 `featured-player` | Tài khoản người chơi thứ hai (cùng mật khẩu/PIN demo), nạp ví 3.000.000 đ, 1 tài khoản ngân hàng. Tạo **sau** cộng đồng, không nằm trong bất kỳ nhóm chọn ngẫu nhiên nào của bước 01–12 |
+| 14 `horizon-bookings` | Admin nâng `BOOKING_ADVANCE_WINDOW_DAYS` từ 7 lên số ngày còn lại đến 31/01 (có dòng audit cấu hình, 4 ngày trước). Sau đó đặt sân **qua dịch vụ đặt sân thật** (giới hạn 5 lượt/người vẫn áp dụng): 2–5 lượt mỗi ngày từ +8 ngày, huỷ có hoàn tiền, 12 khoá sân bảo trì/giải nội bộ; 3 lượt đã chơi và các lượt sắp tới của người chơi thứ hai |
+| 15 `horizon-matchmaking` | Thêm 21 trận đã đấu vào các ngày lẻ (mỗi ngày trong 6 tuần qua đều có trận) và đánh giá sau trận; khoảng 25 kèo, cách nhau 2 ngày, từ +7 ngày đến cuối tháng 1 (mở, đang ghép, có đơn chờ duyệt, đã chốt, có nhóm chat); 4 tình huống cho người chơi thứ hai |
+| 16 `horizon-tournaments` | 9 giải: bốc thăm 18/12, đôi Giáng sinh, đơn tất niên, đơn đầu năm, đơn bạn bè (Organizer là người chơi thứ hai), đôi giao hữu có giới hạn trình độ, đơn cuối tuần, đôi chào xuân 28–31/01, 1 bản nháp. Đăng ký và thu phí qua dịch vụ thật, mọi ngày đến 31/01 đều có giải đang mở đăng ký hoặc đang diễn ra |
+| 17 `horizon-community` | Mỗi ngày trong 44 ngày qua có ít nhất 1 bài viết (kèm bình luận, cảm xúc), thông báo các giải/kèo sắp diễn ra, 7 hội thoại mới (2 nhóm nhắn mỗi ngày) |
+| 18 `horizon-admin` | Báo cáo mới (bài spam bị ẩn, bình luận xúc phạm chưa xử lý), thêm yêu cầu rút tiền của chủ sân/người chơi; 2 yêu cầu hợp tác chủ sân mới ở bước 12 |
+
+Quyết định:
+- **Chỉ dữ liệu có lịch mới nằm ở tương lai** (đặt sân, kèo, giải đấu, khoá sân). Bài viết, bình luận, cảm xúc, tin nhắn, đánh giá là việc đã xảy ra: seed vẫn từ chối bản ghi mang thời gian tương lai (`99-verify`). Nội dung của chúng nhắc tới các giải và kèo đến cuối tháng 1.
+- **Đặt sân dài hạn đi qua cấu hình, không qua đường tắt**: nâng `BOOKING_ADVANCE_WINDOW_DAYS` là thay đổi cấu hình của Admin có audit; các quy tắc còn lại (5 lượt đang hoạt động/người, thanh toán ví, hoàn tiền) giữ nguyên. Chạy lại sau 31/01 thì cửa sổ co lại còn tối thiểu mặc định 7 ngày.
+- Mốc kết thúc là hằng số `HORIZON_END_DATE` trong `seed/lib/horizon.ts`.
+- Bộ sinh ngẫu nhiên của các bước 13–18 là các thể hiện riêng (hạt giống cố định) nên dữ liệu của bước 01–12 không đổi so với trước. Số lượng người dùng không đổi, ngoài tài khoản thứ hai: 41 người chơi.
+- `99-verify` kiểm tra tính liên tục: mỗi ngày đến 31/01 có đặt sân và có giải đang mở/diễn ra, hai kèo liên tiếp cách nhau không quá 3 ngày; mỗi ngày trong 44 ngày qua có bài viết, 26 ngày qua có tin nhắn, 41 ngày qua có trận đã đấu; cửa sổ đặt sân phủ đến 31/01.
+

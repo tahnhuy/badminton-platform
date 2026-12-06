@@ -99,7 +99,7 @@ for (const width of [390, 1280]) test(`facility ${width}: hero, photos, courts w
   expect(dates[0]).toBe(today);
   await expect(page.getByText('12 Đường Mẫu, Phường Tân Phong, Quận 7, Hồ Chí Minh').first()).toBeVisible();
   await expect(page.getByRole('link', { name: '0900000000' })).toHaveAttribute('href', 'tel:0900000000');
-  await expect(page.getByRole('img', { name: 'ảnh 1 của CLB Cầu Lông' })).toHaveAttribute('src', '/api/v1/media/11');
+  await expect(page.getByRole('img', { name: 'ảnh 1 của CLB Cầu Lông' })).toHaveAttribute('src', '/api/v1/media/10');
   await expect(page.locator('[aria-roledescription="trình chiếu ảnh"][aria-label="CLB Cầu Lông"]')).toContainText('1 / 5');
   await expect(page.getByRole('heading', { level: 2, name: 'Danh sách sân (4)' })).toBeVisible();
   const first = page.getByRole('article', { name: 'Sân số 1' });
@@ -157,10 +157,48 @@ test('facility: no photos, no amenities, no rules, no phone, no courts, and a fa
   await expect(page.getByRole('heading', { name: 'Không tải được cơ sở' })).toBeVisible();
   fail = false; await page.getByRole('button', { name: 'Thử lại' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'CLB Cầu Lông' })).toBeVisible();
-  await expect(page.getByText('Hotline: Đang cập nhật')).toBeVisible();
+  await expect(page.getByText('Đang cập nhật', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Chưa có sân' })).toBeVisible();
   await expect(page.getByText('Cơ sở chưa cập nhật tiện ích.')).toBeVisible();
   await expect(page.getByText('Cơ sở chưa có quy định riêng.', { exact: false })).toBeVisible();
   await expect(page.getByText('Cơ sở chưa có bảng giá.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'CLB Cầu Lông' }).getByRole('img')).toHaveCount(0); // court-line art only, decorative
+});
+
+for (const width of [390, 1280]) test(`compact facility gallery ${width}: originals, thumbnails, lightbox and schedule preserve context`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const date = addDays(todayVn(), 1);
+  const writes: string[] = [];
+  page.on('request', request => { if (request.method() !== 'GET' && /\/api\/v1\/bookings/.test(request.url())) writes.push(request.url()); });
+  await openFacility(page, `/facilities/7?date=${date}&matchId=12`);
+  const slide = page.locator('[aria-roledescription="trình chiếu ảnh"][aria-label="CLB Cầu Lông"]');
+  await expect(page.getByText('Hình ảnh cơ sở · 5 ảnh')).toBeVisible();
+  const thumbs = page.getByRole('group', { name: 'Chọn ảnh cơ sở' });
+  await expect(thumbs.getByRole('button')).toHaveCount(5);
+  await expect(thumbs.getByRole('img').first()).toHaveAttribute('src', '/api/v1/media/11');
+  await thumbs.getByRole('button', { name: 'Chọn ảnh 2', exact: true }).click();
+  await expect(thumbs.getByRole('button', { name: 'Chọn ảnh 2', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(slide).toContainText('2 / 5');
+  const imageButton = slide.getByRole('button', { name: 'Xem ảnh 2 của CLB Cầu Lông' });
+  await imageButton.click();
+  const lightbox = page.getByRole('dialog', { name: 'Ảnh CLB Cầu Lông' });
+  await expect(lightbox).toBeVisible();
+  await expect(lightbox.getByRole('img', { name: 'Ảnh 2 của CLB Cầu Lông', exact: true })).toHaveAttribute('src', '/api/v1/media/20');
+  await lightbox.getByRole('button', { name: 'Ảnh sau' }).click();
+  await expect(lightbox).toContainText('3 / 5');
+  await page.keyboard.press('Escape');
+  await expect(lightbox).toHaveCount(0);
+  await expect(imageButton).toBeFocused();
+  await page.getByRole('link', { name: 'Xem lịch & đặt sân' }).click();
+  await expect(page).toHaveURL(`/facilities/7?date=${date}&matchId=12#lich-san`);
+  await expect(page.getByRole('dialog', { name: 'Đặt sân nhanh' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Chỉ đường/ })).toHaveAttribute('href', await page.getByRole('link', { name: /Mở Google Maps/ }).getAttribute('href') ?? '');
+  await expect(page.getByRole('link', { name: 'Quay lại danh sách sân' })).toHaveAttribute('href', '/courts?matchId=12');
+  expect(writes).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  if (width === 1280) {
+    const bounds = await slide.boundingBox();
+    expect(bounds!.width).toBeLessThan(630);
+    expect(bounds!.width / bounds!.height).toBeCloseTo(1.6, 1);
+  }
 });
