@@ -407,8 +407,7 @@ token; do not store the file permanently.
 
 `backend/src/validation/admin-finance.ts`:
 
-- `range`: `today | 7d | 30d | this_month`, optional `from`/`to` for custom ranges with
-  a maximum span (proposed 366 days).
+- `range`: `today | week | 7d | 30d | this_month | year | custom` (`week` = Monday through today, `year` = January 1st through today; `7d`/`30d` stay for API clients), `startDate`/`endDate` for `custom` (`endDate >= startDate`, maximum 366 days). List endpoints take optional `from`/`to`. Revised 2026-12-09.
 - `page` ≥ 1, `limit` 1–100.
 - `source`: enum of `ledger | top-up | payment | refund | payout | owner-earning`.
 - `status`: per-source enum.
@@ -575,8 +574,8 @@ Rollback:
 
 - Finance tables opt into the shared DataTable scroll region: maximum height `min(60svh, 36rem)`, horizontal overflow when needed, an opaque sticky header, and keyboard focus. Pagination remains outside the scroll region. Other Admin tables retain their existing scroll behavior. Finance column headers, amounts, dates and action labels do not break across lines.
 - Column names, enum labels, navigation, reconciliation explanations and structured transaction/audit details use Vietnamese display labels. API enum values, identifiers, email addresses, provider names and original free-text notes remain intact. Times display in `Asia/Ho_Chi_Minh`; monetary values use Vietnamese formatting.
-- Overview, revenue reports and reconciliation expose existing range presets plus an explicit custom-date form (inclusive, up to 366 days). Preset controls appear only for endpoints supporting them.
-- Paginated lists expose existing API filters through an expandable detail form with Apply/Clear: dates and user ID for transactions/top-ups/payouts/refunds, provider for top-ups, request type for payouts, payment ID for refunds, amount bounds and reference type/ID for transactions, dates/owner ID for both owner-income views, and dates/actor/object for audit. Existing status/source/action selectors remain available. Applied filters reset pagination to page 1 and are forwarded to applicable Excel exports. Wallet history retains the API's user lookup and pagination; no unsupported server filters or sorting are introduced.
+- Overview, revenue reports and reconciliation use the shared time-range filter (Ngày này → `today`, Tuần này → `week`, Tháng này → `this_month`, Năm này → `year`, Tùy chọn → `custom`; default Tháng này; inclusive, up to 366 days). Revised 2026-12-09.
+- Revised 2026-12-09: paginated lists show their filters directly in the shared filter bar (no expandable form). Values apply immediately (typed fields after a short pause), appear as removable chips and are cleared together by "Xóa tất cả". The date filter is the shared time-range filter and is optional (no dates until one is chosen); users, owners and actors are picked by name, email or phone instead of typing an ID; contradictory amount bounds are not sent. Filters: dates and user for transactions/top-ups/payouts/refunds, provider for top-ups, request type for payouts, payment ID for refunds, amount bounds and reference type/ID for transactions, dates/owner ID for both owner-income views, and dates/actor/object for audit. Existing status/source/action selectors remain available. Applied filters reset pagination to page 1 and are forwarded to applicable Excel exports. Wallet history retains the API's user lookup and pagination; no unsupported server filters or sorting are introduced.
 - Reconciliation can filter the complete returned discrepancy set by type locally; its existing summary and truncation indicator remain visible.
 - Filter controls remain available while lists load or fail. Detailed fields stack on narrow screens and use two/four columns on larger screens. Verification uses mocked API contracts at 390/1280 px; per-run screenshots stay in `/tmp`.
 

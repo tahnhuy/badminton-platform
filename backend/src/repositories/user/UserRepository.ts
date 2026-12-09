@@ -1,7 +1,9 @@
+import { tableOrder, type TableSortQuery } from '../../shared/table-sort';
 import { accentInsensitiveLike } from '../../shared/search';
 import { db, users, playerProfiles, courtOwnerProfiles } from '../../db';
 import type { TransactionContext } from '../../contracts/TransactionContext';
-import { eq, ne, and, or, count, asc, desc, inArray, isNull, sql, SQL } from 'drizzle-orm';
+import { eq, ne, and, or, count, asc, desc, gte, inArray, isNull, lt, sql, SQL } from 'drizzle-orm';
+import { businessDateBounds } from '../../shared/date-range';
 
 export interface UserStatsData {
   total: number;
@@ -10,13 +12,16 @@ export interface UserStatsData {
   deactivated: number;
 }
 
-export interface UserFilterOptions {
+export interface UserFilterOptions extends TableSortQuery {
   page: number;
   limit: number;
   search?: string;
   role?: string;
   status?: string;
   sort?: string;
+  /** Inclusive Asia/Ho_Chi_Minh calendar days (YYYY-MM-DD) filtering `users.created_at`. */
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface PlayerProfileData {
@@ -100,6 +105,10 @@ export class UserRepository {
     if (status) {
       conditions.push(eq(users.status, status));
     }
+
+    const joined = businessDateBounds(options.startDate, options.endDate);
+    if (joined.from) conditions.push(gte(users.createdAt, joined.from));
+    if (joined.to) conditions.push(lt(users.createdAt, joined.to));
 
     if (search && search.trim() !== '') {
       const searchPattern = `%${search.trim()}%`;
@@ -186,7 +195,7 @@ export class UserRepository {
     const { page, limit } = options;
     const offset = (page - 1) * limit;
     const whereClause = this.buildUserWhereClause(options);
-    const orderExpr = this.resolveUserOrder(options.sort);
+    const [orderExpr] = tableOrder(options, { userInfo: sql`CASE WHEN ${users.role} = 'PLAYER' THEN COALESCE(${playerProfiles.fullName}, split_part(${users.email}, '@', 1)) WHEN ${users.role} = 'COURT_OWNER' THEN COALESCE(${courtOwnerProfiles.businessName}, split_part(${users.email}, '@', 1)) ELSE split_part(${users.email}, '@', 1) END`, role: users.role, status: users.status, createdAt: users.createdAt }, [this.resolveUserOrder(options.sort)]);
 
     const totalResult = await db
       .select({ count: count() })

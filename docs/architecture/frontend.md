@@ -273,7 +273,7 @@ server remains the authority.
 | `/admin` | `ADMIN` | `<Outlet/>` → redirect to `/admin/users` | — | — |
 | `/admin/users` | `ADMIN` | `UserManagementPage` | A02 (A03, A15) | `docs/features/admin/user-management/` |
 | `/admin/courts` | `ADMIN` | `CourtManagementPage` | A04 (A05, A16) | `docs/features/admin/court-management/` |
-| `/admin/partnership-requests` | `ADMIN` + Admin shell | `PartnershipRequestsPage` (`features/admin/partnership/`; status tabs with counts, search, detail panel, approve/reject dialogs; `?id=` opens a request from an Admin notification; sidebar badge = pending count) | — | `docs/features/court-owner/partnership-request/` (OPR-06) |
+| `/admin/partnership-requests` | `ADMIN` + Admin shell | `PartnershipRequestsPage` (`features/admin/partnership/`; status tabs with counts, search, province and submission-date filters, detail panel, approve/reject dialogs; `?id=` opens a request from an Admin notification; sidebar badge = pending count) | — | `docs/features/court-owner/partnership-request/` (OPR-06) |
 | `/admin/courts/:facilityId/reviews` | `ADMIN` | `FacilityReviewPage` (onboarding/address decisions and history) | CM-05 | `docs/features/admin/court-management/` |
 | `/admin/dashboard` | `ADMIN` | `AdminDashboardPage` | A01 | `docs/features/admin/dashboard/` |
 | `/admin/tournaments` | `ADMIN` | `AdminTournamentsPage` (list all, cancel with refunds; TRN-12) | A06 (A07, A14) | `docs/features/tournament/` + `PROJECT-BRIEF.md` §4 |
@@ -340,10 +340,11 @@ The approved transport boundary for auth, booking, and (target) all features.
 
 - `components/ui/dialog.tsx` provides Radix focus trapping/Escape/scroll lock. `shared/hooks/use-return-focus.ts` and `shared/utils/dialog-focus.ts` preserve consumer-specific focus behavior without attaching a second focus trap. The unused legacy Dialog/useModalA11y implementation was removed after the migration.
 - `shared/utils/formatDate.ts` — `vi-VN` `dd/mm/yyyy`, or `—` for null/invalid.
-- `shared/time-range.ts` — `TimeRangePreset` (`day` \| `month` \| `year` \| `custom`),
-  `TimeRangeValue`, preset labels, ISO-date helpers, and `isValidTimeRange`
-  (custom requires `endDate > startDate`). Reuse this contract for any feature
-  that filters by time; do not redefine presets per feature.
+- `shared/time-range.ts` — `TimeRangePreset` (`day` \| `week` \| `month` \| `year` \| `custom`),
+  `TimeRangeValue`, preset labels (Ngày này, Tuần này, Tháng này, Năm này, Tùy chọn), ISO-date helpers,
+  `timeRangeProblem` (custom needs `endDate >= startDate`, no future date, at most 366 days; a single day is valid),
+  `resolveTimeRangeDates` (`week` = Monday through today) and `describeTimeRange`. Reuse this contract for any
+  feature that filters by time; do not redefine presets per feature. Each page owns its range state (revised 2026-12-09).
 - Feature formatting that is genuinely cross-feature should graduate to
   `shared/utils/`; feature-only formatting stays in the feature.
 
@@ -351,14 +352,18 @@ The approved transport boundary for auth, booking, and (target) all features.
 
 - `data-table.tsx` / `DataTable<T>` — typed table with `ColumnDef<T>`, loading skeleton rows, empty
   state, optional selection (select-all + indeterminate), optional row click.
-- `filter-toolbar.tsx` / `FilterToolbar` — search input, `FilterSelectConfig[]`, active-filter chips,
-  clear-all, result count, and a `rightActions` slot.
+- `filter-toolbar.tsx` / `FilterToolbar` — the one filter bar of Admin lists (revised 2026-12-09): search input,
+  `FilterSelectConfig[]` on a fixed grid (labels never change the layout), an `extraFields` slot for
+  feature inputs, a `sort` control (sorting is not a filter: no chip, not counted), an optional `timeRange`
+  (shared `TimeRangeFilter`, with a chip when it differs from the page default), active-filter chips, clear-all
+  and result count. Below the `@3xl` container width only search and a "Bộ lọc (n)" button show; the rest opens in place.
+- `filter-tabs.tsx` / `FilterTabs` — status tabs with per-status counts, used above the filter bar.
 - `shuttlecock-icon.tsx` — the hand-drawn SmashPro shuttlecock mark (lucide has none); every other icon uses lucide.
-- `TimeRangeFilter` — global time-range filter shared by Admin/analytics screens.
-  Presets: `day` (Ngày này), `month` (Tháng này), `year` (Năm này), and `custom`
-  (Khoảng) with `Từ ngày`/`Đến ngày` inputs. Emits a `TimeRangeValue`
-  (`shared/time-range.ts`); `custom` requires both ISO dates and strictly
-  `endDate > startDate` (the Apply action is disabled otherwise).
+- `TimeRangeFilter` — time-range filter shared by Admin screens. Presets: `day` (Ngày này), `week` (Tuần này),
+  `month` (Tháng này), `year` (Năm này) and `custom` (Tùy chọn). `custom` opens a popover with `Từ ngày`/`Đến ngày`
+  inputs, so it never changes the height of the bar; moving one date past the other drags the other along, and the
+  Apply action is disabled until `timeRangeProblem` is empty. `value` may be `null` for an optional filter. Emits a
+  `TimeRangeValue` (`shared/time-range.ts`).
 
 These components are presentational and feature-agnostic. Feature code supplies
 feature-specific columns, data, and filter props; it must not reimplement table

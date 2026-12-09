@@ -6,6 +6,7 @@ import {
 } from '../../repositories/admin/DashboardRepository';
 import { AppError } from '../../errors/AppError';
 import { DashboardRange } from '../../validation/dashboard';
+import { dateRangeProblem } from '../../shared/date-range';
 
 const BUSINESS_TIMEZONE = 'Asia/Ho_Chi_Minh';
 const DAY_MS = 86_400_000;
@@ -143,6 +144,21 @@ export function resolveDashboardRange(
         chartEndDate: today,
         days: 1,
       };
+    case 'week': {
+      // ISO week: Monday through today (business time zone).
+      const sinceMonday = (new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay() + 6) % 7;
+      const mondayIso = addDaysIsoDate(today, -sinceMonday);
+      const monday = isoParts(mondayIso);
+      return {
+        start: zonedTimeToUtc(monday.year, monday.month, monday.day),
+        end: new Date(todayStart.getTime() + DAY_MS),
+        startDate: mondayIso,
+        endDate: today,
+        chartStartDate: mondayIso,
+        chartEndDate: today,
+        days: sinceMonday + 1,
+      };
+    }
     case 'month': {
       const monthStart = zonedTimeToUtc(parts.year, parts.month, 1);
       const nextMonth = parts.month === 12
@@ -172,12 +188,11 @@ export function resolveDashboardRange(
       };
     }
     case 'custom': {
-      if (!query.startDate || !query.endDate || query.endDate <= query.startDate) {
-        throw new AppError(
-          'ADMIN_DASHBOARD_INVALID_RANGE',
-          400,
-          'A custom range requires startDate and endDate, and endDate must be after startDate',
-        );
+      const problem = !query.startDate || !query.endDate
+        ? 'A custom range requires startDate and endDate'
+        : dateRangeProblem(query.startDate, query.endDate);
+      if (problem || !query.startDate || !query.endDate) {
+        throw new AppError('ADMIN_DASHBOARD_INVALID_RANGE', 400, problem ?? 'Invalid custom range');
       }
 
       const startParts = isoParts(query.startDate);

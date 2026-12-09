@@ -1,3 +1,5 @@
+import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
+import { compareSortValues, type TableSort, type SortValue } from '@/shared/utils/table-sort';
 import { toast } from 'sonner';
 import React, { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -8,22 +10,22 @@ import { TablePagination } from '@/components/common/table-pagination';
 import { AdminMain } from '../components/AdminMain';
 import { PageHeader } from '@/components/common/page-layout';
 import { EmptyState } from '@/components/common/empty-state';
-import type { ColumnDef } from '@/components/common/data-table';
+import type { ColumnDef } from '@/features/admin/components/AdminDataTable';
 import { DetailRow, ContentPanel } from '@/components/common/content-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { TableCell } from '@/components/ui/table';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ToastContainer, type ToastMessage } from '../components/Toast';
 import { ApiError } from '../../../shared/api/http-client';
 import { financeLabel, financeText, financeDate, discrepancyMessage } from './finance-labels';
-import { FinancePeriodFilter } from './finance-period-filter';
 import { WalletUserSearch } from './wallet-user-search';
 import { FinanceTable } from './finance-table';
 import { FinanceUser } from './finance-user';
 import { FinanceValue } from './finance-value';
-import { FinanceAdvancedFilters, type FinanceListFilters } from './finance-list-filters';
+import { FinanceFilterBar, type FinanceListFilters } from './finance-filter-bar';
+import { FINANCE_DEFAULT_PERIOD, financeListDates, financePeriodParams, financeQueryFilters } from './finance-range';
+import type { TimeRangeValue } from '@/shared/time-range';
 import { ManualMatchDialog, WalletAdjustmentDialog, type ManualMatchPayload, type WalletAdjustmentPayload } from './finance-action-dialogs';
 import { PromptDialog } from '../components/PromptDialog';
 import { adminFinanceService } from './services/adminFinanceService';
@@ -79,8 +81,13 @@ interface FinancePromptConfig {
 }
 
 const EMPTY_FILTERS: FinanceListFilters = {};
+/** Date, picked-user and field filters of a paged list; reset when the section changes. */
+interface ListFilterState { section: string; values: FinanceListFilters; labels: Record<string, string>; range: TimeRangeValue | null }
 
-function financePage<T>(data: T[], page: number, limit: number) {
+function sortQuery(sort?: TableSort) { return sort ? { sortBy: sort.key, sortDirection: sort.direction } : {}; }
+
+function financePage<T>(data: T[], page: number, limit: number, sorting?: TableSort, value?: (row: T, key: string) => SortValue) {
+  if (sorting) data = [...data].sort((a, b) => compareSortValues(value ? value(a, sorting.key) : (a as Record<string, SortValue>)[sorting.key], value ? value(b, sorting.key) : (b as Record<string, SortValue>)[sorting.key], sorting.direction));
   const totalPages = Math.ceil(data.length / limit);
   const currentPage = Math.max(1, Math.min(page, totalPages || 1));
   return { rows: data.slice((currentPage - 1) * limit, currentPage * limit),
@@ -101,7 +108,7 @@ function dateTime(value: string | null | undefined): string {
 }
 
 function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : error instanceof Error ? error.message : fallback;
+  return error instanceof ApiError && error.statusCode >= 400 && error.statusCode < 500 ? error.message : fallback;
 }
 
 function financePromptConfig(target: FinancePrompt): FinancePromptConfig {
@@ -163,19 +170,38 @@ export const AdminFinancePage: React.FC = () => {
   const section = (SECTIONS.some(item => item.key === params.section) ? params.section : 'overview') as FinanceSection;
   const activeSection = SECTIONS.find(item => item.key === section)!;
 
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useAdminSidebar();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [customPeriod, setCustomPeriod] = useState<{ startDate?: string; endDate?: string }>({});
   const [discrepancyType, setDiscrepancyType] = useState('');
-  const [range, setRange] = useState('30d');
+  const [period, setPeriod] = useState<TimeRangeValue>(FINANCE_DEFAULT_PERIOD);
   const [statusFilter, setStatusFilter] = useState('');
   const [sourceFilter, setSourceFilter] = useState('');
   const [groupBy, setGroupBy] = useState('day');
   const [walletId, setWalletId] = useState('');
   const walletSelectionRef = useRef('');
-  const [filterState, setFilterState] = useState<{ section: string; values: FinanceListFilters }>({ section, values: EMPTY_FILTERS });
-  const extraFilters = filterState.section === section ? filterState.values : EMPTY_FILTERS;
+  const [filterState, setFilterState] = useState<ListFilterState>({ section, values: EMPTY_FILTERS, labels: EMPTY_FILTERS, range: null });
+  const sectionFilters = filterState.section === section ? filterState : null;
+  const extraFilters = sectionFilters?.values ?? EMPTY_FILTERS;
+  const extraLabels = sectionFilters?.labels ?? EMPTY_FILTERS;
+  const listRange = sectionFilters?.range ?? null;
+  const updateSectionFilters = (change: (current: ListFilterState) => ListFilterState) => {
+    setFilterState(current => change(current.section === section ? current : { section, values: EMPTY_FILTERS, labels: EMPTY_FILTERS, range: null }));
+    setPage(1);
+  };
   const [page, setPage] = useState(1);
+  const [columnSorts, setColumnSorts] = useState<Record<string, TableSort>>({});
+  const [localColumnSorts, setLocalColumnSorts] = useState<Record<string, TableSort>>({});
+  const sortProps = (key: string, local = false) => ({
+    sorting: (local ? localColumnSorts : columnSorts)[key] ?? null,
+    onSortChange: (next: TableSort | null) => {
+      (local ? setLocalColumnSorts : setColumnSorts)(current => {
+        const updated = { ...current };
+        if (next) updated[key] = next; else delete updated[key];
+        return updated;
+      });
+      setPage(1);
+    },
+  });
   const [limit, setLimit] = useState(10);
   const serverPaged = !['overview', 'reports', 'reconciliation'].includes(section);
   const requestPage = serverPaged ? page : 1;
@@ -186,6 +212,11 @@ export const AdminFinancePage: React.FC = () => {
   const [detailError, setDetailError] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [errorScope, setErrorScope] = useState('');
+  const [loadedSections, setLoadedSections] = useState<ReadonlySet<string>>(() => new Set());
+  const contentScope = section === 'wallets' ? `wallets:${walletId}` : section;
+  const currentError = errorScope === contentScope ? error : '';
+
 
   const [overview, setOverview] = useState<FinanceOverview | null>(null);
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
@@ -209,6 +240,10 @@ export const AdminFinancePage: React.FC = () => {
   const [report, setReport] = useState<FinanceReport | null>(null);
   const [audits, setAudits] = useState<FinanceAudit[]>([]);
   const [auditMeta, setAuditMeta] = useState<FinancePageMeta>(EMPTY_META);
+  const hasContent = section === 'wallets'
+    ? !walletId || wallet?.user.id === Number(walletId)
+    : loadedSections.has(contentScope);
+
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastIdRef = useRef(0);
@@ -230,16 +265,18 @@ export const AdminFinancePage: React.FC = () => {
   const load = useCallback(async (announceReconciliation = false) => {
     const requestId = ++loadRequestRef.current;
     const isCurrent = () => requestId === loadRequestRef.current;
+    // Fields and dates of the paged lists; contradictory amount bounds are held back.
+    const listFilters = { ...financeQueryFilters(extraFilters), ...financeListDates(listRange) };
     async function loadOverview() {
-      const response = await adminFinanceService.overview({ range, ...customPeriod });
+      const response = await adminFinanceService.overview(financePeriodParams(period));
       if (!isCurrent()) return;
       setOverview(response);
 
     }
 
     async function loadTransactions() {
-      const response = await adminFinanceService.transactions({
-        ...extraFilters,
+      const response = await adminFinanceService.transactions({ ...sortQuery(columnSorts['transactions']),
+        ...listFilters,
         source: sourceFilter || undefined,
         status: statusFilter || undefined,
         page: requestPage,
@@ -260,7 +297,7 @@ export const AdminFinancePage: React.FC = () => {
         const id = Number(walletId);
         const [snapshot, entries] = await Promise.all([
           adminFinanceService.wallet(id),
-          adminFinanceService.walletEntries(id, { page: requestPage, limit: requestLimit }),
+          adminFinanceService.walletEntries(id, { ...sortQuery(columnSorts['wallets']), page: requestPage, limit: requestLimit }),
         ]);
         if (!isCurrent() || walletSelectionRef.current !== walletId) return;
         setWallet(snapshot);
@@ -271,7 +308,7 @@ export const AdminFinancePage: React.FC = () => {
     }
 
     async function loadTopUps() {
-      const response = await adminFinanceService.topUps({ ...extraFilters, status: statusFilter || undefined, page: requestPage, limit: requestLimit });
+      const response = await adminFinanceService.topUps({ ...sortQuery(columnSorts['top-ups']), ...listFilters, status: statusFilter || undefined, page: requestPage, limit: requestLimit });
       if (!isCurrent()) return;
       setTopUps(response.data);
       setTopUpMeta(response.meta);
@@ -279,7 +316,7 @@ export const AdminFinancePage: React.FC = () => {
     }
 
     async function loadPayouts() {
-      const response = await adminFinanceService.payouts({ ...extraFilters, status: statusFilter || undefined, page: requestPage, limit: requestLimit });
+      const response = await adminFinanceService.payouts({ ...sortQuery(columnSorts['payouts']), ...listFilters, status: statusFilter || undefined, page: requestPage, limit: requestLimit });
       if (!isCurrent()) return;
       setPayouts(response.data);
       setPayoutMeta(response.meta);
@@ -287,7 +324,7 @@ export const AdminFinancePage: React.FC = () => {
     }
 
     async function loadRefunds() {
-      const response = await adminFinanceService.refunds({ ...extraFilters, status: statusFilter || undefined, page: requestPage, limit: requestLimit });
+      const response = await adminFinanceService.refunds({ ...sortQuery(columnSorts['refunds']), ...listFilters, status: statusFilter || undefined, page: requestPage, limit: requestLimit });
       if (!isCurrent()) return;
       setRefunds(response.data);
       setRefundMeta(response.meta);
@@ -296,8 +333,8 @@ export const AdminFinancePage: React.FC = () => {
 
     async function loadOwnerEarnings() {
       const [history, settlements] = await Promise.all([
-        adminFinanceService.ownerEarnings({ ...extraFilters, page: requestPage, limit: requestLimit }),
-        adminFinanceService.ownerEarningSettlements({ ...extraFilters, status: 'PENDING', page: requestPage, limit: requestLimit }),
+        adminFinanceService.ownerEarnings({ ...sortQuery(columnSorts['owner-ledger']), ...listFilters, page: requestPage, limit: requestLimit }),
+        adminFinanceService.ownerEarningSettlements({ ...sortQuery(columnSorts['owner-settlements']), ...listFilters, status: 'PENDING', page: requestPage, limit: requestLimit }),
       ]);
       if (!isCurrent()) return;
       setOwnerEarnings(history.data);
@@ -308,7 +345,7 @@ export const AdminFinancePage: React.FC = () => {
     }
 
     async function loadReconciliation() {
-      const response = await adminFinanceService.reconciliation({ range, ...customPeriod });
+      const response = await adminFinanceService.reconciliation(financePeriodParams(period));
       if (!isCurrent()) return;
       setReconciliation(response);
       if (announceReconciliation) notify('Đã chạy đối soát thành công.');
@@ -316,14 +353,14 @@ export const AdminFinancePage: React.FC = () => {
     }
 
     async function loadReports() {
-      const response = await adminFinanceService.revenue({ range, groupBy, ...customPeriod });
+      const response = await adminFinanceService.revenue({ ...financePeriodParams(period), groupBy });
       if (!isCurrent()) return;
       setReport(response);
 
     }
 
     async function loadAudit() {
-      const response = await adminFinanceService.audit({ ...extraFilters, page: requestPage, limit: requestLimit, action: statusFilter || undefined });
+      const response = await adminFinanceService.audit({ ...sortQuery(columnSorts['audit']), ...listFilters, page: requestPage, limit: requestLimit, action: statusFilter || undefined });
       if (!isCurrent()) return;
       setAudits(response.data);
       setAuditMeta(response.meta);
@@ -354,13 +391,15 @@ export const AdminFinancePage: React.FC = () => {
       } else if (section === 'audit') {
         await loadAudit();
       }
+      if (isCurrent()) setLoadedSections(current => current.has(contentScope) ? current : new Set([...current, contentScope]));
     } catch (err) {
       if (!isCurrent() || (section === 'wallets' && walletSelectionRef.current !== walletId)) return;
+      setErrorScope(contentScope);
       setError(errorMessage(err, 'Không thể tải dữ liệu tài chính.'));
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [section, range, statusFilter, sourceFilter, groupBy, requestPage, requestLimit, walletId, extraFilters, customPeriod, notify]);
+  }, [section, period, statusFilter, sourceFilter, groupBy, requestPage, requestLimit, walletId, extraFilters, listRange, notify, columnSorts, contentScope]);
 
   const reloadCurrentRef = useRef(load);
   const invalidateRequests = useCallback(() => {
@@ -465,10 +504,9 @@ export const AdminFinancePage: React.FC = () => {
 
   const exportData = async (type: FinanceExportType) => {
     try {
+      const periodExport = ['revenue', 'cash-flow', 'reconciliation'].includes(type);
       await adminFinanceService.downloadExport(type, {
-        ...extraFilters,
-        ...customPeriod,
-        range,
+        ...(periodExport ? financePeriodParams(period) : { ...financeQueryFilters(extraFilters), ...financeListDates(listRange) }),
         groupBy: type === 'revenue' ? groupBy : undefined,
         source: type === 'transactions' ? sourceFilter || undefined : undefined,
         status: ['transactions', 'top-ups', 'payouts', 'refunds'].includes(type) ? statusFilter || undefined : undefined,
@@ -478,7 +516,6 @@ export const AdminFinancePage: React.FC = () => {
       toast.error(errorMessage(err, 'Không thể xuất Excel.'));
     }
   };
-
   const pager = (meta: FinancePageMeta, totalLabel = 'giao dịch') => <TablePagination
     page={meta.page} limit={limit} total={meta.total} totalPages={meta.totalPages} totalLabel={totalLabel}
     onPageChange={setPage} onLimitChange={value => { setLimit(value); setPage(1); }} />;
@@ -500,38 +537,41 @@ export const AdminFinancePage: React.FC = () => {
   </div>;
 
   const filterBar = (
-    <FinanceFilters
-  section={section}
-  range={range}
-  setRange={setRange}
-  setCustomPeriod={setCustomPeriod}
-  setPage={setPage}
-  statusFilter={statusFilter}
-  setStatusFilter={setStatusFilter}
-  sourceFilter={sourceFilter}
-  setSourceFilter={setSourceFilter}
-  groupBy={groupBy}
-  setGroupBy={setGroupBy}
-  loading={loading}
-  load={load}
-  customPeriod={customPeriod}
-  extraFilters={extraFilters}
-  setFilterState={setFilterState}
-/>
+    <FinanceFilterBar
+      section={section}
+      loading={loading}
+      period={period}
+      onPeriodChange={value => { setPeriod(value); setPage(1); }}
+      listRange={listRange}
+      onListRangeChange={value => updateSectionFilters(current => ({ ...current, range: value }))}
+      statusFilter={statusFilter}
+      onStatusChange={value => { setStatusFilter(value); setPage(1); }}
+      sourceFilter={sourceFilter}
+      onSourceChange={value => { setSourceFilter(value); setPage(1); }}
+      groupBy={groupBy}
+      onGroupByChange={value => { setGroupBy(value); setPage(1); }}
+      extra={extraFilters}
+      extraLabels={extraLabels}
+      onExtraChange={(key, value, label) => updateSectionFilters(current => {
+        const values = { ...current.values }; const labels = { ...current.labels };
+        if (value) values[key] = value; else delete values[key];
+        if (value && label) labels[key] = label; else delete labels[key];
+        return { ...current, values, labels };
+      })}
+      onClearAll={() => {
+        setStatusFilter(''); setSourceFilter(''); setPeriod(FINANCE_DEFAULT_PERIOD);
+        updateSectionFilters(current => ({ ...current, values: EMPTY_FILTERS, labels: EMPTY_FILTERS, range: null }));
+      }}
+    />
   );
-
-
   function renderLoading(): ReactNode {
-    return <div role="status" className="flex flex-col gap-3">
-      <span className="sr-only">Đang tải dữ liệu…</span>
-      <Skeleton className="h-28 w-full rounded-2xl" />
-      <Skeleton className="h-64 w-full rounded-2xl" />
+    return <div role="status" className="flex min-h-64 items-center justify-center rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
+      Đang tải dữ liệu…
     </div>;
-
   }
 
   function renderError(): ReactNode {
-    return <EmptyState role="alert" icon={CircleAlert} title="Không tải được dữ liệu tài chính" description={error} />;
+    return <EmptyState role="alert" icon={CircleAlert} title="Không tải được dữ liệu tài chính" description={currentError} />;
 
   }
 
@@ -548,7 +588,7 @@ export const AdminFinancePage: React.FC = () => {
         revenue: overview?.trend.revenue.find(item => item.day === row.day)?.amount,
       }))
       .sort((a, b) => b.day.localeCompare(a.day));
-    const trend = financePage(trendRows, page, limit);
+    const trend = financePage(trendRows, page, limit, localColumnSorts['overview']);
     const trendTotals = trendRows.reduce((total, row) => ({
       cashIn: total.cashIn + Number(row.cashIn ?? 0),
       cashOut: total.cashOut + Number(row.cashOut ?? 0),
@@ -621,7 +661,7 @@ export const AdminFinancePage: React.FC = () => {
           </div>
           <p className="text-xs text-muted-foreground">Theo ngày thanh toán, mới nhất trước. Doanh thu gộp chưa trừ hoàn tiền.</p>
           <FinanceTable
-            data={trend.rows}
+            {...sortProps('overview', true)} data={trend.rows}
             columns={[
               { key: 'day', header: 'NGÀY', width: '25%', render: row => financeDate(row.day) },
               { key: 'cashIn', header: 'TIỀN VÀO', width: '25%', headerClassName: 'text-right', className: 'text-right tabular-nums', render: row => money(row.cashIn) },
@@ -667,7 +707,7 @@ export const AdminFinancePage: React.FC = () => {
       <div>
         <Button type="button" variant="outline" onClick={() => void exportData('transactions')}>Xuất Excel</Button>
       </div>
-      <FinanceTable data={transactions} columns={columns} keyExtractor={row => `${row.source}:${row.sourceId}`}
+      <FinanceTable {...sortProps('transactions')} data={transactions} columns={columns} keyExtractor={row => `${row.source}:${row.sourceId}`}
         emptyState={<TableEmpty>Không có giao dịch.</TableEmpty>} />
       {pager(transactionMeta)}
       {(detail !== null || detailLoading || detailError) && <ContentPanel title="Chi tiết giao dịch">
@@ -700,7 +740,7 @@ export const AdminFinancePage: React.FC = () => {
           <KpiCard label="Đang tạm giữ" value={money(wallet.held)} />
           <KpiCard label="Khả dụng" value={money(wallet.available)} />
         </div>
-        <FinanceTable data={walletEntries} columns={columns} keyExtractor={entry => entry.id}
+        <FinanceTable {...sortProps('wallets')} data={walletEntries} columns={columns} keyExtractor={entry => entry.id}
           emptyState={<TableEmpty>Chưa có bút toán.</TableEmpty>} />
         {pager(walletMeta, 'bút toán')}
       </div>}
@@ -725,7 +765,7 @@ export const AdminFinancePage: React.FC = () => {
         <Button type="button" variant="outline" onClick={() => { setMatchTopUp(null); setManualMatchOpen(true); }}>Ghép giao dịch nạp tiền</Button>
         <Button type="button" variant="outline" onClick={() => void exportData('top-ups')}>Xuất Excel</Button>
       </div>
-      <FinanceTable data={topUps} columns={columns} keyExtractor={row => row.id}
+      <FinanceTable {...sortProps('top-ups')} data={topUps} columns={columns} keyExtractor={row => row.id}
         emptyState={<TableEmpty>Không có giao dịch nạp tiền.</TableEmpty>} />
       {pager(topUpMeta, 'giao dịch nạp tiền')}
     </div>;
@@ -753,7 +793,7 @@ export const AdminFinancePage: React.FC = () => {
       <div>
         <Button type="button" variant="outline" onClick={() => void exportData('payouts')}>Xuất Excel</Button>
       </div>
-      <FinanceTable data={payouts} columns={columns} keyExtractor={row => row.id}
+      <FinanceTable {...sortProps('payouts')} data={payouts} columns={columns} keyExtractor={row => row.id}
         rowClassName={row => row.id === payoutIdParam ? 'bg-accent/40' : undefined}
         emptyState={<TableEmpty>Không có yêu cầu chi trả.</TableEmpty>} />
       {pager(payoutMeta, 'yêu cầu chi trả')}
@@ -782,7 +822,7 @@ export const AdminFinancePage: React.FC = () => {
       <div>
         <Button type="button" variant="outline" onClick={() => void exportData('refunds')}>Xuất Excel</Button>
       </div>
-      <FinanceTable data={refunds} columns={columns} keyExtractor={row => row.paymentId}
+      <FinanceTable {...sortProps('refunds')} data={refunds} columns={columns} keyExtractor={row => row.paymentId}
         rowClassName={row => row.paymentId === paymentIdParam ? 'bg-accent/40' : undefined}
         emptyState={<TableEmpty>Không có yêu cầu hoàn tiền.</TableEmpty>} />
       {pager(refundMeta, 'yêu cầu hoàn tiền')}
@@ -833,12 +873,12 @@ export const AdminFinancePage: React.FC = () => {
           onClick={() => { setOwnerEarningView('LEDGER'); setPage(1); }}>Đã cộng</Button>
       </div>
       {ownerEarningView === 'PENDING' ? <div className="flex flex-col gap-4">
-        <FinanceTable data={ownerSettlements} columns={settlementColumns} keyExtractor={row => row.id}
+        <FinanceTable {...sortProps('owner-settlements')} data={ownerSettlements} columns={settlementColumns} keyExtractor={row => row.id}
           rowClassName={row => row.id === settlementIdParam ? 'bg-accent/40' : undefined}
           emptyState={<TableEmpty>Chưa có quyết toán.</TableEmpty>} />
         {pager(ownerSettlementMeta, 'quyết toán')}
       </div> : <div className="flex flex-col gap-4">
-        <FinanceTable data={ownerEarnings} columns={earningColumns} keyExtractor={row => row.id}
+        <FinanceTable {...sortProps('owner-ledger')} data={ownerEarnings} columns={earningColumns} keyExtractor={row => row.id}
           emptyState={<TableEmpty>Chưa có thu nhập chủ sân.</TableEmpty>} />
         {pager(ownerEarningMeta, 'bút toán thu nhập')}
       </div>}
@@ -848,7 +888,7 @@ export const AdminFinancePage: React.FC = () => {
 
   function renderReconciliation(): ReactNode {
     const activeDiscrepancyType = reconciliation?.discrepancies.some(row => row.type === discrepancyType) ? discrepancyType : '';
-    const discrepancies = financePage((reconciliation?.discrepancies ?? []).filter(row => !activeDiscrepancyType || row.type === activeDiscrepancyType), page, limit);
+    const discrepancies = financePage((reconciliation?.discrepancies ?? []).filter(row => !activeDiscrepancyType || row.type === activeDiscrepancyType), page, limit, localColumnSorts['reconciliation'], (row, key) => key === 'entity' ? row.userName || row.userEmail || `${row.entityType}:${row.entityId}` : key === 'message' ? discrepancyMessage(row) : (row as unknown as Record<string, SortValue>)[key]);
     const columns: ColumnDef<FinanceReconciliation['discrepancies'][number]>[] = [
       { key: 'key', header: 'MÃ ĐỐI SOÁT', minWidth: 180, render: row => financeDate(financeLabel(row.key)) },
       { key: 'type', header: 'LOẠI', render: row => financeLabel(row.type) },
@@ -879,7 +919,7 @@ export const AdminFinancePage: React.FC = () => {
             ...[...new Set(reconciliation.discrepancies.map(row => row.type))].map(value => ({ value, label: financeLabel(value) })),
           ]} />
         </FilterControl>
-        <FinanceTable data={discrepancies.rows} columns={columns} keyExtractor={row => row.key}
+        <FinanceTable {...sortProps('reconciliation', true)} data={discrepancies.rows} columns={columns} keyExtractor={row => row.key}
           emptyState={<TableEmpty>Không phát hiện lệch.</TableEmpty>} />
         {pager(discrepancies.meta, 'chênh lệch')}
       </div>}
@@ -891,7 +931,7 @@ export const AdminFinancePage: React.FC = () => {
     const reportRows = report?.groupBy === 'day'
       ? [...report.rows].sort((a, b) => b.key.localeCompare(a.key))
       : report?.rows ?? [];
-    const reportPage = financePage(reportRows, page, limit);
+    const reportPage = financePage(reportRows, page, limit, localColumnSorts['reports'], (row, key) => key === 'key' && report?.groupBy === 'owner' ? row.ownerName || row.ownerEmail || row.label : key === 'owner' ? row.ownerEarnings : (row as unknown as Record<string, SortValue>)[key]);
     const columns: ColumnDef<FinanceReport['rows'][number]>[] = [
       { key: 'key', header: report?.groupBy === 'owner' ? 'CHỦ SÂN' : 'NHÓM', minWidth: 200, className: 'max-w-xs whitespace-normal', render: row => report?.groupBy === 'owner' ? <FinanceUser id={row.key} name={row.ownerName} email={row.ownerEmail || row.label} /> : financeDate(financeLabel(row.key)) },
       ...(report?.groupBy === 'owner' ? [] : [{ key: 'label', header: 'NHÃN', minWidth: 180, render: (row: FinanceReport['rows'][number]) => financeDate(financeLabel(row.label)) }]),
@@ -914,7 +954,7 @@ export const AdminFinancePage: React.FC = () => {
           <KpiCard label="Tiền vào" value={money(report.totals.cashIn)} />
           <KpiCard label="Tiền ra" value={money(report.totals.cashOut)} />
         </div>
-        <FinanceTable data={reportPage.rows} columns={columns} keyExtractor={row => row.key}
+        <FinanceTable {...sortProps('reports', true)} data={reportPage.rows} columns={columns} keyExtractor={row => row.key}
           emptyState={<TableEmpty>Không có dữ liệu trong kỳ.</TableEmpty>} />
         {pager(reportPage.meta, 'nhóm báo cáo')}
         <p className="text-xs text-muted-foreground">Doanh thu là số ước tính vận hành, không phải số kế toán/quyết toán.</p>
@@ -927,12 +967,12 @@ export const AdminFinancePage: React.FC = () => {
     const columns: ColumnDef<FinanceAudit>[] = [
       { key: 'time', header: 'THỜI GIAN', width: '16%', minWidth: 160, className: 'whitespace-normal tabular-nums', render: row => dateTime(row.createdAt) },
       { key: 'actor', header: 'NGƯỜI THỰC HIỆN', width: '20%', minWidth: 180, className: 'max-w-xs whitespace-normal', render: row => <FinanceUser id={row.actorId} name={row.actorName} email={row.actorEmail} /> },
-      { key: 'action', header: 'HÀNH ĐỘNG', width: '15%', minWidth: 140, className: 'whitespace-normal', render: row => financeLabel(row.action) },
+      { key: 'action', sortable: true, header: 'HÀNH ĐỘNG', width: '15%', minWidth: 140, className: 'whitespace-normal', render: row => financeLabel(row.action) },
       { key: 'entity', header: 'ĐỐI TƯỢNG', width: '18%', minWidth: 160, className: 'whitespace-normal [overflow-wrap:anywhere]', render: row => `${financeLabel(row.entityType)}${row.entityId ? `:${row.entityId}` : ''}` },
       { key: 'metadata', header: 'THÔNG TIN BỔ SUNG', width: '31%', minWidth: 320, className: 'whitespace-normal text-xs', render: row => <FinanceValue value={row.metadata} compact /> },
     ];
     return <div className="flex flex-col gap-4">
-      <FinanceTable data={audits} columns={columns} keyExtractor={row => row.id}
+      <FinanceTable {...sortProps('audit')} data={audits} columns={columns} keyExtractor={row => row.id}
         emptyState={<TableEmpty>Chưa có nhật ký thao tác.</TableEmpty>} />
       {pager(auditMeta, 'bản ghi')}
     </div>;
@@ -950,7 +990,7 @@ export const AdminFinancePage: React.FC = () => {
     'reconciliation': renderReconciliation,
     'reports': renderReports,
   };
-  const body: ReactNode = loading ? renderLoading() : error ? renderError() : (sectionViews[section] ?? renderAudit)();
+  const body: ReactNode = !hasContent ? currentError ? renderError() : renderLoading() : (sectionViews[section] ?? renderAudit)();
 
   const promptConfig = prompt ? financePromptConfig(prompt) : null;
 
@@ -969,6 +1009,10 @@ export const AdminFinancePage: React.FC = () => {
           <PageHeader
             title="Quản lý tài chính"
             description="Vận hành ví, nạp tiền, chi trả, hoàn tiền, thu nhập chủ sân, đối soát và báo cáo."
+            actions={<Button type="button" variant="outline" disabled={loading} onClick={() => void load()}>
+              <RefreshCw aria-hidden="true" />
+              Làm mới
+            </Button>}
           />
           <nav aria-label="Mục quản lý tài chính" className="flex flex-wrap gap-2">
             {SECTIONS.map(item => (
@@ -978,7 +1022,15 @@ export const AdminFinancePage: React.FC = () => {
             ))}
           </nav>
           {section === 'wallets' ? walletTools : filterBar}
-          {body}
+          <div className="min-h-5 text-sm text-muted-foreground">
+            {loading && hasContent && <p role="status" aria-live="polite">Đang tải dữ liệu… Nội dung bên dưới sẽ cập nhật khi tải xong.</p>}
+          </div>
+          {currentError && hasContent && <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">Không thể cập nhật dữ liệu tài chính. {currentError} Dữ liệu bên dưới là lần tải trước; vui lòng bấm Làm mới để thử lại.</div>}
+          <div aria-busy={loading || (!hasContent && !currentError)} className="min-w-0">
+            <fieldset disabled={loading || Boolean(currentError)} className="contents">
+              {body}
+            </fieldset>
+          </div>
         </main>
       </AdminMain>
       <WalletAdjustmentDialog
@@ -1046,112 +1098,4 @@ function WalletTools({
       <Button type="button" variant="outline" disabled={!walletId || !wallet || loading} onClick={() => setWalletDialogKind('credit')}>Cộng ví</Button>
       <Button type="button" variant="outline" disabled={!walletId || !wallet || loading} onClick={() => setWalletDialogKind('debit')}>Trừ ví</Button>
     </>} />;
-}
-
-type FinanceFiltersProps = {
-  section: string;
-  range: string;
-  setRange: React.Dispatch<React.SetStateAction<string>>;
-  setCustomPeriod: React.Dispatch<React.SetStateAction<{ startDate?: string; endDate?: string; }>>;
-  setPage: React.Dispatch<React.SetStateAction<number>>;
-  statusFilter: string;
-  setStatusFilter: React.Dispatch<React.SetStateAction<string>>;
-  sourceFilter: string;
-  setSourceFilter: React.Dispatch<React.SetStateAction<string>>;
-  groupBy: string;
-  setGroupBy: React.Dispatch<React.SetStateAction<string>>;
-  loading: boolean;
-  load: () => Promise<void>;
-  customPeriod: { startDate?: string; endDate?: string; };
-  extraFilters: FinanceListFilters;
-  setFilterState: React.Dispatch<React.SetStateAction<{ section: string; values: FinanceListFilters; }>>;
-};
-
-function FinanceFilters({
-  section,
-  range,
-  setRange,
-  setCustomPeriod,
-  setPage,
-  statusFilter,
-  setStatusFilter,
-  sourceFilter,
-  setSourceFilter,
-  groupBy,
-  setGroupBy,
-  loading,
-  load,
-  customPeriod,
-  extraFilters,
-  setFilterState,
-}: FinanceFiltersProps) {
-  return <div className="grid min-w-0 grid-cols-1 items-end gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-4">
-    {['overview', 'reports', 'reconciliation'].includes(section) && <FilterControl label="Khoảng thời gian">
-      <Select value={range} aria-label="Khoảng thời gian"
-        onChange={value => { setRange(value); setCustomPeriod({}); setPage(1); }} options={[
-          { value: 'today', label: 'Hôm nay' },
-          ...(range === 'custom' ? [{ value: 'custom', label: 'Khoảng ngày đã chọn' }] : []),
-          { value: '7d', label: '7 ngày' },
-          { value: '30d', label: '30 ngày' },
-          { value: 'this_month', label: 'Tháng này' },
-        ]} />
-    </FilterControl>}
-
-    {(section === 'transactions' || section === 'audit') && (
-      <FilterControl label="Trạng thái / hành động">
-        <Select value={statusFilter} aria-label="Lọc theo trạng thái hoặc hành động"
-          onChange={value => { setStatusFilter(value); setPage(1); }} options={[
-            { value: '', label: 'Tất cả trạng thái / hành động' },
-            ...(section === 'transactions'
-              ? ['PENDING', 'PROCESSING', 'SUCCESS', 'FAILED', 'EXPIRED', 'APPROVED', 'REJECTED', 'PAID', 'REFUNDED', 'POSTED']
-              : ['EXPORT', 'WALLET_CREDIT', 'WALLET_DEBIT', 'PAYOUT_APPROVE', 'PAYOUT_REJECT', 'PAYOUT_MARK_PAID', 'REFUND_RETRY', 'REFUND_RESOLVE', 'OWNER_EARNING_SWEEP', 'OWNER_EARNING_APPROVE', 'OWNER_EARNING_REJECT', 'OWNER_EARNING_REVERSAL', 'TOP_UP_MANUAL_MATCH', 'RECONCILIATION_RESOLVE']).map(value => ({ value, label: financeLabel(value) })),
-          ]} />
-      </FilterControl>
-    )}
-
-    {section === 'transactions' && (
-      <FilterControl label="Nguồn">
-        <Select value={sourceFilter} aria-label="Lọc theo nguồn"
-          onChange={value => { setSourceFilter(value); setPage(1); }} options={[
-            { value: '', label: 'Tất cả nguồn' },
-            { value: 'ledger', label: 'Sổ giao dịch ví' },
-            { value: 'top-up', label: 'Nạp tiền' },
-            { value: 'payout', label: 'Chi trả' },
-            { value: 'refund', label: 'Hoàn tiền' },
-          ]} />
-      </FilterControl>
-    )}
-
-    {['top-ups', 'payouts', 'refunds'].includes(section) && (
-      <FilterControl label="Trạng thái">
-        <Select value={statusFilter} aria-label="Lọc theo trạng thái"
-          onChange={value => { setStatusFilter(value); setPage(1); }} options={[
-            { value: '', label: 'Tất cả trạng thái' },
-            ...(section === 'top-ups' ? ['PENDING', 'SUCCESS', 'FAILED', 'EXPIRED']
-              : section === 'payouts' ? ['PENDING', 'APPROVED', 'REJECTED', 'PAID', 'FAILED']
-                : ['PENDING', 'PROCESSING', 'REFUNDED', 'FAILED']).map(value => ({ value, label: financeLabel(value) })),
-          ]} />
-      </FilterControl>
-    )}
-
-    {section === 'reports' && (
-      <FilterControl label="Nhóm báo cáo">
-        <Select value={groupBy} aria-label="Nhóm báo cáo"
-          onChange={value => { setGroupBy(value); setPage(1); }} options={[
-            { value: 'day', label: 'Theo ngày' },
-            { value: 'source', label: 'Theo nguồn' },
-            { value: 'owner', label: 'Theo chủ sân' },
-          ]} />
-      </FilterControl>
-    )}
-
-    <Button type="button" variant="outline" className="h-11" disabled={loading} onClick={() => void load()}>
-      <RefreshCw aria-hidden="true" />
-      Làm mới
-    </Button>
-    {range === 'custom' && ['overview', 'reports', 'reconciliation'].includes(section) && <p className="col-span-full text-sm text-muted-foreground">Đang xem: {financeDate(customPeriod.startDate ?? '')} – {financeDate(customPeriod.endDate ?? '')}</p>}
-    {['overview', 'reports', 'reconciliation'].includes(section) && <FinancePeriodFilter onApply={period => { setCustomPeriod(period); setRange('custom'); setPage(1); }} />}
-    {['transactions', 'top-ups', 'payouts', 'refunds', 'owner-earnings', 'audit'].includes(section) &&
-      <FinanceAdvancedFilters key={section} section={section} initialValues={extraFilters} onApply={values => { setFilterState({ section, values }); setPage(1); }} />}
-  </div>;
 }

@@ -34,7 +34,7 @@ Users can report Players, Facilities, and Tournaments for violations, but there 
 
 ### In Scope
 - View list of reports.
-- Filter reports by target type (Player, Facility, Tournament) and status.
+- Filter reports by target type (Player, Facility, Tournament), status, reason and report time (added 2026-12-09: reason code and the shared time-range filter).
 - Review the report's current state and target.
 - Update a report from `OPEN` to `RESOLVED` after review.
 
@@ -56,7 +56,7 @@ Users can report Players, Facilities, and Tournaments for violations, but there 
 
 ## 7. Functional Requirements
 - The system MUST allow an Admin to view a list of reports.
-- The system MUST allow an Admin to filter reports by target type (Player, Facility, Tournament) and by status (`OPEN`, `RESOLVED`).
+- The system MUST allow an Admin to filter reports by target type (Player, Facility, Tournament) and by status (`OPEN`, `RESOLVED`). It also allows filtering by reason code and by an inclusive date range of the report time (added 2026-12-09).
 - The system MUST display the target of the report (Player, Facility, or Tournament).
 - The system MUST present the report's current state.
 - Report lifecycle is `OPEN → RESOLVED`. `RESOLVED` is terminal in the MVP.

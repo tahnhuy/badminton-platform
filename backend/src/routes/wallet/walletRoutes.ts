@@ -4,6 +4,7 @@ import {
   createTopUpBodySchema,
   topUpIdParamSchema,
   bankAccountBodySchema,
+  updateBankAccountBodySchema,
   payoutRequestBodySchema,
   withdrawalPinResetBodySchema,
   walletEntriesQuerySchema,
@@ -23,6 +24,9 @@ router.post('/top-ups/:id/mock-confirm', validate({ params: topUpIdParamSchema }
 
 router.get('/bank-accounts', walletController.bankAccounts);
 router.post('/bank-accounts', validate({ body: bankAccountBodySchema }), walletController.createBankAccount);
+router.put('/bank-accounts/:id', validate({ params: topUpIdParamSchema, body: updateBankAccountBodySchema }), walletController.updateBankAccount);
+router.delete('/bank-accounts/:id', validate({ params: topUpIdParamSchema }), walletController.deleteBankAccount);
+router.patch('/bank-accounts/:id/default', validate({ params: topUpIdParamSchema }), walletController.defaultBankAccount);
 router.get('/withdrawal-pin', walletController.withdrawalPinStatus);
 router.post('/withdrawal-pin/reset/request', walletController.requestWithdrawalPinReset);
 router.post('/withdrawal-pin/reset/verify', validate({ body: challengeOtpSchema }), walletController.verifyWithdrawalPinReset);

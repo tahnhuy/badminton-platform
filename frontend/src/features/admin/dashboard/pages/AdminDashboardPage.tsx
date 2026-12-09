@@ -1,3 +1,4 @@
+import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
 import React, { useState } from 'react';
 import { AdminSidebar } from '../../components/AdminSidebar';
 import { AdminHeader } from '../../components/AdminHeader';
@@ -13,12 +14,12 @@ import { KpiBentoGrid } from '../components/KpiBentoGrid';
 import { QuickActionLinks } from '../components/QuickActionLinks';
 import { RecentActivityTable } from '../components/RecentActivityTable';
 import { useDashboard } from '../hooks/use-dashboard';
-import { useAdminTimeRange } from '../../contexts/admin-time-range-context';
+import type { TimeRangeValue } from '../../../../shared/time-range';
 
 export const AdminDashboardPage: React.FC = () => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useAdminSidebar();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const { range, setRange } = useAdminTimeRange();
+  const [range, setRange] = useState<TimeRangeValue>({ preset: 'month' });
   const { kpis, charts, activities, errors, loading, refresh } = useDashboard(range);
 
   const isRefreshing = loading.kpis || loading.charts || loading.activities;
@@ -52,8 +53,8 @@ export const AdminDashboardPage: React.FC = () => {
               </Button>}
           />
 
-          <section aria-label="Bộ lọc thời gian dashboard" className="min-w-0 rounded-2xl border border-border bg-card p-4">
-            <TimeRangeFilter value={range} onChange={setRange} disabled={isRefreshing} layout="inline" className="gap-x-4" />
+          <section aria-label="Bộ lọc thời gian dashboard" className="@container min-w-0 rounded-2xl border border-border bg-card p-3 @4xl:p-3.5">
+            <TimeRangeFilter className="w-full max-w-80" value={range} defaultValue={{ preset: 'month' }} onChange={setRange} onReset={() => setRange({ preset: 'month' })} disabled={isRefreshing} />
           </section>
 
           {errors.kpis ? (

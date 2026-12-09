@@ -28,7 +28,7 @@ export const challengeRepository = {
       id: string;
       email: string;
       passwordHash: string;
-      pinHash: string;
+      pinHash: string | null;
       fullName: string;
       phone: string | null;
       skillLevelId: number;

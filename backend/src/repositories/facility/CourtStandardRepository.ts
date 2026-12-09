@@ -1,8 +1,35 @@
-import { and, count, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { tableOrder, type TableSortQuery } from '../../shared/table-sort';
+import { and, count, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { accentInsensitiveLike } from '../../shared/search';
+import { businessDateBounds } from '../../shared/date-range';
 import { db, courtStandards, courtStandardClaims, courtStandardEvidence, courts, facilities, users } from '../../db';
 import { OwnerExecutor, OwnerTransaction } from '../owner/owner-db';
 
 const vnToday = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
+
+export interface AdminClaimFilter extends TableSortQuery {
+  status?: string;
+  search?: string;
+  /** Inclusive Asia/Ho_Chi_Minh calendar days (YYYY-MM-DD) filtering the submission time. */
+  startDate?: string;
+  endDate?: string;
+}
+
+function adminClaimConditions(filter: AdminClaimFilter, withStatus: boolean): SQL | undefined {
+  const submitted = businessDateBounds(filter.startDate, filter.endDate);
+  const pattern = filter.search ? `%${filter.search}%` : undefined;
+  return and(
+    withStatus && filter.status ? eq(courtStandardClaims.status, filter.status) : undefined,
+    submitted.from ? gte(courtStandardClaims.createdAt, submitted.from) : undefined,
+    submitted.to ? lt(courtStandardClaims.createdAt, submitted.to) : undefined,
+    pattern ? or(
+      accentInsensitiveLike(facilities.name, pattern),
+      accentInsensitiveLike(courts.name, pattern),
+      accentInsensitiveLike(courtStandardClaims.issuer, pattern),
+      accentInsensitiveLike(courtStandardClaims.referenceNo, pattern),
+    ) : undefined,
+  );
+}
 
 async function evidenceByClaim(claimIds: number[], executor: OwnerExecutor = db) {
   if (claimIds.length === 0) return new Map<number, number[]>();
@@ -60,9 +87,9 @@ export const courtStandardRepository = {
     return { rows: rows.map(row => ({ ...row, evidenceMediaIds: evidence.get(row.id) ?? [] })), total: total.value };
   },
 
-  async listAdmin(status: string | undefined, page: number, limit: number) {
-    const where = status ? eq(courtStandardClaims.status, status) : undefined;
-    const [rows, [total]] = await Promise.all([
+  async listAdmin(filter: AdminClaimFilter, page: number, limit: number) {
+    const where = adminClaimConditions(filter, true);
+    const [rows, [total], statusRows] = await Promise.all([
       db
         .select({
           id: courtStandardClaims.id,
@@ -89,13 +116,26 @@ export const courtStandardRepository = {
         .innerJoin(courts, eq(courts.id, courtStandardClaims.courtId))
         .innerJoin(facilities, eq(facilities.id, courts.facilityId))
         .where(where)
-        .orderBy(desc(courtStandardClaims.createdAt), desc(courtStandardClaims.id))
+        .orderBy(...tableOrder(filter, { facility: sql`concat(${facilities.name}, ${courts.name})`, standard: courtStandards.name, surface: sql`concat(${courtStandardClaims.surfaceBrand}, ${courtStandardClaims.surfaceModel})`, issuer: sql`concat(${courtStandardClaims.issuer}, ${courtStandardClaims.referenceNo})`, validity: courtStandardClaims.issuedAt, status: courtStandardClaims.status, evidence: sql`(SELECT count(*) FROM ${courtStandardEvidence} e WHERE e.claim_id = ${courtStandardClaims.id})`, reason: courtStandardClaims.rejectionReason }, [desc(courtStandardClaims.createdAt), desc(courtStandardClaims.id)]))
         .limit(limit)
         .offset((page - 1) * limit),
-      db.select({ value: count() }).from(courtStandardClaims).where(where),
+      db.select({ value: count() })
+        .from(courtStandardClaims)
+        .innerJoin(courts, eq(courts.id, courtStandardClaims.courtId))
+        .innerJoin(facilities, eq(facilities.id, courts.facilityId))
+        .where(where),
+      // Tab counts follow the search and date filters but not the status filter itself.
+      db.select({ status: courtStandardClaims.status, value: count() })
+        .from(courtStandardClaims)
+        .innerJoin(courts, eq(courts.id, courtStandardClaims.courtId))
+        .innerJoin(facilities, eq(facilities.id, courts.facilityId))
+        .where(adminClaimConditions(filter, false))
+        .groupBy(courtStandardClaims.status),
     ]);
+    const counts: Record<string, number> = { PENDING: 0, VERIFIED: 0, REJECTED: 0, INVALIDATED: 0 };
+    for (const row of statusRows) counts[row.status] = Number(row.value);
     const evidence = await evidenceByClaim(rows.map(row => row.id));
-    return { rows: rows.map(row => ({ ...row, evidenceMediaIds: evidence.get(row.id) ?? [] })), total: total.value };
+    return { rows: rows.map(row => ({ ...row, evidenceMediaIds: evidence.get(row.id) ?? [] })), total: total.value, counts };
   },
 
   async lockClaim(id: number, tx: OwnerTransaction) {

@@ -35,6 +35,7 @@ export interface WalletBankAccount {
 export type PayoutStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID' | 'FAILED';
 
 export interface WalletPayoutRequest {
+  bankAccount?: WalletBankAccount | null;
   id: number;
   userId: number;
   requestType: 'WITHDRAWAL' | 'OWNER_PAYOUT';

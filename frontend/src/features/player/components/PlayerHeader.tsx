@@ -8,6 +8,7 @@ import { cn } from '@/shared/utils/cn';
 import { ProfileContext } from '../profile/profile-context';
 import { PLAYER_NAV_TABS, isPlayerTabActive } from '../nav-tabs';
 import { UnreadBadge } from './UnreadBadge';
+import { HeaderWalletBalance } from '@/features/wallet/components/HeaderWalletBalance';
 import { NotificationsMenu } from '../../notifications/components/NotificationsMenu';
 
 const ACCOUNT_LINKS = [
@@ -25,7 +26,7 @@ export function PlayerHeader({ unreadMessages }: { unreadMessages: number }) {
   const profile = useContext(ProfileContext)?.profile;
   const name = profile?.fullName ?? 'Người chơi';
   return <header data-app-header className="sticky top-0 z-40 shrink-0 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
-    <div className="mx-auto flex h-16 max-w-360 items-center gap-2 px-4 xl:gap-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+    <div className="mx-auto flex h-16 max-w-360 items-center gap-2 px-4 xl:gap-4 sm:px-6 lg:grid lg:grid-cols-[auto_minmax(0,1fr)_auto]">
       <div className="flex min-w-0 items-center">
         <Link to={getRoleHomePath('PLAYER')} aria-label="SmashPro — về trang đầu" className="shrink-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <BrandLogo size="sm" compactOnMobile />
@@ -33,9 +34,10 @@ export function PlayerHeader({ unreadMessages }: { unreadMessages: number }) {
       </div>
       <MainNav pathname={pathname} unreadMessages={unreadMessages} />
       <div className="ml-auto flex min-w-0 items-center justify-end gap-1 lg:ml-0">
+        <HeaderWalletBalance />
         <NotificationsMenu />
         <AccountMenu triggerLabel="Tài khoản của tôi" name={name} detail={profile?.skillLevel?.name ? `Người chơi · ${profile.skillLevel.name}` : 'Người chơi'}
-          avatarUrl={profile?.avatarUrl} links={ACCOUNT_LINKS} showName />
+          avatarUrl={profile?.avatarUrl} links={ACCOUNT_LINKS} />
       </div>
     </div>
   </header>;

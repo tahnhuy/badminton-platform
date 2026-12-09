@@ -1,8 +1,13 @@
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { BankAccountList } from '@/features/wallet/components/BankAccountList';
+import { InitialWithdrawalPinFields } from '../components/InitialWithdrawalPinFields';
+import { TablePagination } from '@/components/common/table-pagination';
 import { MoneyPreview } from '@/components/common/money-preview';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Check, KeyRound, ShieldCheck } from 'lucide-react';
+import { Check, KeyRound, Plus, ShieldCheck } from 'lucide-react';
 import { pinErrorMessage } from '../services/pin-errors';
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction, type Dispatch } from 'react';
 import { ApiError } from '../../../shared/api/http-client';
@@ -43,7 +48,6 @@ const ENTRY_LABELS: Record<WalletLedgerEntry['entryType'], string> = {
   TOURNAMENT_EARNING: 'Lệ phí giải (Organizer)',
 };
 
-const HISTORY_PAGE_SIZE = 20;
 
 function entryReference(entry: WalletLedgerEntry): string | null {
   if (!entry.referenceType) return null;
@@ -66,16 +70,26 @@ function safeReturnTo(value: string | null): string | null {
 }
 
 export function WalletPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const returnTo = safeReturnTo(searchParams.get('returnTo'));
   const [wallet, setWallet] = useState<WalletSnapshot | null>(null);
   const [bankAccounts, setBankAccounts] = useState<WalletBankAccount[]>([]);
   const [payouts, setPayouts] = useState<WalletPayoutRequest[]>([]);
-  const [tab, setTab] = useState<WalletTab>('TOP_UP');
+  const requestedTab = searchParams.get('tab');
+  const tab: WalletTab = requestedTab === 'WITHDRAW' || requestedTab === 'ACCOUNTS' || requestedTab === 'HISTORY' ? requestedTab : 'TOP_UP';
+  const setTab: Dispatch<SetStateAction<WalletTab>> = next => {
+    const value = typeof next === 'function' ? next(tab) : next;
+    setSearchParams(previous => {
+      const params = new URLSearchParams(previous);
+      params.set('tab', value);
+      return params;
+    });
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
+  const [historyLimit, setHistoryLimit] = useState(10);
   const [history, setHistory] = useState<WalletEntryPage | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -115,6 +129,9 @@ export function WalletPage() {
   const [accountNumber, setAccountNumber] = useState('');
   const [accountName, setAccountName] = useState('');
   const [savingBank, setSavingBank] = useState(false);
+  const [addingBank, setAddingBank] = useState(false);
+  const [bankPin, setBankPin] = useState('');
+  const [bankPinConfirm, setBankPinConfirm] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -142,13 +159,13 @@ export function WalletPage() {
     setHistoryLoading(true);
     setHistoryError(null);
     try {
-      setHistory(await walletApi.getEntries(page, HISTORY_PAGE_SIZE));
+      setHistory(await walletApi.getEntries(page, historyLimit));
     } catch (err) {
       setHistoryError(err instanceof ApiError ? err.message : 'Không thể tải lịch sử giao dịch.');
     } finally {
       setHistoryLoading(false);
     }
-  }, []);
+  }, [historyLimit]);
 
   useEffect(() => {
     void load();
@@ -361,6 +378,11 @@ export function WalletPage() {
   };
 
   const saveBankAccount = async () => {
+    if (savingBank) return;
+    if (!pinStatus) { setError('Chưa tải được trạng thái PIN. Vui lòng làm mới trang.'); return; }
+    if (!pinStatus.hasPin && (!/^\d{6}$/.test(bankPin) || bankPin !== bankPinConfirm)) {
+      setError('Mã PIN phải gồm 6 chữ số và xác nhận phải khớp.'); return;
+    }
     setSavingBank(true);
     setError(null);
     try {
@@ -369,14 +391,18 @@ export function WalletPage() {
         accountNumber: accountNumber.trim(),
         accountName: accountName.trim(),
         isDefault: bankAccounts.length === 0,
+        ...(!pinStatus.hasPin ? { withdrawalPin: bankPin, withdrawalPinConfirm: bankPinConfirm } : {}),
       });
-      setBankAccounts(current => [...current, account]);
+      if (!pinStatus.hasPin) setPinStatus({ hasPin: true, lockedUntil: null });
+      setBankPin(''); setBankPinConfirm('');
+      setBankAccounts(await walletApi.getBankAccounts());
+      setAddingBank(false);
       setSelectedBankId(account.id);
       setAccountNumber('');
       setAccountName('');
       setNotice('Đã thêm tài khoản nhận tiền.');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Không thể thêm tài khoản nhận tiền.');
+      setError(err instanceof ApiError ? (err.code.startsWith('WALLET_PIN_') ? pinErrorMessage(err) : err.message) : 'Không thể thêm tài khoản nhận tiền.');
     } finally {
       setSavingBank(false);
     }
@@ -470,8 +496,7 @@ export function WalletPage() {
             <MoneyPreview value={withdrawAmount} className="-mt-1 mb-3.5" />
             <label className="wallet-field mb-3.5 flex flex-col gap-2 text-sm font-semibold">
               <span>Tài khoản nhận</span>
-              <Select aria-label="Tài khoản nhận" value={selectedBankId === '' ? '' : String(selectedBankId)} onChange={value => setSelectedBankId(Number(value) || '')} options={[
-                { value: '', label: 'Chọn tài khoản' },
+              <Select placeholder="Chưa có tài khoản nhận" disabled={!bankAccounts.length} aria-label="Tài khoản nhận" value={selectedBankId === '' ? '' : String(selectedBankId)} onChange={value => setSelectedBankId(Number(value) || '')} options={[
                 ...bankAccounts.map(account => ({ value: String(account.id), label: `${account.bankCode} · ${account.accountNumber} · ${account.accountName}` })),
               ]} />
             </label>
@@ -498,8 +523,8 @@ export function WalletPage() {
             <div className="mt-4 border-t border-border pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground"><ShieldCheck aria-hidden="true" className="mr-1 inline size-3.5" />{pinStatus?.hasPin ? 'Mã PIN rút tiền đã thiết lập.' : 'Bạn chưa thiết lập mã PIN rút tiền.'}</p>
-                <button type="button" className="wallet-link-button p-0 text-sm font-bold text-primary" onClick={() => void startPinReset()} disabled={pinBusy}>
-                  {pinStatus?.hasPin ? 'Quên mã PIN?' : 'Thiết lập mã PIN'}
+                <button type="button" className="wallet-link-button p-0 text-sm font-bold text-primary" onClick={() => { if (!pinStatus?.hasPin && bankAccounts.length === 0) { setTab('ACCOUNTS'); setAddingBank(true); } else void startPinReset(); }} disabled={pinBusy}>
+                  {pinStatus?.hasPin ? 'Quên mã PIN?' : bankAccounts.length === 0 ? 'Thêm ngân hàng và tạo PIN' : 'Thiết lập mã PIN'}
                 </button>
               </div>
               {pinError && <p className="mt-2 text-sm font-semibold text-destructive" role="alert">{pinError}</p>}
@@ -523,7 +548,7 @@ export function WalletPage() {
               )}
             </div>
             {bankAccounts.length === 0 && (
-              <button type="button" className="wallet-link-button mt-3 inline-block p-0 text-sm font-bold text-primary" onClick={() => setTab('ACCOUNTS')}>Thêm tài khoản nhận tiền</button>
+              <button type="button" className="wallet-link-button mt-3 inline-block p-0 text-sm font-bold text-primary" onClick={() => { setTab('ACCOUNTS'); setAddingBank(true); }}>Thêm tài khoản nhận tiền</button>
             )}
           </div>
 
@@ -550,46 +575,46 @@ export function WalletPage() {
       )}
 
       {tab === 'HISTORY' && (
-        renderWalletHistory(history, historyLoading, historyError, historyPage, setHistoryPage)
+        renderWalletHistory(history, historyLoading, historyError, historyPage, setHistoryPage, historyLimit, setHistoryLimit)
       )}
 
       {tab === 'ACCOUNTS' && (
-        <section className="wallet-grid-2 grid grid-cols-1 items-start gap-4 min-[901px]:grid-cols-2">
-          <div className="wallet-panel min-w-0 rounded-2xl border border-border bg-card p-4.5 shadow-sm sm:p-6 [&_h2]:mb-1.5 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:leading-7 [&_h3]:mb-2.5 [&_h3]:text-base">
-            <h2>Thêm tài khoản nhận tiền</h2>
+        <section className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
+          <Dialog open={addingBank} onOpenChange={open => { if (!savingBank) { setAddingBank(open); setBankPin(''); setBankPinConfirm(''); setError(null); } }}>
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div><h2 className="text-xl font-bold sm:text-2xl">Tài khoản ngân hàng</h2><p className="mt-1 text-sm text-muted-foreground">{bankAccounts.length} tài khoản đã lưu</p></div>
+            <DialogTrigger asChild><Button type="button" variant="outline" className="h-11 text-primary"><Plus aria-hidden="true" />Thêm tài khoản</Button></DialogTrigger>
+          </div>
+          <BankAccountList accounts={bankAccounts} onChange={accounts => {
+            setBankAccounts(accounts);
+            setSelectedBankId(current => accounts.some(account => account.id === current) ? current : accounts[0]?.id ?? '');
+          }} />
+          <DialogContent closeDisabled={savingBank} className="max-h-[90svh] overflow-y-auto p-5 sm:p-6" onInteractOutside={event => { if (savingBank) event.preventDefault(); }} onEscapeKeyDown={event => { if (savingBank) event.preventDefault(); }}>
+          <DialogTitle>Thêm tài khoản nhận tiền</DialogTitle>
+          <DialogDescription>Nhập thông tin ngân hàng để nhận tiền rút từ ví.</DialogDescription>
+          {error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+<form id="player-bank-form" className="mt-5" onSubmit={event => { event.preventDefault(); void saveBankAccount(); }}>
+          <div className="min-w-0 max-w-xl [&_h2]:mb-1.5 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:leading-7 [&_h3]:mb-2.5 [&_h3]:text-base">
             <label className="wallet-field mb-3.5 flex flex-col gap-2 text-sm font-semibold">
               <span>Mã ngân hàng</span>
-              <Input className="h-11 bg-card text-base" value={bankCode} onChange={event => setBankCode(event.target.value)} placeholder="MBBank" />
+              <Input className="h-11 bg-card text-base" value={bankCode} disabled={savingBank} onChange={event => setBankCode(event.target.value)} placeholder="MBBank" />
             </label>
             <label className="wallet-field mb-3.5 flex flex-col gap-2 text-sm font-semibold">
               <span>Số tài khoản</span>
-              <Input className="h-11 bg-card text-base" value={accountNumber} onChange={event => setAccountNumber(event.target.value)} placeholder="0123456789" />
+              <Input className="h-11 bg-card text-base" value={accountNumber} disabled={savingBank} onChange={event => setAccountNumber(event.target.value)} placeholder="0123456789" />
             </label>
             <label className="wallet-field mb-3.5 flex flex-col gap-2 text-sm font-semibold">
               <span>Tên chủ tài khoản</span>
-              <Input className="h-11 bg-card text-base" value={accountName} onChange={event => setAccountName(event.target.value)} placeholder="NGUYEN VAN A" />
+              <Input className="h-11 bg-card text-base" value={accountName} disabled={savingBank} onChange={event => setAccountName(event.target.value)} placeholder="NGUYEN VAN A" />
             </label>
-            <button type="button" className="wallet-primary rounded-lg bg-primary px-4.5 py-3 text-base font-bold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50" onClick={() => void saveBankAccount()} disabled={savingBank || !accountNumber.trim() || !accountName.trim()}>
-              {savingBank ? 'Đang lưu…' : 'Thêm tài khoản'}
+            {pinStatus && !pinStatus.hasPin && <InitialWithdrawalPinFields pin={bankPin} confirmation={bankPinConfirm} onPinChange={setBankPin} onConfirmationChange={setBankPinConfirm} disabled={savingBank} />}
+            <button type="submit" className="wallet-primary rounded-lg bg-primary px-4.5 py-3 text-base font-bold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50" disabled={savingBank || !pinStatus || (!pinStatus.hasPin && (bankPin.length !== 6 || bankPin !== bankPinConfirm)) || !accountNumber.trim() || !accountName.trim()}>
+              {savingBank ? 'Đang lưu…' : 'Lưu tài khoản'}
             </button>
           </div>
-
-          <div className="wallet-panel min-w-0 rounded-2xl border border-border bg-card p-4.5 shadow-sm sm:p-6 [&_h2]:mb-1.5 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:leading-7 [&_h3]:mb-2.5 [&_h3]:text-base">
-            <h2>Tài khoản đã lưu</h2>
-            {bankAccounts.length === 0 ? <p className="wallet-muted mb-4 text-sm leading-5 text-muted-foreground">Chưa có tài khoản nhận tiền.</p> : (
-              <div className="wallet-list m-0 flex list-none flex-col gap-2 p-0">
-                {bankAccounts.map(account => (
-                  <article key={account.id} className="wallet-list-item flex items-start justify-between gap-3 rounded-lg bg-muted p-3 [&_strong]:text-base [&_p]:mt-1 [&_p]:text-sm [&_p]:text-muted-foreground">
-                    <div>
-                      <strong>{account.bankCode} · {account.accountNumber}</strong>
-                      <p>{account.accountName}</p>
-                    </div>
-                    {account.isDefault && <span className="wallet-status inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-xs font-bold tracking-wide text-muted-foreground uppercase [&.wallet-status-pending]:bg-caution/10 [&.wallet-status-pending]:text-caution [&.wallet-status-approved]:bg-info/10 [&.wallet-status-approved]:text-info [&.wallet-status-paid]:bg-primary/10 [&.wallet-status-paid]:text-primary [&.wallet-status-success]:bg-primary/10 [&.wallet-status-success]:text-primary [&.wallet-status-rejected]:bg-destructive/10 [&.wallet-status-rejected]:text-destructive [&.wallet-status-failed]:bg-destructive/10 [&.wallet-status-failed]:text-destructive wallet-status-success">Mặc định</span>}
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
+          </form>
+          </DialogContent>
+          </Dialog>
         </section>
       )}
     </div>
@@ -688,6 +713,8 @@ function renderWalletHistory(
   historyError: string | null,
   historyPage: number,
   setHistoryPage: Dispatch<SetStateAction<number>>,
+  historyLimit: number,
+  setHistoryLimit: Dispatch<SetStateAction<number>>,
 
 ): import("react").ReactNode {
   return <section className="wallet-panel min-w-0 rounded-2xl border border-border bg-card p-4.5 shadow-sm sm:p-6 [&_h2]:mb-1.5 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:leading-7 [&_h3]:mb-2.5 [&_h3]:text-base">
@@ -705,8 +732,8 @@ function renderWalletHistory(
       <p className="wallet-muted mb-4 text-sm leading-5 text-muted-foreground">Chưa có giao dịch nào.</p>
     )}
     {history && history.data.length > 0 && (
-      <div className="wallet-table-wrap w-full overflow-x-auto">
-        <table className="wallet-table w-full border-collapse text-sm [&_th]:border-b [&_th]:border-border [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-left [&_th]:text-sm [&_th]:tracking-wide [&_th]:whitespace-nowrap [&_th]:text-muted-foreground [&_th]:uppercase [&_td]:border-b [&_td]:border-border [&_td]:px-3 [&_td]:py-2.5 [&_td]:text-left [&_td]:whitespace-nowrap">
+      <div role="region" aria-label="Bảng lịch sử giao dịch" tabIndex={0} className="wallet-table-wrap relative isolate max-h-[60svh] w-full overflow-auto overscroll-contain rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <table className="wallet-table w-full border-collapse text-sm [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-card [&_th]:border-b [&_th]:border-border [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-left [&_th]:text-sm [&_th]:tracking-wide [&_th]:whitespace-nowrap [&_th]:text-muted-foreground [&_th]:uppercase [&_td]:border-b [&_td]:border-border [&_td]:px-3 [&_td]:py-2.5 [&_td]:text-left [&_td]:whitespace-nowrap">
           <thead>
             <tr>
               <th>Thời gian</th>
@@ -737,22 +764,9 @@ function renderWalletHistory(
         </table>
       </div>
     )}
-    {history && history.meta.totalPages > 1 && (
-      renderWalletPagination(historyPage, historyLoading, setHistoryPage, history)
-    )}
+    {history && <fieldset disabled={historyLoading} className="mt-4 min-w-0">
+      <TablePagination page={historyPage} limit={historyLimit} total={history.meta.total} totalPages={Math.max(1, history.meta.totalPages)} totalLabel="giao dịch"
+        onPageChange={setHistoryPage} onLimitChange={limit => { setHistoryLimit(limit); setHistoryPage(1); }} />
+    </fieldset>}
   </section>;
-}
-
-function renderWalletPagination(
-  historyPage: number,
-  historyLoading: boolean,
-  setHistoryPage: Dispatch<SetStateAction<number>>,
-  history: WalletEntryPage,
-
-): import("react").ReactNode {
-  return <div className="wallet-history-pagination mt-4.5 flex items-center justify-center gap-3">
-    <button type="button" className="wallet-secondary rounded-lg bg-secondary px-4.5 py-3 text-base font-bold text-secondary-foreground disabled:cursor-not-allowed disabled:opacity-50" disabled={historyPage <= 1 || historyLoading} onClick={() => setHistoryPage(page => Math.max(1, page - 1))}>Trước</button>
-    <span className="wallet-muted mb-4 text-sm leading-5 text-muted-foreground">Trang {history.meta.page}/{history.meta.totalPages}</span>
-    <button type="button" className="wallet-secondary rounded-lg bg-secondary px-4.5 py-3 text-base font-bold text-secondary-foreground disabled:cursor-not-allowed disabled:opacity-50" disabled={historyPage >= history.meta.totalPages || historyLoading} onClick={() => setHistoryPage(page => page + 1)}>Sau</button>
-  </div>;
 }

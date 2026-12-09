@@ -1,3 +1,4 @@
+import { expectAdminColumnSorting } from './admin-table-sorting-helpers';
 import { expect, test, type Route } from '@playwright/test';
 import { account, mockAuthApi } from './auth-ui-mocks';
 import { tournament } from './tournament-fixtures';
@@ -30,4 +31,13 @@ test('lists tournaments, filters by status and cancels with a reason', async ({ 
   await expect(dialog).toHaveCount(0);
   expect(cancelled).toEqual({ reason: 'Vi phạm quy định' });
   expect(asked[0]).toBe('');
+});
+
+test('tournament headers sort across server pages', async ({ page }) => {
+  const queries: URLSearchParams[] = [];
+  await mockAuthApi(page, { user: account('ADMIN'), handlers: {
+    '/api/v1/admin/tournaments': route => { queries.push(new URL(route.request().url()).searchParams); return route.fulfill({ json: { data: [tournament()], meta: { page: 1, limit: 20, total: 25, totalPages: 2 } } }); },
+  } });
+  await page.goto('/admin/tournaments');
+  await expectAdminColumnSorting(page, ['name', 'organizer', 'status', 'participants', 'fee', 'start'], () => queries.at(-1), true);
 });

@@ -14,8 +14,6 @@ export interface RegisterPayload {
   password: string;
   fullName: string;
   phone?: string | null;
-  withdrawalPin: string;
-  withdrawalPinConfirm: string;
   previousChallengeId?: string;
   skillSurvey: SkillSurveySubmission;
 }

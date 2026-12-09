@@ -40,7 +40,7 @@ beforeEach(async () => {
 describe('Wallet payouts (WAL-05/06/07)', () => {
   it('reserves a withdrawal, then pays on approval and debits the wallet once', async () => {
     await walletService.credit({ userId: user.id, amount: '100000', entryType: 'TOP_UP' });
-    const bank = await walletPayoutService.createBankAccount(user.id, {
+    const bank = await walletPayoutService.createBankAccount(user.id, { withdrawalPin: '284691', withdrawalPinConfirm: '284691',
       bankCode: 'MBBank', accountNumber: '0123456789', accountName: 'NGUYEN VAN A',
     });
     await ensureWithdrawalPin(user.id);
@@ -66,7 +66,7 @@ describe('Wallet payouts (WAL-05/06/07)', () => {
 
   it('releases the hold when a request is rejected', async () => {
     await walletService.credit({ userId: user.id, amount: '100000', entryType: 'TOP_UP' });
-    const bank = await walletPayoutService.createBankAccount(user.id, {
+    const bank = await walletPayoutService.createBankAccount(user.id, { withdrawalPin: '284691', withdrawalPinConfirm: '284691',
       bankCode: 'MBBank', accountNumber: '0123456789', accountName: 'NGUYEN VAN A',
     });
     await ensureWithdrawalPin(user.id);
@@ -85,7 +85,7 @@ describe('Wallet payouts (WAL-05/06/07)', () => {
     const bank = await request(app)
       .post('/api/v1/wallet/bank-accounts')
       .set('x-user-id', String(user.id))
-      .send({ bankCode: 'MBBank', accountNumber: '0123456789', accountName: 'NGUYEN VAN A' });
+      .send({ bankCode: 'MBBank', accountNumber: '0123456789', accountName: 'NGUYEN VAN A', withdrawalPin: '284691', withdrawalPinConfirm: '284691' });
     expect(bank.status).toBe(201);
 
     await ensureWithdrawalPin(user.id);
@@ -114,7 +114,7 @@ describe('Wallet payouts (WAL-05/06/07)', () => {
     env.SEPAY_WEBHOOK_SECRET = 'payout-out-secret';
     try {
       await walletService.credit({ userId: user.id, amount: '100000', entryType: 'TOP_UP' });
-      const bank = await walletPayoutService.createBankAccount(user.id, {
+      const bank = await walletPayoutService.createBankAccount(user.id, { withdrawalPin: '284691', withdrawalPinConfirm: '284691',
         bankCode: 'MBBank', accountNumber: '0123456789', accountName: 'NGUYEN VAN A',
       });
       await ensureWithdrawalPin(user.id);
@@ -145,7 +145,7 @@ describe('Wallet payouts (WAL-05/06/07)', () => {
     await setAutoApprove(true);
     try {
       await walletService.credit({ userId: user.id, amount: '100000', entryType: 'TOP_UP' });
-      const bank = await walletPayoutService.createBankAccount(user.id, {
+      const bank = await walletPayoutService.createBankAccount(user.id, { withdrawalPin: '284691', withdrawalPinConfirm: '284691',
         bankCode: 'TPBank', accountNumber: '0123456789', accountName: 'NGUYEN VAN A',
       });
       await ensureWithdrawalPin(user.id);
@@ -161,7 +161,7 @@ describe('Wallet payouts (WAL-05/06/07)', () => {
 
   it('supports owner payout requests and Admin wallet adjustments', async () => {
     await walletService.credit({ userId: owner.id, amount: '100000', entryType: 'TOP_UP' });
-    const bank = await walletPayoutService.createBankAccount(owner.id, {
+    const bank = await walletPayoutService.createBankAccount(owner.id, { withdrawalPin: '284691', withdrawalPinConfirm: '284691',
       bankCode: 'ACB', accountNumber: '99999999', accountName: 'OWNER',
     });
     await ensureWithdrawalPin(owner.id);

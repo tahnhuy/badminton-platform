@@ -18,7 +18,7 @@ function covers(start: string, end: string, from: number, to: number) { return t
 function makeSlot(ctx: DayContext, from: number, to: number): OwnerSlot {
   const base = { startTime: clock(from), endTime: clock(to) };
   const booking = ctx.bookings.find(row => covers(row.startTime, row.endTime, from, to));
-  if (booking) return { ...base, state: 'BOOKED', bookingId: booking.id, bookingStatus: booking.status, bookingKind: booking.tournamentId ? 'TOURNAMENT' : 'PLAYER', pricePerHour: Number(booking.unitPrice), ...(booking.tournamentId ? { tournamentId: booking.tournamentId, matchId: booking.matchId } : { player: playerContact(booking) }) };
+  if (booking) return { ...base, state: 'BOOKED', bookingId: booking.id, bookingStatus: booking.status, bookingKind: booking.tournamentId ? 'TOURNAMENT' : booking.guestName ? 'GUEST' : 'PLAYER', pricePerHour: Number(booking.unitPrice), ...(booking.tournamentId ? { tournamentId: booking.tournamentId, matchId: booking.matchId } : { player: playerContact(booking) }) };
   const block = ctx.blocks.find(row => covers(row.startTime, row.endTime, from, to));
   if (block) return { ...base, state: 'BLOCKED', blockId: block.id, reason: block.reason };
   const price = ctx.pricing.find(row => timeToMinutes(row.startTime) <= from && timeToMinutes(row.endTime) >= to);
@@ -67,6 +67,6 @@ export const ownerScheduleService = {
       const [pricing, blocked] = await Promise.all([prices.list(court.id, date), blocks.active(court.id, date)]);
       return { courtId: court.id, courtName: court.name, status: court.status, slots: slots({ facility, court, date, pricing, bookings: bookingRows.filter(row => row.courtId === court.id), blocks: blocked, bookingEnabled: config.bookingEnabled, advanceDays: config.advanceWindowDays, slotStepMinutes: config.slotStepMinutes }) };
     }));
-    return { facilityId, date, courts };
+    return { facilityId, date, courts, bookingRules: { minDurationMinutes: config.minDurationMinutes, maxDurationMinutes: config.maxDurationMinutes, slotStepMinutes: config.slotStepMinutes, advanceWindowDays: config.advanceWindowDays, bookingEnabled: config.bookingEnabled } };
   },
 };

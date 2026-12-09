@@ -1,0 +1,1 @@
+ALTER TABLE "pending_registrations" ALTER COLUMN "pin_hash" DROP NOT NULL;

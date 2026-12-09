@@ -1,20 +1,26 @@
+import { tableSortQueryShape } from '../shared/table-sort';
 import { provinceFilter } from './location';
 import { facilityAmenitiesSchema, facilityRulesSchema } from './owner';
 import { z } from 'zod';
 import { isIsoDate } from '../shared/validation/iso-date';
+import { checkDateRange } from '../shared/date-range';
+import { DASHBOARD_RANGES } from './dashboard';
 
 // ==========================================
 // Admin User Schemas
 // ==========================================
 
 export const listUsersQuerySchema = z.object({
+  ...tableSortQueryShape,
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(500).default(20),
   search: z.string().optional(),
   role: z.enum(['PLAYER', 'COURT_OWNER', 'ADMIN']).optional(),
   status: z.enum(['ACTIVE', 'SUSPENDED', 'DEACTIVATED']).optional(),
   sort: z.enum(['newest', 'oldest', 'name_asc', 'name_desc']).optional(),
-});
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+}).superRefine(checkDateRange);
 
 export const userIdParamSchema = z.object({
   id: z.coerce.number().int().positive(),
@@ -57,6 +63,7 @@ export const createUserBodySchema = z.object({
 // ==========================================
 
 export const listFacilitiesQuerySchema = z.object({
+  ...tableSortQueryShape,
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(500).default(10),
   search: z.string().optional(),
@@ -84,20 +91,27 @@ export const updateFacilityStatusBodySchema = z.object({
   note: z.string().max(500, 'Ghi chú tối đa 500 ký tự').optional(),
 });
 
+export const FACILITY_REVIEW_KINDS = ['ONBOARDING', 'ADDRESS_CHANGE', 'IMAGE_CHANGE', 'COURT_DELETION'] as const;
+
 export const facilityReviewQueueQuerySchema = z.object({
+  ...tableSortQueryShape,
   sort: z.enum(['newest', 'oldest']).default('newest'),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().max(200).optional(),
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional(),
   target: z.enum(['FACILITY', 'COURT']).optional(),
-  range: z.enum(['day', 'month', 'year', 'custom']).default('month'),
+  kind: z.enum(FACILITY_REVIEW_KINDS).optional(),
+  range: z.enum(DASHBOARD_RANGES).default('month'),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-}).refine(
-  query => query.range !== 'custom' || (!!query.startDate && !!query.endDate && query.endDate > query.startDate),
-  { message: 'A custom range requires startDate and endDate, and endDate must be after startDate', path: ['endDate'] },
-);
+}).superRefine((query, ctx) => {
+  if (query.range === 'custom' && (!query.startDate || !query.endDate)) {
+    ctx.addIssue({ code: 'custom', path: ['endDate'], message: 'A custom range requires startDate and endDate' });
+    return;
+  }
+  checkDateRange(query, ctx);
+});
 
 export const createFacilityBodySchema = z.object({
   name: z.string().min(2, 'Tên cơ sở tối thiểu 2 ký tự'),
@@ -138,17 +152,16 @@ export const REPORT_STATUSES = ['OPEN', 'RESOLVED'] as const;
 const reportIsoDate = z.string().refine(isIsoDate, { message: 'Expected a valid YYYY-MM-DD date' });
 
 export const listReportsQuerySchema = z.object({
+  ...tableSortQueryShape,
   sort: z.enum(['newest', 'oldest']).default('newest'),
   page: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   targetType: z.enum(REPORT_TARGET_TYPES).optional(),
   status: z.enum(REPORT_STATUSES).optional(),
+  reasonCode: z.string().trim().regex(/^[A-Z][A-Z0-9_]*$/).max(64).optional(),
   startDate: reportIsoDate.optional(),
   endDate: reportIsoDate.optional(),
-}).refine(
-  query => !query.startDate || !query.endDate || query.endDate >= query.startDate,
-  { message: 'endDate must be on or after startDate', path: ['endDate'] },
-);
+}).superRefine(checkDateRange);
 
 export const reportIdParamSchema = z.object({
   id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER),
@@ -182,11 +195,17 @@ export const updateCourtProfileBodySchema = z.object({
   reason: z.string().trim().min(1, 'A reason is required').max(1000),
 }).strict().refine(value => Object.keys(value).length > 2, 'At least one profile field is required');
 
+export const STANDARD_CLAIM_STATUSES = ['PENDING', 'VERIFIED', 'REJECTED', 'INVALIDATED'] as const;
+
 export const standardClaimQuerySchema = z.object({
+  ...tableSortQueryShape,
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  status: z.enum(['PENDING', 'VERIFIED', 'REJECTED', 'INVALIDATED']).optional(),
-});
+  status: z.enum(STANDARD_CLAIM_STATUSES).optional(),
+  search: z.string().trim().max(100).optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+}).superRefine(checkDateRange);
 
 export const standardClaimDecisionBodySchema = z.object({
   reason: z.string().trim().min(1).max(1000).optional(),

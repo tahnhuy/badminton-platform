@@ -12,9 +12,9 @@ function nameOf(user: User): string {
   return user.profile && 'fullName' in user.profile ? user.profile.fullName
     : user.profile && 'businessName' in user.profile ? user.profile.businessName : user.email;
 }
-interface Props { onSelect: (id: string) => void; onClear: () => void; onRefresh: () => void; selectedId: string; actions?: ReactNode }
-function useWalletUserSearch({ onSelect, onClear, selectedId }: Props) {
-  const [query, setQuery] = useState(selectedId ? `#${selectedId}` : '');
+interface Props { onSelect: (id: string, label?: string) => void; onClear: () => void; onRefresh: () => void; selectedId: string; selectedLabel?: string; actions?: ReactNode }
+function useWalletUserSearch({ onSelect, onClear, selectedId, selectedLabel }: Props) {
+  const [query, setQuery] = useState(selectedId ? selectedLabel ?? `#${selectedId}` : '');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [retry, setRetry] = useState(0);
@@ -40,7 +40,8 @@ function useWalletUserSearch({ onSelect, onClear, selectedId }: Props) {
   }, [term, eligible, retry]);
 
   const choose = (user: User) => {
-    setQuery(nameOf(user) === user.email ? user.email : `${nameOf(user)} · ${user.email}`); setOpen(false); setActive(-1); onSelect(String(user.id));
+    const label = nameOf(user) === user.email ? user.email : `${nameOf(user)} · ${user.email}`;
+    setQuery(label); setOpen(false); setActive(-1); onSelect(String(user.id), label);
     inputRef.current?.focus();
   };
   const edit = (value: string) => {
@@ -68,16 +69,16 @@ function walletSearchStatus(
       : eligible ? `${users.length} tài khoản gợi ý. Dùng phím mũi tên để chọn.` : 'Nhập ít nhất 2 ký tự để tìm theo tên, email hoặc số điện thoại; có thể tra cứu bằng mã người dùng.';
 }
 
-function WalletSearchInput({ state }: { state: SearchState }) {
+function WalletSearchInput({ state, className = 'col-span-full', inputClassName, placeholder = 'Tên, email, số điện thoại hoặc mã người dùng', ariaLabel }: { state: SearchState; className?: string; inputClassName?: string; placeholder?: string; ariaLabel?: string }) {
   const { query, open, setOpen, active, setActive, users, inputRef, listId, selectedId, term, edit, pending } = state;
   return <PopoverAnchor asChild>
-          <div className="relative col-span-full min-w-0 flex-1">
+          <div className={cn('relative min-w-0 flex-1', className)}>
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-1 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input id={listId + '-input'} ref={inputRef} role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
               aria-expanded={open && !selectedId} aria-busy={pending} aria-controls={open && !selectedId ? listId : undefined}
               aria-activedescendant={open && active >= 0 && users[active] ? `${listId}-${users[active].id}` : undefined}
-              aria-describedby={listId + '-status'} autoComplete="off" placeholder="Tên, email, số điện thoại hoặc mã người dùng"
-              value={query} className="pl-9 pr-11" onChange={event => edit(event.target.value)} onFocus={() => { if (!selectedId && term) setOpen(true); }}
+              aria-describedby={listId + '-status'} aria-label={ariaLabel} autoComplete="off" placeholder={placeholder}
+              value={query} className={cn('pl-9 pr-11', inputClassName)} onChange={event => edit(event.target.value)} onFocus={() => { if (!selectedId && term) setOpen(true); }}
               onKeyDown={event => {
                 if (event.key === 'Escape') { event.preventDefault(); setOpen(false); setActive(-1); }
                 if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -87,7 +88,7 @@ function WalletSearchInput({ state }: { state: SearchState }) {
                   if (next >= 0) document.getElementById(`${listId}-${users[next].id}`)?.scrollIntoView({ block: 'nearest' });
                 }
               }} />
-            {query && <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 size-11" aria-label="Xóa tìm kiếm người dùng" onClick={() => { edit(''); inputRef.current?.focus(); }}><X aria-hidden="true" /></Button>}
+            {query && <Button type="button" variant="ghost" size="icon" className={cn('absolute right-0 top-0 size-11', inputClassName && '@4xl:size-10')} aria-label="Xóa tìm kiếm người dùng" onClick={() => { edit(''); inputRef.current?.focus(); }}><X aria-hidden="true" /></Button>}
           </div>
   </PopoverAnchor>;
 }
@@ -134,4 +135,22 @@ export function WalletUserSearch(props: Props) {
     </div>
     <p id={listId + '-status'} role="status" className="text-xs text-muted-foreground">{selectedId ? `Đã chọn người dùng #${selectedId}.` : status}</p>
   </form>;
+}
+/**
+ * Compact user picker for filter bars: finds a user by name, email or phone and reports the id plus a display label.
+ * Reuses the wallet search's suggestions list; render it with `key={selectedId}` so clearing the chip resets the text.
+ */
+export function FinanceUserPicker({ label, selectedId, selectedLabel, onSelect, onClear }: {
+  label: string; selectedId: string; selectedLabel?: string; onSelect: (id: string, label?: string) => void; onClear: () => void;
+}) {
+  const state = useWalletUserSearch({ onSelect, onClear, onRefresh: () => undefined, selectedId, selectedLabel });
+  const { open, setOpen, listId, status } = state;
+  return <div className="col-span-2 flex min-w-0 flex-col gap-1.5 @4xl:flex-[2_1_16.25rem]">
+    <span className="text-xs font-medium text-muted-foreground">{label}</span>
+    <Popover open={open && !selectedId} onOpenChange={setOpen}>
+      <WalletSearchInput state={state} className="flex-none" inputClassName={cn('h-11 bg-card text-base @4xl:h-10 @4xl:text-sm', selectedId && 'border-primary')} placeholder="Tên, email hoặc SĐT" ariaLabel={`Lọc theo ${label.toLowerCase()}`} />
+      <WalletSearchOptions state={state} />
+    </Popover>
+    <p id={listId + '-status'} role="status" className="sr-only">{status}</p>
+  </div>;
 }

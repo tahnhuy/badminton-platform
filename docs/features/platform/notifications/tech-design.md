@@ -76,7 +76,7 @@ notification content is still returned. Unknown resource types never produce a l
 | `BOOKING` | `/bookings/:bookingId` | Booking `getBookingDetail` (booking owner only); producer belongs to BK-10 |
 | `PROFILE` | `/profile` | Owning active `PLAYER` only; resource id must equal the viewer id (rating extension 2026-11-23) |
 | `ADMIN_REPORT` | `/admin/reports?reportId=:reportId` | `ADMIN` only + report exists |
-| `ADMIN_FACILITY` | `/admin/courts?status=PENDING_APPROVAL` | `ADMIN` only + facility exists and is not deleted |
+| `ADMIN_FACILITY` | `/admin/approvals?status=PENDING` (was `/admin/courts?status=PENDING_APPROVAL`; changed 2026-12-09 when the review states left the facility list filter) | `ADMIN` only + facility exists and is not deleted |
 | `ADMIN_PAYOUT` | `/admin/wallet/payouts?payoutId=:id` | `ADMIN` only + payout exists |
 | `ADMIN_REFUND` | `/admin/wallet/refunds?paymentId=:id` | `ADMIN` only + refund intent exists |
 | `ADMIN_PAYMENT` | `/admin/wallet/reconciliation` | `ADMIN` only |

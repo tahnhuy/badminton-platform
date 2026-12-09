@@ -1,20 +1,21 @@
+import type { DataTableProps } from '@/components/common/data-table';
 import { Link } from 'react-router-dom';
 import { Building2, Ban, CheckCheck, ClipboardList, Trash2 } from 'lucide-react';
-import { DataTable, type ColumnDef } from '@/components/common/data-table';
+import { AdminDataTable as DataTable, type ColumnDef } from '@/features/admin/components/AdminDataTable';
 import { EmptyState } from '@/components/common/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Badge } from '@/components/ui/badge';
 import type { Facility } from '../../types/facility';
-interface FacilityTableProps { facilities: Facility[]; isLoading: boolean; onOpenStatusModal: (facility: Facility, targetStatus: 'ACTIVE' | 'SUSPENDED') => void; onDeleteFacility: (facility: Facility) => void; onOpenProfile: (facility: Facility) => void; filterSummaryText?: string }
+interface FacilityTableProps { tableSort?: Pick<DataTableProps<Facility>, 'sorting' | 'onSortChange'>; facilities: Facility[]; isLoading: boolean; onOpenStatusModal: (facility: Facility, targetStatus: 'ACTIVE' | 'SUSPENDED') => void; onDeleteFacility: (facility: Facility) => void; onOpenProfile: (facility: Facility) => void; filterSummaryText?: string }
 
 function isUnconfirmedSample(facility: Facility): boolean {
   return facility.confirmedAt === null
     && (facility.dataSource === 'GOOGLE_PLACES_IMPORT' || facility.dataSource === 'DEMO_SEED');
 }
 
-export function FacilityTable({ facilities, isLoading, onOpenStatusModal, onDeleteFacility, onOpenProfile, filterSummaryText }: FacilityTableProps) {
+export function FacilityTable({ tableSort, facilities, isLoading, onOpenStatusModal, onDeleteFacility, onOpenProfile, filterSummaryText }: FacilityTableProps) {
   if (isLoading) return <div role="status" className="space-y-3">
     <p className="text-sm text-muted-foreground">Đang tải danh sách cơ sở...</p>{[0, 1, 2].map(i =>
       <Skeleton key={i} className="h-20 w-full" />)}</div>;
@@ -74,6 +75,6 @@ const isSuspended = facility.status === 'SUSPENDED' || facility.isDisabled; retu
       <h2 className="text-lg font-bold">Danh sách đối tác cụm sân</h2>
       <p className="text-sm text-muted-foreground">{filterSummaryText || `Hiển thị ${facilities.length} cụm sân`}</p>
     </div>
-    <DataTable data={facilities} columns={columns} keyExtractor={f => f.id} />
+    <DataTable {...tableSort} data={facilities} columns={columns} keyExtractor={f => f.id} />
   </section>;
 }

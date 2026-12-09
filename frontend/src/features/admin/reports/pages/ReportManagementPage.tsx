@@ -1,3 +1,5 @@
+import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
+import { useAdminTableSort } from '@/features/admin/hooks/use-admin-table-sort';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, CircleAlert, EyeOff, FileText, Inbox, Info, Paperclip, RefreshCw } from 'lucide-react';
@@ -6,17 +8,16 @@ import { AdminHeader } from '../../components/AdminHeader';
 import { AdminMain } from '../../components/AdminMain';
 import { ToastContainer, type ToastMessage } from '../../components/Toast';
 import { TablePagination } from '@/components/common/table-pagination';
-import { DataTable, type ColumnDef } from '@/components/common/data-table';
+import { AdminDataTable as DataTable, type ColumnDef } from '@/features/admin/components/AdminDataTable';
 import { EmptyState } from '@/components/common/empty-state';
 import { FilterToolbar } from '@/components/common/filter-toolbar';
 import { ContentPanel, DetailRow } from '@/components/common/content-panel';
 import { PageHeader } from '@/components/common/page-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { TimeRangeFilter } from '../../../../components/common/TimeRangeFilter';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { ApiError } from '../../../../shared/api/http-client';
-import { todayIsoDate, type TimeRangeValue } from '../../../../shared/time-range';
+import { resolveTimeRangeDates, type TimeRangeValue } from '../../../../shared/time-range';
 import { ADMIN_REPORTS_CHANGED_EVENT, adminReportService } from '../services/admin-report-service';
 import { ReportTargetPanel } from '../components/ReportTargetPanel';
 import {
@@ -29,17 +30,14 @@ const TARGET_FILTERS = (Object.keys(TARGET_TYPE_LABELS) as ReportTargetType[]).m
   value, label: TARGET_TYPE_LABELS[value],
 }));
 
-function timeRangeDates(range: TimeRangeValue): { startDate?: string; endDate?: string } {
-  if (range.preset === 'custom') {
-    return range.startDate && range.endDate
-      ? { startDate: range.startDate, endDate: range.endDate }
-      : {};
-  }
-  const today = todayIsoDate();
-  if (range.preset === 'day') return { startDate: today, endDate: today };
-  if (range.preset === 'month') return { startDate: `${today.slice(0, 7)}-01`, endDate: today };
-  return { startDate: `${today.slice(0, 4)}-01-01`, endDate: today };
-}
+const STATUS_FILTERS: Array<{ value: ReportStatus; label: string }> = [
+  { value: 'OPEN', label: 'Chờ xử lý' },
+  { value: 'RESOLVED', label: 'Đã xử lý' },
+];
+
+const REASON_FILTERS = Object.entries(REASON_LABELS).map(([value, label]) => ({ value, label }));
+
+const DEFAULT_RANGE: TimeRangeValue = { preset: 'month' };
 
 function formatDate(value: string | null): string {
   if (!value) return '—';
@@ -57,17 +55,19 @@ const STATUS_BADGE: Record<ReportStatus, string> = {
 };
 
 export const ReportManagementPage: React.FC = () => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useAdminSidebar();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const [reports, setReports] = useState<AdminReport[]>([]);
   const [meta, setMeta] = useState<ReportPageMeta>({ page: 1, limit: 10, total: 0, totalPages: 0 });
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [page, setPage] = useState(1);
+  const tableSort = useAdminTableSort(setPage);
   const [limit, setLimit] = useState(10);
   const [targetType, setTargetType] = useState<ReportTargetType | ''>('');
   const [status, setStatus] = useState<ReportStatus | ''>('');
-  const [range, setRange] = useState<TimeRangeValue>({ preset: 'month' });
+  const [reasonCode, setReasonCode] = useState('');
+  const [range, setRange] = useState<TimeRangeValue>(DEFAULT_RANGE);
   const { preset: rangePreset, startDate: rangeStartDate, endDate: rangeEndDate } = range;
   const [isLoading, setIsLoading] = useState(true);
   const [listError, setListError] = useState('');
@@ -94,13 +94,14 @@ export const ReportManagementPage: React.FC = () => {
     setIsLoading(true);
     setListError('');
     try {
-      const dates = timeRangeDates({ preset: rangePreset, startDate: rangeStartDate, endDate: rangeEndDate });
-      const response = await adminReportService.list({
+      const dates = resolveTimeRangeDates({ preset: rangePreset, startDate: rangeStartDate, endDate: rangeEndDate });
+      const response = await adminReportService.list({ ...tableSort.query,
         page,
         limit,
         sort,
         ...(targetType ? { targetType } : {}),
         ...(status ? { status } : {}),
+        ...(reasonCode ? { reasonCode } : {}),
         ...(dates.startDate ? { startDate: dates.startDate, endDate: dates.endDate } : {}),
       });
       if (requestId !== requestIdRef.current) return;
@@ -113,7 +114,7 @@ export const ReportManagementPage: React.FC = () => {
     } finally {
       if (requestId === requestIdRef.current) setIsLoading(false);
     }
-  }, [sort, page, limit, targetType, status, rangePreset, rangeStartDate, rangeEndDate]);
+  }, [sort, page, limit, targetType, status, reasonCode, rangePreset, rangeStartDate, rangeEndDate, tableSort.query]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -272,36 +273,36 @@ export const ReportManagementPage: React.FC = () => {
 
           <FilterToolbar
             filters={[
-              { id: 'sort', value: sort, ariaLabel: 'Sắp xếp báo cáo', options: [
-                { value: 'newest', label: 'Mới nhất trước' },
-                { value: 'oldest', label: 'Cũ nhất trước' },
-              ], onChange: value => { setSort(value as 'newest' | 'oldest'); setPage(1); } },
               {
-                id: 'targetType', value: targetType, placeholder: 'Loại đối tượng',
-                options: TARGET_FILTERS,
+                id: 'targetType', label: 'Loại đối tượng', value: targetType, placeholder: 'Tất cả đối tượng',
+                ariaLabel: 'Lọc theo loại đối tượng', options: TARGET_FILTERS,
                 onChange: value => { setTargetType(value as ReportTargetType | ''); setPage(1); },
-                ariaLabel: 'Lọc theo loại đối tượng',
               },
               {
-                id: 'status', value: status, placeholder: 'Trạng thái',
-                options: [
-                  { value: 'OPEN', label: 'Chờ xử lý' },
-                  { value: 'RESOLVED', label: 'Đã xử lý' },
-                ],
+                id: 'status', label: 'Trạng thái', value: status, placeholder: 'Tất cả trạng thái',
+                ariaLabel: 'Lọc theo trạng thái', options: STATUS_FILTERS,
                 onChange: value => { setStatus(value as ReportStatus | ''); setPage(1); },
-                ariaLabel: 'Lọc theo trạng thái',
+              },
+              {
+                id: 'reasonCode', label: 'Lý do báo cáo', value: reasonCode, placeholder: 'Tất cả lý do',
+                ariaLabel: 'Lọc theo lý do báo cáo', options: REASON_FILTERS,
+                onChange: value => { setReasonCode(value); setPage(1); },
               },
             ]}
-            rightActions={(
-              <div className="col-span-full min-w-0 xl:w-full xl:basis-full">
-                <TimeRangeFilter
-                  layout="inline"
-                  value={range}
-                  onChange={next => { setRange(next); setPage(1); }}
-                  disabled={isLoading}
-                />
-              </div>
-            )}
+            sort={{
+              value: sort,
+              ariaLabel: 'Sắp xếp báo cáo',
+              options: [{ value: 'newest', label: 'Mới nhất trước' }, { value: 'oldest', label: 'Cũ nhất trước' }],
+              onChange: value => { tableSort.clearSort(); setSort(value as 'newest' | 'oldest'); setPage(1); },
+            }}
+            timeRange={{
+              label: 'Thời gian báo cáo',
+              value: range,
+              defaultValue: DEFAULT_RANGE,
+              onChange: next => { setRange(next); setPage(1); },
+              onReset: () => { setRange(DEFAULT_RANGE); setPage(1); },
+              disabled: isLoading,
+            }}
             activeChips={[
               ...(targetType ? [{
                 id: 'targetType',
@@ -313,19 +314,23 @@ export const ReportManagementPage: React.FC = () => {
                 label: `Trạng thái: ${status === 'OPEN' ? 'Chờ xử lý' : 'Đã xử lý'}`,
                 onRemove: () => { setStatus(''); setPage(1); },
               }] : []),
+              ...(reasonCode ? [{
+                id: 'reasonCode',
+                label: `Lý do: ${REASON_LABELS[reasonCode] ?? reasonCode}`,
+                onRemove: () => { setReasonCode(''); setPage(1); },
+              }] : []),
             ]}
             totalCount={meta.total}
             totalCountLabel="báo cáo"
-            onClearAll={() => { setTargetType(''); setStatus(''); setPage(1); }}
+            onClearAll={() => { setTargetType(''); setStatus(''); setReasonCode(''); setRange(DEFAULT_RANGE); setPage(1); }}
           />
-
           {isLoading && <p role="status" className="sr-only">Đang tải danh sách báo cáo…</p>}
 
           {listError ? (
             <EmptyState role="alert" icon={CircleAlert} title="Không tải được danh sách báo cáo"
               description={listError} action={{ label: 'Thử lại', onClick: () => void load() }} />
           ) : (
-            <DataTable
+            <DataTable sorting={tableSort.sorting} onSortChange={tableSort.onSortChange}
               data={reports}
               columns={columns}
               keyExtractor={report => report.id}

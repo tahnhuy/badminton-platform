@@ -1,3 +1,4 @@
+import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
 import { ApiError } from '@/shared/api/http-client';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -6,7 +7,7 @@ import { PageContainer, PageHeader } from '@/components/common/page-layout';
 import { ContentPanel, DetailRow } from '@/components/common/content-panel';
 import { FacilityPhotoGrid } from '@/components/common/facility-photo-grid';
 import { reviewPhotos } from '@/components/common/facility-photos';
-import { DataTable } from '@/components/common/data-table';
+import { AdminDataTable as DataTable } from '@/features/admin/components/AdminDataTable';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Badge } from '@/components/ui/badge';
@@ -110,7 +111,7 @@ export function FacilityReviewPage() {
   const requestedCourt = searchParams.get('courtId');
   const courtId = requestedCourt && /^\d+$/.test(requestedCourt) && Number(requestedCourt) > 0 ? Number(requestedCourt) : undefined;
   const from = searchParams.get('from') === 'approvals' ? 'approvals' : 'courts';
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useAdminSidebar();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const resource = useApiResource<{ data: Facility }>(`/api/v1/admin/facilities/${facilityId}`);
   const facility = resource.data?.data;
@@ -150,9 +151,9 @@ export function FacilityReviewPage() {
             </> : <DataTable scrollable data={sortedCourts} keyExtractor={item => item.id} columns={[
               { key: 'name', header: 'SÂN', minWidth: 200, render: item => <div><p className="font-semibold">{item.name}</p><p className="text-xs text-muted-foreground">Mã sân #{item.id}</p></div> },
               { key: 'status', header: 'TRẠNG THÁI HOẠT ĐỘNG', minWidth: 200, render: item => <Badge>{item.deletedAt ? 'Đã vô hiệu hóa' : STATUS_LABELS[item.status] ?? item.status}</Badge> },
-              { key: 'review', header: 'HỒ SƠ XÉT DUYỆT', minWidth: 180, render: item => item.latestReview ? <Badge variant={item.latestReview.status === 'APPROVED' ? 'success' : 'neutral'}>{STATUS_LABELS[item.latestReview.status] ?? item.latestReview.status}</Badge> : <span className="text-sm text-muted-foreground">Chưa có hồ sơ</span> },
-              { key: 'standard', header: 'TIÊU CHUẨN SÂN', minWidth: 260, render: item => <CourtStandards court={item} /> },
-              { key: 'submitted', header: 'GỬI GẦN NHẤT', minWidth: 180, render: item => formatDate(item.latestReview?.submittedAt) },
+              { key: 'review', sortValue: item => item.latestReview?.status, header: 'HỒ SƠ XÉT DUYỆT', minWidth: 180, render: item => item.latestReview ? <Badge variant={item.latestReview.status === 'APPROVED' ? 'success' : 'neutral'}>{STATUS_LABELS[item.latestReview.status] ?? item.latestReview.status}</Badge> : <span className="text-sm text-muted-foreground">Chưa có hồ sơ</span> },
+              { key: 'standard', sortValue: item => item.standardClaims?.map(claim => claim.standardName).join(', '), header: 'TIÊU CHUẨN SÂN', minWidth: 260, render: item => <CourtStandards court={item} /> },
+              { key: 'submitted', sortValue: item => item.latestReview?.submittedAt, header: 'GỬI GẦN NHẤT', minWidth: 180, render: item => formatDate(item.latestReview?.submittedAt) },
               { key: 'actions', header: 'THAO TÁC', minWidth: 150, render: item => <Link className={buttonVariants({ variant: 'outline' })} to={`${profilePath}?courtId=${item.id}&from=${from}`}>Xem hồ sơ</Link> },
             ]} emptyState={<p className="text-sm text-muted-foreground">Cơ sở chưa có sân.</p>} />}
           </ContentPanel>

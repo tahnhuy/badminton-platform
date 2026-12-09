@@ -37,33 +37,44 @@ async function openRegister(page: Page, options: { register?: Handler; survey?: 
 const noHorizontalOverflow = async (page: Page, width: number) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-test('weak withdrawal PIN shows an inline error and both PIN fields can be revealed', async ({ page }) => {
-  await openRegister(page, { register: route => route.fulfill({
-    status: 400, json: errorBody('WALLET_PIN_WEAK', [{ field: 'withdrawalPin', code: 'WALLET_PIN_WEAK' }]),
-  }) });
+for (const width of [390, 1280]) test(`account fields stack and passwords must match at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 950 });
+  const { log } = await openRegister(page);
   await answerSurvey(page);
-  await fillAccount(page, { email: 'weak-pin@example.com' });
-  const pin = page.getByLabel('Mã PIN rút tiền', { exact: true });
-  const confirmation = page.getByLabel('Nhập lại mã PIN', { exact: true });
-  await pin.fill('123456');
-  await confirmation.fill('123456');
-  await expect(pin).toHaveAttribute('type', 'password');
-  await page.getByRole('button', { name: 'Hiện mã PIN rút tiền', exact: true }).click();
-  await expect(pin).toHaveAttribute('type', 'text');
-  await expect(pin).toHaveValue('123456');
-  await expect(confirmation).toHaveAttribute('type', 'password');
-  await page.getByRole('button', { name: 'Ẩn mã PIN rút tiền', exact: true }).click();
-  await expect(pin).toHaveAttribute('type', 'password');
-  await page.getByRole('button', { name: 'Hiện mã PIN xác nhận', exact: true }).click();
-  await expect(confirmation).toHaveAttribute('type', 'text');
-  await page.getByRole('button', { name: 'Ẩn mã PIN xác nhận', exact: true }).click();
-  await expect(confirmation).toHaveAttribute('type', 'password');
+  await fillAccount(page, { email: 'confirm@example.com' });
+  const confirm = page.getByLabel('Nhập lại mật khẩu', { exact: true });
+  const fields = ['Email', 'Mật khẩu', 'Nhập lại mật khẩu', 'Họ và tên', 'Số điện thoại (không bắt buộc)'];
+  const boxes = await Promise.all(fields.map(label => page.getByLabel(label, { exact: true }).boundingBox()));
+  for (let index = 1; index < boxes.length; index++) {
+    expect(boxes[index]!.x).toBeCloseTo(boxes[0]!.x, 0);
+    expect(boxes[index]!.y).toBeGreaterThan(boxes[index - 1]!.y + boxes[index - 1]!.height);
+  }
+  await confirm.fill('DifferentPassword123!');
   await nextButton(page).click();
-  await expect(pin).toBeFocused();
-  await expect(pin).toHaveAttribute('aria-invalid', 'true');
-  await expect(pin).toHaveAttribute('aria-describedby', 'register-withdrawal-pin-error');
-  await expect(page.locator('#register-withdrawal-pin-error')).toContainText('Mã PIN quá dễ đoán.');
-  await expect(page.getByText('Đã xảy ra lỗi trong quá trình đăng ký. Vui lòng thử lại.')).toHaveCount(0);
+  await expect(page.getByText('Mật khẩu nhập lại không khớp.', { exact: true })).toBeVisible();
+  expect(log.registerBodies).toHaveLength(0);
+  await confirm.fill('ValidPassword123!');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('ChangedPassword123!');
+  await nextButton(page).click();
+  await expect(page.getByText('Mật khẩu nhập lại không khớp.', { exact: true })).toBeVisible();
+  expect(log.registerBodies).toHaveLength(0);
+  await confirm.fill('ChangedPassword123!');
+  await nextButton(page).click();
+  await expect(page).toHaveURL('/register/verify');
+  expect(log.registerBodies).toHaveLength(1);
+  expect(log.registerBodies[0]).not.toHaveProperty('confirmPassword');
+});
+
+test('registration does not request or send a withdrawal PIN', async ({ page }) => {
+  const { log } = await openRegister(page);
+  await answerSurvey(page);
+  await fillAccount(page, { email: 'no-pin@example.com' });
+  await expect(page.getByLabel('Mã PIN rút tiền', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Nhập lại mã PIN', { exact: true })).toHaveCount(0);
+  await nextButton(page).click();
+  await expect(page).toHaveURL('/register/verify');
+  expect(log.registerBodies[0]).not.toHaveProperty('withdrawalPin');
+  expect(log.registerBodies[0]).not.toHaveProperty('withdrawalPinConfirm');
 });
 
 test('an unanswered item blocks Next, is highlighted and focused', async ({ page }) => {
@@ -130,6 +141,7 @@ test('a reload keeps the step and answers but never the password', async ({ page
   await expect(page.getByText('Bạn đang làm dở khảo sát.')).toBeVisible();
   await expect(page.getByLabel('Email', { exact: true })).toHaveValue('draft@example.com');
   await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Nhập lại mật khẩu', { exact: true })).toHaveValue('');
   expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }))).not.toContain('SecretPassword123!');
   const review = page.getByRole('region', { name: 'Xem lại câu trả lời' });
   for (const count of ['4/4', '9/9', '2/2', '1/1']) await expect(review.getByText(count)).toBeVisible();
@@ -211,7 +223,6 @@ test('PRD example #2: success opens /register/result with AVERAGE_MINUS and the 
   await expect(page).toHaveURL('/register/result');
   expect(log.registerBodies[0]).toEqual({
     email: 'player2@example.com', password: 'ValidPassword123!', fullName: 'Lê Thu Hà', phone: '0901 234 567',
-    withdrawalPin: '284691', withdrawalPinConfirm: '284691',
     skillSurvey: { version: 1, answers: EXAMPLE_2_ANSWERS },
   });
   const assertResult = async () => {

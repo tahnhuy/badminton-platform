@@ -1,3 +1,5 @@
+import ExcelJS from 'exceljs';
+import { expectAdminColumnSorting } from './admin-table-sorting-helpers';
 import { chooseLocation, HCM_WARD } from './location-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseSelectOption } from './e2e-helpers';
@@ -38,7 +40,15 @@ test('suspend/reactivate/delete keep their existing availability and exact reque
   const { writes } = await list(page); await page.getByRole('button', { name: 'Tạm đình chỉ cơ sở', exact: true }).click(); const d = page.getByRole('dialog'); await page.keyboard.press('Escape'); await expect(d).toBeVisible(); await page.mouse.click(2, 2); await expect(d).toBeVisible(); await expect(d.getByRole('button', { name: 'Đóng', exact: true })).toHaveCount(0); await chooseSelectOption(d.getByLabel('Lý do tạm đình chỉ'), 'TOS_VIOLATION'); await d.getByLabel('Ghi chú nội bộ Admin').fill('Ghi chú giữ hành vi cũ'); await d.getByRole('button', { name: 'Xác nhận đình chỉ', exact: true }).click(); await expect(d).toHaveCount(0); expect(writes[0]).toEqual({ method: 'PATCH', path: '/5', body: { status: 'SUSPENDED', reason: 'TOS_VIOLATION', note: 'Ghi chú giữ hành vi cũ' } });
   await page.getByRole('button', { name: 'Thẩm định lại', exact: true }).click(); await page.getByRole('button', { name: 'Xác nhận mở lại', exact: true }).click(); await expect.poll(() => writes[1]).toEqual({ method: 'PATCH', path: '/6', body: { status: 'ACTIVE' } }); await page.getByRole('button', { name: 'Xóa / Vô hiệu hóa cơ sở', exact: true }).click(); const del = page.getByRole('dialog'); await expect(del).toContainText('Cơ sở Sáu'); await del.getByRole('button', { name: 'Vô hiệu hóa', exact: true }).click(); await expect.poll(() => writes[2]).toEqual({ method: 'DELETE', path: '/6', body: null });
 });
-test('facility export reads all pages at 100 items and downloads xls', async ({ page }) => { const { queries } = await list(page); const download = page.waitForEvent('download'); await page.getByRole('button', { name: 'Xuất Excel', exact: true }).click(); expect((await download).suggestedFilename()).toMatch(/\.xls$/); await expect.poll(() => queries.filter(q => q.get('limit') === '100').map(q => q.get('page'))).toEqual(['1', '2']); });
+test('facility export reads all pages at 100 items and downloads xlsx', async ({ page }) => { const { queries } = await list(page); const download = page.waitForEvent('download'); await page.getByRole('button', { name: 'Xuất Excel', exact: true }).click(); const file = await download; expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
+  const workbook = new ExcelJS.Workbook(); await workbook.xlsx.readFile((await file.path())!);
+  const sheet = workbook.getWorksheet('Cơ sở')!;
+  expect(sheet.getCell('B2').value).toBe(active.name);
+  expect(sheet.getCell('F2').value).toBe('0900000000');
+  expect(sheet.getCell('H2').value).toBe(2);
+  expect(sheet.rowCount).toBe(5);
+  expect(sheet.views[0].state).toBe('frozen');
+  expect(workbook.getWorksheet('Tổng hợp')!.getCell('B3').value).toBe(4); await expect.poll(() => queries.filter(q => q.get('limit') === '100').map(q => q.get('page'))).toEqual(['1', '2']); });
 test('facility empty state retains all filter controls', async ({ page }) => { await list(page, []); await expect(page.getByRole('heading', { name: 'Không tìm thấy cơ sở nào' })).toBeVisible(); await expect(page.getByLabel('Lọc theo tỉnh thành')).toBeVisible(); });
 async function review(page: Page, kind = 'REGISTRATION') {
   const commands: { path: string; body: any }[] = [], reads: string[] = []; let status = 'PENDING';
@@ -121,4 +131,10 @@ test('Admin facility form uses configured photo limits, including changes while 
   await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
   await expect(dialog).toContainText('1/6 ảnh · cần tối thiểu 5 ảnh');
   await expect(dialog.getByRole('alert').filter({ hasText: 'Cần ít nhất 5 ảnh cơ sở.' })).toBeVisible();
+});
+
+for (const width of [390, 1280]) test(`admin column sorting keeps query and layout at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 950 });
+  const { queries } = await list(page);
+  await expectAdminColumnSorting(page, ['facility', 'owner', 'scale', 'status'], () => queries.at(-1));
 });

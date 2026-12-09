@@ -1,3 +1,4 @@
+import { ownerBookingCreationService } from '../../services/owner/OwnerBookingCreationService';
 import { ownerProfileService } from '../../services/owner/OwnerProfileService';
 import { ownerScheduleService } from '../../services/owner/OwnerScheduleService';
 import { ownerSlotBlockService } from '../../services/owner/OwnerSlotBlockService';
@@ -34,6 +35,7 @@ export const ownerController = {
   schedule: respond(req => ownerScheduleService.read(req.user!.id, Number(req.params.id), String(req.query.date))),
   block: respond(req => ownerSlotBlockService.create(req.user!.id, Number(req.params.id), req.body), 201),
   unblock: respond(req => ownerSlotBlockService.release(req.user!.id, Number(req.params.id), req.body.blockId)),
+  createBooking: respond(req => ownerBookingCreationService.create(req.user!.id, Number(req.params.id), req.body), 201),
   bookingDetail: respond(req => ownerBookingReadService.detail(req.user!.id, Number(req.params.id))),
   cancelBooking: respond(req => ownerBookingCancellationService.cancel(req.user!.id, Number(req.params.id), String(req.body.reason))),
   bookingHistory: collection(req => ownerBookingReadService.history(req.user!.id, Number(req.params.id), req.query as unknown as OwnerHistoryFilter)),

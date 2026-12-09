@@ -20,8 +20,8 @@ export interface FacilityImage { id: number; position: number; url: string; thum
 export interface StandardDefinition { code: string; name: string; requiresExpiry: boolean }
 export interface StandardClaim { id: number; standardCode: string; standardName: string; status: string; surfaceBrand: string; surfaceModel: string; issuer: string; referenceNo: string; issuedAt: string | null; expiresAt: string | null; rejectionReason: string | null; reviewedAt: string | null; createdAt: string; evidenceMediaIds: number[] }
 export interface Pricing { id: number; startTime: string; endTime: string; pricePerHour: number; validFrom: string; validTo: string | null }
-export interface PlayerContact { fullName: string | null; email: string; phone: string | null }
+export interface PlayerContact { fullName: string | null; email: string | null; phone: string | null }
 export interface Slot { startTime: string; endTime: string; state: string; unavailableReasons?: string[]; pricePerHour?: number; bookingId?: number; bookingStatus?: string; bookingKind?: string; player?: PlayerContact; blockId?: number; reason?: string }
-export interface Schedule { facilityId: number; date: string; courts: { courtId: number; courtName: string; status: string; slots: Slot[] }[] }
+export interface Schedule { bookingRules?: { minDurationMinutes: number; maxDurationMinutes: number; slotStepMinutes: number; advanceWindowDays: number; bookingEnabled: boolean }; facilityId: number; date: string; courts: { courtId: number; courtName: string; status: string; slots: Slot[] }[] }
 export interface OwnerBooking { id: number; bookingCode: string; facilityId: number; courtId: number; bookingDate: string; startTime: string; endTime: string; status: string; totalAmount: number; unitPrice: number; bookingKind: string; refundStatus: string; player?: PlayerContact; tournamentId?: number; matchId?: number; cancellationReason?: string | null; cancelledAt?: string | null; pricingDetails?: { startTime: string; endTime: string; price: string; amount: string }[] }
 export interface OwnerProfile { businessName: string; phone: string; updatedAt: string }

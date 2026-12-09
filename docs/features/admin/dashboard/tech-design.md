@@ -145,7 +145,7 @@ facility_kpis AS (
 SELECT * FROM user_kpis, facility_kpis, ...;
 ```
 
-- Range resolution (`start_ts`, `end_ts`) is computed in the service using `Asia/Ho_Chi_Minh`: `day` = the current calendar day; `month` = the current calendar month (month-to-date chart); `year` = the current calendar year (year-to-date chart); `custom` = inclusive `startDate`..`endDate` with `endDate > startDate`.
+- Range resolution (`start_ts`, `end_ts`) is computed in the service using `Asia/Ho_Chi_Minh`: `day` = the current calendar day; `week` = Monday through today (ISO week, week-to-date chart); `month` = the current calendar month (month-to-date chart); `year` = the current calendar year (year-to-date chart); `custom` = inclusive `startDate`..`endDate` with `endDate >= startDate` (a single day is valid) and at most 366 days. Revised 2026-12-09.
 - All period predicates use half-open intervals `[start, end)`.
 - Aggregate queries only; no raw rows are returned to the service. See §10 for the required indexes.
 
@@ -202,7 +202,7 @@ This uses only HTTP caching and adds no infrastructure; the in-process TTL memo 
 ### 7.5 Frontend Architecture
 
 - `DashboardLayout` — page shell (header, time-range selector, grid, footer), Admin route guard.
-- `TimeRangeFilter` (shared `components/common/`) — emits a `TimeRangeValue` with preset `day` | `month` | `year` | `custom`; drives all widgets. `custom` uses two date inputs and enforces `endDate > startDate` before emitting.
+- `TimeRangeFilter` (shared `components/common/`) — emits a `TimeRangeValue` with preset `day` | `week` | `month` | `year` | `custom` (labels Ngày này, Tuần này, Tháng này, Năm này, Tùy chọn); drives all widgets. `custom` opens a popover with two date inputs and enforces `endDate >= startDate` and at most 366 days before emitting. The range is local to the page (no shared Admin range state). Revised 2026-12-09.
 - `MetricCard` — presentational KPI card (label, value, optional estimate marker), composed into a Bento grid grouped by domain.
 - `GrowthChartWidget` — renders the daily new-users/new-bookings chart; fetches the charts endpoint.
 - `RecentActivityTable` — composes the **shared** table component per `conventions.md` (do not fork); supplies feature columns/rows.
@@ -230,9 +230,9 @@ All paths under `/api/v1/admin/dashboard/`. Auth: `authenticate` + `requireRole(
 
 ### 9.1 GET `/api/v1/admin/dashboard/kpis`
 
-- Query: `range` = `day` | `month` | `year` | `custom` (default `month`).
-  For `custom`, `startDate` and `endDate` are required ISO dates (`YYYY-MM-DD`)
-  and `endDate` must be strictly after `startDate`.
+- Query: `range` = `day` | `week` | `month` | `year` | `custom` (default `month`).
+  For `custom`, `startDate` and `endDate` are required ISO dates (`YYYY-MM-DD`),
+  `endDate` must be on or after `startDate`, and the span is at most 366 days (revised 2026-12-09).
 - Response `200`:
 
 ```json
@@ -305,7 +305,7 @@ All paths under `/api/v1/admin/dashboard/`. Auth: `authenticate` + `requireRole(
 | Code | HTTP | Use |
 | --- | --- | --- |
 | `VALIDATION_FAILED` | 400 | Global Zod failure at the boundary. |
-| `ADMIN_DASHBOARD_INVALID_RANGE` | 400 | `range` is not allowed, or a `custom` range has missing/invalid dates or `endDate <= startDate`. |
+| `ADMIN_DASHBOARD_INVALID_RANGE` | 400 | `range` is not allowed, or a `custom` range has missing/invalid dates or `endDate < startDate`, or the span exceeds 366 days. |
 | `AUTH_SESSION_INVALID` | 401 | Missing/invalid session. |
 | `AUTH_FORBIDDEN_ROLE` | 403 | Authenticated user is not `ADMIN`. |
 | `INTERNAL_ERROR` | 500 | Unexpected error (global). |
@@ -381,7 +381,7 @@ Dependency note: the Auth module has landed. `backend/src/middleware/auth.middle
 
 ## 16. Testing Considerations
 
-- **Unit:** range resolution (day/month/year/custom boundaries in `Asia/Ho_Chi_Minh`; custom `endDate > startDate`), KPI mapping to PRD definitions, fill-rate math, activity ordering/tie-break.
+- **Unit:** range resolution (day/month/year/custom boundaries in `Asia/Ho_Chi_Minh`; custom `endDate >= startDate`, `week` = Monday through today, 366-day cap), KPI mapping to PRD definitions, fill-rate math, activity ordering/tie-break.
 - **Integration/persistence:** aggregate queries against seeded data (zero/one/many rows); index usage sanity via `EXPLAIN`; zero-filled chart series; union dedup/order.
 - **API-level:** `200` shapes; `400` for invalid `range`/`limit`; `401`/`403`; Cache-Control header presence; no PII in payloads.
 - **Critical E2E flow:** an Admin logs in, sees KPIs, changes the range, opens recent activities, and navigates to Report Management.

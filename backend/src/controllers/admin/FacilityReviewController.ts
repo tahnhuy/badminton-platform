@@ -1,21 +1,24 @@
 import { Request, Response, NextFunction } from 'express';
 import { facilityReviewService as service } from '../../services/admin/FacilityReviewService';
+import type { DashboardRange } from '../../validation/dashboard';
 export const facilityReviewController = {
   queue() {
     return async (req: Request, res: Response, next: NextFunction) => {
       try {
-        const { page, limit, search, status, target, sort, range, startDate, endDate } = req.query as unknown as {
+        const { page, limit, search, status, target, kind, sort, sortBy, sortDirection, range, startDate, endDate } = req.query as unknown as {
+          sortBy?: string; sortDirection?: 'asc' | 'desc';
           sort?: 'newest' | 'oldest';
           page: number;
           limit: number;
           search?: string;
           status?: 'PENDING' | 'APPROVED' | 'REJECTED';
           target?: 'FACILITY' | 'COURT';
-          range: 'day' | 'month' | 'year' | 'custom';
+          kind?: string;
+          range: DashboardRange;
           startDate?: string;
           endDate?: string;
         };
-        res.json(await service.list({ range, startDate, endDate, search, status, target, sort }, page, limit));
+        res.json(await service.list({ range, startDate, endDate, search, status, target, kind, sort, sortBy, sortDirection }, page, limit));
       } catch (error) { next(error); }
     };
   },

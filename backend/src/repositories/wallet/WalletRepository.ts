@@ -7,7 +7,7 @@ import {
   walletBankAccounts,
   walletPayoutRequests,
 } from '../../db/schema/wallet';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 
 type Executor = any;
 
@@ -63,6 +63,7 @@ export type WalletPayoutType = 'WITHDRAWAL' | 'OWNER_PAYOUT';
 export type WalletPayoutStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID' | 'FAILED';
 
 export interface WalletBankAccountRecord {
+  deletedAt: Date | null;
   id: number;
   userId: number;
   bankCode: string;
@@ -365,7 +366,7 @@ export class WalletRepository {
     return executor
       .select()
       .from(walletBankAccounts)
-      .where(eq(walletBankAccounts.userId, userId))
+      .where(and(eq(walletBankAccounts.userId, userId), isNull(walletBankAccounts.deletedAt)))
       .orderBy(desc(walletBankAccounts.isDefault), desc(walletBankAccounts.id)) as Promise<WalletBankAccountRecord[]>;
   }
 

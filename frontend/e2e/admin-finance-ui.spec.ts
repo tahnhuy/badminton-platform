@@ -1,5 +1,7 @@
+import { chooseTimeRangePreset } from './e2e-helpers';
+import { expectAdminColumnSorting } from './admin-table-sorting-helpers';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { chooseSelectOption } from './e2e-helpers';
+import { chooseSelectOption, openFilterPanel } from './e2e-helpers';
 import { account, errorBody, mockAuthApi } from './auth-ui-mocks';
 import type {
   FinanceAudit, FinanceOverview, FinanceOwnerEarning, FinanceOwnerEarningSettlement,
@@ -85,12 +87,12 @@ async function openFinance(page: Page, path: string, override?: (route: Route) =
     '/api/v1/admin/finance/payouts': route => { tracked('payouts', route); return paged([PAYOUT])(route); },
     '/api/v1/admin/finance/payouts/10/approve': route => { log.approved.push(route.request().postDataJSON()); return handler({ ...PAYOUT, status: 'APPROVED' })(route); },
     '/api/v1/admin/finance/owner-earnings': route => { tracked('owner-earnings', route); return paged([EARNING])(route); },
-    '/api/v1/admin/finance/owner-earning-settlements': paged([SETTLEMENT]),
+    '/api/v1/admin/finance/owner-earning-settlements': route => { tracked('owner-earning-settlements', route); return paged([SETTLEMENT])(route); },
     '/api/v1/admin/finance/reports/revenue': handler(REPORT),
     '/api/v1/admin/finance/audit': route => { tracked('audit', route); return paged([AUDIT])(route); },
     '/api/v1/admin/finance/reconciliation': handler(RECONCILIATION),
     '/api/v1/admin/finance/wallets/1': handler(WALLET),
-    '/api/v1/admin/finance/wallets/1/entries': paged([ENTRY]),
+    '/api/v1/admin/finance/wallets/1/entries': route => { tracked('wallet-entries', route); return paged([ENTRY])(route); },
     '/api/v1/admin/facilities/reviews/pending-count': route => route.fulfill({ json: { data: { total: 0 } } }),
     '/api/v1/admin/reports': route => route.fulfill({ json: { data: [], meta: { page: 1, limit: 1, total: 0, totalPages: 0 } } }),
   } });
@@ -154,7 +156,8 @@ for (const success of [true, false]) test(`manual reconciliation only announces 
   release();
   if (success) await expect(message).toBeVisible();
   else {
-    await expect(page.getByRole('alert')).toContainText('Không tải được dữ liệu tài chính');
+    await expect(page.getByRole('alert')).toContainText('Không thể cập nhật dữ liệu tài chính');
+    await expect(page.getByRole('alert')).not.toContainText('Internal message must not be displayed');
     await expect(message).toHaveCount(0);
   }
 });
@@ -210,7 +213,7 @@ test.describe('admin finance desktop', () => {
     await expect(page.getByRole('heading', { name: 'Xu hướng theo ngày' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'TIỀN VÀO' })).toBeVisible();
     await expect(page.locator('tbody').getByRole('cell', { name: '100.000đ' })).toBeVisible();
-    expect(log.queries.overview.get('range')).toBe('30d');
+    expect(log.queries.overview.get('range')).toBe('this_month');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 
@@ -242,7 +245,7 @@ test.describe('admin finance desktop', () => {
     const log = await openFinance(page, 'transactions');
     await expect(page.getByText('Nạp ví')).toBeVisible();
     await chooseSelectOption(page.getByLabel('Lọc theo nguồn'), 'ledger');
-    await chooseSelectOption(page.getByLabel('Lọc theo trạng thái hoặc hành động'), 'SUCCESS');
+    await chooseSelectOption(page.getByLabel('Lọc theo trạng thái'), 'SUCCESS');
     await expect.poll(() => log.queries.transactions.get('status')).toBe('SUCCESS');
     expect(log.queries.transactions.get('source')).toBe('ledger');
     await page.getByRole('button', { name: 'Chi tiết' }).click();
@@ -326,6 +329,7 @@ test.describe('admin finance desktop', () => {
     await openFinance(page, 'overview', route => route.fulfill({ status: 500, json: errorBody('INTERNAL_ERROR') }));
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('Không tải được dữ liệu tài chính');
+    await expect(alert).not.toContainText('Internal message must not be displayed');
     await expect(nav(page)).toBeVisible();
   });
 });
@@ -358,7 +362,7 @@ for (const width of [390, 1280]) {
     const dimensions = await region.evaluate(element => ({ height: element.clientHeight, scroll: element.scrollHeight }));
     expect(dimensions.scroll).toBeGreaterThan(dimensions.height);
     expect(dimensions.height).toBeLessThanOrEqual(576);
-    expect(await region.getByRole('columnheader', { name: 'SỐ TIỀN', exact: true }).evaluate(element => getComputedStyle(element).whiteSpace)).toBe('nowrap');
+    expect(await region.getByRole('columnheader', { name: /SỐ TIỀN/ }).evaluate(element => getComputedStyle(element).whiteSpace)).toBe('nowrap');
     const action = region.getByRole('button', { name: 'Chi tiết', exact: true }).first();
     expect((await action.boundingBox())!.width).toBeGreaterThan(70);
     await region.evaluate(element => { element.scrollTop = 300; });
@@ -371,55 +375,69 @@ for (const width of [390, 1280]) {
   });
 }
 
+/** Users the finance filter pickers can find (same endpoint as the wallet typeahead). */
+async function mockUserSearch(page: Page) {
+  await page.route('**/api/v1/admin/users?*', route => route.fulfill({ json: { data: [WALLET_SEARCH_USER], pagination: META } }));
+}
+async function applyCustomRange(page: Page, from: string, to: string) {
+  await page.getByTestId('time-range-filter').locator('[data-range="custom"]').click();
+  const dialog = page.getByRole('dialog', { name: 'Chọn khoảng ngày', exact: true });
+  await dialog.getByLabel('Từ ngày', { exact: true }).fill(from);
+  await dialog.getByLabel('Đến ngày', { exact: true }).fill(to);
+  await dialog.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+}
 for (const section of ['transactions', 'top-ups', 'payouts', 'refunds', 'owner-earnings', 'audit']) {
-  test(`advanced ${section} filters send the supported API parameters and reset`, async ({ page }) => {
+  test(`${section} filters send the supported API parameters, show chips and reset`, async ({ page }) => {
     const log = await openFinance(page, section);
-    await page.getByText('Bộ lọc chi tiết', { exact: true }).click();
-    const form = page.getByRole('form', { name: 'Bộ lọc chi tiết tài chính' });
-    await form.getByLabel('Từ ngày', { exact: true }).fill('2026-11-01');
-    await form.getByLabel('Đến ngày', { exact: true }).fill('2026-11-20');
-    const label = section === 'owner-earnings' ? 'Mã chủ sân' : section === 'audit' ? 'Mã người thực hiện' : 'Mã người dùng';
-    await form.getByLabel(label, { exact: true }).fill('7');
-    if (section === 'top-ups') await chooseSelectOption(form.getByLabel('Nhà cung cấp'), 'SEPAY');
-    if (section === 'payouts') await chooseSelectOption(form.getByLabel('Loại yêu cầu'), 'WITHDRAWAL');
-    if (section === 'refunds') await form.getByLabel('Mã thanh toán').fill('3');
-    await form.getByRole('button', { name: 'Áp dụng bộ lọc', exact: true }).click();
+    await mockUserSearch(page);
+    await openFilterPanel(page);
+    expect(log.queries[section].has('from')).toBe(false);
+    await applyCustomRange(page, '2026-11-01', '2026-11-20');
     await expect.poll(() => log.queries[section]?.get('from')).toBe('2026-11-01');
     expect(log.queries[section].get('to')).toBe('2026-11-20');
-    expect(log.queries[section].get(section === 'owner-earnings' ? 'ownerId' : section === 'audit' ? 'actorId' : 'userId')).toBe('7');
+    const userLabel = section === 'owner-earnings' ? 'chủ sân' : section === 'audit' ? 'người thực hiện' : 'người dùng';
+    await page.getByRole('combobox', { name: `Lọc theo ${userLabel}`, exact: true }).fill('Nguyễn');
+    await page.getByRole('option', { name: /Nguyễn Minh An/ }).click();
+    await expect.poll(() => log.queries[section].get(section === 'owner-earnings' ? 'ownerId' : section === 'audit' ? 'actorId' : 'userId')).toBe('1');
     expect(log.queries[section].get('page')).toBe('1');
-    if (section === 'top-ups') expect(log.queries[section].get('provider')).toBe('SEPAY');
-    if (section === 'payouts') expect(log.queries[section].get('requestType')).toBe('WITHDRAWAL');
-    if (section === 'refunds') expect(log.queries[section].get('paymentId')).toBe('3');
-    await form.getByRole('button', { name: 'Xóa bộ lọc chi tiết' }).click();
+    await expect(page.getByTestId('filter-summary')).toContainText('bộ lọc đang áp dụng');
+    if (section === 'top-ups') { await chooseSelectOption(page.getByLabel('Lọc theo nhà cung cấp'), 'SEPAY'); await expect.poll(() => log.queries[section].get('provider')).toBe('SEPAY'); }
+    if (section === 'payouts') { await chooseSelectOption(page.getByLabel('Lọc theo loại yêu cầu'), 'WITHDRAWAL'); await expect.poll(() => log.queries[section].get('requestType')).toBe('WITHDRAWAL'); }
+    if (section === 'refunds') { await page.getByLabel('Mã thanh toán').fill('3'); await expect.poll(() => log.queries[section].get('paymentId')).toBe('3'); }
+    await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
     await expect.poll(() => log.queries[section].has('from')).toBe(false);
+    expect(log.queries[section].has(section === 'owner-earnings' ? 'ownerId' : section === 'audit' ? 'actorId' : 'userId')).toBe(false);
+    await expect(page.getByRole('button', { name: /^Bỏ lọc / })).toHaveCount(0);
   });
 }
-
-test('finance date and amount filters validate before sending; overview supports a custom period', async ({ page }) => {
+test('finance amount bounds validate before sending; overview supports a custom period', async ({ page }) => {
   const log = await openFinance(page, 'transactions');
-  await page.getByText('Bộ lọc chi tiết', { exact: true }).click();
-  const form = page.getByRole('form', { name: 'Bộ lọc chi tiết tài chính' });
-  await form.getByLabel('Số tiền từ (đ)').fill('200');
-  await form.getByLabel('Số tiền đến (đ)').fill('100');
-  await form.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
-  await expect(form.getByRole('alert')).toContainText('Số tiền đến');
-  expect(log.queries.transactions.has('minAmount')).toBe(false);
-  await form.getByLabel('Số tiền đến (đ)').fill('300');
-  await form.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
+  await openFilterPanel(page);
+  await page.getByLabel('Số tiền từ (đ)').fill('200');
+  await page.getByLabel('Số tiền đến (đ)').fill('100');
+  await expect(page.getByRole('alert')).toContainText('Số tiền “đến”');
+  await expect.poll(() => log.queries.transactions.has('minAmount')).toBe(false);
+  await page.getByLabel('Số tiền đến (đ)').fill('300');
   await expect.poll(() => log.queries.transactions.get('minAmount')).toBe('200');
   expect(log.queries.transactions.get('maxAmount')).toBe('300');
+  await expect(page.getByTestId('filter-summary')).toContainText('bộ lọc đang áp dụng');
   await nav(page).getByRole('link', { name: 'Tổng quan', exact: true }).click();
-  await page.getByText('Chọn khoảng ngày cụ thể', { exact: true }).click();
-  const period = page.getByRole('form', { name: 'Khoảng ngày tài chính' });
-  await period.getByLabel('Từ ngày', { exact: true }).fill('2026-11-01');
-  await period.getByLabel('Đến ngày', { exact: true }).fill('2026-11-20');
-  await period.getByRole('button', { name: 'Áp dụng khoảng ngày' }).click();
+  await openFilterPanel(page);
+  await applyCustomRange(page, '2026-11-01', '2026-11-20');
   await expect.poll(() => log.queries.overview.get('range')).toBe('custom');
   expect(log.queries.overview.get('startDate')).toBe('2026-11-01');
   expect(log.queries.overview.get('endDate')).toBe('2026-11-20');
+  // A single day and the week preset use the same shared filter.
+  await applyCustomRange(page, '2026-11-05', '2026-11-05');
+  await expect.poll(() => log.queries.overview.get('startDate')).toBe('2026-11-05');
+  expect(log.queries.overview.get('endDate')).toBe('2026-11-05');
+  await chooseTimeRangePreset(page, 'Tuần này');
+  await expect.poll(() => log.queries.overview.get('range')).toBe('week');
+  await chooseTimeRangePreset(page, 'Năm này');
+  await expect.poll(() => log.queries.overview.get('range')).toBe('year');
+  await chooseTimeRangePreset(page, 'Ngày này');
+  await expect.poll(() => log.queries.overview.get('range')).toBe('today');
 });
-
 for (const section of ['overview', 'top-ups', 'payouts', 'refunds', 'owner-earnings', 'reconciliation', 'reports', 'audit']) {
   test(`Vietnamese ${section} table and expanded filters fit mobile`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -428,31 +446,30 @@ for (const section of ['overview', 'top-ups', 'payouts', 'refunds', 'owner-earni
     await expect(table).toBeVisible();
     const headers = await table.getByRole('columnheader').allTextContents();
     expect(headers.join(' ')).not.toMatch(/\b(USER|ACTOR|PROVIDER|OWNER|MODE|EXPECTED|ACTUAL|DELTA|GROSS|REFUNDS|METADATA|CASH IN|REVENUE)\b/);
-    if (['top-ups', 'payouts', 'refunds', 'owner-earnings', 'audit'].includes(section)) await page.getByText('Bộ lọc chi tiết', { exact: true }).click();
-    else await page.getByText('Chọn khoảng ngày cụ thể', { exact: true }).click();
+    await openFilterPanel(page);
+    await expect(page.getByTestId('time-range-filter')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 }
-
 test('finance export retains the applied transaction filters', async ({ page }) => {
   let exportQuery: URLSearchParams | undefined;
   await openFinance(page, 'transactions');
+  await mockUserSearch(page);
   await page.route('**/api/v1/admin/finance/exports/transactions?*', route => {
     exportQuery = new URL(route.request().url()).searchParams;
     return route.fulfill({ body: 'export-fixture', headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'content-disposition': 'attachment; filename="giao-dich.xlsx"' } });
   });
-  await page.getByText('Bộ lọc chi tiết', { exact: true }).click();
-  const form = page.getByRole('form', { name: 'Bộ lọc chi tiết tài chính' });
-  await form.getByLabel('Mã người dùng', { exact: true }).fill('7');
-  await form.getByLabel('Từ ngày', { exact: true }).fill('2026-11-01');
-  await form.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
+  await openFilterPanel(page);
+  await page.getByRole('combobox', { name: 'Lọc theo người dùng', exact: true }).fill('Nguyễn');
+  await page.getByRole('option', { name: /Nguyễn Minh An/ }).click();
+  await applyCustomRange(page, '2026-11-01', '2026-11-20');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Xuất Excel', exact: true }).click();
   expect((await download).suggestedFilename()).toBe('giao-dich.xlsx');
-  expect(exportQuery?.get('userId')).toBe('7');
+  expect(exportQuery?.get('userId')).toBe('1');
   expect(exportQuery?.get('from')).toBe('2026-11-01');
+  expect(exportQuery?.get('to')).toBe('2026-11-20');
 });
-
 const WALLET_SEARCH_USER = { id: 1, email: 'player@example.test', role: 'PLAYER', status: 'ACTIVE', deletedAt: null,
   createdAt: '', updatedAt: '', profile: { fullName: 'Nguyễn Minh An', userId: 1, skillLevelId: 2, createdAt: '', updatedAt: '' } };
 for (const width of [390, 1280]) test(`wallet typeahead finds and selects by name or email at ${width}px`, async ({ page }) => {
@@ -555,6 +572,7 @@ for (const width of [390, 1280]) test(`finance numbered pagination and page size
   await chooseSelectOption(page.getByLabel('Hiển thị', { exact: true }), '20');
   await expect.poll(() => query.get('limit')).toBe('20');
   expect(query.get('page')).toBe('1');
+  await openFilterPanel(page);
   await chooseSelectOption(page.getByLabel('Lọc theo nguồn'), 'ledger');
   await pager.getByRole('button', { name: 'Trang sau', exact: true }).click();
   await expect.poll(() => query.get('page')).toBe('2');
@@ -612,7 +630,7 @@ for (const width of [390, 1280]) test(`daily trend trims future month days and a
   await expect(footer).toContainText('300.000đ');
   await expect(footer).toContainText('60.000đ');
   await expect(footer).toContainText('240.000đ');
-  const revenue = table.getByRole('columnheader', { name: 'DOANH THU GỘP', exact: true });
+  const revenue = table.getByRole('columnheader', { name: /DOANH THU GỘP/ });
   await expect(revenue).toHaveCSS('text-align', 'right');
   await expect(table.locator('tbody tr').first().locator('td').last()).toHaveCSS('text-align', 'right');
   const rightGap = await revenue.evaluate(element => {
@@ -677,17 +695,16 @@ for (const staleError of [false, true]) test(`finance ignores an older ${staleEr
 
 test('finance restores applied filter fields when returning to a section', async ({ page }) => {
   const log = await openFinance(page, 'transactions');
-  await page.getByText('Bộ lọc chi tiết', { exact: true }).click();
-  await page.getByRole('form', { name: 'Bộ lọc chi tiết tài chính' }).getByLabel('Mã người dùng', { exact: true }).fill('7');
-  await page.getByRole('button', { name: 'Áp dụng bộ lọc', exact: true }).click();
-  await expect.poll(() => log.queries.transactions.get('userId')).toBe('7');
+  await mockUserSearch(page);
+  await openFilterPanel(page);
+  await page.getByRole('combobox', { name: 'Lọc theo người dùng', exact: true }).fill('Nguyễn');
+  await page.getByRole('option', { name: /Nguyễn Minh An/ }).click();
+  await expect.poll(() => log.queries.transactions.get('userId')).toBe('1');
   await nav(page).getByRole('link', { name: 'Tổng quan', exact: true }).click();
   await nav(page).getByRole('link', { name: 'Giao dịch', exact: true }).click();
-  await page.getByText('Bộ lọc chi tiết · Đang áp dụng', { exact: true }).click();
-  await expect(page.getByRole('form', { name: 'Bộ lọc chi tiết tài chính' }).getByLabel('Mã người dùng', { exact: true })).toHaveValue('7');
-  expect(log.queries.transactions.get('userId')).toBe('7');
+  await expect(page.getByTestId('filter-summary')).toContainText('bộ lọc đang áp dụng');
+  await expect.poll(() => log.queries.transactions.get('userId')).toBe('1');
 });
-
 test('transaction detail preserves original notes and IDs and handles unknown enum values', async ({ page }) => {
   await openFinance(page, 'transactions');
   await page.route('**/api/v1/admin/finance/transactions/ledger/1', handler({ source: 'constructor', id: 12345, note: 'PAID', txnRef: 'PENDING', status: 'PAID' }));
@@ -811,4 +828,147 @@ test('finance tabs remain clickable through repeated animated navigation', async
       expect(await page.locator('header.fixed').evaluate(element => element.getBoundingClientRect().top)).toBe(0);
     }
   }
+});
+
+for (const [section, keys] of [
+  ['transactions', ['time', 'source', 'type', 'status', 'user', 'amount', 'ref', 'desc']],
+  ['top-ups', ['id', 'user', 'amount', 'status', 'provider', 'ref', 'created', 'paid']],
+  ['payouts', ['id', 'user', 'type', 'amount', 'status', 'created', 'paid']],
+  ['refunds', ['payment', 'booking', 'user', 'amount', 'status', 'attempts', 'error', 'updated']],
+  ['owner-earnings', ['id', 'booking', 'owner', 'amount', 'status', 'mode', 'created']],
+  ['audit', ['time', 'actor', 'action', 'entity', 'metadata']],
+] as const) test(`all ${section} data columns support server sorting`, async ({ page }) => {
+  const log = await openFinance(page, section);
+  await expectAdminColumnSorting(page, [...keys], () => log.queries[section === 'owner-earnings' ? 'owner-earning-settlements' : section]);
+});
+
+test('finance report sorting orders every group before client pagination', async ({ page }) => {
+  await openFinance(page, 'reports');
+  const rows = Array.from({ length: 25 }, (_, index) => ({ key: `GROUP-${index}`, label: `Group ${index}`, gross: String(index === 24 ? 900 : index === 0 ? 10000 : 2000 + index), refunds: '0', net: '0', ownerEarnings: '0' }));
+  await page.route('**/api/v1/admin/finance/reports/revenue*', route => route.fulfill({ json: { data: { ...REPORT, groupBy: 'facility', rows } } }));
+  await page.reload();
+  await page.getByRole('button', { name: 'Sắp xếp theo TỔNG DOANH THU', exact: true }).click();
+  await expect(page.getByRole('row').nth(1)).toContainText('Group 24');
+  await page.getByRole('button', { name: 'Sắp xếp theo TỔNG DOANH THU', exact: true }).click();
+  await expect(page.getByRole('row').nth(1)).toContainText('Group 0');
+  const sortButton = page.getByRole('button', { name: 'Sắp xếp theo TỔNG DOANH THU', exact: true });
+  await expect(sortButton).toHaveAttribute('title', 'Bỏ sắp xếp');
+  await sortButton.click();
+  await expect(sortButton.locator('..')).toHaveAttribute('aria-sort', 'none');
+  await expect(page.getByRole('row').nth(1)).toContainText('Group 0');
+  await expect(page.getByRole('row').nth(2)).toContainText('Group 1');
+});
+
+test('wallet ledger data columns support server sorting', async ({ page }) => {
+  const log = await openFinance(page, 'wallets');
+  await page.getByRole('combobox', { name: 'Tìm người dùng', exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Xem ví', exact: true }).click();
+  await expectAdminColumnSorting(page, ['time', 'type', 'amount', 'balance', 'ref', 'desc', 'actor'], () => log.queries['wallet-entries']);
+});
+test('owner ledger data columns support independent server sorting', async ({ page }) => {
+  const log = await openFinance(page, 'owner-earnings');
+  await page.getByRole('button', { name: 'Đã cộng', exact: true }).click();
+  await expectAdminColumnSorting(page, ['id', 'owner', 'booking', 'type', 'amount', 'balance', 'desc', 'time'], () => log.queries['owner-earnings']);
+  await page.getByRole('button', { name: /^Chờ duyệt/ }).click();
+  await expect(page.getByRole('columnheader').filter({ has: page.getByRole('button', { name: 'Sắp xếp theo TẠO LÚC', exact: true }) })).toHaveAttribute('aria-sort', 'none');
+});
+
+for (const width of [390, 1280]) test(`finance refresh preserves content without fading at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 950 });
+  await openFinance(page, 'transactions');
+  const table = page.getByRole('region', { name: 'Bảng dữ liệu', exact: true });
+  await expect(table.getByText('Nạp ví', { exact: true })).toBeVisible();
+  await table.evaluate(element => element.setAttribute('data-preserved-table', 'yes'));
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/v1/admin/finance/transactions?*', async route => {
+    await gate;
+    return route.fulfill({ json: { data: [{ ...TRANSACTION, description: 'Dữ liệu đã cập nhật' }], meta: META } });
+  });
+  await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Nội dung bên dưới' })).toBeVisible();
+  await expect(table).toHaveAttribute('data-preserved-table', 'yes');
+  await expect(table.getByText('Nạp ví', { exact: true })).toBeVisible();
+  await expect(table.getByRole('button', { name: 'Chi tiết', exact: true })).toBeDisabled();
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
+  const dimmed = await page.getByRole('banner').evaluate(element => {
+    for (let node: Element | null = element; node; node = node.parentElement) if (Number(getComputedStyle(node).opacity) < 1 || getComputedStyle(node).filter !== 'none') return true;
+    return false;
+  });
+  expect(dimmed).toBe(false);
+  release();
+  await expect(table.getByText('Dữ liệu đã cập nhật', { exact: true })).toBeVisible();
+  await expect(table).toHaveAttribute('data-preserved-table', 'yes');
+  await expect(table.getByRole('button', { name: 'Chi tiết', exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('finance uses a static first load and keeps cached content when returning to a tab', async ({ page }) => {
+  await openFinance(page, 'transactions');
+  await expect(page.getByText('Nạp ví', { exact: true })).toBeVisible();
+  let releasePayout!: () => void;
+  const payoutGate = new Promise<void>(resolve => { releasePayout = resolve; });
+  await page.route('**/api/v1/admin/finance/payouts?*', async route => { await payoutGate; return route.fulfill({ json: { data: [PAYOUT], meta: META } }); });
+  await nav(page).getByRole('link', { name: 'Chi trả', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Đang tải dữ liệu' })).toBeVisible();
+  await expect(page.getByText('Nạp ví', { exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
+  await expect(nav(page)).toBeVisible();
+  releasePayout();
+  await expect(page.getByRole('table')).toBeVisible();
+  let releaseTransaction!: () => void;
+  const transactionGate = new Promise<void>(resolve => { releaseTransaction = resolve; });
+  await page.route('**/api/v1/admin/finance/transactions?*', async route => { await transactionGate; return route.fulfill({ json: { data: [TRANSACTION], meta: META } }); });
+  await nav(page).getByRole('link', { name: 'Giao dịch', exact: true }).click();
+  await expect(page.getByText('Nạp ví', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Nội dung bên dưới' })).toBeVisible();
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
+  releaseTransaction();
+});
+
+test('finance refresh errors retain the last data and block stale actions until retry succeeds', async ({ page }) => {
+  await openFinance(page, 'transactions');
+  await expect(page.getByText('Nạp ví', { exact: true })).toBeVisible();
+  let fail = true;
+  await page.route('**/api/v1/admin/finance/transactions?*', route => fail ? route.fulfill({ status: 500, json: errorBody('INTERNAL_ERROR') }) : route.fulfill({ json: { data: [TRANSACTION], meta: META } }));
+  await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Dữ liệu bên dưới là lần tải trước');
+  await expect(page.getByRole('alert')).not.toContainText('Internal message must not be displayed');
+  await expect(page.getByText('Nạp ví', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chi tiết', exact: true })).toBeDisabled();
+  fail = false;
+  await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Chi tiết', exact: true })).toBeEnabled();
+});
+
+for (const width of [320, 390, 768, 1440]) test(`compact transaction filters align and keep their scope at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1000 }); const log = await openFinance(page, 'transactions');
+  const filters = page.getByTestId('filter-toolbar');
+  await expect(filters.getByLabel('Lọc theo trạng thái', { exact: true })).toBeVisible();
+  await expect(filters.getByLabel('Lọc theo nguồn', { exact: true })).toBeVisible();
+  await expect(filters.getByLabel('Lọc theo loại tham chiếu', { exact: true })).toBeVisible();
+  const user = filters.getByRole('combobox', { name: 'Lọc theo người dùng', exact: true });
+  const status = filters.getByLabel('Lọc theo trạng thái', { exact: true });
+  expect((await user.boundingBox())!.height).toBeCloseTo((await status.boundingBox())!.height, 0);
+  await chooseSelectOption(status, 'SUCCESS');
+  await filters.getByLabel('Mã tham chiếu', { exact: true }).fill('5');
+  await expect.poll(() => log.queries.transactions.get('referenceId')).toBe('5');
+  await expect(filters.getByTestId('filter-summary')).toContainText('2 bộ lọc đang áp dụng');
+  await filters.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
+  await expect.poll(() => log.queries.transactions.has('referenceId')).toBe(false);
+  await expect.poll(() => log.queries.transactions.has('status')).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  if (width === 1440 || width === 390) await page.screenshot({ path: `/tmp/admin-finance-compact-${width}.png`, fullPage: true });
+});
+
+test('clearing compact finance filters cancels an uncommitted amount draft', async ({ page }) => {
+  const log = await openFinance(page, 'transactions');
+  await chooseSelectOption(page.getByLabel('Lọc theo trạng thái', { exact: true }), 'SUCCESS');
+  await page.getByLabel('Số tiền từ (đ)', { exact: true }).fill('999');
+  await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
+  await expect(page.getByLabel('Số tiền từ (đ)', { exact: true })).toHaveValue('');
+  await page.waitForTimeout(500); // Longer than the amount field's commit delay.
+  expect(log.queries.transactions.has('minAmount')).toBe(false);
+  expect(log.queries.transactions.has('status')).toBe(false);
 });

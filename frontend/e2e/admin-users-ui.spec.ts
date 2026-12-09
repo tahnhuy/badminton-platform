@@ -1,3 +1,6 @@
+import { chooseTimeRangePreset, resetTimeRange } from './e2e-helpers';
+import ExcelJS from 'exceljs';
+import { expectAdminColumnSorting } from './admin-table-sorting-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseSelectOption } from './e2e-helpers';
 import { account, mockAuthApi } from './auth-ui-mocks';
@@ -20,7 +23,24 @@ for (const width of [390, 1280]) test(`real fields, table scroll and explicit di
 });
 test('filters, sorting, page and page size keep the server contract', async ({ page }) => {
   const { reads } = await setup(page); await chooseSelectOption(page.getByLabel('Lọc theo vai trò', { exact: true }), 'PLAYER'); await chooseSelectOption(page.getByLabel('Lọc theo trạng thái', { exact: true }), 'SUSPENDED'); await chooseSelectOption(page.getByLabel('Sắp xếp danh sách', { exact: true }), 'name_desc'); await page.getByRole('button', { name: 'Trang 2', exact: true }).click(); await expect.poll(() => reads.at(-1)?.get('page')).toBe('2'); await chooseSelectOption(page.getByLabel('Hiển thị', { exact: true }), '20'); await expect.poll(() => Object.fromEntries(reads.at(-1)!)).toEqual({ page: '1', limit: '20', role: 'PLAYER', status: 'SUSPENDED', sort: 'name_desc' });
-  await page.getByPlaceholder('Tìm theo họ tên, email, SĐT, mã định danh...').fill('Hai'); await expect.poll(() => reads.at(-1)?.get('search')).toBe('Hai'); await page.getByRole('button', { name: 'Xóa tất cả', exact: true }).click(); await expect.poll(() => Object.fromEntries(reads.at(-1)!)).toEqual({ page: '1', limit: '20', sort: 'newest' });
+  await page.getByPlaceholder('Tìm theo họ tên, tên doanh nghiệp hoặc email…').fill('Hai'); await expect.poll(() => reads.at(-1)?.get('search')).toBe('Hai');
+  // Sorting is not a filter: "Xóa bộ lọc" keeps it and does not show a chip for it.
+  await expect(page.getByRole('button', { name: /^Bỏ lọc Sắp xếp/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click(); await expect.poll(() => Object.fromEntries(reads.at(-1)!)).toEqual({ page: '1', limit: '20', sort: 'name_desc' });
+});
+test('joined date filter sends inclusive dates, shows the active summary and clears with the other filters', async ({ page }) => {
+  const { reads } = await setup(page); const range = page.getByTestId('time-range-filter');
+  await expect(range.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await chooseTimeRangePreset(page, 'Tuần này');
+  await expect.poll(() => reads.at(-1)?.get('startDate')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  const week = reads.at(-1)!; expect(new Date(`${week.get('startDate')}T00:00:00Z`).getUTCDay()).toBe(1); expect(week.get('endDate')! >= week.get('startDate')!).toBe(true);
+  await expect(page.getByTestId('filter-summary')).toContainText('bộ lọc đang áp dụng');
+  await range.locator('[data-range="custom"]').click(); const dialog = page.getByRole('dialog', { name: 'Chọn khoảng ngày' });
+  await dialog.getByLabel('Từ ngày').fill('2026-11-05'); await dialog.getByLabel('Đến ngày').fill('2026-11-05'); await dialog.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await expect.poll(() => [reads.at(-1)?.get('startDate'), reads.at(-1)?.get('endDate')]).toEqual(['2026-11-05', '2026-11-05']);
+  await resetTimeRange(page); await expect.poll(() => reads.at(-1)?.has('startDate')).toBe(false);
+  await chooseTimeRangePreset(page, 'Năm này'); await expect.poll(() => reads.at(-1)?.has('startDate')).toBe(true);
+  await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click(); await expect.poll(() => reads.at(-1)?.has('startDate')).toBe(false);
 });
 test('bulk status keeps selected IDs and clears selection after success', async ({ page }) => {
   const { writes } = await setup(page); await page.getByRole('row').filter({ hasText: player.email }).getByRole('checkbox').check(); await page.getByRole('button', { name: 'Tác vụ hàng loạt (1)', exact: true }).click(); await page.getByRole('menuitem', { name: 'Tạm đình chỉ (SUSPENDED)', exact: true }).click(); await expect.poll(() => writes).toEqual([{ path: '/bulk/status', method: 'PATCH', body: { ids: [2], status: 'SUSPENDED' } }]); await expect(page.getByRole('row').filter({ hasText: player.email }).getByRole('checkbox')).not.toBeChecked();
@@ -53,8 +73,15 @@ test('password reset requires a reason and shows the temporary password once; in
   await expect(page.getByText('Đã cấp lại mật khẩu tạm cho người dùng.', { exact: true })).toHaveCount(0);
   await menu(page); await page.getByRole('menuitem', { name: 'Xóa tài khoản', exact: true }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Xóa tài khoản', exact: true }).click(); await expect.poll(() => writes.at(-1)).toEqual({ path: '/2', method: 'DELETE', body: null });
 });
-test('Excel export reads all pages at limit 500 and downloads xls', async ({ page }) => {
-  const { reads } = await setup(page); const download = page.waitForEvent('download'); await page.getByRole('button', { name: 'Xuất Excel (.xls)', exact: true }).click(); expect((await download).suggestedFilename()).toMatch(/\.xls$/); await expect.poll(() => reads.filter(q => q.get('limit') === '500').map(q => q.get('page'))).toEqual(['1', '2']);
+test('Excel export reads all pages at limit 500 and downloads xlsx', async ({ page }) => {
+  const { reads } = await setup(page); const download = page.waitForEvent('download'); await page.getByRole('button', { name: 'Xuất Excel (.xlsx)', exact: true }).click(); const file = await download; expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
+  const workbook = new ExcelJS.Workbook(); await workbook.xlsx.readFile((await file.path())!);
+  const sheet = workbook.getWorksheet('Người dùng')!;
+  expect(sheet.getCell('C2').value).toBe(player.profile.fullName);
+  expect(sheet.getCell('D2').value).toBe(player.email);
+  expect(sheet.rowCount).toBe(5);
+  expect(sheet.views[0].state).toBe('frozen');
+  expect(workbook.getWorksheet('Tổng hợp')!.getCell('B3').value).toBe(4); await expect.poll(() => reads.filter(q => q.get('limit') === '500').map(q => q.get('page'))).toEqual(['1', '2']);
 });
 test('empty and failed reads remain usable', async ({ page }) => { await setup(page, []); await expect(page.getByRole('heading', { name: 'Không tìm thấy người dùng' })).toBeVisible(); await setup(page, [], true); await expect(page.getByText('Lỗi khi tải dữ liệu người dùng: Không thể tải danh sách', { exact: true })).toBeVisible(); });
 
@@ -71,7 +98,7 @@ test('shared filter and pager preserve the pending Court page query contract', a
   await expect.poll(() => queries.at(-1)?.get('page')).toBe('2');
   await chooseSelectOption(page.getByLabel('Hiển thị', { exact: true }), '20');
   await expect.poll(() => Object.fromEntries(queries.at(-1)!)).toEqual({ page: '2', limit: '20', city: '01', condition: 'NORMAL', sort: 'courtCount_desc' });
-  await page.getByRole('button', { name: 'Xóa tất cả', exact: true }).click();
+  await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
   await expect.poll(() => Object.fromEntries(queries.at(-1)!)).toEqual({ page: '1', limit: '20', sort: 'courtCount_desc' });
 });
 
@@ -125,3 +152,35 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 600 }
     await expect(dialog).toHaveCount(0);
   });
 }
+
+for (const width of [390, 1280]) test(`admin column sorting keeps query and layout at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 950 });
+  const { reads } = await setup(page); await page.getByRole('button', { name: 'Trang 2', exact: true }).click();
+  await expectAdminColumnSorting(page, ['userInfo', 'role', 'status', 'createdAt'], () => reads.at(-1));
+});
+
+for (const width of [320, 390, 768, 1440]) test(`compact user filters stay visible and preserve sort at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1000 }); const { reads } = await setup(page);
+  const filters = page.getByTestId('filter-toolbar');
+  await expect(filters.getByRole('button', { name: /^Bộ lọc/ })).toHaveCount(0);
+  const role = filters.getByLabel('Lọc theo vai trò', { exact: true });
+  const status = filters.getByLabel('Lọc theo trạng thái', { exact: true });
+  await expect(role).toBeVisible(); await expect(status).toBeVisible();
+  await expect(filters.getByTestId('time-range-filter')).toBeVisible();
+  const before = await role.boundingBox();
+  await chooseSelectOption(role, 'COURT_OWNER'); await chooseSelectOption(status, 'SUSPENDED');
+  await expect(filters.getByTestId('filter-summary')).toContainText('2 bộ lọc đang áp dụng');
+  await chooseSelectOption(filters.getByLabel('Sắp xếp danh sách', { exact: true }), 'name_desc');
+  const after = await role.boundingBox(); expect(after!.width).toBeCloseTo(before!.width, 0);
+  await filters.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
+  await expect.poll(() => reads.at(-1)?.get('sort')).toBe('name_desc');
+  await expect.poll(() => reads.at(-1)?.has('role')).toBe(false);
+  await expect(filters.getByRole('button', { name: 'Xóa bộ lọc', exact: true })).toHaveCount(0);
+  await filters.getByTestId('time-range-filter').locator('[data-range="custom"]').click();
+  const popup = page.getByRole('dialog', { name: 'Chọn khoảng ngày', exact: true });
+  await popup.getByLabel('Từ ngày', { exact: true }).fill('2026-11-01');
+  await popup.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await expect(filters.getByTestId('time-range-filter')).toContainText('Tất cả');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  if (width === 1440 || width === 390) await page.screenshot({ path: `/tmp/admin-users-compact-${width}.png`, fullPage: true });
+});

@@ -1,6 +1,6 @@
 import { AppError } from '../../errors/AppError';
 
-export const FINANCE_RANGES = ['today', '7d', '30d', 'this_month', 'custom'] as const;
+export const FINANCE_RANGES = ['today', 'week', '7d', '30d', 'this_month', 'year', 'custom'] as const;
 export type FinanceRange = (typeof FINANCE_RANGES)[number];
 
 const BUSINESS_TIMEZONE = 'Asia/Ho_Chi_Minh';
@@ -89,6 +89,21 @@ export function resolveFinanceRange(
 
   if (range === 'today') {
     return { range, start: todayStart, end: new Date(todayStart.getTime() + DAY_MS), startDate: today, endDate: today, days: 1 };
+  }
+  if (range === 'week' || range === 'year') {
+    // ISO week (Monday) or calendar year, each through today.
+    const sinceMonday = (new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay() + 6) % 7;
+    const startIso = range === 'week' ? addDaysIsoDate(today, -sinceMonday) : `${parts.year}-01-01`;
+    const startParts = isoParts(startIso);
+    const start = zonedTimeToUtc(startParts.year, startParts.month, startParts.day);
+    return {
+      range,
+      start,
+      end: new Date(todayStart.getTime() + DAY_MS),
+      startDate: startIso,
+      endDate: today,
+      days: Math.round((todayStart.getTime() - start.getTime()) / DAY_MS) + 1,
+    };
   }
   if (range === '7d' || range === '30d') {
     const days = range === '7d' ? 7 : 30;

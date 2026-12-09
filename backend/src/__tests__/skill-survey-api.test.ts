@@ -17,8 +17,6 @@ function registerBody(answers: Record<string, unknown> = PRD_EXAMPLES[1].answers
     email: `survey_${counter}_${Date.now()}@example.com`,
     password: 'ValidPassword123!',
     fullName: 'Người chơi khảo sát',
-    withdrawalPin: '284691',
-    withdrawalPinConfirm: '284691',
     skillSurvey: { version: 1, answers },
     ...extra,
   };

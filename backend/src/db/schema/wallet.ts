@@ -113,10 +113,11 @@ export const walletBankAccounts = pgTable('wallet_bank_accounts', {
   accountNumber: varchar('account_number', { length: 50 }).notNull(),
   accountName: varchar('account_name', { length: 120 }).notNull(),
   isDefault: boolean('is_default').notNull().default(false),
+  deletedAt: timestamp('deleted_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (t) => ({
   unqWalletBankAccount: uniqueIndex('uq_wallet_bank_accounts_user_account')
-    .on(t.userId, t.bankCode, t.accountNumber),
+    .on(t.userId, t.bankCode, t.accountNumber).where(sql`${t.deletedAt} IS NULL`),
 }));
 
 export const walletPayoutRequests = pgTable('wallet_payout_requests', {

@@ -52,11 +52,11 @@ export const adminFinanceService = {
     return httpClient<{ data: FinanceWallet }>(`${BASE}/wallets/${userId}`).then(r => r.data);
   },
 
-  walletEntries(userId: number, params: { page?: number; limit?: number } = {}) {
+  walletEntries(userId: number, params: { sortBy?: string; sortDirection?: 'asc' | 'desc'; page?: number; limit?: number } = {}) {
     return httpClient<{ data: FinanceWalletEntry[]; meta: FinancePageMeta }>(`${BASE}/wallets/${userId}/entries${qs(params)}`);
   },
 
-  walletHolds(userId: number, params: { page?: number; limit?: number; status?: string } = {}) {
+  walletHolds(userId: number, params: { sortBy?: string; sortDirection?: 'asc' | 'desc'; page?: number; limit?: number; status?: string } = {}) {
     return httpClient<{ data: unknown[]; meta: FinancePageMeta }>(`${BASE}/wallets/${userId}/holds${qs(params)}`);
   },
 

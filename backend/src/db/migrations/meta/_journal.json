@@ -344,6 +344,27 @@
       "when": 1796273907714,
       "tag": "0048_facility_images_amenities",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796795076737,
+      "tag": "0049_owner_created_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796798500181,
+      "tag": "0050_defer_withdrawal_pin",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796799269039,
+      "tag": "0051_smiling_lila_cheney",
+      "breakpoints": true
     }
   ]
 }

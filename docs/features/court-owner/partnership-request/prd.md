@@ -113,8 +113,8 @@ Alternatives:
 
 1. The Admin opens "Yêu cầu hợp tác" from the Admin menu (badge = pending count) or from the
    notification.
-2. The list shows newest first with status filter (default "Chờ xử lý") and search by name,
-   email, phone or facility name.
+2. The list shows newest first with status filter (default "Chờ xử lý"), search by name,
+   email, phone or facility name, and (added 2026-12-09) a province filter and a submission-date range (optional).
 3. In the detail the Admin reads the request, calls the owner, and may:
    - save an internal note at any time while the request is open;
    - mark it "Đã liên hệ";

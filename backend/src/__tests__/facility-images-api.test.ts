@@ -174,3 +174,30 @@ describe('Admin facility photos, amenities and rules (plan 20)', () => {
     expect((await api(player.id, 'get', created.body.data.imageUrl)).status).toBe(200);
   });
 });
+
+describe('Admin review queue filters', () => {
+  it('filters by review kind and accepts the week range and a single custom day', async () => {
+    const { owner, admin, facility } = await ownerWithActiveFacility(3);
+    const proposed = await multipart(owner.id, 'post', `/api/v1/owner/facilities/${facility.id}/image-changes`, { order: [{ newIndex: 0 }, ...facility.images.map(image => ({ keepImageId: image.id }))] }, await testFacilityPhotos(1));
+    expect(proposed.status).toBe(201);
+    const imageReviewId = proposed.body.data.reviewId as number;
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const queue = async (query: string) => {
+      const res = await api(admin.id, 'get', `/api/v1/admin/facilities/reviews?${query}`);
+      expect(res.status, query).toBe(200);
+      return res.body.data as { id: number; kind: string }[];
+    };
+
+    expect((await queue('kind=IMAGE_CHANGE&range=week')).map(row => row.id)).toEqual([imageReviewId]);
+    const onboarding = await queue('kind=ONBOARDING&range=week');
+    expect(onboarding.length).toBeGreaterThan(0);
+    expect(onboarding.every(row => row.kind === 'ONBOARDING')).toBe(true);
+    expect(await queue('kind=COURT_DELETION&range=week')).toEqual([]);
+    expect((await queue(`kind=IMAGE_CHANGE&range=custom&startDate=${today}&endDate=${today}`)).map(row => row.id)).toEqual([imageReviewId]);
+    expect(await queue('kind=IMAGE_CHANGE&range=custom&startDate=2020-01-01&endDate=2020-01-01')).toEqual([]);
+
+    for (const query of ['kind=NOPE', 'range=custom&startDate=2026-03-02&endDate=2026-03-01', 'range=custom&startDate=2025-01-01&endDate=2026-03-01', 'range=custom']) {
+      expect((await api(admin.id, 'get', `/api/v1/admin/facilities/reviews?${query}`)).status, query).toBe(400);
+    }
+  });
+});

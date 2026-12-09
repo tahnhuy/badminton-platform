@@ -116,6 +116,16 @@ describe('Admin report review API (RP-01/RP-02)', () => {
       expect(inverted.body.error.code).toBe('VALIDATION_FAILED');
     });
 
+    it('filters by reason code and combines it with status and dates', async () => {
+      const ids = async (query: string) => (await asUser(adminId).get(`/api/v1/admin/reports?${query}`)).body.data.map((item: { id: string }) => item.id);
+      expect(await ids('reasonCode=HARASSMENT')).toEqual([String(playerReport)]);
+      expect(await ids('reasonCode=SPAM&status=RESOLVED')).toEqual([String(resolvedReport)]);
+      expect(await ids('reasonCode=SPAM&status=OPEN')).toEqual([]);
+      expect(await ids('reasonCode=OTHER&startDate=2026-01-03&endDate=2026-01-03')).toEqual([String(tournamentReport)]);
+      for (const query of ['reasonCode=spam', 'reasonCode=SPAM%27%20OR%201=1', 'startDate=2025-01-01&endDate=2026-03-01']) {
+        expect((await asUser(adminId).get(`/api/v1/admin/reports?${query}`)).status, query).toBe(400);
+      }
+    });
     it('rejects malformed queries with 400', async () => {
       for (const query of ['targetType=NOPE', 'status=PENDING', 'page=0', 'limit=101', 'limit=abc', 'startDate=abc', 'endDate=2026/01/01', 'startDate=2026-02-31', 'endDate=2026-13-01', "targetType=PLAYER' OR 1=1"]) {
         const res = await asUser(adminId).get(`/api/v1/admin/reports?${query}`);

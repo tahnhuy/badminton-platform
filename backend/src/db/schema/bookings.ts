@@ -7,6 +7,9 @@ import { tournamentRegistrations } from './tournaments';
 export const bookings = pgTable('bookings', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity(),
   playerId: bigint('player_id', { mode: 'number' }).notNull().references(() => users.id),
+  createdByOwnerId: bigint('created_by_owner_id', { mode: 'number' }).references(() => users.id),
+  guestName: varchar('guest_name', { length: 120 }),
+  guestPhone: varchar('guest_phone', { length: 20 }),
   courtId: bigint('court_id', { mode: 'number' }).notNull().references(() => courts.id),
   bookingDate: date('booking_date').notNull(),
   startTime: time('start_time').notNull(),
@@ -22,6 +25,7 @@ export const bookings = pgTable('bookings', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (t) => ({
+  bookingsGuestContactCheck: check('bookings_guest_contact_check', sql`(${t.guestName} IS NULL AND ${t.guestPhone} IS NULL) OR (${t.createdByOwnerId} IS NOT NULL AND ${t.playerId} = ${t.createdByOwnerId} AND ${t.guestName} IS NOT NULL AND ${t.guestPhone} IS NOT NULL)`),
   bookingsCourtDateStartIdx: index('bookings_court_date_start_idx').on(t.courtId, t.bookingDate, t.startTime),
   bookingsPlayerStatusIdx: index('bookings_player_status_idx').on(t.playerId, t.status),
   bookingsCreatedIdx: index('bookings_created_idx').on(t.createdAt),

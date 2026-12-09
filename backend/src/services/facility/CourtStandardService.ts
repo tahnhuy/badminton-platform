@@ -2,7 +2,7 @@ import type { TransactionContext } from '../../contracts/TransactionContext';
 import { db } from '../../db';
 import { privateMediaService } from '../media/PrivateMediaService';
 import { courtProfileRepository } from '../../repositories/facility/CourtProfileRepository';
-import { courtStandardRepository as repo } from '../../repositories/facility/CourtStandardRepository';
+import { courtStandardRepository as repo, type AdminClaimFilter } from '../../repositories/facility/CourtStandardRepository';
 import { AppError } from '../../errors/AppError';
 import { ownerConflict, ownerMissing, paginated } from '../owner/owner-errors';
 import { notifyAdmins } from '../notifications/admin-notifications';
@@ -87,11 +87,11 @@ export const courtStandardService = {
     return paginated(rows, total, page, limit);
   },
 
-  async listAdmin(status: string | undefined, page: number, limit: number) {
-    const { rows, total } = await repo.listAdmin(status, page, limit);
-    return paginated(rows, total, page, limit);
+  async listAdmin(filter: AdminClaimFilter, page: number, limit: number) {
+    const { rows, total, counts } = await repo.listAdmin(filter, page, limit);
+    const result = paginated(rows, total, page, limit);
+    return { ...result, meta: { ...result.meta, counts } };
   },
-
   async decide(adminId: number, claimId: number, approve: boolean, reason?: string) {
     return db.transaction(async (tx) => {
       const claim = await repo.lockClaim(claimId, tx);

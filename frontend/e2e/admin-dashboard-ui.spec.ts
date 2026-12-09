@@ -58,20 +58,25 @@ for (const width of [390, 1280]) {
     await expect(refresh).toBeEnabled();
     const headerBefore = await heading.boundingBox();
     const refreshBefore = await refresh.boundingBox();
-    await filter.getByRole('button', { name: 'Khoảng thời gian', exact: true }).click();
-    await expect(filter.getByLabel('Từ ngày')).toBeVisible();
-    await expect(filter.getByLabel('Đến ngày')).toBeVisible();
+    await filter.locator('[data-range="custom"]').click();
+    const dialog = page.getByRole('dialog', { name: 'Chọn khoảng ngày' });
+    await expect(dialog.getByRole('button', { name: 'Tuần này', exact: true })).toBeVisible();
+    await expect(dialog.getByLabel('Từ ngày')).toBeVisible();
+    await expect(dialog.getByLabel('Đến ngày')).toBeVisible();
     expect(await heading.boundingBox()).toEqual(headerBefore);
     expect(await refresh.boundingBox()).toEqual(refreshBefore);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await filter.getByLabel('Từ ngày').fill('2026-11-01');
-    await filter.getByLabel('Đến ngày').fill('2026-11-20');
-    await filter.getByRole('button', { name: 'Áp dụng' }).click();
+    // Moving the start past the end drags the end along instead of leaving an invalid range.
+    await dialog.getByLabel('Từ ngày').fill('2026-11-01');
+    await dialog.getByLabel('Đến ngày').fill('2026-11-20');
+    await dialog.getByLabel('Từ ngày').fill('2026-11-25');
+    await expect(dialog.getByLabel('Đến ngày')).toHaveValue('2026-11-25');
+    await dialog.getByLabel('Từ ngày').fill('2026-11-01');
+    await dialog.getByRole('button', { name: 'Áp dụng' }).click();
     await expect(refresh).toBeEnabled();
-    await expect(filter.getByLabel('Từ ngày')).toHaveValue('2026-11-01');
+    await expect(filter.locator('[data-range="custom"]')).toContainText('01/11/2026 – 25/11/2026');
   });
 }
-
 for (const width of [390, 1280]) test(`Recharts renders populated revenue and growth charts at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await openDashboard(page, { data: { range: 'month', series: { ...emptySeries,

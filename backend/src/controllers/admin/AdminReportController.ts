@@ -26,8 +26,10 @@ export class AdminReportController {
         page: query.page,
         limit: query.limit,
         sort: query.sort,
+        sortBy: query.sortBy, sortDirection: query.sortDirection,
         targetType: query.targetType,
         status: query.status,
+        reasonCode: query.reasonCode,
         startDate: query.startDate,
         endDate: query.endDate,
       });

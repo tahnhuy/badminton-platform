@@ -1,3 +1,4 @@
+import { tableOrder, userNameOrder, type TableSortQuery } from '../../shared/table-sort';
 import { and, desc, eq, gte, lte, sql, SQL } from 'drizzle-orm';
 import { db } from '../../db';
 import { ownerEarningSettlements } from '../../db/schema/wallet';
@@ -31,7 +32,7 @@ export interface OwnerEarningSettlementView extends OwnerEarningSettlementRecord
   ownerEmail: string;
 }
 
-export interface OwnerEarningSettlementListFilter {
+export interface OwnerEarningSettlementListFilter extends TableSortQuery {
   status?: OwnerEarningSettlementStatus;
   ownerId?: number;
   from?: Date;
@@ -192,7 +193,7 @@ export class OwnerEarningSettlementRepository {
       .leftJoin(bookings, eq(bookings.id, ownerEarningSettlements.bookingId))
       .innerJoin(users, eq(users.id, ownerEarningSettlements.ownerId))
       .where(where)
-      .orderBy(desc(ownerEarningSettlements.createdAt), desc(ownerEarningSettlements.id))
+      .orderBy(...tableOrder(filter, { id: ownerEarningSettlements.id, booking: bookings.bookingCode, owner: userNameOrder(ownerEarningSettlements.ownerId), amount: ownerEarningSettlements.amount, status: ownerEarningSettlements.status, mode: ownerEarningSettlements.mode, created: ownerEarningSettlements.createdAt }, [desc(ownerEarningSettlements.createdAt), desc(ownerEarningSettlements.id)]))
       .limit(filter.limit)
       .offset((filter.page - 1) * filter.limit);
 
