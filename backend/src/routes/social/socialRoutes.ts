@@ -15,6 +15,7 @@ export const postRouter = Router();
 postRouter.use(authenticate, requireRole('PLAYER'));
 postRouter.get('/', validate({ query: feedQuerySchema }), socialController.listFeed);
 postRouter.post('/', images, socialController.createPost);
+postRouter.get('/comment-settings', socialController.commentSettings);
 postRouter.get('/:id', validate({ params: postIdParamSchema }), socialController.getPost);
 postRouter.patch('/:id', validate({ params: postIdParamSchema }), images, socialController.editPost);
 postRouter.delete('/:id', validate({ params: postIdParamSchema, query: deletePostQuerySchema }), socialController.deletePost);
@@ -25,6 +26,8 @@ postRouter.post('/:id/comments', validate({ params: postIdParamSchema, body: cre
 
 export const commentRouter = Router();
 commentRouter.use(authenticate, requireRole('PLAYER'));
+commentRouter.put('/:id/reaction', validate({ params: commentIdParamSchema, body: reactionBodySchema }), socialController.setCommentReaction);
+commentRouter.delete('/:id/reaction', validate({ params: commentIdParamSchema }), socialController.setCommentReaction);
 commentRouter.delete('/:id', validate({ params: commentIdParamSchema }), socialController.deleteComment);
 
 // SOC-07: Admin-only hide.

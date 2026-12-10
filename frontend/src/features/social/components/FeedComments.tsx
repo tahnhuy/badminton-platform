@@ -7,15 +7,17 @@ import { ProfileAvatar } from '@/features/player/profile/ProfileAvatar';
 import { ProfileContext } from '@/features/player/profile/profile-context';
 import { ApiError } from '@/shared/api/http-client';
 import { cn } from '@/shared/utils/cn';
-import { socialApi } from '../api';
+import { CommentTree } from './CommentTree';
+import { loadCommentThread, socialApi } from '../api';
 import { useAuth } from '../../auth/use-auth';
 import type { PostComment } from '../types';
 import { dateTime, socialError } from '../utils';
 import { Notice, PersonAvatar } from './SocialUi';
+import { CommentActions, CommentReply } from './CommentActions';
+import { useCommentSettings } from '../use-comment-settings';
 import { PostComments } from './PostComments';
 
-/** Comments shown under a feed card; the full thread (delete, report, older pages) lives on the post page. */
-const PREVIEW = 3;
+/** Preview the latest root branches, keeping each reply below its parent. */
 const MAX_LENGTH = 500;
 
 /**
@@ -23,6 +25,8 @@ const MAX_LENGTH = 500;
  * Enter sends, Shift+Enter adds a line. Opening focuses the box.
  */
 export function FeedComments({ id, postId, onCountChanged }: { id: string; postId: number; onCountChanged: (total: number) => void }) {
+  const { previewLimit } = useCommentSettings();
+  const [focusCommentId, setFocusCommentId] = useState<number | null>(null);
   const { user } = useAuth(); const viewerId = Number(user?.id);
   // `total` is read after the await: sends are serialised by `busy`, so it is the count the comment was added to.
   const profile = useContext(ProfileContext)?.profile; // optional: the box works without the own-profile provider
@@ -31,6 +35,7 @@ export function FeedComments({ id, postId, onCountChanged }: { id: string; postI
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [revision, setRevision] = useState(0);
+  const [replying, setReplying] = useState<PostComment | null>(null);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -50,11 +55,10 @@ export function FeedComments({ id, postId, onCountChanged }: { id: string; postI
     const controller = new AbortController();
     setLoading(true); setLoadError('');
     (async () => {
-      const first = await socialApi.comments(postId, 1, controller.signal);
-      const last = first.meta.totalPages > 1 ? await socialApi.comments(postId, first.meta.totalPages, controller.signal) : null;
-      const rows = last ? [...first.data, ...last.data] : first.data;
-      setComments(rows.slice(-PREVIEW)); setTotal(first.meta.total); setFresh([]);
-      if (syncCount.current) { syncCount.current = false; onCountChanged(first.meta.total); }
+      const result = await loadCommentThread(postId, controller.signal);
+      if (controller.signal.aborted) return;
+      setComments(result.data); setTotal(result.meta.total); setFresh([]);
+      if (syncCount.current) { syncCount.current = false; onCountChanged(result.meta.total); }
     })().catch(reason => { if (!controller.signal.aborted) setLoadError(socialError(reason)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -62,13 +66,14 @@ export function FeedComments({ id, postId, onCountChanged }: { id: string; postI
 
   const send = async () => {
     const text = body.trim();
-    if (!text || busy) return;
+    if (!text || busy || disabled) return;
     if (request.current?.body !== text) request.current = { body: text, key: crypto.randomUUID() };
     setBusy(true); setError('');
     try {
-      const comment = await socialApi.comment(postId, text, request.current.key);
-      request.current = null; setBody('');
-      setComments(rows => [...rows, comment].slice(-PREVIEW)); setFresh(ids => [...ids, comment.id]);
+      const comment = await socialApi.comment(postId, text, request.current.key, replying?.id);
+      if (replying) { setFocusCommentId(replying.id); setAll(true); }
+      request.current = null; setBody(''); setReplying(null);
+      setComments(rows => [...rows, comment]); setFresh(ids => [...ids, comment.id]);
       setTotal(total + 1); onCountChanged(total + 1);
     } catch (reason) {
       setError(socialError(reason));
@@ -81,24 +86,29 @@ export function FeedComments({ id, postId, onCountChanged }: { id: string; postI
   };
 
   return <section id={id} aria-label="Bình luận" className="flex flex-col gap-3 border-t border-border pt-3 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200">
-    {total > comments.length && <button ref={viewAll} type="button" aria-haspopup="dialog" onClick={() => setAll(true)} className="self-start rounded-md text-sm font-semibold text-muted-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      Xem tất cả {total} bình luận
+    {total > 0 && <button ref={viewAll} type="button" aria-haspopup="dialog" onClick={() => { setFocusCommentId(null); setAll(true); }} className="self-start rounded-md text-sm font-semibold text-muted-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      {comments.filter(comment => !comment.replyToId || !comments.some(parent => parent.id === comment.replyToId)).length > previewLimit ? 'Xem tất cả' : 'Xem'} {total} bình luận
     </button>}
     {loading && !comments.length && <div role="status" className="flex flex-col gap-3"><span className="sr-only">Đang tải bình luận…</span>
       {[0, 1].map(row => <div key={row} className="flex gap-2"><Skeleton className="size-8 rounded-full" /><Skeleton className="h-12 w-3/5 rounded-2xl" /></div>)}
     </div>}
     {loadError && <Notice error>{loadError}<Button type="button" variant="outline" className="h-11" onClick={() => setRevision(value => value + 1)}>Thử tải lại bình luận</Button></Notice>}
-    {!!comments.length && <ul className="flex flex-col gap-3">{comments.map(comment => <li key={comment.id}
+    {!!comments.length && <CommentTree comments={comments} rootLimit={previewLimit} preview onOpenReplies={id => { setFocusCommentId(id); setAll(true); }} renderComment={comment => <div
       className={cn('flex min-w-0 gap-2', fresh.includes(comment.id) && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300')}>
       <PersonAvatar person={comment.author} className="size-8 text-xs" />
-      <div className="flex min-w-0 flex-col items-start gap-1">
-        <div className="min-w-0 rounded-2xl bg-muted px-3 py-2">
-          <p className="text-xs font-bold">{comment.author.displayName ?? 'Người chơi'}</p>
+      <div className="relative flex min-w-0 flex-col items-start">
+        <div className="min-w-0 rounded-2xl bg-muted px-3 py-1.5">
+          {!comments.some(parent => parent.id === comment.replyToId) && <CommentReply comment={comment} />}
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 pr-7">
+            <p className="text-xs font-bold">{comment.author.displayName ?? 'Người chơi'}</p>
+            <time dateTime={comment.createdAt} title={dateTime(comment.createdAt)} className="text-2xs text-muted-foreground">{dateTime(comment.createdAt)}</time>
+          </div>
           <p className="whitespace-pre-wrap text-sm leading-5 wrap-anywhere">{comment.body}</p>
         </div>
-        <time dateTime={comment.createdAt} className="px-3 text-2xs text-muted-foreground">{dateTime(comment.createdAt)}</time>
+        <CommentActions comment={comment} viewerId={viewerId} disabled={disabled} onSocialDisabled={() => setDisabled(true)} menuAtTop onReply={() => { setReplying(comment); request.current = null; input.current?.focus(); }} onDeleted={() => { if (replying?.id === comment.id) { setReplying(null); request.current = null; } syncCount.current = true; setRevision(v => v + 1); }} />
       </div>
-    </li>)}</ul>}
+    </div>} />}
+    {replying && <div className="flex items-center justify-between gap-2 pl-10 text-xs text-muted-foreground"><span>Đang trả lời <strong>{replying.author.displayName ?? 'Người chơi'}</strong></span><Button type="button" variant="ghost" className="h-9" onClick={() => { setReplying(null); request.current = null; }}>Hủy trả lời</Button></div>}
     <form className="flex items-end gap-2" onSubmit={event => { event.preventDefault(); void send(); }}>
       {profile ? <ProfileAvatar profile={profile} className="size-8 text-xs" /> : <span aria-hidden="true" className="size-8 shrink-0 rounded-full bg-muted" />}
       <div className="flex min-w-0 flex-1 items-end rounded-2xl bg-muted pr-1 transition-shadow focus-within:ring-2 focus-within:ring-ring/40">
@@ -116,13 +126,13 @@ export function FeedComments({ id, postId, onCountChanged }: { id: string; postI
       setAll(open);
       if (!open && changedInDialog.current) { changedInDialog.current = false; syncCount.current = true; setRevision(value => value + 1); }
     }}>
-      <DialogContent className="flex max-h-[85svh] max-w-xl flex-col gap-0 p-0" onCloseAutoFocus={event => { event.preventDefault(); (viewAll.current ?? input.current)?.focus(); }}>
-        <div className="border-b border-border px-5 py-4">
-          <DialogTitle>Bình luận · {total}</DialogTitle>
+      <DialogContent className="flex h-[min(90svh,52rem)] max-h-[90svh] max-w-3xl flex-col gap-0 overflow-hidden p-0" onCloseAutoFocus={event => { event.preventDefault(); (viewAll.current ?? input.current)?.focus(); }}>
+        <div className="mx-5 shrink-0 border-b border-border py-5 sm:mx-7">
+          <DialogTitle className="text-xl sm:text-2xl">Bình luận <span className="text-lg text-muted-foreground">({total})</span></DialogTitle>
           <DialogDescription className="sr-only">Toàn bộ bình luận của bài viết.</DialogDescription>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4">
-          <PostComments embedded postId={postId} viewerId={viewerId} onCountChanged={() => { changedInDialog.current = true; }} />
+        <div className="flex min-h-0 flex-1 flex-col">
+          <PostComments embedded socialDisabled={disabled} onSocialDisabled={() => setDisabled(true)} focusCommentId={focusCommentId} postId={postId} viewerId={viewerId} onCountChanged={() => { changedInDialog.current = true; }} />
         </div>
       </DialogContent>
     </Dialog>

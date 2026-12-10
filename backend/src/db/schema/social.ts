@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
-  pgTable, bigint, varchar, text, smallint, char, uuid, timestamp, check, index, uniqueIndex, primaryKey,
+  type AnyPgColumn, pgTable, bigint, varchar, text, smallint, char, uuid, timestamp, check, index, uniqueIndex, primaryKey,
 } from 'drizzle-orm/pg-core';
 import { users } from './users';
 import { mediaFiles } from './media';
@@ -73,6 +73,7 @@ export const postReactions = pgTable('post_reactions', {
 }));
 
 export const postComments = pgTable('post_comments', {
+  replyToId: bigint('reply_to_id', { mode: 'number' }).references((): AnyPgColumn => postComments.id),
   id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity(),
   postId: bigint('post_id', { mode: 'number' }).notNull().references(() => posts.id),
   authorId: bigint('author_id', { mode: 'number' }).notNull().references(() => users.id),
@@ -87,8 +88,19 @@ export const postComments = pgTable('post_comments', {
 }, t => ({
   body: check('chk_post_comments_body', sql`char_length(btrim(${t.body})) BETWEEN 1 AND 500`),
   byPost: index('post_comments_post_created_idx').on(t.postId, t.createdAt, t.id),
+  byReply: index('post_comments_reply_to_idx').on(t.replyToId),
   byAuthor: index('post_comments_author_created_idx').on(t.authorId, t.createdAt),
   clientRequest: uniqueIndex('uq_post_comments_author_client_request')
     .on(t.authorId, t.clientRequestId)
     .where(sql`${t.clientRequestId} IS NOT NULL`),
+}));
+
+export const commentReactions = pgTable('comment_reactions', {
+  commentId: bigint('comment_id', { mode: 'number' }).notNull().references(() => postComments.id),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id),
+  type: varchar('type').notNull(),
+}, t => ({
+  pk: primaryKey({ columns: [t.commentId, t.userId] }),
+  byUser: index('comment_reactions_user_idx').on(t.userId),
+  type: check('chk_comment_reactions_type', sql`${t.type} IN ('LIKE', 'LOVE', 'HAHA', 'WOW', 'SAD', 'ANGRY')`),
 }));

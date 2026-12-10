@@ -373,6 +373,16 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
     description: 'Mỗi người chỉ được mở tối đa số kèo này cùng lúc.',
     unit: 'kèo',
   },
+  SOCIAL_COMMENT_PREVIEW_LIMIT: {
+    label: 'Số bình luận tối đa hiển thị dưới bài viết',
+    description: 'Chỉ tính bình luận gốc trên bảng tin, không bao gồm các phản hồi. Mặc định 3.',
+    unit: 'bình luận',
+  },
+  SOCIAL_COMMENT_REPLIES_EXPANDED: {
+    label: 'Các phản hồi bình luận',
+    description: 'Trạng thái mặc định của các phản hồi trong danh sách tất cả bình luận.',
+    booleanLabels: { true: 'Hiện phản hồi', false: 'Ẩn phản hồi' },
+  },
   SOCIAL_FEED_ENABLED: {
     label: 'Bật bảng tin cộng đồng',
     description: 'Bật hoặc tắt bài đăng, cảm xúc và bình luận trên bảng tin.',

@@ -48,6 +48,10 @@ New types (producer → recipients; dedup key pattern):
 | `MM_COURT_UPDATED` | Matchmaking | Members | `mm-court:<requestId>:<bookingId>:<recipientId>` |
 | `SOCIAL_POST_COMMENTED` | Social | Post author (not self) | `post-comment:<commentId>:<recipientId>` |
 | `SOCIAL_POST_REACTED` | Social | Post author (not self) | `post-reaction:<postId>:<reactorId>` |
+| `SOCIAL_COMMENT_REPLIED` | Social | Immediate parent comment author (not self) | `comment-reply:<replyId>:<parentAuthorId>` |
+| `SOCIAL_COMMENT_REACTED` | Social | Comment author (not self) | `comment-reaction:<commentId>:<reactorId>` |
+
+Comment interaction extension (requested 2026-12-10): reply events reference the new reply via resource `COMMENT`; reaction events reference the reacted comment. Both persist in the interaction transaction. Reply replays are idempotent; reaction changes/removal/re-addition retain the same dedup key. When the parent author also owns the post, suppress their generic `SOCIAL_POST_COMMENTED` event in favor of the reply event. A different post owner still receives the generic event. Producers prelock actor/recipient USERS rows in ascending ID order before post/comment locks. COMMENT links recheck comment and parent-post visibility before resolving; unavailable content produces no usable link. The comment view expands the ancestor path on navigation.
 
 No notification for messages. `SOCIAL_POST_REACTED` was added on 2026-11-23: one
 notification per post per reactor, created in the reaction transaction; changing

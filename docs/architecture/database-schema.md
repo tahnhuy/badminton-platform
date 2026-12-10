@@ -2315,10 +2315,18 @@ edit; the media row is kept). UNIQUE (`post_id`, `position`) WHERE `detached_at 
 
 `POST_COMMENTS` — `id` PK; `post_id` FK; `author_id` FK → `USERS.id`; `body` varchar(500) NOT NULL
 CHECK `char_length(btrim(body)) BETWEEN 1 AND 500`; `client_request_id` uuid nullable;
-`creation_hash` char(64) immutable (target post ID + initial body; required for new writes);
+`reply_to_id` bigint nullable FK → `POST_COMMENTS.id` (NULL = root);
+`creation_hash` char(64) immutable (target post ID + initial body + reply target when present; required for new writes);
 `deleted_at`, `deleted_by` (comment author or post author); `hidden_at`, `hidden_by`;
 `created_at`. Indexes: (`post_id`, `created_at`, `id`); (`author_id`, `created_at`); UNIQUE
 (`author_id`, `client_request_id`) WHERE not null.
+
+Comment replies and reactions (user-requested extension, 2026-12-10):
+
+- The service requires a reply target to be an existing, non-deleted/non-hidden comment on the same visible, interactive post. Replies use the existing comment quota and idempotency key; changing the reply target with the same key returns a conflict. Replies can nest. Soft deleting/hiding a parent preserves child rows; unavailable parent content is omitted from DTOs.
+- `post_comments_reply_to_idx` indexes `POST_COMMENTS(reply_to_id)`.
+- `COMMENT_REACTIONS`: `comment_id` bigint NOT NULL FK → `POST_COMMENTS.id`; `user_id` bigint NOT NULL FK → `USERS.id`; `type` varchar NOT NULL CHECK IN (`LIKE`, `LOVE`, `HAHA`, `WOW`, `SAD`, `ANGRY`). PK (`comment_id`, `user_id`) enforces one reaction per user/comment; changing type upserts, removing deletes the reaction. `comment_reactions_user_idx` indexes `user_id`. No timestamp columns in this table.
+- Migration `0052_strange_tenebrous.sql` introduces replies/reactions. Follow-up `0053_comment_display_config_indexes.sql` adds the two indexes and seeds `SOCIAL_COMMENT_PREVIEW_LIMIT=3`, `SOCIAL_COMMENT_REPLIES_EXPANDED=false` with `ON CONFLICT DO NOTHING`; existing Admin values are preserved. Applied migrations remain immutable. Configuration definitions/ranges are owned by [the configuration matrix](../business-rules-config-matrix.md).
 
 ## 13.3 Matchmaking recruitment (`MATCHMAKING_REQUESTS` delta, §3.11)
 

@@ -81,6 +81,7 @@ export type CommentsQuery = z.infer<typeof commentsQuerySchema>;
 export const reactionBodySchema = z.object({ type: z.string() }).strict();
 
 export const createCommentBodySchema = z.object({
+  replyToId: id.optional(),
   body: z.string().max(5_000),
   clientRequestId: z.string().uuid(),
 }).strict();

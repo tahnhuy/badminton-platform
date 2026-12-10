@@ -23,6 +23,8 @@
     "src/components/common/rolling-number.tsx",
     "src/components/common/ReactionButton.tsx",
     "src/features/social/components/FeedComments.tsx",
+    "src/features/social/components/CommentActions.tsx",
+    "src/features/social/components/CommentTree.tsx",
     "src/components/common/route-transition.tsx",
     "src/components/common/pagination.tsx",
     "src/components/common/empty-state.tsx",

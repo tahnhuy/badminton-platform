@@ -14,6 +14,7 @@ async function setup(page: Page) {
     if (path === '/api/v1/auth/me') return route.fulfill({ json: { data: { id: 1, email: 'player@example.test', role: 'PLAYER', requiresPasswordChange: false } } });
     if (path === '/api/v1/players/me') return route.fulfill({ json: { data: profile } });
     if (path === '/api/v1/skill-levels') return route.fulfill({ json: { data: skills } });
+    if (path === '/api/v1/posts/comment-settings') return route.fulfill({ json: { data: { previewLimit: 3, repliesExpanded: false } } });
     if (path === '/api/v1/posts') return route.fulfill({ json: envelope([base]) });
     if (path === '/api/v1/posts/10') return route.fulfill({ json: { data: base } });
     if (path === '/api/v1/posts/10/comments') return route.fulfill({ json: envelope([]) });
@@ -338,4 +339,170 @@ test('match detail separates the compact sidebar from the roster and uses an inv
   await expect(page.getByRole('tabpanel').getByRole('heading', { name: 'Yêu cầu tham gia', exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('a single feed comment can be reported and replied to', async ({ page }) => {
+  const row = { id: 91, postId: 10, body: 'Bình luận cần thao tác', author: base.author, createdAt: asOf, canDelete: false, replyToId: null, replyTo: null, reactions: { counts: {}, total: 0, viewerReaction: null } };
+  let savedReply: Record<string, unknown> | null = null;
+  await page.route('**/api/v1/posts/10/comments**', route => {
+    if (route.request().method() === 'POST') {
+      const payload = route.request().postDataJSON();
+      expect(payload.replyToId).toBe(91);
+      savedReply = { ...row, id: 92, body: payload.body, replyToId: 91, replyTo: { body: row.body, authorName: base.author.displayName } };
+      return route.fulfill({ status: 201, json: { data: savedReply } });
+    }
+    return route.fulfill({ json: envelope(savedReply ? [row, savedReply] : [row]) });
+  });
+  await page.route('**/api/v1/reports', route => {
+    expect(route.request().postDataJSON()).toMatchObject({ targetType: 'COMMENT', targetId: 91 });
+    return route.fulfill({ status: 201, json: { data: { id: '1' } } });
+  });
+  await page.route('**/api/v1/comments/91/reaction', route => {
+    expect(route.request().postDataJSON()).toEqual({ type: 'LIKE' });
+    return route.fulfill({ json: { data: { counts: { LIKE: 1 }, total: 1, viewerReaction: 'LIKE' } } });
+  });
+  await page.goto('/feed');
+  await page.getByRole('button', { name: 'Bình luận', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Xem 1 bình luận', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Thao tác bình luận' }).click();
+  await page.getByRole('menuitem', { name: 'Báo cáo bình luận' }).click();
+  await page.getByRole('button', { name: 'Gửi báo cáo', exact: true }).click();
+  await expect(page.getByText('Đã gửi báo cáo', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).first().click();
+  const item = page.getByRole('listitem').filter({ hasText: row.body });
+  await item.getByRole('button', { name: 'Thích', exact: true }).click();
+  await expect(item.getByLabel('1 cảm xúc', { exact: true })).toBeVisible();
+  await item.getByRole('button', { name: 'Trả lời', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Viết bình luận', exact: true }).fill('Phản hồi mới');
+  await page.getByRole('button', { name: 'Gửi bình luận', exact: true }).click();
+  await expect(page.getByText('Phản hồi mới', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-comment-id="91"] [data-comment-id="92"]')).toContainText('Phản hồi mới');
+});
+
+test('replies stay under their parent across pages and nest recursively', async ({ page }) => {
+  const make = (id: number, body: string, replyToId: number | null = null) => ({ id, postId: 10, body, replyToId, replyTo: null, author: base.author, createdAt: asOf, canDelete: false, reactions: { counts: {}, total: 0, viewerReaction: null } });
+  await page.route('**/api/v1/posts/10/comments**', route => {
+    const second = new URL(route.request().url()).searchParams.get('page') === '2';
+    return route.fulfill({ json: { data: second ? [make(93, 'Con A', 91), make(94, 'Cháu A', 93)] : [make(91, 'Cha A'), make(92, 'Cha B')], meta: { page: second ? 2 : 1, limit: 2, total: 4, totalPages: 2 } } });
+  });
+  await page.goto('/feed');
+  await page.getByRole('button', { name: 'Bình luận', exact: true }).click();
+  await expect(page.locator('[data-comment-id="93"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Xem 2 phản hồi', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Xem 4 bình luận', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('[data-comment-id="93"]')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Xem 2 phản hồi', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Xem 1 phản hồi', exact: true }).click();
+  await expect(dialog.locator('[data-comment-id="91"] [data-comment-id="93"] [data-comment-id="94"]')).toContainText('Cháu A');
+  await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await page.getByRole('button', { name: 'Xem 2 phản hồi', exact: true }).click();
+  await expect(dialog.locator('[data-comment-id="91"][data-highlighted="true"]')).toBeVisible();
+  await expect(dialog.locator('[data-comment-id="91"] [data-comment-id="93"] [data-comment-id="94"]')).toContainText('Cháu A');
+});
+
+test('all-comments popup scrolls every comment above a fixed composer on desktop and mobile', async ({ page }) => {
+  const rows = Array.from({ length: 24 }, (_, i) => ({ id: 100 + i, postId: 10, body: `Nội dung bình luận số ${i + 1}`, replyToId: null, replyTo: null, author: base.author, createdAt: new Date(Date.UTC(2026, 11, 6, 1, i)).toISOString(), canDelete: false, reactions: { counts: {}, total: 0, viewerReaction: null } }));
+  await page.route('**/api/v1/posts/10/comments**', route => {
+    const second = new URL(route.request().url()).searchParams.get('page') === '2';
+    return route.fulfill({ json: { data: second ? rows.slice(20) : rows.slice(0, 20), meta: { page: second ? 2 : 1, limit: 20, total: 24, totalPages: 2 } } });
+  });
+  await page.goto('/feed');
+  await page.getByRole('button', { name: 'Bình luận', exact: true }).click();
+  await page.getByRole('button', { name: 'Xem tất cả 24 bình luận' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Bình luận (24)' })).toBeVisible();
+  await expect(dialog.locator('[data-comment-id]')).toHaveCount(24);
+  await expect(dialog.getByRole('button', { name: /Xem thêm/ })).toHaveCount(0);
+  const firstId = () => dialog.locator('[data-comment-id]').first();
+  await expect(firstId()).toHaveAttribute('data-comment-id', '123');
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const input = dialog.getByRole('textbox', { name: 'Viết bình luận' });
+    await expect(input).toBeVisible();
+    const before = await input.boundingBox();
+    await dialog.locator('[data-comment-scroll]').evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await expect(dialog.getByText('Nội dung bình luận số 1', { exact: true })).toBeVisible();
+    const after = await input.boundingBox();
+    expect(Math.abs(after!.y - before!.y)).toBeLessThan(2);
+    expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  }
+});
+
+test('comment settings limit feed roots and can expand replies by default in the popup', async ({ page }) => {
+  await page.route('**/api/v1/posts/comment-settings', route => route.fulfill({ json: { data: { previewLimit: 1, repliesExpanded: true } } }));
+  const rows = [1, 2, 3].map(id => ({ id, postId: 10, body: `Root ${id}`, replyToId: null as number | null, replyTo: null, author: base.author, createdAt: asOf, canDelete: false, reactions: { counts: {}, total: 0, viewerReaction: null } }));
+  rows.push({ ...rows[2], id: 4, body: 'Reply to root 3', replyToId: 3 });
+  await page.route('**/api/v1/posts/10/comments**', route => route.fulfill({ json: envelope(rows) }));
+  await page.goto('/feed');
+  await page.getByRole('button', { name: 'Bình luận', exact: true }).click();
+  await expect(page.locator('[data-comment-id]')).toHaveCount(1);
+  await expect(page.getByText('Root 3', { exact: true })).toBeVisible();
+  await expect(page.getByText('Reply to root 3', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Xem tất cả 4 bình luận', exact: true }).click();
+  await expect(page.getByRole('dialog').locator('[data-comment-id]')).toHaveCount(4);
+  await expect(page.getByRole('dialog').getByText('Reply to root 3', { exact: true })).toBeVisible();
+});
+
+test('SOCIAL_DISABLED from a comment reaction disables siblings, reply and composer but keeps deletion', async ({ page }) => {
+  const rows = [1, 2].map(id => ({ id, postId: 10, body: `Disabled comment ${id}`, replyToId: null, replyTo: null, author: base.author, createdAt: asOf, canDelete: true, reactions: { counts: {}, total: 0, viewerReaction: null } }));
+  await page.route('**/api/v1/posts/10/comments**', route => route.fulfill({ json: envelope(rows) }));
+  await page.route('**/api/v1/comments/1/reaction', route => route.fulfill({ status: 409, json: { error: { code: 'SOCIAL_DISABLED', message: 'Tạm dừng tương tác' } } }));
+  await page.goto('/feed');
+  await page.getByRole('button', { name: 'Bình luận', exact: true }).click();
+  await page.locator('[data-comment-id="1"]').getByRole('button', { name: 'Thích', exact: true }).click();
+  await expect(page.getByText('Tạm dừng tương tác')).toBeVisible();
+  for (const id of [1, 2]) {
+    const item = page.locator(`[data-comment-id="${id}"]`);
+    await expect(item.getByRole('button', { name: 'Thích', exact: true })).toBeDisabled();
+    await expect(item.getByRole('button', { name: 'Trả lời', exact: true })).toBeDisabled();
+    await expect(item.getByRole('button', { name: 'Thao tác bình luận' })).toBeEnabled();
+  }
+  await expect(page.getByRole('textbox', { name: 'Viết bình luận', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Xem 2 bình luận', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('textbox', { name: 'Viết bình luận', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Trả lời', exact: true }).first()).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Thao tác bình luận' }).first().click();
+  await expect(page.getByRole('menuitem', { name: 'Xóa bình luận' })).toBeEnabled();
+});
+
+test('SOCIAL_DISABLED on submit disables comment actions in popup and preview', async ({ page }) => {
+  const row = { id: 1, postId: 10, body: 'Parent', replyToId: null, replyTo: null, author: base.author, createdAt: asOf, canDelete: false, reactions: { counts: {}, total: 0, viewerReaction: null } };
+  await page.route('**/api/v1/posts/10/comments**', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 409, json: { error: { code: 'SOCIAL_DISABLED', message: 'Tạm dừng tương tác' } } })
+    : route.fulfill({ json: envelope([row]) }));
+  await page.goto('/feed');
+  await page.getByRole('button', { name: 'Bình luận', exact: true }).click();
+  await page.getByRole('button', { name: 'Xem 1 bình luận', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Viết bình luận', exact: true }).fill('Hello');
+  await dialog.getByRole('button', { name: 'Gửi bình luận', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Thích', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Trả lời', exact: true })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Trả lời', exact: true })).toBeDisabled();
+  await expect(page.getByRole('textbox', { name: 'Viết bình luận', exact: true })).toBeDisabled();
+});
+
+test('full comment loading uses 50 rows and bounded parallel batches while retaining page order', async ({ page }) => {
+  let active = 0; let maxActive = 0;
+  const completed: number[] = [];
+  await page.route('**/api/v1/posts/10/comments**', async route => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get('limit')).toBe('50');
+    const current = Number(url.searchParams.get('page'));
+    active++; maxActive = Math.max(maxActive, active);
+    // Page 2 finishes after pages 3/4, forcing out-of-order network responses.
+    await new Promise(resolve => setTimeout(resolve, current === 2 ? 180 : 30));
+    completed.push(current); active--;
+    await route.fulfill({ json: { data: [{ id: current, postId: 10, body: `Page ${current}`, replyToId: null, replyTo: null, author: base.author, createdAt: asOf, canDelete: false, reactions: { counts: {}, total: 0, viewerReaction: null } }], meta: { page: current, limit: 50, total: 201, totalPages: 5 } } });
+  });
+  await page.goto('/feed');
+  await page.getByRole('button', { name: 'Bình luận', exact: true }).click();
+  await expect(page.locator('[data-comment-id]')).toHaveCount(3);
+  expect(await page.locator('[data-comment-id]').evaluateAll(items => items.map(item => item.getAttribute('data-comment-id')))).toEqual(['3', '4', '5']);
+  expect(maxActive).toBe(3);
+  expect(completed.indexOf(2)).toBeGreaterThan(completed.indexOf(3));
+  expect(completed.at(-1)).toBe(5);
 });
