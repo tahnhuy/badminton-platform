@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/common/empty-state';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { formatDate } from '@/shared/utils/formatDate';
 import { nameInitial } from '@/shared/utils/name-initial';
+import { ROLE_LABELS } from '@/features/auth/role-labels';
 import { UserStatusBadge } from './UserStatusBadge';
 interface UserTableProps { tableSort?: Pick<DataTableProps<User>, 'sorting' | 'onSortChange'>;
   users: User[];
@@ -66,7 +67,7 @@ export function UserTable({ tableSort, users, isLoading, selectedIds, onSelectTo
         </div>;
       }
     },
-    { key: 'role', header: 'VAI TRÒ', minWidth: 145, render: user => <Badge>{user.role === 'PLAYER' ? 'VĐV (Player)' : user.role === 'COURT_OWNER' ? 'Chủ sân (Owner)' : 'Quản trị viên (Admin)'}</Badge> },
+    { key: 'role', header: 'VAI TRÒ', minWidth: 145, render: user => <Badge>{ROLE_LABELS[user.role]}</Badge> },
     { key: 'status', header: 'TRẠNG THÁI', minWidth: 140, render: user => <UserStatusBadge status={user.status} /> },
     { key: 'createdAt', header: 'NGÀY THAM GIA', minWidth: 110, render: user => formatDate(user.createdAt) },
     {

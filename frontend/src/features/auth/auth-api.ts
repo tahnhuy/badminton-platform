@@ -99,6 +99,7 @@ export interface ChangePasswordPayload {
 }
 
 export interface SkillLevel {
+  id: number;
   code: string;
   name: string;
   rank: number;

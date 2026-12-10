@@ -12,13 +12,14 @@ async function setup(page: Page, rows = [player, admin], fail = false) {
     if (route.request().method() === 'GET') { reads.push(new URL(route.request().url()).searchParams); return fail ? route.fulfill({ status: 500, json: { error: { message: 'Không thể tải danh sách' } } }) : route.fulfill({ json: { data: rows, pagination: { page: 1, limit: 10, total: rows.length, totalPages: 2 }, stats: { total: 20, active: 15, suspended: 3, deactivated: 2 } } }); }
     writes.push({ path: suffix, method: route.request().method(), body: route.request().postData() ? route.request().postDataJSON() : null }); return route.fulfill({ status: suffix === '/2' ? 204 : 200, ...(suffix === '/2' ? {} : { json: suffix === '/2/password' ? { data: player, temporaryPassword: 'TempPass-ABCDEFGH1234' } : { data: player, affectedCount: 1 } }) });
   }]));
+  handlers['/api/v1/skill-levels'] = (route: any) => route.fulfill({ json: { data: [{ id: 2, code: 'Y', name: 'Yếu', rank: 2, description: 'Đã nắm kỹ thuật cơ bản.' }] } });
   await mockAuthApi(page, { user: account('ADMIN'), handlers }); await page.goto('/admin/users'); await expect(page.getByRole('heading', { name: 'Quản lý người dùng hệ thống', level: 1 })).toBeVisible();
   if (!fail && rows.length) await expect(page.getByText(rows[0].email, { exact: true })).toBeVisible(); return { reads, writes };
 }
 async function menu(page: Page, email = player.email) { await page.getByRole('button', { name: `Thao tác với ${email}`, exact: true }).click(); }
 for (const width of [390, 1280]) test(`real fields, table scroll and explicit dialog dismissal at ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 }); await setup(page); await expect(page.getByText('+12.4%')).toHaveCount(0); await expect(page.getByText('98/100', { exact: false })).toHaveCount(0);
-  const table = page.getByRole('region', { name: 'Bảng dữ liệu' }); await expect(table.getByRole('columnheader')).toHaveCount(6); await table.getByRole('button', { name: 'Xem chi tiết', exact: true }).first().click(); const dialog = page.getByRole('dialog'); await expect(dialog).toContainText('#UID-10002'); await expect(dialog.getByText('Cấp 2', { exact: true })).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  const table = page.getByRole('region', { name: 'Bảng dữ liệu' }); await expect(table.getByRole('columnheader')).toHaveCount(6); await table.getByRole('button', { name: 'Xem chi tiết', exact: true }).first().click(); const dialog = page.getByRole('dialog'); await expect(dialog).toContainText('#UID-10002'); await expect(dialog.getByText('Yếu', { exact: true })).toBeVisible(); await expect(dialog.getByText('Người chơi', { exact: true })).toBeVisible(); await expect(dialog.getByText('PLAYER', { exact: true })).toHaveCount(0); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   await page.mouse.click(4, 4); await expect(dialog).toBeVisible(); await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0);
 });
 test('filters, sorting, page and page size keep the server contract', async ({ page }) => {

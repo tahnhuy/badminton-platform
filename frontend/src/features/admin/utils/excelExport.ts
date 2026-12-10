@@ -2,7 +2,7 @@ import type { User } from '../types/user';
 import { formatDate } from '@/shared/utils/formatDate';
 import { downloadAdminWorkbook } from './workbookExport';
 
-const roles = { PLAYER: 'VĐV (Player)', COURT_OWNER: 'Chủ sân (Court Owner)', ADMIN: 'Quản trị viên (Admin)' };
+import { ROLE_LABELS } from '@/features/auth/role-labels';
 const statuses = { ACTIVE: 'Đang hoạt động', SUSPENDED: 'Tạm đình chỉ', DEACTIVATED: 'Vô hiệu hóa' };
 
 export async function exportUsersToExcel(users: User[], filename = 'danh-sach-nguoi-dung-smashpro.xlsx'): Promise<void> {
@@ -18,7 +18,7 @@ export async function exportUsersToExcel(users: User[], filename = 'danh-sach-ng
       index + 1, `#UID-${user.id + 10000}`,
       user.profile && 'fullName' in user.profile ? user.profile.fullName : user.profile && 'businessName' in user.profile ? user.profile.businessName : user.email.split('@')[0],
       user.email, user.profile && 'phone' in user.profile ? user.profile.phone : '',
-      roles[user.role], statuses[user.status], formatDate(user.createdAt),
+      ROLE_LABELS[user.role], statuses[user.status], formatDate(user.createdAt),
     ]),
   });
 }
