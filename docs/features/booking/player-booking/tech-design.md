@@ -434,7 +434,8 @@ errors use `{ error: { code, message, details? } }`.
 
 - Method/path: `GET /api/v1/bookings/my-bookings`.
 - Auth: `authenticate` + `requireRole('PLAYER')`.
-- Query: `status`, `timeScope` (`UPCOMING` | `PAST` | `ALL`), `page`, `limit`.
+- Query: `status`, `timeScope` (`UPCOMING` | `PAST` | `ALL`), `page`, `limit` (tối đa 50), `q` tùy chọn (trim, tối đa 120 ký tự).
+- Bổ sung theo yêu cầu 11/12/2026: `q` tìm chuỗi không phân biệt hoa/thường hoặc dấu tiếng Việt trong mã đặt sân, tên sân/cơ sở, địa chỉ/khu vực, ngày `dd/mm/yyyy` hoặc ISO và giờ. Lọc trên toàn bộ lịch của người dùng trước khi đếm/phân trang; ký tự `%`/`_` là văn bản thường. Không đổi kiểm tra quyền, trạng thái hoặc phạm vi thời gian.
 - Response: paginated bookings, newest first, including `CANCELLED` and
   `EXPIRED`, each with current status and refund status when applicable.
 - Status: `200`; `400 VALIDATION_FAILED`; `401`; `403`.

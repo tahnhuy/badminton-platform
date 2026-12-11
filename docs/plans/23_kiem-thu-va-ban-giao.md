@@ -206,3 +206,11 @@ Người dùng đã cho chạy migration. Đã thử phục hồi/nâng cấp tr
 Form tạo và hộp cập nhật sân gửi limit=100 vượt giới hạn API 50, gây 400. Hai nơi dùng chung hook tải từng trang 50 lịch, thêm nút Tải thêm lịch đặt sân; nối không trùng, thử lại đúng trang lỗi và giữ lịch đã chọn. Hộp cập nhật vẫn hiện nhãn lịch đang gắn nếu chưa tải đến trang chứa lịch đó. Không thay backend, điều kiện lịch, phí hoặc DB.
 
 13/13 ca trình duyệt mô phỏng đạt; build/lint/check:ui đạt. API local thật xác nhận limit=100 trả 400, limit=50 trả 200; tài khoản thử không có lịch nên form hiện trạng thái rỗng đúng dữ liệu. Các trường hợp có lịch, tự điền và nhiều trang đã kiểm tra bằng API mô phỏng. Không tạo lịch/thu tiền thử. Thử thủ công: mở form → Lịch đặt sân của tôi → chọn lịch đã thanh toán sắp tới, kiểm tra ngày/giờ/khu vực được điền và phí tham gia không bị đổi; thử lại tại Cập nhật sân. Chi tiết ở kế hoạch §28 và Tech Design §25.15; chỉ commit local, chưa push.
+
+## Chọn lịch tự tải khi cuộn và gõ tìm — 11/12/2026
+
+Thay cách dùng nút Tải thêm ở mục trước: mở ô mới tải, cuộn gần cuối tự lấy đợt kế tiếp (20 lịch/đợt), gõ tìm toàn bộ lịch đủ điều kiện qua API. Có/không dấu, mã/ngày/giờ/địa chỉ đều tìm được; giữ lịch đã chọn khi tìm hoặc đổi nguồn sân, không tự đổi phí. Không hiện phân trang hoặc nút Tải thêm. Khi lỗi có Thử lại đúng đợt, không lặp tự động hoặc hiện nhầm kết quả truy vấn trước.
+
+Kiểm chứng: 16/16 ca giao diện, 18/18 ca API đặt sân trên PostgreSQL tạm tách biệt, build hai phía và lint/check:ui đạt. API local thật và trạng thái rỗng qua UI bằng tài khoản thử đạt; dữ liệu có lịch và phân trang kiểm tra bằng API thử/mô phỏng. Không tạo lịch/thu tiền hoặc đổi cấu trúc DB local. Kế hoạch §29, PRD §16.14, Tech Design §25.16 và Booking §9.4 ghi hợp đồng mới; log ngoài Git, chưa push.
+
+Thử thủ công: mở ô chọn lịch → gõ tên sân không dấu hoặc mã/ngày → chọn kết quả, kiểm tra tự điền và phí giữ nguyên. Nếu có hơn 20 lịch, cuộn gần cuối để thấy lịch tiếp theo mà không bấm nút. Gõ từ khóa không khớp phải hiện thông báo riêng, lịch đã chọn vẫn giữ; Esc đóng ô và trả focus. Thử cả form tạo, Cập nhật sân và màn hình điện thoại.

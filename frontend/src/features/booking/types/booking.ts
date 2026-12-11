@@ -145,6 +145,7 @@ export interface BookingDetail extends BookingSummary {
 }
 
 export interface MyBookingsParams {
+  q?: string;
   status?: BookingStatus;
   timeScope?: 'UPCOMING' | 'PAST' | 'ALL';
   page?: number;

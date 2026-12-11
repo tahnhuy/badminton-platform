@@ -69,9 +69,9 @@ test('overnight times remain valid and booking source fills the actual schedule 
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => submitted?.recruitment.durationMinutes).toBe(120);
   await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'BOOKING');
-  await expect.poll(() => bookingReads.at(-1)?.get('limit')).toBe('50');
-  expect(bookingReads.at(-1)?.get('page')).toBe('1');
   await chooseSelectOption(dialog.getByLabel('Chọn lịch đã đặt'), '90');
+  expect(bookingReads.at(-1)?.get('limit')).toBe('20');
+  expect(bookingReads.at(-1)?.get('page')).toBe('1');
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('13/12/2030');
   await expect(dialog.getByLabel('Bắt đầu', { exact: true })).toHaveValue('19:00');
   await expect(dialog.getByLabel('Kết thúc', { exact: true })).toHaveValue('21:00');
@@ -97,7 +97,7 @@ test('actual-cost mode has optional precollection and a common declared denomina
   await expect(page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first()).toBeFocused();
 });
 
-test('booking choices load later pages, retry the failed page and retain the selected schedule', async ({ page }) => {
+test('booking choices load on scroll, retry the failed page and retain the selected schedule', async ({ page }) => {
   const reads: number[] = []; let secondAttempts = 0;
   const first = { id: 90, bookingDate: '2030-12-13', startTime: '19:00:00', endTime: '21:00:00', facility: { name: 'Sân đầu', city: 'Hồ Chí Minh' } };
   const second = { ...first, id: 91, bookingDate: '2030-12-14', startTime: '07:00:00', endTime: '09:00:00', facility: { ...first.facility, name: 'Sân trang sau' } };
@@ -109,19 +109,19 @@ test('booking choices load later pages, retry the failed page and retain the sel
       reads.push(current);
       if (Number(query.get('limit')) > 50) return route.fulfill({ status: 400, json: { error: { code: 'VALIDATION_FAILED' } } });
       if (current === 2 && ++secondAttempts === 1) return route.fulfill({ status: 503, json: { error: { code: 'INTERNAL_ERROR' } } });
-      return route.fulfill({ json: { data: current === 1 ? [first] : [first, second], meta: { page: current, limit: 50, total: 51, totalPages: 2 } } });
+      return route.fulfill({ json: { data: current === 1 ? [first, ...Array.from({ length: 19 }, (_, i) => ({ ...first, id: 100 + i }))] : [first, second], meta: { page: current, limit: 20, total: 21, totalPages: 2 } } });
     },
   } });
   await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
   const dialog = await fillSession(page); await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'BOOKING');
   await chooseSelectOption(dialog.getByLabel('Chọn lịch đã đặt'), '90');
-  await dialog.getByRole('button', { name: 'Tải thêm lịch đặt sân' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('Không tải được lịch đặt sân');
+  await dialog.getByLabel('Chọn lịch đã đặt', { exact: true }).click();
+  await page.getByRole('listbox', { name: 'Chọn lịch đã đặt' }).locator('..').evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(page.getByRole('alert')).toContainText('Không tải được lịch đặt sân');
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('13/12/2030');
-  await dialog.getByRole('button', { name: 'Tải lại', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
   expect(reads.slice(-2)).toEqual([2, 2]);
-  await dialog.getByLabel('Chọn lịch đã đặt').click();
   await expect(page.locator('[role="option"][data-value="90"]')).toHaveCount(1);
   await page.locator('[role="option"][data-value="91"]').click();
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('14/12/2030');
@@ -129,6 +129,86 @@ test('booking choices load later pages, retry the failed page and retain the sel
   await expect(dialog.getByLabel('Kết thúc', { exact: true })).toHaveValue('09:00');
   await expect(dialog.getByLabel('Mức phí chung (đồng)')).toHaveValue('70000');
   await expect(dialog.getByRole('button', { name: 'Tải thêm lịch đặt sân' })).toHaveCount(0);
+});
+
+for (const width of [390, 1280]) test(`booking search ${width}: lazy opening, server search, keyboard and retained selection`, async ({ page }) => {
+  const reads: URLSearchParams[] = [];
+  const booking = { id: 90, bookingDate: '2030-12-13', startTime: '19:00:00', endTime: '21:00:00', facility: { name: 'Sân đầu', city: 'Hồ Chí Minh' } };
+  await page.setViewportSize({ width, height: 850 });
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/posts': route => route.fulfill({ json: empty }),
+    '/api/v1/bookings/my-bookings': route => {
+      const query = new URL(route.request().url()).searchParams; reads.push(query);
+      const term = query.get('q') ?? '';
+      return route.fulfill({ json: { data: term === 'không có' ? [] : term ? [{ ...booking, id: 999, facility: { ...booking.facility, name: 'Phúc Thịnh chưa tải' } }] : [booking], meta: { page: 1, limit: 20, total: term === 'không có' ? 0 : 1, totalPages: term === 'không có' ? 0 : 1 } } });
+    },
+  } });
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  const dialog = await fillSession(page); await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'BOOKING');
+  expect(reads).toHaveLength(0);
+  const trigger = dialog.getByRole('combobox', { name: 'Chọn lịch đã đặt', exact: true });
+  await chooseSelectOption(trigger, '90');
+  await trigger.click();
+  const search = page.getByRole('textbox', { name: 'Tìm lịch đặt sân' });
+  await expect(search).toBeFocused();
+  await search.fill('phuc thinh');
+  await expect.poll(() => reads.at(-1)?.get('q')).toBe('phuc thinh');
+  expect(reads.at(-1)?.get('page')).toBe('1');
+  await expect(page.getByRole('option')).toHaveCount(1);
+  await expect(page.getByRole('option')).toContainText('Phúc Thịnh chưa tải');
+  await expect(trigger).toHaveAttribute('data-value', '90');
+  await expect(trigger).toContainText('Sân đầu');
+  await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('13/12/2030');
+  await search.fill('không có');
+  await expect(page.getByText('Không tìm thấy lịch đặt sân phù hợp.', { exact: true })).toBeVisible();
+  await search.fill('phuc thinh');
+  await expect(page.getByRole('option')).toContainText('Phúc Thịnh chưa tải');
+  await search.press('ArrowDown'); await expect(page.getByRole('option')).toBeFocused();
+  await page.getByRole('option').press('Enter');
+  await expect(trigger).toHaveAttribute('data-value', '999');
+  await expect(dialog.getByLabel('Mức phí chung (đồng)')).toHaveValue('70000');
+  await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'NONE');
+  await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'BOOKING');
+  await expect(trigger).toContainText('Phúc Thịnh chưa tải');
+  await trigger.click(); await search.press('Escape'); await expect(trigger).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Tải thêm lịch đặt sân' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('booking search ignores late results and retries an empty failed search without showing old choices', async ({ page }) => {
+  let releaseSlow!: () => void; const slow = new Promise<void>(resolve => { releaseSlow = resolve; });
+  let slowStarted = false; let slowFinished = false; let failedAttempts = 0;
+  const booking = { id: 90, bookingDate: '2030-12-13', startTime: '19:00:00', endTime: '21:00:00', facility: { name: 'Sân đầu', city: 'Hồ Chí Minh' } };
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/posts': route => route.fulfill({ json: empty }),
+    '/api/v1/bookings/my-bookings': async route => {
+      const query = new URL(route.request().url()).searchParams.get('q') ?? '';
+      if (query === 'chậm') { slowStarted = true; await slow; }
+      try {
+        if (query === 'lỗi' && ++failedAttempts === 1) { await route.fulfill({ status: 503, json: { error: { code: 'INTERNAL_ERROR' } } }); return; }
+        await route.fulfill({ json: { data: [{ ...booking, id: query ? 999 : 90, facility: { ...booking.facility, name: query || 'Sân đầu' } }], meta: { page: 1, limit: 20, total: 1, totalPages: 1 } } });
+      } catch { /* The earlier request may already have been aborted. */ }
+      finally { if (query === 'chậm') slowFinished = true; }
+    },
+  } });
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  const dialog = await fillSession(page); await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'BOOKING');
+  const trigger = dialog.getByRole('combobox', { name: 'Chọn lịch đã đặt', exact: true });
+  await chooseSelectOption(trigger, '90'); await trigger.click();
+  const search = page.getByRole('textbox', { name: 'Tìm lịch đặt sân' });
+  await search.fill('chậm'); await expect.poll(() => slowStarted).toBe(true);
+  await search.fill('mới'); await expect(page.getByRole('option')).toContainText('mới');
+  releaseSlow(); await expect.poll(() => slowFinished).toBe(true);
+  await expect(page.getByRole('option')).toContainText('mới');
+  await expect(page.getByRole('option')).not.toContainText('chậm');
+  await search.fill('lỗi'); await expect(page.getByRole('alert')).toContainText('Không tải được lịch đặt sân');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(trigger).toHaveAttribute('data-value', '90');
+  await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
+  await expect(page.getByRole('option')).toContainText('lỗi');
+  expect(failedAttempts).toBe(2);
 });
 
 test('posting without a known price needs no advance calculation and wallet collection requires an explicit choice', async ({ page }) => {
@@ -232,18 +312,19 @@ test('venue editor loads booking pages within API limits and keeps the linked bo
     const query = new URL(route.request().url()).searchParams; reads.push(query);
     const current = Number(query.get('page'));
     if (Number(query.get('limit')) > 50) return route.fulfill({ status: 400, json: { error: { code: 'VALIDATION_FAILED' } } });
-    return route.fulfill({ json: { data: [{ id: current === 1 ? 91 : 92, bookingDate: '2030-01-01', startTime: '19:00:00', endTime: '21:00:00', facility: { name: `Sân trang ${current}`, city: 'Hồ Chí Minh' } }], meta: { page: current, limit: 50, total: 51, totalPages: 2 } } });
+    return route.fulfill({ json: { data: Array.from({ length: current === 1 ? 20 : 1 }, (_, i) => ({ id: current === 1 ? 100 + i : 92, bookingDate: '2030-01-01', startTime: '19:00:00', endTime: '21:00:00', facility: { name: `Sân trang ${current}`, city: 'Hồ Chí Minh' } })), meta: { page: current, limit: 20, total: 21, totalPages: 2 } } });
   });
   await page.goto('/matchmaking/requests/20'); await page.getByRole('button', { name: 'Cập nhật sân (tùy chọn)' }).click();
   const dialog = page.getByRole('dialog', { name: 'Cập nhật sân chơi' });
   await expect(dialog.getByLabel('Lịch đặt sân', { exact: true })).toContainText('Lịch sân đang gắn');
-  await dialog.getByRole('button', { name: 'Tải thêm lịch đặt sân' }).click();
-  await chooseSelectOption(dialog.getByLabel('Lịch đặt sân', { exact: true }), '92');
+  await dialog.getByLabel('Lịch đặt sân', { exact: true }).click();
+  await page.getByRole('listbox', { name: 'Lịch đặt sân', exact: true }).locator('..').evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await page.locator('[role="option"][data-value="92"]').click();
   await dialog.getByRole('button', { name: 'Lưu thông tin sân' }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toEqual({ path: '/court', body: { modelVersion: 2, expectedVersion: 1, court: { kind: 'BOOKING', bookingId: 92 } } });
   expect([...new Set(reads.map(query => query.get('page')))]).toEqual(['1', '2']);
-  expect(reads.every(query => query.get('limit') === '50')).toBe(true);
+  expect(reads.every(query => query.get('limit') === '20')).toBe(true);
 });
 
 test('old fixed-price posts retain the collection method and financial history without any surcharge action', async ({ page }) => {

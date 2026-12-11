@@ -685,3 +685,7 @@ Thẻ khám phá ưu tiên lịch, sân/khu vực, trình độ, suất còn tuy
 Chọn khu vực/trình độ tự cập nhật kết quả; ngày giờ và các lựa chọn khác được xác nhận bằng Áp dụng trong hộp chọn. Bỏ nút Tìm kèo, khung Đang lọc và dòng hướng dẫn dài. Chỉ có một nút Xóa bộ lọc bên số kết quả khi đã chọn điều kiện khác mặc định; trả về còn chỗ, bỏ điều kiện tùy chọn và về trang đầu, giữ cách sắp xếp đang chọn. Mặc định còn chỗ vẫn được thể hiện bằng số “buổi còn tuyển” và ô chọn trong hộp lọc.
 
 Tải lại danh sách giữ nguyên điều kiện/sắp xếp/trang, gửi lại yêu cầu hiện hành và có trạng thái đang tải, khóa nút lúc chờ. Thành công không bắt buộc thay đổi số kết quả; thất bại báo lỗi và cho thử lại. Đóng hộp ngày giờ bằng Hủy/Esc không áp dụng nội dung chưa xác nhận khi đổi khu vực/trình độ sau đó. Giữ quy tắc lọc, quyền xem, phân trang và bộ API hiện có.
+
+### 16.14. Chọn lịch sân bằng tìm kiếm và cuộn — người dùng yêu cầu 11/12/2026
+
+Trong form tạo và cập nhật sân, mở ô chọn mới tải lịch; cuộn gần cuối tự tải tiếp, không có nút chuyển trang hoặc Tải thêm. Cho nhập tên sân, mã đặt sân, địa chỉ, ngày hoặc giờ để tìm trên toàn bộ lịch cá nhân đủ điều kiện, hỗ trợ tiếng Việt có/không dấu. Không yêu cầu cuộn qua mọi lịch trước khi tìm. Gõ tìm không tự thay lịch đã chọn hoặc thông tin tự điền; chỉ bấm/chọn bằng bàn phím mới đổi lịch. Phân biệt đang tải, không có lịch, không khớp từ khóa và lỗi có thể thử lại. Giữ quyền sở hữu, trạng thái/thời gian và quy tắc liên kết sân hiện hành; không đổi phí tham gia.

@@ -105,6 +105,7 @@ export const createBookingBodySchema = z.object({
 });
 
 export const myBookingsQuerySchema = z.object({
+  q: z.string().trim().max(120).optional(),
   status: z
     .enum(['PENDING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'EXPIRED'])
     .optional(),

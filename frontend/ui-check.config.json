@@ -275,6 +275,8 @@
     "src/features/booking/components/facility/FacilityGallery.tsx",
     "src/features/matchmaking/components/RecruitmentComposer.tsx",
     "src/features/matchmaking/hooks/useRecruitmentBookings.ts",
+    "src/features/matchmaking/components/RecruitmentBookingSelect.tsx",
+    "src/components/common/async-combobox.tsx",
     "src/features/matchmaking/components/RecruitmentDateField.tsx",
     "src/features/matchmaking/components/ModernRecruitmentCard.tsx",
     "src/features/matchmaking/components/ModernRecruitmentActions.tsx",
