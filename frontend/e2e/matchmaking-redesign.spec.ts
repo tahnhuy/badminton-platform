@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { account, mockAuthApi } from './auth-ui-mocks';
 import { chooseLocation } from './location-helpers';
 import { chooseSelectOption, registerAccount, apiRequest, resetDatabase, resetSystemConfigs, topUpWallet } from './e2e-helpers';
@@ -53,11 +53,15 @@ for (const width of [390, 1280]) test(`new composer ${width}: Vietnamese, no cap
 });
 
 test('overnight times remain valid and booking source fills the actual schedule and area', async ({ page }) => {
-  let submitted: any;
+  let submitted: any; const bookingReads: URLSearchParams[] = [];
   await mockAuthApi(page, { user: account(), handlers: {
     '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
     '/api/v1/posts': route => { if (route.request().method() === 'POST') { submitted = multipartParts(route.request()).payload; return route.abort(); } return route.fulfill({ json: empty }); },
-    '/api/v1/bookings/my-bookings': route => route.fulfill({ json: { ...empty, data: [{ id: 90, bookingDate: '2030-12-13', startTime: '19:00:00', endTime: '21:00:00', facility: { name: 'Sân đã đặt', city: 'Hồ Chí Minh' } }] } }),
+    '/api/v1/bookings/my-bookings': route => {
+      const query = new URL(route.request().url()).searchParams; bookingReads.push(query);
+      if (Number(query.get('limit')) > 50) return route.fulfill({ status: 400, json: { error: { code: 'VALIDATION_FAILED' } } });
+      return route.fulfill({ json: { ...empty, data: [{ id: 90, bookingDate: '2030-12-13', startTime: '19:00:00', endTime: '21:00:00', facility: { name: 'Sân đã đặt', city: 'Hồ Chí Minh' } }] } });
+    },
   } });
   await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
   const dialog = await fillSession(page);
@@ -65,6 +69,8 @@ test('overnight times remain valid and booking source fills the actual schedule 
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => submitted?.recruitment.durationMinutes).toBe(120);
   await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'BOOKING');
+  await expect.poll(() => bookingReads.at(-1)?.get('limit')).toBe('50');
+  expect(bookingReads.at(-1)?.get('page')).toBe('1');
   await chooseSelectOption(dialog.getByLabel('Chọn lịch đã đặt'), '90');
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('13/12/2030');
   await expect(dialog.getByLabel('Bắt đầu', { exact: true })).toHaveValue('19:00');
@@ -89,6 +95,40 @@ test('actual-cost mode has optional precollection and a common declared denomina
   await expect(dialog.getByLabel('Số người chia, gồm cả chủ')).toHaveValue('3');
   await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first()).toBeFocused();
+});
+
+test('booking choices load later pages, retry the failed page and retain the selected schedule', async ({ page }) => {
+  const reads: number[] = []; let secondAttempts = 0;
+  const first = { id: 90, bookingDate: '2030-12-13', startTime: '19:00:00', endTime: '21:00:00', facility: { name: 'Sân đầu', city: 'Hồ Chí Minh' } };
+  const second = { ...first, id: 91, bookingDate: '2030-12-14', startTime: '07:00:00', endTime: '09:00:00', facility: { ...first.facility, name: 'Sân trang sau' } };
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/posts': route => route.fulfill({ json: empty }),
+    '/api/v1/bookings/my-bookings': route => {
+      const query = new URL(route.request().url()).searchParams; const current = Number(query.get('page'));
+      reads.push(current);
+      if (Number(query.get('limit')) > 50) return route.fulfill({ status: 400, json: { error: { code: 'VALIDATION_FAILED' } } });
+      if (current === 2 && ++secondAttempts === 1) return route.fulfill({ status: 503, json: { error: { code: 'INTERNAL_ERROR' } } });
+      return route.fulfill({ json: { data: current === 1 ? [first] : [first, second], meta: { page: current, limit: 50, total: 51, totalPages: 2 } } });
+    },
+  } });
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  const dialog = await fillSession(page); await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'BOOKING');
+  await chooseSelectOption(dialog.getByLabel('Chọn lịch đã đặt'), '90');
+  await dialog.getByRole('button', { name: 'Tải thêm lịch đặt sân' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Không tải được lịch đặt sân');
+  await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('13/12/2030');
+  await dialog.getByRole('button', { name: 'Tải lại', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  expect(reads.slice(-2)).toEqual([2, 2]);
+  await dialog.getByLabel('Chọn lịch đã đặt').click();
+  await expect(page.locator('[role="option"][data-value="90"]')).toHaveCount(1);
+  await page.locator('[role="option"][data-value="91"]').click();
+  await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('14/12/2030');
+  await expect(dialog.getByLabel('Bắt đầu', { exact: true })).toHaveValue('07:00');
+  await expect(dialog.getByLabel('Kết thúc', { exact: true })).toHaveValue('09:00');
+  await expect(dialog.getByLabel('Mức phí chung (đồng)')).toHaveValue('70000');
+  await expect(dialog.getByRole('button', { name: 'Tải thêm lịch đặt sân' })).toHaveCount(0);
 });
 
 test('posting without a known price needs no advance calculation and wallet collection requires an explicit choice', async ({ page }) => {
@@ -162,12 +202,16 @@ function reviewDetail(extra: Record<string, unknown> = {}) {
     actions: { canEdit: false, canCancel: false, canClose: false, canReopen: false, canInvite: false, canApply: true, canWithdraw: false, withdrawReason: null, canViewFees: false }, ...extra };
 }
 
-async function mockReview(page: Page, detail: ReturnType<typeof reviewDetail>, onWrite: (path: string, body: any) => void, feeView?: object) {
+async function mockReview(page: Page, detail: ReturnType<typeof reviewDetail>, onWrite: (path: string, body: any) => void, feeView?: object, bookingsHandler?: (route: Route) => Promise<void>) {
   await mockAuthApi(page, { user: account(), handlers: {
     '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
     '/api/v1/matchmaking-requests/20': route => {
       if (route.request().method() === 'PATCH') onWrite('/requests/20', route.request().postDataJSON());
       return route.fulfill({ json: { data: detail } });
+    },
+    '/api/v1/bookings/my-bookings': route => bookingsHandler ? bookingsHandler(route) : route.fulfill({ json: empty }),
+    '/api/v1/matchmaking-requests/20/court': route => {
+      onWrite('/court', route.request().postDataJSON()); return route.fulfill({ json: { data: { id: 20, version: 2 } } });
     },
     '/api/v1/matchmaking-applications': route => route.fulfill({ json: empty }),
     '/api/v1/matchmaking-requests/20/fees': route => feeView ? route.fulfill({ json: { data: feeView } }) : route.fulfill({ status: 404, json: { error: { code: 'MATCHMAKING_REQUEST_NOT_FOUND' } } }),
@@ -179,6 +223,28 @@ async function mockReview(page: Page, detail: ReturnType<typeof reviewDetail>, o
     },
   } });
 }
+
+test('venue editor loads booking pages within API limits and keeps the linked booking visible', async ({ page }) => {
+  const writes: any[] = []; const reads: URLSearchParams[] = [];
+  await mockReview(page, reviewDetail({ access: 'HOST', bookingId: 90, court: { kind: 'BOOKING', name: 'Sân đang gắn', address: null },
+    actions: { canEdit: true, canCancel: true, canClose: true, canInvite: true, canApply: false, canWithdraw: false, canViewFees: false } }),
+  (path, body) => writes.push({ path, body }), undefined, route => {
+    const query = new URL(route.request().url()).searchParams; reads.push(query);
+    const current = Number(query.get('page'));
+    if (Number(query.get('limit')) > 50) return route.fulfill({ status: 400, json: { error: { code: 'VALIDATION_FAILED' } } });
+    return route.fulfill({ json: { data: [{ id: current === 1 ? 91 : 92, bookingDate: '2030-01-01', startTime: '19:00:00', endTime: '21:00:00', facility: { name: `Sân trang ${current}`, city: 'Hồ Chí Minh' } }], meta: { page: current, limit: 50, total: 51, totalPages: 2 } } });
+  });
+  await page.goto('/matchmaking/requests/20'); await page.getByRole('button', { name: 'Cập nhật sân (tùy chọn)' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cập nhật sân chơi' });
+  await expect(dialog.getByLabel('Lịch đặt sân', { exact: true })).toContainText('Lịch sân đang gắn');
+  await dialog.getByRole('button', { name: 'Tải thêm lịch đặt sân' }).click();
+  await chooseSelectOption(dialog.getByLabel('Lịch đặt sân', { exact: true }), '92');
+  await dialog.getByRole('button', { name: 'Lưu thông tin sân' }).click();
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]).toEqual({ path: '/court', body: { modelVersion: 2, expectedVersion: 1, court: { kind: 'BOOKING', bookingId: 92 } } });
+  expect([...new Set(reads.map(query => query.get('page')))]).toEqual(['1', '2']);
+  expect(reads.every(query => query.get('limit') === '50')).toBe(true);
+});
 
 test('old fixed-price posts retain the collection method and financial history without any surcharge action', async ({ page }) => {
   const writes: any[] = [];

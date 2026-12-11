@@ -1,7 +1,9 @@
 import { httpClient } from '../../../shared/api/http-client';
 import type { ExternalCourt, RecruitmentDetail, RecruitmentDraft } from '../types/recruitment';
 import type { ModernRecruitmentDraft, FeeView, FeeOperation } from '../types/recruitment-v2';
+import type { MyBookingsResponse } from '@/features/booking/types/booking';
 export const recruitmentApi = {
+  ownedBookings: (page: number, signal: AbortSignal) => httpClient<MyBookingsResponse>(`/api/v1/bookings/my-bookings?status=CONFIRMED&timeScope=UPCOMING&limit=50&page=${page}`, { signal }),
   patchV2: (id: number, expectedVersion: number, changes: Record<string, unknown>) => httpClient(`/api/v1/matchmaking-requests/${id}`, { method: 'PATCH', body: JSON.stringify({ modelVersion: 2, expectedVersion, ...changes }) }),
   fees: async (id: number) => (await httpClient<{ data: FeeView }>(`/api/v1/matchmaking-requests/${id}/fees`)).data,
   feeAction: (id: number, path: string, body: { expectedVersion: number; clientRequestId: string; amount: string }) => httpClient<{ data: FeeOperation }>(`/api/v1/matchmaking-requests/${id}/${path}`, { method: 'POST', body: JSON.stringify(body) }),

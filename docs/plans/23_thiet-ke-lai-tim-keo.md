@@ -1195,3 +1195,10 @@ Phạm vi: một thanh lọc (điện thoại hai cột), một hàng số kết
 Đã kiểm chứng 70 ca trình duyệt mô phỏng qua các lượt (bộ chính 69/70 đạt; ca tải lại mới được sửa cách dựng độ trễ ban đầu cho StrictMode, đồng thời gỡ nút tải lại trùng ở banner lỗi, rồi kiểm tra lại thành công). Lượt cuối 3/3 ca chọn/xóa ở 390/1280px và tải lại thành công/lỗi lặp đạt; ca lịch nháp/Áp dụng/Esc cũng đạt. Build và lint/check:ui đạt. Đã xem ảnh hai kích thước, giảm padding ở màn hình hẹp và nhãn trình độ còn Tất cả.
 
 Kiểm tra API thật tại local bằng tài khoản thử: đăng nhập qua giao diện, chọn tỉnh tự lọc trả 200, xóa về mặc định trả 200, tải lại cùng truy vấn trả 200 và giữ URL; đăng xuất sau thử. Không tạo bài, đặt sân, thu tiền hoặc reset/seed DB. Bộ mô phỏng chạy UI-only, không khởi động backend kiểm thử hay nâng DB test. Log `/tmp/mm-filter-*`, ảnh ngoài Git. Rà soát giữ nguyên điều kiện lọc/quyền/phân trang và hành vi loading cũ của hook; chỉ thêm cờ cho tải lại tường minh. Chỉ commit local, chưa push.
+
+
+## 28. Sửa không tải được lịch sân đã đặt — 11/12/2026
+
+**Trạng thái: DONE.** Form tạo và hộp cập nhật sân gửi limit=100, API Booking chỉ nhận tối đa 50 nên trả 400 trước khi đọc DB. Sửa cả hai nơi bằng hook tính năng dùng chung, limit 50/trang, tải thêm theo meta, nối không trùng, giữ lựa chọn và thử lại đúng trang thất bại. Lịch đang gắn có nhãn dù nằm ngoài trang đầu. Giữ bộ lọc lịch đã xác nhận/sắp tới và kiểm tra backend; không nâng DB hoặc nới giới hạn API. Kỹ thuật tại §25.15 của Tech Design.
+
+Kiểm chứng: 13/13 ca trình duyệt mô phỏng đạt, gồm 390/1280px, kiểm tra giới hạn truy vấn, tự điền lịch/khu vực, trang sau, lỗi/thử lại đúng trang và hộp cập nhật sân. Build và lint/check:ui đạt (359 tệp). API local thật từ phiên đăng nhập tài khoản thử trả 400 với limit=100 và 200 với limit=50; form tải thành công và hiện trạng thái chưa có lịch đúng dữ liệu tài khoản đó. Không tạo lịch, thu tiền hoặc sửa DB. Rà soát giữ kiểm tra quyền/điều kiện lịch phía backend, dùng lại lớp HTTP hiện có và hủy yêu cầu khi đóng/đổi nguồn. Nhật ký `/tmp/mm-bookings-*`, ngoài Git; chỉ commit local, chưa push.

@@ -274,6 +274,7 @@
     "src/features/booking/utils/courtDayStatus.ts",
     "src/features/booking/components/facility/FacilityGallery.tsx",
     "src/features/matchmaking/components/RecruitmentComposer.tsx",
+    "src/features/matchmaking/hooks/useRecruitmentBookings.ts",
     "src/features/matchmaking/components/RecruitmentDateField.tsx",
     "src/features/matchmaking/components/ModernRecruitmentCard.tsx",
     "src/features/matchmaking/components/ModernRecruitmentActions.tsx",

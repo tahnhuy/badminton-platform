@@ -13,13 +13,12 @@ import { Badge } from '@/components/ui/badge';
 import { LocationSelect } from '@/components/common/location-select';
 import { useLocationCatalog } from '@/shared/hooks/use-location-catalog';
 import { useReturnFocus } from '@/shared/hooks/use-return-focus';
-import { useApiResource } from '@/shared/hooks/useApiResource';
+import { useRecruitmentBookings } from '../hooks/useRecruitmentBookings';
 import { normalizeSearchText } from '@/shared/utils/search';
 import { socialApi } from '@/features/social/api';
 import { socialError } from '@/features/social/utils';
 import { Notice } from '@/features/social/components/SocialUi';
 import type { PostCard } from '@/features/social/types';
-import type { MyBookingsResponse } from '@/features/booking/types/booking';
 import type { ModernRecruitmentDraft } from '../types/recruitment-v2';
 import type { SkillLevel } from '../types/matchmaking';
 import { RecruitmentDateField } from './RecruitmentDateField';
@@ -59,7 +58,7 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { date: '', start: '', end: '', province: '', ward: '', count: '3', min: String(skills[0]?.id ?? ''), max: String(skills.at(-1)?.id ?? ''), venue: 'NONE', bookingId: '', courtName: '', address: '', model: 'FIXED', collection: 'DIRECT', fee: '', precollect: false, courtCost: '0', shuttleCost: '0', otherCost: '0', splitCount: '4', title: '', body: '' } });
   const v = useWatch({ control: form.control }) as Values;
   useEffect(() => { if (!form.getValues('min') && skills.length) { form.setValue('min', String(skills[0].id)); form.setValue('max', String(skills.at(-1)!.id)); } }, [form, skills]);
-  const booked = useApiResource<MyBookingsResponse>(v.venue === 'BOOKING' ? '/api/v1/bookings/my-bookings?status=CONFIRMED&timeScope=UPCOMING&limit=100' : null);
+  const booked = useRecruitmentBookings(v.venue === 'BOOKING');
   const [files, setFiles] = useState<File[]>([]); const [previews, setPreviews] = useState<string[]>([]);
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const pending = useRef(false);
   const request = useRef<{ signature: string; files: File[]; key: string } | null>(null);
@@ -110,7 +109,7 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
             {field('start', 'Bắt đầu', { placeholder: '19:00', readOnly: v.venue === 'BOOKING' })}{field('end', 'Kết thúc', { placeholder: '21:00', readOnly: v.venue === 'BOOKING' })}
           </div><p className="text-xs text-muted-foreground">Giờ Việt Nam · giờ 24 tiếng. Kết thúc sớm hơn giờ bắt đầu được hiểu là ngày kế tiếp.</p>
           <Field id={`${id}-venue`} title="Thông tin sân"><Select id={`${id}-venue`} value={v.venue} onChange={value => set('venue', value)} options={[{ value: 'NONE', label: 'Chưa cập nhật sân' }, { value: 'EXTERNAL', label: 'Tự nhập sân' }, { value: 'BOOKING', label: 'Lịch đặt sân của tôi' }]} /></Field>
-          {v.venue === 'BOOKING' && <><Field id={`${id}-bookingId`} title="Chọn lịch đã đặt" error={form.formState.errors.bookingId?.message}><Select id={`${id}-bookingId`} value={v.bookingId} onChange={selectBooking} options={[{ value: '', label: booked.loading ? 'Đang tải lịch đã đặt…' : 'Chọn lịch đặt sân' }, ...(booked.data?.data ?? []).map(b => ({ value: String(b.id), label: `${b.bookingDate.split('-').reverse().join('/')} · ${b.startTime.slice(0, 5)}–${b.endTime.slice(0, 5)} · ${b.facility.name}` }))]} /></Field>{booked.error && <Notice error>Không tải được lịch đặt sân.<Button type="button" variant="outline" onClick={booked.reload}>Tải lại</Button></Notice>}{!booked.loading && booked.data && !booked.data.data.length && <Notice>Bạn chưa có lịch đặt sân sắp tới đã thanh toán. Có thể chọn tự nhập sân hoặc chưa cập nhật sân.</Notice>}<Notice>Lịch, khu vực và địa chỉ được điền từ lịch đã đặt. Tiền sân và phí tham gia được theo dõi riêng.</Notice></>}
+          {v.venue === 'BOOKING' && <><Field id={`${id}-bookingId`} title="Chọn lịch đã đặt" error={form.formState.errors.bookingId?.message}><Select id={`${id}-bookingId`} value={v.bookingId} onChange={selectBooking} options={[{ value: '', label: booked.loading ? 'Đang tải lịch đã đặt…' : 'Chọn lịch đặt sân' }, ...(booked.data?.data ?? []).map(b => ({ value: String(b.id), label: `${b.bookingDate.split('-').reverse().join('/')} · ${b.startTime.slice(0, 5)}–${b.endTime.slice(0, 5)} · ${b.facility.name}` }))]} /></Field>{booked.hasMore && <Button type="button" variant="outline" className="min-h-11 self-start" disabled={booked.loading} onClick={booked.loadMore}>{booked.loadingMore ? 'Đang tải thêm…' : 'Tải thêm lịch đặt sân'}</Button>}{booked.error && <Notice error>Không tải được lịch đặt sân.<Button type="button" variant="outline" onClick={booked.reload}>Tải lại</Button></Notice>}{!booked.loading && !booked.error && booked.data && !booked.data.data.length && <Notice>Bạn chưa có lịch đặt sân sắp tới đã thanh toán. Có thể chọn tự nhập sân hoặc chưa cập nhật sân.</Notice>}<Notice>Lịch, khu vực và địa chỉ được điền từ lịch đã đặt. Tiền sân và phí tham gia được theo dõi riêng.</Notice></>}
           <div className="grid gap-3 sm:grid-cols-2"><LocationSelect id={`${id}-province`} label="Tỉnh / thành phố" value={v.province} required disabled={v.venue === 'BOOKING'} loading={catalog.isPending} options={catalog.data?.provinces ?? []} error={catalog.isError ? 'Không tải được khu vực' : form.formState.errors.province?.message} onRetry={() => void catalog.refetch()} onChange={value => { set('province', value); set('ward', ''); }} />
             <LocationSelect label="Phường / xã (tùy chọn)" value={v.ward} disabled={!v.province || v.venue === 'BOOKING'} options={catalog.data?.wards.filter(w => w.provinceCode === v.province) ?? []} onChange={value => set('ward', value)} /></div>
           {v.venue === 'EXTERNAL' && <div className="grid gap-3 sm:grid-cols-2">{field('courtName', 'Tên sân (tùy chọn)')}{field('address', 'Địa chỉ (tùy chọn)')}</div>}
