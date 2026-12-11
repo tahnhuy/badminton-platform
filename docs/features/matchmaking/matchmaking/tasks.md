@@ -1453,7 +1453,7 @@ Nguồn: [PRD §16](prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp
 | MM-40 | Giao diện khám phá/tạo/chi tiết/Kèo của tôi/quản lý | Đã triển khai/kiểm chứng local | MM-33–MM-35, bản mẫu được chấp thuận |
 | MM-41 | Giao diện phí/thu/hoàn/chia/nhận | Đã triển khai/kiểm chứng local | MM-36–MM-39 |
 | MM-42 | Bỏ tạo kèo trong dữ liệu mẫu, công cụ dọn có chọn lọc | Đã triển khai/kiểm chứng local | MM-32–MM-39, kiểm kê và phạm vi dọn được duyệt |
-| MM-43 | Kiểm tra tích hợp, nâng cấp dữ liệu và bàn giao | Đã kiểm tra local; đang bàn giao | Các phần liên quan hoàn thành; kiểm thử từng phần trước đó |
+| MM-43 | Kiểm tra tích hợp, nâng cấp dữ liệu và bàn giao | Đã kiểm chứng/bàn giao local; chờ người dùng nghiệm thu | Các phần liên quan hoàn thành; kiểm thử từng phần trước đó |
 
 Thứ tự thực hiện chính: dữ liệu → tạo/nhận/chốt → tiến trình sân → thu → hoàn → quyết toán → nhận tiền; giao diện nối từng phần đã chạy thật. Các kiểm tra nằm ngay ở đầu việc chức năng, không đợi MM-43 mới phát hiện sai tiền. Mỗi đầu việc giữ kiến trúc và thư viện đã có, không tạo hệ thống ví hoặc cơ chế tranh chấp mới.
 
@@ -1551,3 +1551,5 @@ Thứ tự thực hiện chính: dữ liệu → tạo/nhận/chốt → tiến 
 ### Ghi nhận triển khai 11/12/2026 — MM-33–MM-42
 
 Đã nối giao diện thật, di trú giữ dữ liệu, tạo/sửa/nhận/chốt/tuyển bổ sung, tiến trình buổi độc lập sân, thu–hoàn–chia–nhận tiền và đối soát. C44/C45 được áp dụng theo câu trả lời người dùng. Bỏ ba bước dữ liệu mẫu kèo/đánh giá giao lưu, giữ giải đấu; chỉ xem trước công cụ dọn dev, không thực hiện xóa. MM-43 có bằng chứng kiểm tra và hướng dẫn tại [báo cáo bàn giao](../../../plans/23_kiem-thu-va-ban-giao.md). Không cộng các lượt kiểm tra có giao nhau. Ô đánh dấu đầu việc giữ theo quy ước tài liệu dành cho người triển khai xác nhận; bảng trạng thái ghi kết quả thực hiện của lượt này.
+
+MM-43 hoàn tất phần kiểm chứng và bàn giao local ngày 11/12/2026. Người dùng có 21 kịch bản T01–T21; chưa nghiệm thu, chưa đẩy mã hoặc thực hiện dọn dữ liệu.

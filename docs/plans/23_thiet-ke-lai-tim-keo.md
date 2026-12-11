@@ -1,11 +1,11 @@
 # Kế hoạch 23 — Phân tích và thiết kế lại Tìm kèo cùng các trang liên quan
 
 - Ngày lập: **10/12/2026**, giờ Việt Nam.
-- Trạng thái: **Giai đoạn 4 đã triển khai/kiểm chứng local; giai đoạn 5 đang hoàn tất bàn giao**, nhánh `feat/matchmaking-redesign`. C1–C45 đã được người dùng xác nhận. Chưa dọn dữ liệu hoặc thao tác máy chủ.
+- Trạng thái: **Giai đoạn 1–5 đã hoàn tất phần phát triển/kiểm chứng và bàn giao local; chờ người dùng nghiệm thu**, nhánh `feat/matchmaking-redesign`. C1–C45 đã được người dùng xác nhận. Chưa dọn dữ liệu hoặc thao tác máy chủ.
 - Giai đoạn 1–3: nghiệp vụ, bản mẫu tiếng Việt và thiết kế kỹ thuật đã được người dùng duyệt. Phần ghi nhận ban đầu “chưa sửa code” bên dưới là lịch sử phân tích, được thay bởi ủy quyền triển khai giai đoạn 4.
 - Giao diện mới đã được nối vào ứng dụng: form lịch/khu vực/số tuyển/phí, thẻ buổi chơi, quản lý, bốn nhóm Kèo của tôi và bảng chi phí. Đã chạy kiểm tra tích hợp và rà soát các phát hiện; báo cáo/kịch bản tại [bàn giao local](23_kiem-thu-va-ban-giao.md).
 - Mục đích: dùng làm tài liệu làm việc xuyên suốt các lượt trao đổi tiếp theo. Chỉ các quyết định ghi rõ đã xác nhận tại §7 được duyệt về định hướng; các đề xuất còn lại tiếp tục chờ trao đổi.
-- Phạm vi hiện tại: **chỉ làm local**, MM-32–MM-42 đã triển khai/kiểm chứng; MM-43 đang ghi nhận bàn giao. Đã áp dụng di trú 0049 giữ dữ liệu trên dev; chỉ xem trước công cụ dọn, chưa thực hiện xóa. Chưa đẩy mã.
+- Phạm vi hiện tại: **chỉ làm local**, MM-32–MM-42 đã triển khai/kiểm chứng; MM-43 đã bàn giao báo cáo và kịch bản kiểm thử local. Đã áp dụng di trú 0049 giữ dữ liệu trên dev; chỉ xem trước công cụ dọn, chưa thực hiện xóa. Chưa đẩy mã.
 - Ủy quyền thực hiện tiếp: người dùng xác nhận làm hết kế hoạch **chỉ ở local**, ưu tiên trải nghiệm tìm/đăng bài tìm người chơi. Mỗi giai đoạn hoàn thành phải kiểm tra, tự rà soát, cập nhật tài liệu rồi ghi một bản Git riêng; cuối đợt gửi báo cáo và kịch bản kiểm thử cho người dùng. **Chỉ đẩy nhánh lên GitHub sau khi người dùng kiểm thử và đồng ý rõ ràng.** Không chạy thao tác dọn dữ liệu hiện có chỉ vì được phép phát triển/ghi bản Git.
 - Nguyên tắc người dùng yêu cầu: có vướng mắc logic hoặc cần quyết định mới thì nêu phương án và đề xuất để người dùng chọn; **không tự ý quyết định, không coi im lặng là đồng ý**.
 - Cách bàn giao lên máy chủ được người dùng làm rõ: mã lên GitHub rồi triển khai qua quy trình tự động của dự án. **Không trực tiếp truy cập/thao tác máy chủ.** Đã đọc `.github/workflows/ci.yml`: yêu cầu hợp nhất chỉ kiểm tra; cập nhật `main` hoặc chạy tay trên `main` sẽ triển khai sau khi kiểm tra hai phía đạt, gửi gói và gọi `/srv/smashpro/deploy.sh`. Theo hướng dẫn CD hiện có, tệp này sao lưu rồi chạy nâng cấp cấu trúc bằng `node dist/db/migrate.js`, chuyển phiên bản và khởi động lại; chưa truy cập để xác minh tệp thực tế trên máy chủ. Không mặc định yêu cầu người dùng chạy lại bước đã tự động. Trợ lý chuẩn bị tệp nâng cấp/công cụ và gửi lệnh cho phần cần chạy thủ công, đặc biệt dọn kèo cũ; không gắn công cụ dọn vào quy trình tự động. Việc ghi bản Git/đẩy mã vẫn theo yêu cầu riêng.
@@ -1119,3 +1119,10 @@ Lượt này đối chiếu mã/tài liệu, tính tay công thức 100.000đ/3 
 - Đã sửa các phát hiện: yêu cầu chờ duyệt bị mất điểm vào ở Kèo của tôi; phân biệt chờ duyệt/lời mời; tránh trùng nhóm tuyển bù/Sắp chơi; bổ sung nhiệm vụ thu trực tiếp cho chủ; sửa thứ tự lịch ổn định; phí riêng không cấp cho người chỉ mới xin; thu hồi quyền đội hình riêng tư khi bị loại nhưng giữ quyền khoản hoàn; lớp trò chuyện che nút; giờ qua ngày; sửa khoản thu trước tải số đã lưu; quyết toán gửi lại không thay phụ thu.
 - 53/53 ca trình duyệt đạt, gồm API thật, 390/1280 px và Cộng đồng; các lượt backend, bộ mẫu, di trú, biên dịch/lint có bằng chứng chi tiết trong báo cáo bàn giao. Các ca mới về C45, hoàn lỗi thử lại trên cùng giao dịch và danh sách cần xử lý đã chạy đạt.
 - Chưa dọn dev/máy chủ, chưa chạy seed dev, chưa đẩy mã. Khi đối chiếu bản sao lưu, tài khoản/bài/bình luận/cảm xúc/sân/sổ ví khớp từng hàng. Hai giải có thay đổi trạng thái/liên kết nhóm trước lượt đối chiếu; báo cáo ghi rõ, không tự hoàn nguyên hoặc tuyên bố toàn bộ dữ liệu giải giống hệt bản sao lưu.
+
+
+## 21. Bàn giao giai đoạn 5 — local
+
+Đã hoàn thành phát triển, rà soát, kiểm tra và ghi bản Git riêng cho năm giai đoạn. [Báo cáo/kịch bản kiểm thử](23_kiem-thu-va-ban-giao.md) ghi các thay đổi, bằng chứng đạt, phần chưa kiểm tra và hướng dẫn công cụ dọn. Người dùng kiểm tra từ T01–T21 trước khi quyết định cho đẩy nhánh; không còn câu hỏi nghiệp vụ mới đang chờ trả lời sau C45.
+
+Các bản Git: nghiệp vụ `fb04f37`, giao diện mẫu `5f32788`, thiết kế `46d0f7b`, mã chức năng `70b5258`; bản bàn giao tài liệu là bước ghi tiếp theo. Working tree phải sạch sau bàn giao. Chưa đẩy nhánh, hợp nhất, triển khai, chạy lại seed dev hoặc thực hiện dọn dữ liệu hiện có. 30 kèo đủ điều kiện/46 bị chặn chỉ là kết quả xem trước, không phải số đã xóa.

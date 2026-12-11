@@ -1,0 +1,150 @@
+# Tìm bạn chơi — kiểm thử và bàn giao local
+
+Ngày: 11/12/2026, giờ Việt Nam. Nhánh: `feat/matchmaking-redesign`.
+
+Phạm vi được duyệt: phát triển, kiểm tra, rà soát và ghi bản Git tại local. Chưa đẩy nhánh, chưa triển khai máy chủ, chưa thực hiện dọn dữ liệu dev/máy chủ. Người dùng kiểm thử và đồng ý rồi mới đẩy mã. Nghiệp vụ tại [PRD §16](../features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), kỹ thuật tại [Tech Design §25](../features/matchmaking/matchmaking/tech-design.md#25-thiết-kế-lại-tìm-kèo--thiết-kế-được-duyệt-10122026), tiến độ tại [kế hoạch 23](23_thiet-ke-lai-tim-keo.md).
+
+## Các giai đoạn và bản Git local
+
+| Giai đoạn | Kết quả | Bản Git |
+|---|---|---|
+| 1 — Nghiệp vụ | Các lựa chọn C1–C45, PRD và kế hoạch đã ghi nhận | `fb04f37` |
+| 2 — Bản mẫu | Bản mẫu tiếng Việt, bố cục và hướng thị giác đã duyệt | `5f32788` |
+| 3 — Thiết kế | Bảng phí, quyền, API, nâng cấu trúc và ranh giới dữ liệu | `46d0f7b` |
+| 4 — Chức năng thật | Giao diện, dịch vụ, di trú, kiểm thử và công cụ dọn | `70b5258` |
+| 5 — Rà soát/bàn giao | Bằng chứng, kịch bản và hướng dẫn vận hành trong bản tài liệu hiện tại | Bản Git bàn giao kế tiếp |
+
+Giai đoạn phát triển local đã hoàn tất. Nghiệm thu của người dùng, đẩy nhánh/hợp nhất, triển khai và thực hiện dọn dữ liệu chưa diễn ra; không dùng trạng thái này để tự thực hiện các bước đó.
+
+## Những gì đã thay đổi
+
+| Phần | Kết quả |
+|---|---|
+| Tìm bạn chơi | Thẻ ưu tiên lịch, khu vực, trình độ, số tuyển và phí; lọc theo khu vực/ngày/giờ/trình; bỏ lọc loại đơn/đôi ở luồng mới |
+| Hẹn một buổi chơi | Lịch/khu vực → số người cần tuyển thêm → phí → lời nhắn/ảnh; xem trước, thao tác cố định cuối form, giữ nội dung khi lỗi; tiếng Việt, giờ 24 tiếng |
+| Sân | Chọn lịch đã thanh toán để điền thông tin, tự nhập sân ngoài hoặc chưa cập nhật; địa phương vẫn bắt buộc; sân không quyết định hiệu lực buổi chơi |
+| Người chơi | Gửi yêu cầu/lời mời chưa giữ suất; được nhận mới giữ suất; chốt không cần đủ người hoặc tối thiểu một khách; tuyển bổ sung trên cùng buổi |
+| Điều khoản | Lịch/tỉnh/phí khóa từ lần nhận người đầu tiên; đổi số tuyển không đổi mẫu số chia; người rời rồi vẫn giữ lịch sử khóa |
+| Chi phí | Một phí chung, phụ thu tối đa có điều kiện hoặc chia thực tế; thu trước là tùy chọn; số người chia gồm chủ và người ngoài tự khai |
+| Thu tiền | Thu ví từng người khi chủ chốt; thiếu ví báo hai phía và giữ suất. Chủ có thể xác nhận thu trực tiếp; bài thu trực tiếp vẫn cho người chơi chủ động trả ví |
+| Hoàn/nhận | Đã trả thì khóa tự rút; chủ loại trước giờ sẽ trả suất và tạo nghĩa vụ hoàn đúng nguồn. Chủ bấm nhận sau buổi, không lấy phần còn phải hoàn |
+| Kèo của tôi | Cần xử lý / Đang tuyển / Sắp chơi / Lịch sử, lọc chủ/thành viên, phân trang máy chủ; phân biệt chờ duyệt và lời mời; hủy yêu cầu từ danh sách |
+| Lịch sử | Kèo cũ vẫn đọc và quản lý theo nhánh cũ; đường tạo cũ yêu cầu tải lại. Ẩn gửi đánh giá mới trong luồng tìm người; giữ lịch sử và API đánh giá |
+| Dữ liệu | Một di trú bổ sung `0049`, bốn bảng mới; không đặt lại DB. Bỏ tạo kèo/đánh giá giao lưu trong bộ mẫu, giữ bước giải đấu. Công cụ dọn riêng, mặc định chỉ xem trước |
+
+## Cách mở để kiểm tra
+
+Dùng dữ liệu local hiện có, hai tài khoản Người chơi trong hai cửa sổ hoặc một cửa sổ ẩn danh. Không chạy lại dữ liệu mẫu để chuẩn bị kiểm tra.
+
+Từ thư mục gốc, mở hai terminal:
+
+```bash
+npm run dev --prefix backend
+```
+
+```bash
+npm run dev --prefix frontend
+```
+
+Mở địa chỉ Vite hiển thị, đăng nhập, vào `/matchmaking`. Khởi động lại tiến trình đang dùng mã cũ nếu vẫn thấy form “Loại kèo & sức chứa”. Kèo cũ vẫn có thông tin cũ; phải dùng nút **Hẹn một buổi chơi** để kiểm tra form mới.
+
+Buổi chơi đặt thời gian đủ xa theo cấu hình hiện hành. Dùng tài khoản thử và số tiền nhỏ khi kiểm tra ví local; không sửa số dư/sổ ví bằng SQL. Các ca sau giờ kết thúc có thể kiểm tra theo lịch thực; bộ kiểm thử tự động mô phỏng thời gian trên DB kiểm thử riêng để không cần đợi hoặc sửa dev.
+
+## Kịch bản người dùng kiểm thử
+
+Gọi A là chủ, B/C là bạn chơi. Chỉ ghi nhận thu/hoàn trực tiếp sau khi thực sự thu/hoàn trong buổi thử của nhóm.
+
+| Mã | Thao tác | Kết quả cần thấy |
+|---|---|---|
+| T01 | A mở form ở máy tính và điện thoại 390 px | Không còn loại kèo/sức chứa/tối thiểu/giá nam nữ; không chữ “booking”; nút cuối form bấm được, không bị nút trò chuyện che, không tràn ngang |
+| T02 | Nhập ngày, 22:00–00:00, khu vực, tuyển thêm 3, phí chung; để sân chưa cập nhật | Hợp lệ, buổi 2 tiếng qua ngày; lời hẹn hiển thị phí/người/buổi và tuyển thêm không tính chủ |
+| T03 | A chọn lịch sân đã thanh toán thuộc mình; sau đó thử tự nhập sân ngoài | Lịch có sẵn điền đúng ngày giờ/khu vực. Sân ngoài cho nhập tên/địa chỉ; không bắt đặt qua web |
+| T04 | Tạo chưa công khai, mở lại quản lý và mời B; sau đó công khai | Chủ xem được, B nhận lời đúng điều kiện đang xem; công khai không tạo buổi hoặc bảng phí thứ hai |
+| T05 | B xin tham gia, kiểm tra “Kèo của tôi”, hủy rồi đăng ký lại | Chờ duyệt chưa chiếm suất; hủy có xác nhận. Khi A duyệt mới tăng số được nhận |
+| T06 | Hai người tranh suất cuối; gửi lời mời đang chờ khi đã đủ | Chỉ một người được nhận; lời mời/yêu cầu đang chờ không giữ chỗ vượt số tuyển |
+| T07 | Sau lần nhận đầu, B rời rồi A sửa lịch/phí/tỉnh; thử tăng/giảm số tuyển | Điều khoản đã khóa vẫn khóa; số tuyển sửa được trước giờ nhưng không thấp hơn số khách đang được nhận; không tự đổi mẫu số chia |
+| T08 | A chốt khi không có khách hoặc chưa đủ số tuyển | Chốt được trước giờ; không yêu cầu sân, không tạo giao dịch tiền bằng 0 |
+| T09 | Thu qua ví: B đủ tiền, C thiếu, A chốt | B bị trừ đúng một lần, tiền chưa vào ví A; C giữ suất, C và A được báo lỗi. C nạp thêm không tự bị trừ; C chủ động trả hoặc A ghi thu trực tiếp |
+| T10 | A chọn tự thu trực tiếp, chốt, B bấm Thanh toán bằng ví | Không ai bị tự trừ lúc chốt. B chủ động trả ví thành công, tiền được giữ đến sau buổi. A không thể xác nhận thu trùng khoản đã trả |
+| T11 | B đã trả, tự rút; A loại B trước giờ | B không tự rút được. A loại sẽ trả suất ngay, không tự mở tuyển; nghĩa vụ hoàn đúng nguồn. B còn xem phần tiền riêng, không xem đội hình/nhóm riêng tư cũ |
+| T12 | A mở tuyển bổ sung, nhận C, chốt bổ sung; thử tới giờ chưa chốt người bổ sung | Giữ cùng buổi/trận, không thu lại người cũ. Người bổ sung đã nhận vẫn được chơi khi chưa chốt lượt mới; không tự thu lượt mới, trả chủ động hoặc ghi thu ngoài |
+| T13 | Chia thực tế, ban đầu chưa biết phí; nhận B rồi bật khoản thu trước | B được thông báo/nhìn thấy mức phải trả; không tự trừ ví B vì lúc đăng ký chưa biết giá. Đổi số tuyển không tự thay số người chia |
+| T14 | Sau buổi, A nhập tổng thực chi 100.000đ, số người chia 3, lưu và quyết toán | Khách mỗi người 33.333đ; chủ 33.334đ, hiển thị phần lẻ. Dư tạo hoàn đúng nguồn, thiếu phải chủ động thanh toán; không tự lấy thêm ví |
+| T15 | Phí chung 70.000đ, phụ thu tối đa 5.000đ có điều kiện; quyết toán sau buổi | Không thu phụ thu ngay lúc chốt; không cho vượt 5.000đ; đã quyết toán không sửa mức đó bằng cách gửi lại |
+| T16 | A bấm nhận trước giờ kết thúc; sau buổi chưa quyết toán thực chi; sau đủ điều kiện bấm nhận hai lần | Hai trường hợp đầu bị chặn. Khi đủ điều kiện chỉ nhận phần ví còn được nhận, không gồm thu ngoài/hoàn đang chờ và không cộng trùng |
+| T17 | Hủy lịch đặt sân đã gắn; hoặc vẫn chơi sân ngoài và không cập nhật web | Buổi v2 tiếp tục, không tự hủy/hoàn phí tham gia chỉ vì lịch sân bị hủy; không bắt có sân trên web mới kết thúc hoặc nhận tiền |
+| T18 | A hủy buổi trước giờ, có người trả ví và người trả ngoài | Buổi đóng, hoàn đủ phí tham gia từng nguồn; lịch đặt sân và chính sách hoàn sân xử lý riêng, không tính tiền sân vào phí lần nữa |
+| T19 | Chuyển bốn nhóm Kèo của tôi và bộ lọc vai trò | Mỗi buổi một dòng trong mỗi nhóm, không trùng Đang tuyển/Sắp chơi trước giờ; có lời mời, chờ duyệt, khoản phải thu/trả/hoàn; lịch sử còn tra được |
+| T20 | Mở `/feed`, bài chia sẻ, bình luận, cảm xúc, hồ sơ, sân, giải và kèo cũ | Cộng đồng vẫn chỉ là bài chia sẻ, không đổi giao diện thành form tuyển; dữ liệu và lịch sử cũ vẫn xem được; lịch sử đánh giá không mất |
+| T21 | Tắt mạng khi đăng hoặc xác nhận tiền, bật lại và thử lại; hai tab cùng thao tác | Không mất nội dung/ảnh; không tạo bài/thu/hoàn/nhận trùng. Dữ liệu đổi ở tab khác phải tải lại, không báo thành công giả |
+
+## Kiểm tra tự động đã thực hiện
+
+Chạy trên `badminton_test` hoặc DB tạm dành cho bộ mẫu, không đặt lại `badminton_db`. Các lượt có phần giao nhau; không cộng các số dưới thành tổng ca độc lập.
+
+| Nhóm | Bằng chứng đạt |
+|---|---|
+| Tạo/sửa/thành viên/tiến trình/phí/danh sách/công cụ dọn | 8 tệp, 42 ca ở lượt tích hợp; các ca bổ sung phí và danh sách được chạy lại bên dưới |
+| Chuyển đường tạo cũ và bài đăng/đăng ký lịch sử | 4 tệp, 66 ca |
+| Vòng đời kèo cũ | 31 ca đạt trong lượt tập trung; lỗi còn lại của lượt đó là kỳ vọng 403 thay vì hợp đồng giấu tài nguyên 404 ở ca mới, đã sửa và chạy lại đạt |
+| Phí, di trú và phép tính tiền, kể cả C45 và thử hoàn lại | 3 tệp, 26 ca |
+| Bốn nhóm cá nhân, yêu cầu đang chờ, nhiệm vụ thu trực tiếp | 4 ca |
+| Dữ liệu mẫu đơn giản | 1 ca thực sự tạo và kiểm tra DB tạm; không kèo mẫu, có giải đấu |
+| Trình duyệt | 53 ca, gồm API thật và các ca giả lập biên, 390/1280 px; Cộng đồng, lời mời và đường dẫn lịch sử |
+| Chất lượng mã | Biên dịch backend/frontend, lint và DS01 đạt; kiểm tra di trú 50 tệp, không phát sinh chênh schema |
+
+Chạy lại nhóm kiểm tra tính năng từ thư mục gốc:
+
+```bash
+npm test --prefix backend -- matchmaking-v2 matchmaking-redesign-schema matchmaking-cleanup matchmaking-fee-money
+```
+
+Dừng các tiến trình phát triển đang chiếm cổng 3000/5173 trước khi chạy trình duyệt. Trong terminal tại thư mục `frontend`, chạy:
+
+```bash
+npx playwright test --config playwright.matchmaking.config.ts
+```
+
+Lệnh trình duyệt này tự mở máy chủ kiểm thử và làm mới **DB kiểm thử**, không phải DB dev. Không chạy đồng thời với lượt Vitest tích hợp khác dùng cùng `badminton_test`.
+
+Frontend còn cảnh báo lint có sẵn và cảnh báo đồng bộ ảnh/chọn trình độ trong effect; không có lỗi lint. Vite còn cảnh báo gói lớn của ứng dụng hiện có; không thêm thư viện trong đợt này. Chưa kiểm tra mọi trang ngoài phạm vi hoặc thử trên máy chủ thật. Trước hợp nhất vẫn cần người cùng nhóm xem các tài liệu dùng chung/schema theo quy định dự án.
+
+## Dữ liệu được bảo vệ và phát hiện khi đối chiếu
+
+Đọc local sau triển khai: 48 tài khoản, 138 bài đăng (61 bài chia sẻ Cộng đồng, 76 bài tìm người cũ, 1 bài kết quả giải), 59 cơ sở sân, 246 sân con, 23 giải, 735 bút toán ví; chưa có buổi v2 do người dùng tự tạo. So với bản sao lưu trước 0049, nội dung toàn bộ hàng của users/posts/post_comments/post_reactions/facilities/courts/wallet_ledger_entries khớp; 148 bình luận và 474 cảm xúc giữ nguyên. Không chỉ đối chiếu số hàng.
+
+**Điểm cần biết:** hai giải ID 6 và 13 khác bản sao lưu ở trạng thái `OPEN_FOR_REGISTRATION → REGISTRATION_CLOSED`, phiên bản 2→3, thời điểm cập nhật và liên kết nhóm 26/27; thời điểm lưu là 10/12/2026 23:28 giờ Việt Nam, trước lượt đối chiếu này, phù hợp tiến trình đóng đăng ký/tạo nhóm tự động đang có. Chưa khẳng định nguyên nhân chỉ bằng dấu thời gian. Không có giải bị xóa/khởi tạo lại và mã nghiệp vụ giải/bộ mẫu giải không đổi trong đợt này; không tự sửa ngược các trạng thái đó. Bản sao lưu cũ vẫn được giữ.
+
+## Dọn kèo cũ và cách chạy về sau
+
+**Chưa thực hiện xóa trên dev hoặc máy chủ.** Xem trước dev với mốc 11/12/2026 00:00 +07 cho 30 kèo đủ điều kiện và 46 kèo bị chặn. Có tiền, đặt sân, nhóm chat, đánh giá/kết quả, ảnh/tệp, báo cáo hoặc liên kết chưa rõ thì chặn; không tự gỡ phụ thuộc cho xóa hết. Muốn xử lý 46 kèo này cần phân tích/duyệt phạm vi riêng, không tự xóa lịch sử tiền hoặc nhóm.
+
+Ở local, từ thư mục gốc, lệnh dưới **chỉ xem trước**; chọn tên tệp mới nếu tệp đã tồn tại:
+
+```bash
+npm run matchmaking:cleanup --prefix backend -- --before 2026-12-11T00:00:00+07:00 --out /tmp/matchmaking-cleanup-preview.json
+```
+
+Công cụ đọc kết nối hiện tại từ môi trường backend; phải kiểm tra `target` trong tệp trước thao tác. `eligible` là tập được đề xuất, `blocked` là các kèo không được xóa. Tệp chứa dấu nhận diện phụ thuộc, không chứa mật khẩu kết nối. Không sửa nội dung tệp để bỏ qua chặn.
+
+**Sau khi người dùng duyệt cụ thể tập dọn**, đã sao lưu và thử phục hồi thành công trên DB tạm, người vận hành tự chạy. Mẫu local dưới đây không được chạy chỉ vì đã đồng ý phát triển:
+
+```bash
+npm run matchmaking:cleanup --prefix backend -- --apply /tmp/matchmaking-cleanup-preview.json --confirm-database badminton_db --backup-file /duong-dan/ban-sao-luu-da-kiem-tra.dump
+```
+
+Công cụ chỉ kiểm tra tệp sao lưu tồn tại/không rỗng, không chứng minh khả năng phục hồi. Nếu dữ liệu/phụ thuộc đổi sau xem trước, giao dịch dừng và hoàn tác. Chạy lại tập đã xóa không quét thêm buổi mới. Không xóa tệp ảnh trên đĩa, tài khoản, sân, bài chia sẻ, giải, sổ ví hay tin nhắn.
+
+Sau khi người dùng test và cho phép đẩy nhánh, mã lên GitHub theo quy trình hiện có; yêu cầu hợp nhất chạy kiểm tra, cập nhật main mới kích hoạt triển khai. Quy trình đóng gói hiện tại chỉ mang `dist`, nên người vận hành tại thư mục backend của phiên bản đã triển khai dùng:
+
+```bash
+node dist/scripts/matchmaking-cleanup.js --before THOI_DIEM_ISO_CO_MUI_GIO --out /duong-dan/matchmaking-cleanup-preview.json
+```
+
+Nếu tập máy chủ đã được xem xét/duyệt, sao lưu đã thử phục hồi và ứng dụng đang ở cửa sổ bảo trì phù hợp:
+
+```bash
+node dist/scripts/matchmaking-cleanup.js --apply /duong-dan/matchmaking-cleanup-preview.json --confirm-database TEN_DB_MAY_CHU --backup-file /duong-dan/ban-sao-luu-da-kiem-tra.dump
+```
+
+Thay các giá trị mẫu bằng môi trường thật; không dùng tệp xem trước local cho máy chủ. Di trú cấu trúc là `node dist/db/migrate.js`, đã nằm trong hướng dẫn quy trình triển khai hiện có; kiểm tra nhật ký triển khai trước khi cân nhắc chạy tay. Không chạy seed/reset khi nâng cấp. Trợ lý chưa truy cập hoặc chạy bất kỳ lệnh nào trên máy chủ, và không gắn công cụ dọn vào quy trình tự động.
