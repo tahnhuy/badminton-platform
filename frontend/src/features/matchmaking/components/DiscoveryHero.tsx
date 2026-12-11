@@ -5,8 +5,10 @@ import heroImage from '@/assets/matchmaking-hero-v2.webp';
 
 /** Decorative court scene; the two actions retain their existing destinations and handlers. */
 export function DiscoveryHero({ onCreate }: { onCreate: () => void }) {
-  return <section aria-labelledby="discovery-title" className="relative isolate overflow-hidden border-b border-primary/10 bg-brand-light">
-    <img src={heroImage} alt="" aria-hidden="true" width={1920} height={640} fetchPriority="high" className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-auto max-w-none select-none mask-l-from-80% mask-l-to-100% sm:block" />
+  return <section aria-labelledby="discovery-title" className="relative isolate overflow-hidden">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden mask-l-from-80% mask-l-to-100% sm:block">
+      <img src={heroImage} alt="" width={1920} height={640} fetchPriority="high" className="block h-full w-auto max-w-none select-none mask-b-from-65% mask-b-to-100%" />
+    </div>
     <div className="relative mx-auto flex w-full max-w-360 items-center px-4 py-6 sm:min-h-64 sm:px-6 sm:py-8">
       <div className="w-full max-w-xl motion-safe:animate-rise motion-safe:[animation-duration:220ms] sm:max-w-md lg:max-w-xl">
         <p className="text-2xs font-bold uppercase tracking-[0.2em] text-primary">Ra sân cùng nhau</p>
@@ -18,6 +20,8 @@ export function DiscoveryHero({ onCreate }: { onCreate: () => void }) {
         </div>
       </div>
     </div>
-    <img src={heroImage} alt="" aria-hidden="true" width={1920} height={640} className="pointer-events-none block h-28 w-full object-cover object-right select-none sm:hidden" />
+    <div aria-hidden="true" className="pointer-events-none mask-t-from-85% mask-t-to-100% sm:hidden">
+      <img src={heroImage} alt="" width={1920} height={640} className="block h-28 w-full object-cover object-right select-none mask-b-from-65% mask-b-to-100%" />
+    </div>
   </section>;
 }
