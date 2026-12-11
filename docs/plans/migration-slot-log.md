@@ -42,7 +42,8 @@ Quy ước:
 | 0046 | `0046_administrative_locations.sql` | Applied in dev + test DB (2026-11-30) | Current province/ward catalog, reference codes, exact province backfill; original address preserved |
 | 0047 | `0047_booking_slot_step.sql` | Có trong develop (PR #53) | Seed `BOOKING_SLOT_STEP_MINUTES` (ghi bổ sung 2026-12-03) |
 | 0048 | `0048_facility_images_amenities.sql` | Applied in test DB (2026-12-03), nhánh `refactor/ui-wave-2` | Plan 20 F1: `facility_images`, `facilities.amenities`/`rules`, review kind `IMAGE_CHANGE`; additive |
-| 0049 | Chưa dùng — số kế tiếp | — | Task tiếp theo phải đăng ký tại đây trước khi merge |
+| 0049 | `0049_matchmaking_redesign_foundation.sql` | Đã áp dụng test + dev, `feat/matchmaking-redesign`, MM-32 | Bốn bảng phí/lịch sử sân và dữ liệu kèo phiên bản 2; người dùng duyệt ngày 10/12/2026; đã sao lưu, thử trên bản sao và giữ dữ liệu cũ |
+| 0050 | Chưa dùng — số kế tiếp | — | Kiểm tra lại trước khi đăng ký |
 
 ## Lịch sử cấp số
 

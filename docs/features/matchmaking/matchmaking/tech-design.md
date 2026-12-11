@@ -1,5 +1,7 @@
 # Matchmaking (Invitation-based) — Technical Design
 
+> Đợt làm lại 10/12/2026: **§25 đã được người dùng duyệt để triển khai** theo C1–C43. Bắt đầu giai đoạn 4; chưa dọn dữ liệu hoặc triển khai máy chủ.
+
 > Cập nhật được người dùng phê duyệt 2026-11-30: địa chỉ mới chọn tỉnh/thành → phường/xã từ danh mục, lưu mã, không nhập quận/huyện mới; quận/huyện cũ giữ tham khảo. Bộ lọc mới dùng mã tỉnh/phường; đề xuất lịch sử còn hiệu lực. Phần mô tả địa chỉ tự do/quận bắt buộc bên dưới được thay thế bởi `docs/features/platform/locations/tech-design.md` và phần Administrative locations của schema toàn cục.
 
 
@@ -1708,3 +1710,160 @@ Recruitment detail/actions/editing, applications, candidate search and invitatio
 ### D12 UI alignment — 2026-11-19
 
 The user approved showing the complete GROUP roster without inventing teams (teamNo is null); Singles/Doubles keep server-assigned teams. Leave copy distinguishes host cancellation with booking KEEP, GROUP member withdrawal/reopen, and Singles/Doubles member withdrawal/cancellation, including the existing payment/start restrictions. No endpoint, mutation, permission or state transition changed; frontend command/data hooks are retained. See the D12 migration handoff.
+
+## 25. Thiết kế lại Tìm kèo — thiết kế được duyệt 10/12/2026
+
+**Phạm vi:** thiết kế kỹ thuật theo [PRD §16](prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), C1–C43 của [kế hoạch 23](../../../plans/23_thiet-ke-lai-tim-keo.md#7-quyết-định-đã-xác-nhận-và-các-điểm-còn-mở). Người dùng đã đồng ý bản mẫu và yêu cầu tiếp tục. Phần này được người dùng duyệt (`Ready`) ngày 10/12/2026 để bắt đầu giai đoạn 4, gồm viết mã và nâng cấu trúc giữ dữ liệu trên môi trường phát triển. Chưa có quyền dọn/xóa dữ liệu hoặc triển khai máy chủ; thiết kế không phải bằng chứng mã đã chạy. Các mục cũ vẫn là hiện trạng cho dữ liệu cũ; không dùng nhãn được duyệt trong lịch sử để tự duyệt đợt mới. Cột, kiểu và ràng buộc dự kiến chỉ sở hữu tại [schema toàn cục §14](../../../architecture/database-schema.md#14-thay-đổi-dự-kiến-cho-tìm-kèo--bản-nháp-10122026).
+
+### 25.1. Kết quả đối chiếu mã và ranh giới
+
+| Thành phần đã đọc | Hiện trạng cần thay cho kèo mới |
+|---|---|
+| `RecruitmentService`, `RecruitmentPort`, validation và schema | Cố định đơn/đôi, sức chứa gồm chủ, nhóm có tối thiểu; khu vực gắn vào sân ngoài; phí là `costNote` |
+| `RecruitmentLifecycleService`, `recruitment-state`, repository | Điều kiện đủ người, tạo trận chờ sân, hủy do thiếu sân; mở lại có thể tác động cả danh sách |
+| `MatchmakingExpiryService`, `MatchBookingCancellationService` và đường hủy đặt sân | Nhiều điểm đồng bộ hủy kèo theo sân; sửa một nhánh không đủ |
+| `MatchBookingSplitService`, `booking_cost_shares` | Trừ ví cả nhóm trong một giao dịch đặt sân; bản ghi chỉ tồn tại sau thành công, không biểu diễn thu riêng/thất bại/thu ngoài |
+| `WalletService`, `WalletRepository`, `wallet.ts` | Có trừ/cộng tiền và giữ số dư; chưa có loại thu nhập chủ kèo. Giữ số dư không đồng nghĩa đã trừ tiền |
+| `post-visibility`, phần tạo bài Social, `router.tsx` | Bài dùng chung bảng, đường dẫn cũ còn được dùng; phải sửa theo nhánh `MATCH_FINDING`, không đổi Cộng đồng |
+
+Giữ kiến trúc lớp hiện có. Thêm dịch vụ xử lý phí và kho dữ liệu tương ứng trong nhóm Matchmaking; dùng hợp đồng qua `backend/src/contracts/` khi cần gọi Ví/Đặt sân/Thông báo. Không sửa nghiệp vụ ví trong thành phần giao diện. Tái sử dụng luồng tạo bài chuẩn `POST /api/v1/posts`, phiên đăng nhập, kiểm tra quyền, chống giả mạo yêu cầu và chuẩn phân trang hiện tại. `FREE` và `TOURNAMENT_RESULT` không đổi.
+
+### 25.2. Mô hình buổi, danh sách và tính tương thích
+
+1. Mỗi bài mới mang `flowVersion=2`. Giữ một bài → một yêu cầu → tối đa một trận đã tạo; mã yêu cầu là định danh buổi xuyên suốt. Không nhân đôi buổi khi tuyển bù.
+2. Dùng `recruitmentCount` riêng cho số tuyển thêm. Chủ không chiếm suất; `occupiedCount` chỉ đếm thành viên `ACCEPTED`. Các yêu cầu/lời mời chờ không giữ chỗ. Không tái sử dụng sức chứa cũ rồi cộng/trừ một trên giao diện.
+3. Đề xuất kỹ thuật lưu trận giao lưu mới bằng `GROUP`, đội để trống. Đây là biểu diễn nội bộ để dùng lại `MatchModule`, không khôi phục bộ chọn loại kèo hoặc giới hạn tối thiểu cũ. Phải kiểm tra mọi nơi dùng `GROUP` trước khi triển khai; nhánh giải đấu giữ nguyên.
+4. Lần nhận người đầu đặt `termsLockedAt` một lần. Sau khi người đó rời vẫn không mở lại sửa lịch/tỉnh/phí cơ bản/hình thức thu bài. Số tuyển được đổi trước giờ chơi, không dưới số đang giữ; không đổi mẫu số chia chi phí theo số tuyển. Khi chưa từng có người được nhận mà đã có trận do chốt 0 người, nếu sửa lịch hợp lệ phải cập nhật cả lịch trận trong cùng giao dịch.
+5. Trạng thái yêu cầu hiện có giữ `OPEN`, `MATCHED`, `EXPIRED`, `CANCELLED`. Trạng thái tuyển mở/đóng được tách bằng `recruitmentOpen`; không đưa kèo `MATCHED` về `OPEN` chỉ để tuyển bù. Thành viên lưu dấu đã được chốt riêng bằng `closedRevision`; tuyển bù tăng lượt chốt và chỉ xử lý thành viên chưa chốt.
+6. Lần chốt đầu tạo trận `CONFIRMED` kể cả chưa cập nhật sân hoặc chưa nhận ai khác; chỉ có chủ vẫn hợp lệ. Không gọi kiểm tra đủ người/chờ sân cũ cho phiên bản mới. Khi tuyển bù đã có trận, người được nhận được đồng bộ thành viên trận, nhưng không đồng nghĩa đã chốt/đã trả phí.
+7. Đến giờ: chưa từng chốt thì hết hạn theo quy tắc hiện có; đã từng chốt thì ngừng tuyển và diễn ra bình thường. Theo C43, người nhận bổ sung nhưng chưa chốt vẫn ở trong buổi, không bị loại hoặc tự thu tiền; sau đó người chơi chủ động trả hoặc chủ xác nhận thu ngoài. Bắt đầu/kết thúc không xét địa điểm.
+8. Vào lại sau khi rời dùng lượt tham gia mới. Khoản đã thu/đang hoàn của lượt cũ vẫn gắn đúng lượt cũ; không dùng lại để tuyên bố lượt mới đã trả. Không tự khôi phục quyền nhóm chat ngoài quyết định hiện có.
+
+### 25.3. Lịch, khu vực và liên kết lịch đặt sân
+
+- Dùng thời điểm có múi giờ; hợp đồng nhận `startAt` và thời lượng phút, giao diện chuyển từ lịch/giờ Việt Nam. Giữ khoảng thời gian nửa mở và kiểm tra trùng lịch ở mọi đường nhận người, không chỉ khi chốt. Không áp giới hạn thời lượng theo đơn/đôi cũ cho phiên bản mới; kiểm tra theo ràng buộc thời lượng của schema. Hiển thị ngày/tháng/năm, giờ 24 giờ.
+- Khu vực có mã tỉnh bắt buộc, mã phường tùy chọn, độc lập với sân. Kiểm tra mã và quan hệ cha–con qua danh mục hiện có; không suy đoán mã địa phương cũ hoặc dùng chuỗi rỗng giả mã.
+- Tạo từ lịch đã đặt chỉ nhận mã lịch thuộc chủ, đã trả và còn hiệu lực, không thuộc giải hoặc kèo khác; máy chủ đọc lại lịch/địa chỉ. Sau lần nhận đầu chỉ gắn sân phù hợp lịch/tỉnh đã khóa. Không tin thời gian/giá do trình duyệt tự điền.
+- Lịch đặt sân bị hủy vẫn được giữ trong lịch sử liên kết; kèo tiếp tục, không tự hoàn phí tham gia. Cột liên kết hiện tại chỉ biểu diễn sân đang dùng, lịch sử có bảng liên kết riêng để đổi sân mà không mất mã lịch cũ.
+- Sửa cả đồng bộ khi hủy, đối chiếu nền và các câu SQL hủy do thiếu sân để phân biệt phiên bản. Tác vụ hủy đặt sân cũ không được tác động kèo mới. Chủ hủy kèo vẫn giữ lựa chọn xử lý lịch đặt sân hiện có; yêu cầu hủy sân phải theo chính sách của Đặt sân, tách với hoàn phí tham gia.
+- Không cung cấp thao tác đặt sân trừ ví cả nhóm cho kèo mới. Điểm gọi cũ chỉ phục vụ tương thích lịch sử đã có, không tự cấp quyền trừ ví cho phiên bản mới.
+
+### 25.4. Phí, bảng chia và công thức
+
+Nguồn sân (`BOOKING`/`EXTERNAL`/chưa cập nhật), mô hình phí (`FIXED`/`ACTUAL`) và hình thức thu (`WALLET`/`DIRECT`) độc lập. Các mã này là định danh kỹ thuật, mọi nhãn/thông báo hiển thị bằng tiếng Việt. Tiền truyền bằng chuỗi thập phân; phí mới là số đồng nguyên không âm, tính bằng số nguyên lớn. Chuyển sang định dạng của Ví tại ranh giới dịch vụ; không dùng số thực hoặc làm tròn lại khi hiển thị. Dữ liệu ví cũ có phần thập phân giữ nguyên.
+
+**Phí chung:** chụp báo giá tại thao tác đồng ý của người chơi: lúc gửi đăng ký hoặc chấp nhận lời mời. Chủ duyệt đăng ký không được ghi đè báo giá đó bằng giá đã sửa sau này. Dòng phí của đăng ký đang chờ không giữ suất, không phải khoản đến hạn và không cho thanh toán. Ý định tự thu chỉ tạo khi chốt; nếu mức phải thu khác báo giá người chơi đã đồng ý hoặc lúc đăng ký chưa biết giá, phải để người chơi chủ động thanh toán, không tự trừ ví. Trường hợp C43 cho phép người chơi chủ động trả sau giờ bắt đầu dù chưa chốt bổ sung, không giả một lượt chốt tự động. Phụ thu tối đa và điều kiện nằm riêng, không thu trước mức trần. Nếu phát sinh khoản bổ sung thì tạo phần phải trả mới trong giới hạn công bố, không sửa giao dịch cũ hoặc tự trừ ví khoản bổ sung.
+
+Thông tin đọc phiên bản 2 trả `version`, `termsLocked`, `playArea` (mã/tên tỉnh và phường), số tuyển/đang giữ/còn tuyển và phí có cấu trúc. Giữ `area` dạng chuỗi cho bên đọc cũ. Đăng ký và chấp nhận lời mời phiên bản 2 phải gửi `expectedVersion` của yêu cầu để kiểm tra mức phí/điều khoản người chơi đang thấy; phiên bản cũ giữ hợp đồng hiện tại. Nhận người đặt dấu khóa điều khoản nhưng không tự tăng phiên bản giá khi không thay điều khoản.
+
+**Chia thực tế:** không thu trước nếu chủ không mở công cụ tính trước. Chủ nhập tổng sân/cầu/khoản khác và số người để chia, gồm chủ và người ngoài hệ thống theo C26/C41. Không bắt người ngoài đăng ký; phần ngoài có dòng kê khai, không có ví hoặc quyền trò chuyện giả. Các khoản ứng hộ giữa bạn bè tự đối trừ ngoài theo C41, không thêm cơ chế hoàn ứng nhiều người.
+
+Với tổng `T` đồng, số người `n >= 1`: mỗi người khác chịu `q = floor(T/n)`; chủ chịu `q + (T mod n)` theo C42. Tổng các phần luôn bằng T; hiển thị phần lẻ chủ chịu. Nếu n = 1 thì chủ chịu toàn bộ, không tạo khoản thu cho chính chủ. Dòng ngoài hệ thống dùng cùng phần chia nhưng do chủ tự thu/hoàn. Khi nhập thực chi/số chia, tập dòng phải khớp số người khai; không tự tăng/giảm mẫu số theo số tuyển hoặc lượt rời/nhận người.
+
+Chủ xem trước rồi xác nhận quyết toán bằng phiên bản bảng tính. Việc xác nhận cố định thực chi/phần mỗi người và tạo nghĩa vụ chênh lệch, không tuyên bố mọi khoản đã trả/hoàn xong. Thiếu: người chơi chủ động trả thêm hoặc chủ xác nhận thu ngoài; thừa: tạo hoàn theo nguồn thực nhận. Không mở chức năng sửa lịch sử xác nhận hoặc sửa lại quyết toán đã thực hiện; nếu cần bổ sung quyền đó phải hỏi riêng.
+
+### 25.5. Tiền thu đang giữ, hoàn và nhận của chủ
+
+- Thu ví thành công = `WalletService.debit` và ghi nhận thu trong cùng giao dịch dữ liệu. Chưa cộng cho chủ. Không chỉ tạo `wallet_holds` trên ví người chơi rồi báo đã trừ, cũng không cộng chủ trước rồi cố dùng khoản giữ để giả thời điểm nhận.
+- Tái sử dụng tài khoản/sổ ví hiện có; bảng phí chỉ ghi nghĩa vụ và nguồn giao dịch, không là ví thứ hai hay số dư được chi tiêu. Không tạo tài khoản hệ thống giả. Đối chiếu tiền đang giữ từ các lần thu/hoàn/nhận đã ghi sổ.
+- Khoản thu ngoài không có bút toán ví. Chủ xác nhận theo người/số tiền đang phải trả và phiên bản hiện tại; xác nhận không phải bằng chứng ngân hàng. Một lượt xác nhận không được thu quá số còn phải trả hoặc đồng thời với một lần thu ví đã thắng.
+- Loại trước giờ chơi: đổi thành viên, trả suất, tạo đủ nghĩa vụ hoàn và thu hồi quyền nhóm liên kết trong một giao dịch; không chờ chuyển tiền hoàn mới trả suất. Tiến trình hoàn xử lý riêng, đúng nguồn của từng lần thu. Người còn chờ hoàn vẫn có quyền đọc phần tiền của chính mình, không có quyền xem nhóm hoặc dữ liệu người khác.
+- Hoàn ví dùng `REFUND`, tham chiếu lần thu gốc, số tiền không vượt phần chưa hoàn của lần đó. Hoàn ngoài do chủ thực hiện rồi ghi nhận; không sinh khoản cộng ví. Các khoản chờ/lỗi hoàn vẫn được trừ khỏi phần chủ có thể nhận.
+- Chủ hủy toàn bộ trước giờ chơi: hoàn đủ tiền đã thu theo nguồn, không xóa lịch sử. Tiền đặt sân và phí tham gia có nguồn/giới hạn hoàn độc lập.
+- Số ví còn có thể nhận = thu ví thành công − hoàn ví đã thành công − nghĩa vụ hoàn ví chưa hoàn thành − phần đã chuyển cho chủ. Kiểm tra không âm, không vượt phần thực sự thuộc chủ; thu ngoài không cộng vào công thức này.
+- Nhận chỉ sau `startAt + durationMinutes`, buổi không hủy, bảng chia đã quyết toán nếu dùng chia thực tế. Máy chủ dùng giờ của mình và đọc lại dữ liệu trong giao dịch. Không yêu cầu sân, không bắt tất cả người chưa trả phải trả xong mới chuyển phần đã đủ điều kiện của người khác.
+- Chủ bấm nhận mới gọi `WalletService.credit` với loại mới dự kiến `MATCHMAKING_EARNING`. Mỗi lần nhận chỉ lấy phần chưa chuyển, chống nhận hai lần; số tiền cần hoàn vẫn được giữ. Đây là chuyển khoản thu nhập vào ví, không phải yêu cầu rút ra ngân hàng và không thay chính sách duyệt rút tiền của Quản trị viên.
+- Mọi thao tác số tiền bằng 0 chỉ cập nhật nghĩa vụ/trạng thái phù hợp, không gọi dịch vụ Ví vốn yêu cầu số tiền dương.
+
+### 25.6. Hợp đồng giao diện lập trình dự kiến
+
+Tất cả dưới `/api/v1`; giữ khuôn trả `data`, lỗi hiện tại và `meta` phân trang. Yêu cầu ghi có phiên đăng nhập, vai trò Player, kiểm tra chủ/người trả theo ngữ cảnh, chống giả mạo và định danh thao tác để chống lặp. Bảng dưới là hợp đồng đã duyệt; mã local đã triển khai theo ghi nhận §25.11, chưa triển khai máy chủ.
+
+| Thao tác | Đường dẫn/phần mở rộng dự kiến | Điều kiện và kết quả |
+|---|---|---|
+| Tạo bài | `POST /posts`, nhánh `MATCH_FINDING` | `recruitment.modelVersion=2`, lịch, khu vực, `recruitmentCount`, trình, nguồn sân, `feeModel`, `baseFee`, phụ thu và `collectionMethod`; ảnh/nội dung/công khai theo hợp đồng bài hiện có |
+| Danh sách tìm kèo | Luồng đọc bài `MATCH_FINDING` hiện có | Khu vực/mốc thời gian/trình, suất tính từ thành viên; dữ liệu phí có đơn vị, không trả thiếu giá thành 0 |
+| Xem/sửa | `GET/PATCH /matchmaking-requests/:id` | Thêm tiến trình buổi/tuyển/thu riêng; trả quyền thao tác và lý do bị khóa; sửa theo phiên bản, khóa lịch/tỉnh/phí từ `termsLockedAt` |
+| Chốt | `POST /matchmaking-requests/:id/close` | Tạo/giữ cùng trận, tăng lượt chốt, tạo nghĩa vụ/ý định thu riêng từng người chưa chốt; trả lượt chốt và trạng thái xử lý tiền, không báo tất cả đã trả |
+| Tuyển bù | `POST /matchmaking-requests/:id/reopen` | Chủ, trước giờ, buổi đã chốt; mở tuyển trên cùng buổi, giữ mốc chốt thành viên cũ |
+| Xin vào/mời/nhận/rút/loại | Các điểm gọi hiện có | Dùng số tuyển mới, lịch trùng và quyền theo phí của chính lượt tham gia, không lấy thanh toán sân của chủ để khóa cả nhóm |
+| Xem tiền | `GET /matchmaking-requests/:id/fees` | Chủ xem bảng; người chơi chỉ phần của mình, kể cả đã bị loại còn nghĩa vụ hoàn; quyền ngoài hệ thống không được giả bằng tài khoản |
+| Thu trực tiếp | `POST /matchmaking-requests/:id/fees/:shareId/receipts` | Chủ xác nhận số tiền còn phải thu, nguồn `DIRECT`; chống đua với thu ví, không cho sửa/xóa lịch sử xác nhận |
+| Người chơi trả ví | `POST /matchmaking-requests/:id/fees/:shareId/payments` | Chính người phải trả, xác nhận số còn nợ và phiên bản; dùng cho trả lại sau lỗi, trả sau tuyển bù C43 hoặc trả thêm. Không tự trừ khi nạp ví |
+| Lập bảng chia | `PUT /matchmaking-requests/:id/bill` | Chủ nhập ước tính/thực chi/số chia; xem trước chưa ghi tiền. Không tự đổi phí chung đã khóa |
+| Quyết toán | `POST /matchmaking-requests/:id/bill/finalize` | Chủ xác nhận bảng tính đang xem; cố định thực chi, tạo phần cần trả thêm/hoàn; không tự thu phần thiếu |
+| Hoàn ngoài | `POST /matchmaking-requests/:id/refunds/:operationId/confirm` | Chủ ghi nhận đã hoàn khoản trực tiếp đang chờ; không sửa thu ví thành thu ngoài hoặc báo hệ thống đã chuyển tiền |
+| Chủ nhận | `POST /matchmaking-requests/:id/earnings` | Tính lại phần đủ điều kiện, kiểm tra phiên bản và mã thao tác; trả kết quả có bút toán ví |
+| Kèo của tôi | `GET /matchmaking-requests`, thêm tham số nhóm | `action_required`, `recruiting`, `upcoming`, `history`; một dòng mỗi buổi, nhiệm vụ có thể giao tiến trình |
+
+Yêu cầu tiền nhận `clientRequestId` và `expectedVersion`; máy chủ chụp nội dung thao tác, cùng mã/cùng nội dung trả kết quả cũ, cùng mã/khác nội dung trả 409. Lượt thu khi chốt có khóa nghiệp vụ `(shareId, closedRevision, CHARGE)` ổn định ngay cả khi người dùng gửi mã yêu cầu mới. Mã chống lặp bút toán tham chiếu mã thao tác tiền; không chỉ dựa vào mã do trình duyệt sinh. Các mã lỗi mới nằm trong nhóm `MATCHMAKING_*`, thông điệp bằng tiếng Việt; không đổi mã lỗi Ví hiện có hoặc gửi lỗi cơ sở dữ liệu thô.
+
+### 25.7. Giao dịch, thứ tự khóa và tiến trình nền
+
+**Chốt không phải giao dịch thu cả nhóm:** trong giao dịch danh sách, khóa đủ người/yêu cầu/thành viên/trận, ghi lượt chốt và tạo các ý định thu bền vững. Sau khi lưu, tiến trình xử lý từng người bằng giao dịch riêng. Dừng giữa chừng được phục hồi từ ý định đã lưu; không dựa vào bộ nhớ hoặc một lời gọi sau lưu dễ mất. Người chơi thiếu ví không làm hoàn tác người đã trả.
+
+Thứ tự dự kiến mở rộng §24.7 cho các đường bị ảnh hưởng: người dùng (10) → hồ sơ (20, nếu cần) → yêu cầu (30) → thành viên (40) → trận/người chơi (50) → bảng phí (51) → phần từng người (52) → thao tác tiền (53) → công việc hủy cũ (55, nếu cần) → đặt sân (80, chỉ khi thực sự gắn/hủy) → lịch sử liên kết sân (81) → tài khoản ví (86) → khoản giữ ví (87, các dịch vụ cũ) → sổ ví (88) → hội thoại (90)/thành viên (95) → bài (100). Cùng bảng khóa theo khóa chính tăng dần. Tiền phí không cần khóa đặt sân chỉ để trả hoặc nhận.
+
+Đây là bổ sung dự kiến cho đường mới, không tuyên bố các đường cũ đã tuân thủ. Trước triển khai phải đối chiếu thu đặt sân/giải, hoàn, thu nhập chủ sân, rút tiền và xử lý thông báo; không đổi thứ tự ở riêng một dịch vụ rồi coi an toàn. Bao gồm khóa ngầm khóa ngoại và bản ghi mới. Bộ người cần khóa phải có cả người đã rời đang được hoàn, chủ và người nhận thông báo; chụp trước/đọc lại, tập thay đổi thì thử lại toàn giao dịch trước khi ghi.
+
+| Giao dịch | Phạm vi nguyên tử và xử lý lỗi |
+|---|---|
+| Nhận người/sửa số tuyển | Kiểm tra lịch/suất dưới khóa chung; hai người tranh suất cuối chỉ một người được nhận; không chạm ví |
+| Chốt | Trận/lượt chốt/ý định thu/thông báo được lưu cùng nhau; không gọi trừ ví cả nhóm trong giao dịch này |
+| Thu một người | Kiểm tra quyền, lượt, phần chưa trả, trạng thái thành viên; trừ ví + bút toán + kết quả thu + thông báo cùng giao dịch. Đã thu ngoài/đã loại thì không thu lại |
+| Thiếu ví | Không ghi bút toán; lưu kết quả thất bại và thông báo cho cả chủ/người chơi. Không tự chạy lại khi người đó vừa nạp tiền |
+| Loại/hủy | Trả suất/đánh dấu rời, tạo nghĩa vụ hoàn, thu hồi nhóm liên kết cùng giao dịch; không cần hoàn tiền thành công ngay |
+| Hoàn một khoản | Khóa phần tiền/lần thu gốc, kiểm tra giới hạn nguồn, cộng ví và đánh dấu hoàn cùng giao dịch; chạy lại trả kết quả cũ |
+| Nhận tiền | Khóa bảng phí/phần liên quan và ví chủ; kiểm tra giờ, quyết toán, khoản chờ hoàn; cộng ví và ghi lần nhận cùng giao dịch |
+
+Ý định thu chỉ được tự thực hiện lần đầu do chủ bấm chốt; lỗi thiếu tiền là kết quả cần người dùng xử lý. Lỗi kỹ thuật được thử lại có giới hạn theo cùng ý định, không sinh lần thu mới; tiến trình nhận bản ghi bằng khóa không chờ, ghi mã nhận việc/thời hạn trong giao dịch ngắn, rồi xử lý bằng giao dịch theo thứ tự trên. Nhận lại sau thời hạn phải có mã mới; kiểm tra mã và trạng thái dưới khóa trước ghi tiền, không để người xử lý cũ ghi đè kết quả mới. Tránh ghi thất bại bằng giao dịch đã bị cơ sở dữ liệu đánh dấu lỗi: hoàn tác rồi khóa/đọc lại trước khi ghi kết quả, không ghi đè thành công của luồng cạnh tranh.
+
+Ý định chưa thu hết hiệu lực do đã trả trực tiếp, bị loại hoặc bảng tính đã thay đổi phải chuyển `CANCELLED` dưới cùng khóa phần người; không để tiến trình chạy muộn thu mức cũ. Khi người chơi trả chủ động, tạo/đọc đúng nghĩa vụ hiện hành và kiểm tra số còn nợ, không khôi phục một ý định có số tiền cũ. Thao tác thành công không được chuyển sang hủy.
+
+Thông báo mới tối thiểu: thu thành công, thu thất bại cho cả hai bên, cần trả thêm, khoản hoàn đang xử lý/hoàn xong và chủ nhận tiền. Lưu bằng `NotificationService` trong giao dịch thay đổi, khóa chống trùng gắn mã thao tác + người nhận. Gửi sự kiện giao diện sau lưu; lỗi gửi không chạy lại giao dịch tiền. Không gửi tin nhắn tự động thay người dùng.
+
+### 25.8. Giao diện thật và đường dẫn cũ
+
+Đề xuất dùng `/matchmaking` cho khám phá, `/matchmaking/activity` làm Kèo của tôi với tham số nhóm, `/matchmaking/requests/:requestId` làm chi tiết theo quyền và đường con `/fees` cho chi phí. Thêm đường chi phí vào bản đồ đường dẫn frontend khi triển khai; hash của bản mẫu không được dùng như hợp đồng. Các đường `/posts/:postId`, `/matchmaking/matches/:matchId`, danh sách trận/lời mời cũ tra được định danh buổi rồi dẫn tới đúng trang/quyền; giải đấu và bài Cộng đồng không bị chuyển hướng theo quy tắc này.
+
+Bốn nhóm: Cần xử lý gồm yêu cầu/lời mời đang chờ, khoản cần trả/hoàn/quyết toán/nhận; Đang tuyển gồm bài đang nhận người trước giờ, kể cả tuyển bù; Sắp chơi gồm buổi đã chốt không đang tuyển và buổi đang chơi; Lịch sử gồm kết thúc/hủy/hết hạn. Ba nhóm tiến trình không nhân đôi cùng buổi; nhiệm vụ có thể giao với tiến trình. Đếm/lọc/phân trang từ máy chủ theo cùng điều kiện, sắp lịch gần nhất cho buổi tới, lịch giảm dần cho lịch sử, có mã buổi làm khóa sắp ổn định. Không hợp nhất hai danh sách phân trang riêng ở trình duyệt.
+
+Tách phần trình bày mới theo feature và dùng thư viện đã có; không sao chép mã mẫu tính tiền. Tất cả nhãn/hướng dẫn/lỗi và lựa chọn ngày giờ bằng tiếng Việt. Dùng bộ chọn địa phương chung, mẫu biểu RHF/Zod, hộp thoại/bảng trượt Radix, thông báo Sonner và hiệu ứng Motion theo DS01. Không sửa thành phần dùng chung nếu làm đổi trang Cộng đồng; ẩn gửi đánh giá mới trên màn kèo, không khóa điểm gọi đánh giá hoặc xóa lịch sử khi chưa có yêu cầu riêng.
+
+### 25.9. Nâng cấu trúc, dọn dữ liệu và vận hành
+
+1. Ghi nhận bản di trú đã áp dụng, sao lưu và kiểm tra phục hồi trên bản sao trước thay đổi. Không sửa tập tin di trú đã chạy, không cập nhật dấu kiểm để bỏ qua lỗi, không chốt số di trú từ ghi chú lịch sử; lấy số kế tiếp tại thời điểm triển khai.
+2. Nâng cấu trúc theo cách giữ dữ liệu: đánh dấu hàng hiện có là phiên bản 1, thêm cột/bảng/ràng buộc theo nhánh phiên bản. Không suy đoán phí từ mô tả, số tuyển từ nhóm cũ, địa phương thiếu mã hoặc giao dịch đã thu ngoài.
+3. Mã ứng dụng mới chỉ tạo phiên bản 2. Đường cũ vẫn đọc lịch sử phiên bản 1; không cho trình duyệt cũ tạo kèo bằng dữ liệu cũ rồi lặng lẽ diễn giải thành mô hình mới. Phản hồi yêu cầu tải lại bằng tiếng Việt. Các tiến trình tài chính cũ còn nghĩa vụ vẫn hoạt động, tách khỏi tiền mới; không chuyển khoản thu cũ thành phí mới hoặc thu hai lần.
+4. Công cụ dọn riêng, mặc định chỉ xem trước; chụp tập mã/số lượng, tên cơ sở dữ liệu, mốc cắt trước thời điểm chuyển đổi và dấu nhận diện tập dọn. Mỗi hàng muốn xóa phải là kèo phiên bản 1 trong tập đã duyệt; chạy lại không quét thêm kèo mới vừa tạo.
+5. Kiểm kê liên kết đến bài, ảnh, thành viên, trận, lịch đặt sân, tiền, đánh giá, nhóm trò chuyện. Trận thuộc giải, bài chia sẻ/kết quả giải, tài khoản, sân, sổ tiền, lịch đặt sân, tin nhắn và nghĩa vụ chưa rõ đều chặn xóa lan; không dùng xóa dây chuyền. Không coi tất cả trận hoặc bài là dữ liệu tìm kèo.
+6. Thực hiện chỉ trên tập đã xem trước/được duyệt và kiểm tra lại dưới khóa; nếu phụ thuộc thay đổi thì dừng, báo lại, không tự bỏ qua. Tệp ảnh dùng chung kiểm tra quyền sở hữu/tham chiếu; không xóa thư mục tải lên hàng loạt. Trường hợp có tiền/chat/đánh giá được liệt kê riêng để người dùng quyết định, không tự xóa hoặc chuyển lịch sử.
+7. Chạy thử nâng cấp và dọn trên bản sao/dev theo cùng quy trình dự kiến dùng máy chủ, kiểm kê dữ liệu được bảo vệ trước/sau. Máy chủ chỉ thực hiện sau lần cho phép riêng. Dọn không nằm trong di trú, lúc khởi động ứng dụng hoặc khi đưa mã lên.
+8. Bộ dữ liệu mẫu ngừng tạo kèo mới; không chạy lại bộ dữ liệu mẫu để làm mới tài khoản/sân/Cộng đồng/giải. Cơ sở dữ liệu kiểm thử cô lập có dữ liệu kiểm thử cần thiết, không thay thế kiểm chứng nâng cấp dev.
+
+### 25.10. Kiểm chứng bắt buộc và phần chưa thực hiện
+
+- Ánh xạ MM-R01–MM-R28 của PRD vào kiểm thử dịch vụ/tích hợp; dùng cơ sở dữ liệu kiểm thử riêng. Mỗi phần chức năng phải được kiểm chứng ngay khi triển khai, không đợi tới giai đoạn cuối.
+- Tranh suất cuối, sửa số tuyển đồng thời nhận người, nhận rồi rời vẫn khóa điều khoản; chốt 0 người; chốt lặp; tuyển bù không tạo trận/thu lại người cũ; C43 đúng khi tiến trình nền chạy trễ hoặc chạy lại.
+- Thu ví đấu với xác nhận ngoài/loại/hủy, thiếu ví một người không hoàn tác người khác, khởi động lại sau từng bước, mã yêu cầu mới không thu lại nghĩa vụ cũ, cùng mã khác nội dung bị từ chối.
+- Hoàn đúng nguồn/số tiền, lỗi hoàn vẫn giữ nghĩa vụ, hoàn đấu với nhận tiền, nhận hai lần, trước/sau giờ, bảng chia chưa quyết toán, thiếu sân hoặc lịch đặt sân bị hủy; không tạo bút toán 0 hoặc tiền giả từ khoản thu ngoài.
+- Chia 100.000đ/3 ra 33.333đ, 33.333đ và 33.334đ cho chủ; tổng khớp; trường hợp n=1, người ngoài, thực chi tăng/giảm, đổi số tuyển không đổi mẫu số, số âm/phần thập phân không hợp lệ cho phí mới.
+- Đối chiếu không mất bài Cộng đồng/ảnh/bình luận/cảm xúc, tài khoản, sân, giải và lịch sử sổ ví; các đường dẫn cũ đúng quyền; không ẩn thay đổi nghiệp vụ trong thay đổi giao diện.
+- Lint, biên dịch, kiểm tra giao diện theo DS01 và các luồng trình duyệt với máy chủ thật trên dữ liệu kiểm thử; mẫu chỉ dùng để kiểm tra bố cục, không thay bằng chứng giao dịch.
+
+**Lịch sử lượt thiết kế:** người dùng đã duyệt §25 và cho thực hiện ở local. Trạng thái mã, nâng cấu trúc và kiểm chứng hiện hành tại §25.11; quyền dọn dữ liệu/đẩy mã/triển khai vẫn riêng biệt.
+
+
+### 25.11. Hợp đồng đã triển khai ở local — 11/12/2026
+
+- Di trú `0049_matchmaking_redesign_foundation.sql` thêm bốn bảng phí/liên kết sân và các cột nhánh phiên bản; kèo cũ mặc định phiên bản 1, không suy diễn lại tiền. Đã áp dụng test/dev theo quy trình sao lưu/phục hồi; không sửa bản di trú đã chạy. Schema §14 là nguồn cấu trúc duy nhất.
+- Tạo mới qua `POST /posts` yêu cầu `recruitment.modelVersion=2`. `POST /matchmaking-requests` tạo cũ trả 410; không còn lớp kiểm tra body cũ chặn trước phản hồi này. Lượt gửi lại bài cũ đã tồn tại được đối chiếu khóa/nội dung chống lặp trước khi chặn tạo mới. Đọc, xử lý lịch sử v1 giữ nguyên.
+- `PATCH` thông tin và `PUT .../court` yêu cầu `modelVersion:2, expectedVersion` của **yêu cầu tuyển**. Xin tham gia và nhận lời mời v2 yêu cầu phiên bản điều kiện đã xem; không lấy phiên bản mới ngầm để đồng ý thay người chơi. Chấp thuận yêu cầu dùng báo giá tại lúc xin, không đổi theo thời điểm chủ duyệt.
+- Lệnh trả ví/ghi thu ngoài/xác nhận hoàn/nhận tiền dùng `expectedVersion` của **bảng phí**, `clientRequestId` UUID và `amount` là chuỗi số đồng nguyên. Khóa dùng lại với nội dung khác trả xung đột. Gọi `POST .../refunds/:operationId/retry` chỉ thử lại đúng khoản hoàn ví lỗi; định danh khoản hoàn giữ nguyên, không tạo khoản hoàn mới hoặc đổi nguồn. Lệnh đang chờ/đã xong trả trạng thái hiện tại. `bill` dùng phiên bản bảng phí; quyết toán lặp không được thay mức phụ thu đã chốt.
+- Tiến trình ý định phí chạy mỗi 5 giây, có khóa nhận việc lưu DB và hạn 2 phút; lần chạy bị mất quyền nhận việc không được ghi tiền. Lỗi kỹ thuật thử lại có giới hạn 5 lần; thiếu ví ghi thất bại và thông báo hai phía, không tự thử lại khi nạp tiền. Các phép ghi ví và giao dịch phí cùng transaction, khóa chống lặp dựa vào ID thao tác tiền.
+- C44: bật thu trước muộn không đổi báo giá chưa biết thành quyền tự trừ ví. C45: `DIRECT` ngăn tự thu khi chốt, vẫn cho chính người chơi chủ động trả ví; nguồn thật của từng lần thu quyết định đường hoàn/nhận.
+- Đối soát hai chiều giữa thao tác phí và sổ ví, đối chiếu số tiền đang giữ; tổng thanh toán/hoàn đặt sân/giải cũ loại bút toán `MATCHMAKING_FEE` để không báo sai chênh lệch. Không đổi cơ chế sổ ví thành ví thứ hai. Thông báo phí dùng quyền riêng `MATCHMAKING_FEE`, theo Tech Design Notifications.
+- `GET /matchmaking-requests?group=action_required|recruiting|upcoming|history&role=host|member&page=...&limit=...` lọc/đếm/phân trang tại DB. Yêu cầu đang chờ và lời mời hiện trạng thái riêng, hủy yêu cầu từ danh sách bằng ID chính chủ. Buổi tuyển bù không đồng thời ở Sắp chơi trước giờ. Lịch tới xếp tăng dần thời điểm/ID; lịch sử giảm dần, ID phá hòa. Khoản tiền trả riêng được giữ quyền xem khi người trả rời buổi, không giữ quyền nhóm/đội hình riêng tư.
+- Form ứng dụng thật RHF/Zod, tiếng Việt, ngày dd/mm/yyyy và giờ 24 tiếng; giờ kết thúc sớm hơn giờ bắt đầu là ngày kế tiếp. Không có loại kèo/sức chứa/minimum/giá nam nữ. Chọn lịch đã thanh toán điền thời gian/khu vực; chọn sân ngoài hoặc chưa cập nhật vẫn đăng được. Mẫu số chia phí độc lập số tuyển. Sửa khoản thu trước tải dữ liệu đang lưu trước khi nhập để không ghi đè bằng số 0.
+- `/matchmaking/requests/:id/fees` là trang chi phí riêng; đường trận v2 chuyển về chi tiết buổi. Đường cũ v1 vẫn đọc được. Giao diện đánh giá trong luồng tìm người chỉ dẫn lịch sử, không xóa API hay dữ liệu đánh giá cũ. Chỉ hộp thoại tìm người mới nâng lớp phủ để không bị nút trò chuyện che; thành phần xác nhận dùng chung giữ lớp mặc định cho nơi khác.
+- Công cụ dọn không nhập trong lúc khởi động/di trú/bộ mẫu/triển khai. Mặc định chỉ xem trước; thực hiện riêng cần tệp tập mã, tên DB và đường dẫn bản sao lưu. Tệp tồn tại không chứng minh phục hồi được: người vận hành phải kiểm tra phục hồi trước. Hướng dẫn và kịch bản tại `docs/plans/23_kiem-thu-va-ban-giao.md`.
