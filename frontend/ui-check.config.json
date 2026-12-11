@@ -114,6 +114,8 @@
     "src/features/matchmaking/components/MatchDiscoveryFilters.tsx",
     "src/features/matchmaking/components/MatchDiscoveryCard.tsx",
     "src/features/matchmaking/components/DiscoveryHero.tsx",
+    "src/features/matchmaking/components/DiscoveryLoading.tsx",
+    "src/features/matchmaking/components/DiscoveryReload.tsx",
     "src/features/matchmaking/components/DiscoverySessionCard.tsx",
     "src/features/matchmaking/components/DiscoveryThumbnail.tsx",
     "src/features/matchmaking/components/MatchPostCard.tsx",

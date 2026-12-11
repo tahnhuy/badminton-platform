@@ -14,7 +14,7 @@ export function DiscoveryHero({ onCreate }: { onCreate: () => void }) {
         <ShuttlecockIcon size={64} />
       </div>
     </div>
-    <div className="relative max-w-xl md:max-w-md lg:max-w-xl">
+    <div className="relative max-w-xl motion-safe:animate-rise motion-safe:[animation-duration:220ms] md:max-w-md lg:max-w-xl">
       <p className="flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.2em] text-primary"><span aria-hidden="true" className="h-0.5 w-7 rounded-full bg-brand-leaf" />Ra sân cùng nhau</p>
       <h1 id="discovery-title" className="mt-3 text-3xl font-extrabold tracking-tight text-brand-forest sm:text-4xl">Tìm bạn <span className="bg-linear-to-r from-brand-accent to-brand-leaf bg-clip-text text-transparent">chơi.</span></h1>
       <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">Một lời hẹn hợp lịch, thêm những người bạn cùng đam mê.</p>

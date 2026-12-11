@@ -113,8 +113,8 @@ Thực hiện tuần tự theo ủy quyền mới. Mỗi giai đoạn kiểm tra
 | 1 — Đặc tả | DONE | Kiểm kê consumer, đặc tả và review trước sửa; commit tài liệu giai đoạn 1 |
 | 2 — Khung/đầu trang/lọc | DONE | Build/lint, 14 ca danh sách; API local thật ở 390/768/1280/1440px, đã xem ảnh |
 | 3 — Thẻ/ảnh | DONE | Build/lint đạt; 25 ca hồi quy ban đầu và 4 ca ảnh/phí bổ sung đạt; đã xem thẻ 390/1280px. Giữ nguyên consumer chi tiết/menu |
-| 4 — Đa thiết bị/trạng thái/hiệu ứng | IN_PROGRESS | Hoàn thiện trạng thái tải/rỗng và màn hình hẹp |
-| 5 — Review/bàn giao | NOT_STARTED | Chưa triển khai |
+| 4 — Đa thiết bị/trạng thái/hiệu ứng | DONE | Build/lint, 25 ca danh sách đạt; 390/768/1280/1440px, chữ lớn, giảm chuyển động, khung chờ/rỗng/lỗi/thử lại, phân trang. API thật có bài cũ và ảnh đã được xem |
+| 5 — Review/bàn giao | IN_PROGRESS | Chạy hồi quy toàn bộ và hoàn thiện bàn giao |
 
 ### Giai đoạn 1 — chốt cấu trúc và đặc tả trình bày
 

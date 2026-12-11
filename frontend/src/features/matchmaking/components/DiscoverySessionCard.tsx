@@ -31,7 +31,7 @@ function CardAside({ post, skills, onChanged, onDeleted }: CardProps) {
 export function DiscoverySessionCard(props: CardProps) {
   const { post } = props; const r = post.recruitment; if (!r) return null;
   const status = r.status === 'CANCELLED' ? 'Đã hủy' : r.ended ? 'Đã ngừng tuyển' : r.recruitmentOpen ? r.status === 'MATCHED' ? 'Đang tuyển bổ sung' : 'Đang tìm người' : 'Đã chốt danh sách';
-  return <article aria-label={`Buổi chơi ${post.title || 'cùng bạn mới'}`} className="group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-md sm:p-5 md:grid-cols-[8rem_minmax(0,1fr)_13rem] lg:grid-cols-[9rem_minmax(0,1fr)_14rem]">
+  return <article aria-label={`Buổi chơi ${post.title || 'cùng bạn mới'}`} className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-md motion-reduce:transition-none sm:p-5 md:grid-cols-[8rem_minmax(0,1fr)_13rem] lg:grid-cols-[9rem_minmax(0,1fr)_14rem]">
     <DiscoveryThumbnail post={post} />
     <div className="flex min-w-0 flex-col items-start gap-2">
       <div className="flex flex-wrap gap-1.5"><Badge variant={r.recruitmentOpen ? 'success' : 'neutral'}>{status}</Badge>{!post.publishedAt && <Badge>Chưa công khai</Badge>}</div>

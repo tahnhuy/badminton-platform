@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, RefreshCw, RotateCcw, SearchX } from 'lucide-react';
+import { ClipboardList, RotateCcw, SearchX } from 'lucide-react';
 import { PageContainer } from '@/components/common/page-layout';
 import { EmptyState } from '@/components/common/empty-state';
 import { Pagination } from '@/components/common/pagination';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useApiResource } from '../../../shared/hooks/useApiResource';
 import type { PageResult, PostCard } from '../../social/types';
 import type { SkillLevel } from '../types/matchmaking';
@@ -15,6 +14,8 @@ import { Notice } from '../../social/components/SocialUi';
 import { MatchDiscoveryCard } from '../components/MatchDiscoveryCard';
 import { MatchDiscoveryFilters, type DiscoveryFilters } from '../components/MatchDiscoveryFilters';
 import { DiscoveryHero } from '../components/DiscoveryHero';
+import { DiscoveryLoading } from '../components/DiscoveryLoading';
+import { DiscoveryReload } from '../components/DiscoveryReload';
 
 const FILTER_KEYS = ['date', 'timeFrom', 'timeTo', 'city', 'ward', 'district', 'skillLevelId', 'hasOpenSlots', 'includeEnded', 'sort'];
 const FILTER_DEFAULTS: DiscoveryFilters = { hasOpenSlots: 'true', includeEnded: 'false' };
@@ -85,12 +86,12 @@ function MatchDiscovery() {
                 { value: 'newest', label: 'Mới đăng' },
               ]} />
             </label>
-            <Button type="button" variant="ghost" className="h-11 text-primary" aria-label="Tải lại danh sách" aria-busy={reloading} disabled={reloading} onClick={feed.reload}><RefreshCw aria-hidden="true" className={reloading ? 'motion-safe:animate-spin' : undefined} />{reloading ? 'Đang tải…' : 'Tải lại'}</Button>
+            <DiscoveryReload busy={reloading} onReload={feed.reload} />
           </div>
         </div>
         {skills.error && <Notice error>Không thể tải danh mục trình độ.<Button type="button" variant="outline" className="h-11" onClick={skills.reload}>Tải lại trình độ</Button></Notice>}
         {feed.error && <Notice error>Không thể tải danh sách kèo. Bấm Tải lại để thử lại.</Notice>}
-        {feed.loading && <section role="status" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-6 shadow-sm"><span className="text-sm text-muted-foreground">Đang tải kèo…</span><Skeleton className="h-7 w-1/2" /><Skeleton className="h-44" /></section>}
+        {feed.loading && <DiscoveryLoading />}
         {!feed.loading && !feed.error && posts.map(post => <MatchDiscoveryCard key={post.id} post={post} skills={skills.data?.data ?? []} onChanged={feed.reload} onDeleted={feed.reload} />)}
         {!feed.loading && !feed.error && !posts.length && <EmptyState icon={SearchX} title="Chưa có kèo phù hợp" description="Thử đổi khu vực, ngày chơi hoặc trình độ, hoặc đăng kèo mới để tìm người chơi." action={{ label: 'Đăng kèo', onClick: () => setComposer(true) }} />}
         {!feed.loading && !feed.error && posts.length > 0 && <p className="flex items-center gap-2 text-xs text-muted-foreground"><ClipboardList aria-hidden="true" className="size-4" />Chỉ hiển thị kèo công khai mà bạn có quyền xem.</p>}

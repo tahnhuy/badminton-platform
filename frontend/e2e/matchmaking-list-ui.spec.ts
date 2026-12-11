@@ -73,6 +73,82 @@ test('discovery price labels distinguish zero fixed fee from unknown actual cost
   await expect(actual.getByRole('img')).toHaveCount(0);
 });
 
+for (const width of [390, 768, 1280, 1440]) test(`discovery responsive ${width}: long content keeps facts and actions reachable`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const title = 'Giao lưu cuối tuần cùng những người bạn yêu cầu lông '.repeat(3).trim();
+  const long = { ...modernPost({ court: { kind: 'EXTERNAL', name: 'Câu lạc bộ cầu lông có tên dài để kiểm tra xuống dòng', address: 'ĐịaChỉKhôngCóKhoảngTrắng'.repeat(6) } }), title, body: 'Lời nhắn của chủ buổi chơi. '.repeat(70), author: { ...author, displayName: 'Người chơi có tên dài để kiểm tra cách xuống dòng' } };
+  const rows = [long, { ...modernPost({ recruitmentOpen: false }), id: 51, title: 'Buổi đã chốt' }, { ...modernPost({ status: 'MATCHED' }), id: 52, title: 'Buổi tuyển bổ sung' }];
+  await openDiscovery(page, { '/api/v1/posts': route => route.fulfill({ json: envelope(rows) }) });
+  await expect(page.getByRole('article')).toHaveCount(3);
+  const card = page.getByRole('article', { name: `Buổi chơi ${title}`, exact: true });
+  await expect(card.getByRole('heading')).toContainText(title);
+  await expect(card).toContainText('80.000đ'); await expect(card).toContainText('Còn tuyển 3 người');
+  const action = card.getByRole('link', { name: 'Xem lời hẹn' });
+  await action.scrollIntoViewIfNeeded(); await expect(action).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('article').last().scrollIntoViewIfNeeded();
+  await expect(page.getByText('Đang tuyển bổ sung', { exact: true })).toBeVisible();
+  if (width === 390) {
+    await page.evaluate(() => { document.documentElement.style.fontSize = '20px'; });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test('discovery loading, empty, error and retry preserve the query and keyboard focus', async ({ page }) => {
+  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
+  let mode: 'pending' | 'empty' | 'error' | 'success' = 'pending';
+  await openDiscovery(page, { '/api/v1/posts': async route => {
+    if (mode === 'pending') await gate;
+    if (mode === 'error') return route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR' } } });
+    return route.fulfill({ json: envelope(mode === 'success' ? [modernPost()] : []) });
+  } });
+  await expect(page.getByRole('status', { name: 'Đang tải danh sách kèo' })).toBeVisible();
+  mode = 'empty'; release();
+  await expect(page.getByRole('heading', { name: 'Chưa có kèo phù hợp' })).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Đang tải danh sách kèo' })).toHaveCount(0);
+  const url = page.url(); const reload = page.getByRole('button', { name: 'Tải lại danh sách' });
+  mode = 'error'; await reload.focus(); await page.keyboard.press('Enter');
+  await expect(page.getByText('Không thể tải danh sách kèo. Bấm Tải lại để thử lại.')).toBeVisible();
+  await expect(reload).toBeFocused();
+  mode = 'success'; await page.keyboard.press('Enter');
+  await expect(page.getByRole('article', { name: 'Buổi chơi Buổi chơi cùng bạn' })).toBeVisible();
+  await expect(reload).toBeFocused(); expect(page.url()).toBe(url);
+});
+
+test('discovery pagination preserves selected filters with a short final page', async ({ page }) => {
+  await openDiscovery(page, { '/api/v1/posts': route => {
+    const query = new URL(route.request().url()).searchParams;
+    const pageNumber = Number(query.get('page') || 1);
+    return route.fulfill({ json: { ...envelope(pageNumber === 1 ? Array.from({ length: 10 }, (_, i) => ({ ...modernPost(), id: 50 + i })) : [{ ...modernPost(), id: 60 }], pageNumber, 2), meta: { page: pageNumber, limit: 10, total: 11, totalPages: 2 } } });
+  } });
+  await chooseSelectOption(page.getByLabel('Sắp xếp'), 'newest');
+  await chooseLocation(page, 'city', 'Hồ Chí Minh');
+  await expect(page).toHaveURL(/city=79/);
+  await expect(page.getByRole('article')).toHaveCount(10);
+  await page.getByRole('button', { name: 'Sau', exact: true }).click();
+  await expect(page).toHaveURL(/page=2/); await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Sau', exact: true })).toBeDisabled();
+  expect(new URL(page.url()).searchParams.get('city')).toBe('79');
+  expect(new URL(page.url()).searchParams.get('sort')).toBe('newest');
+  await page.getByRole('button', { name: 'Trước', exact: true }).click();
+  await expect(page.getByRole('article')).toHaveCount(10);
+  expect(new URL(page.url()).searchParams.has('page')).toBe(false);
+});
+
+test('discovery reduced motion keeps the hero and first-load placeholders still', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
+  await openDiscovery(page, { '/api/v1/posts': async route => { await gate; return route.fulfill({ json: envelope([modernPost()]) }); } });
+  await expect(page.getByRole('status', { name: 'Đang tải danh sách kèo' })).toBeVisible();
+  const running = await page.locator('main').evaluate(element => element.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running').length);
+  expect(running).toBe(0); release();
+  await expect(page.getByRole('article', { name: 'Buổi chơi Buổi chơi cùng bạn' })).toBeVisible();
+  await page.getByRole('button', { name: /Ngày giờ/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ngày giờ và bộ lọc kèo' });
+  await expect(dialog).toBeVisible(); await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /Ngày giờ/ })).toBeFocused();
+});
+
 test('filters, sort and page live in the URL and reach the server', async ({ page }) => {
   const reads = await openDiscovery(page);
   await chooseLocation(page, 'city', 'Hồ Chí Minh');
@@ -196,7 +272,9 @@ test('reload requests the same search again and shows progress through success a
   await reload.click(); await expect.poll(() => calls).toBe(initialCalls + 1);
   await expect(reload).toBeDisabled(); await expect(reload).toHaveAttribute('aria-busy', 'true');
   await expect(reload).toContainText('Đang tải'); expect(page.url()).toBe(initialUrl);
+  const sort = page.getByLabel('Sắp xếp'); await sort.focus();
   hold = false; release!(); await expect(reload).toBeEnabled(); await expect(reload).toHaveAttribute('aria-busy', 'false');
+  await expect(sort).toBeFocused();
   fail = true;
   for (const expected of [initialCalls + 2, initialCalls + 3]) {
     await reload.click(); await expect.poll(() => calls).toBe(expected);
