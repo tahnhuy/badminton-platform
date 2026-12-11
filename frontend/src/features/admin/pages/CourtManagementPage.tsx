@@ -1,3 +1,5 @@
+import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
+import { useAdminTableSort } from '@/features/admin/hooks/use-admin-table-sort';
 import { FacilityHandoverPanel } from '@/components/common/facility-handover-panel';
 import { facilityFormData, type FacilityExtrasDraft } from '@/components/common/facility-extras';
 import { Button } from '@/components/ui/button';
@@ -19,12 +21,12 @@ import { FacilityCourtProfileDialog } from '../components/facility/FacilityCourt
 import { TablePagination } from '@/components/common/table-pagination';
 import { ToastContainer } from '../components/Toast';
 import type { ToastMessage } from '../components/Toast';
-import type { Facility, FacilityStatus, FacilityStatusFilter, FacilitySortOption, FacilityStats } from '../types/facility';
+import type { Facility, FacilityStatusFilter, FacilitySortOption, FacilityStats } from '../types/facility';
 import { adminFacilityService } from '../services/adminFacilityService';
 import { exportFacilitiesToExcel } from '../utils/facilityExcelExport';
 
-const FACILITY_STATUSES: FacilityStatus[] = ['ACTIVE', 'SUSPENDED', 'PENDING_APPROVAL', 'REJECTED'];
-const FACILITY_STATUS_FILTERS: FacilityStatusFilter[] = [...FACILITY_STATUSES, 'DISABLED'];
+// Review states (PENDING_APPROVAL, REJECTED) are handled in the approvals queue and are not list filters.
+const FACILITY_STATUS_FILTERS: FacilityStatusFilter[] = ['ACTIVE', 'SUSPENDED', 'DISABLED'];
 
 export const CourtManagementPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -52,6 +54,7 @@ export const CourtManagementPage: React.FC = () => {
 
   // Filters & Pagination state
   const [page, setPage] = useState(1);
+  const tableSort = useAdminTableSort(setPage);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<FacilityStatusFilter | ''>(initialStatus);
@@ -65,7 +68,7 @@ export const CourtManagementPage: React.FC = () => {
   const requestIdRef = useRef(0);
 
   // Layout sidebar & drawer states
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useAdminSidebar();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   // Modals state
@@ -113,7 +116,7 @@ export const CourtManagementPage: React.FC = () => {
     const requestId = ++requestIdRef.current;
     try {
       setIsLoading(true);
-      const res = await adminFacilityService.fetchFacilities({
+      const res = await adminFacilityService.fetchFacilities({ ...tableSort.query,
         page,
         limit,
         search: debouncedSearch || undefined,
@@ -140,7 +143,7 @@ export const CourtManagementPage: React.FC = () => {
         setIsLoading(false);
       }
     }
-  }, [page, limit, debouncedSearch, status, city, condition, surfaceType, sort]);
+  }, [page, limit, debouncedSearch, status, city, condition, surfaceType, sort, tableSort.query]);
 
   useEffect(() => {
     loadFacilities();
@@ -157,7 +160,6 @@ export const CourtManagementPage: React.FC = () => {
     setCity('');
     setCondition('');
     setSurfaceType('');
-    setSort('courtCount_desc');
     setPage(1);
   };
 
@@ -214,12 +216,12 @@ export const CourtManagementPage: React.FC = () => {
       sort: sort || undefined,
     };
 
-    const first = await adminFacilityService.fetchFacilities({ page: 1, limit: pageSize, ...baseParams });
+    const first = await adminFacilityService.fetchFacilities({ ...tableSort.query, page: 1, limit: pageSize, ...baseParams });
     const all = [...(first.data.items || [])];
     const totalP = first.data.meta.totalPages || 1;
 
     for (let p = 2; p <= totalP; p++) {
-      const next = await adminFacilityService.fetchFacilities({ page: p, limit: pageSize, ...baseParams });
+      const next = await adminFacilityService.fetchFacilities({ ...tableSort.query, page: p, limit: pageSize, ...baseParams });
       all.push(...(next.data.items || []));
     }
 
@@ -234,7 +236,7 @@ export const CourtManagementPage: React.FC = () => {
         addToast('info', 'Không có dữ liệu cơ sở nào để xuất');
         return;
       }
-      exportFacilitiesToExcel(all);
+      await exportFacilitiesToExcel(all);
       addToast('success', `Đã xuất ${all.length} cơ sở ra tệp Excel thành công`);
     } catch (err: any) {
       addToast('error', `Lỗi khi xuất tệp Excel: ${err.message || 'Thao tác thất bại'}`);
@@ -296,12 +298,13 @@ export const CourtManagementPage: React.FC = () => {
             surfaceType={surfaceType}
             onSurfaceTypeChange={setSurfaceType}
             sort={sort}
-            onSortChange={setSort}
+            onSortChange={value => { tableSort.clearSort(); setSort(value); }}
             onReset={handleResetFilters}
+            totalCount={totalFacilities}
           />
 
           {/* Facility Table */}
-          <FacilityTable
+          <FacilityTable tableSort={tableSort}
             facilities={facilities}
             isLoading={isLoading}
             onOpenStatusModal={handleOpenStatusModal}

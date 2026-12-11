@@ -1,4 +1,7 @@
+import { tableSortQueryShape } from '../shared/table-sort';
 import { z } from 'zod';
+import { checkDateRange } from '../shared/date-range';
+import { provinceFilter } from './location';
 
 /** Court Owner partnership requests (partnership-request PRD §8, Tech Design §5). */
 
@@ -41,11 +44,16 @@ export const ownerRequestBodySchema = z.object({
 });
 
 export const ownerRequestListQuerySchema = z.object({
+  ...tableSortQueryShape,
   status: z.enum(OWNER_REQUEST_STATUSES).optional(),
   q: z.string().trim().max(100).optional(),
+  /** Province code (or name); filters `owner_partnership_requests.province_code`. */
+  city: provinceFilter.optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-});
+}).superRefine(checkDateRange);
 
 export const ownerRequestIdParamsSchema = z.object({ id: z.coerce.number().int().positive() });
 

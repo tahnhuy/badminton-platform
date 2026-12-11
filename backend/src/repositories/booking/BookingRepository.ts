@@ -17,6 +17,9 @@ const ACTIVE_STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS'] as const
 type Executor = any;
 
 export interface NewBookingData {
+  createdByOwnerId?: number;
+  guestName?: string;
+  guestPhone?: string;
   playerId: number;
   courtId: number;
   bookingCode: string;
@@ -235,6 +238,9 @@ export class BookingRepository {
       .insert(bookings)
       .values({
         playerId: data.playerId,
+        createdByOwnerId: data.createdByOwnerId,
+        guestName: data.guestName,
+        guestPhone: data.guestPhone,
         courtId: data.courtId,
         bookingCode: data.bookingCode,
         bookingDate: data.bookingDate,

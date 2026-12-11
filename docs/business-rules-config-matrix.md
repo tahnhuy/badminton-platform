@@ -1578,6 +1578,8 @@ until then.
   `MESSAGING_MESSAGES_PER_MINUTE`                `30`      1–300        Messages per sender per minute
   `SOCIAL_FREE_POSTS_PER_DAY`                    `10`      1–100        Free posts per Player per day
   `SOCIAL_COMMENTS_PER_MINUTE`                   `10`      1–60         Comments per Player per minute
+  `SOCIAL_COMMENT_PREVIEW_LIMIT`                 `3`       1–20         Maximum root comments under a feed post
+  `SOCIAL_COMMENT_REPLIES_EXPANDED`              `false`   true/false   Expand replies by default in the full comment thread
 
 Semantics:
 
@@ -1587,6 +1589,8 @@ Semantics:
     conversation counts only the first conversation with a Player not messaged
     before.
 -   Deleting a post or comment does not restore quota.
+-   Comment display extension (requested 2026-12-10): feed previews show only the latest root comments up to `SOCIAL_COMMENT_PREVIEW_LIMIT`, with a downward-arrow “Xem X phản hồi” control counting all visible descendants. Feed replies stay collapsed regardless of the default for the full thread. Opening this control opens the complete comment popup with that branch expanded, scrolled into view and briefly pulsing; ordinary full-thread opening uses `SOCIAL_COMMENT_REPLIES_EXPANDED`. Admin edits the numeric limit and uses Show/Hide radio buttons for the boolean. Reduced-motion users do not receive the pulse. All comment pages load automatically without a “Load more” button; individual reply branches can be expanded/collapsed.
+-   Replies notify the immediate parent author (`SOCIAL_COMMENT_REPLIED`); comment reactions notify the comment author (`SOCIAL_COMMENT_REACTED`), excluding self-interactions. A parent author who also owns the post receives only the reply notification; a different post owner retains the ordinary post-comment notification. Reaction type changes/removal/re-addition do not notify again for the same comment/reactor. Notifications and interactions commit together; retries do not duplicate notifications. Details: Social and Notifications Tech Designs.
 -   Media limits (§3.13–§3.14) are fixed rules, not configuration.
 -   `MATCHMAKING_MATCH_DURATION_MINUTES` keeps default `90` and never overrides a
     linked booking's duration.

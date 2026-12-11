@@ -140,3 +140,91 @@ it('shows tournament context without fabricated paid Player contact', async () =
   expect(detail.body.data).not.toHaveProperty('player');
   await expect(blocks.create(owner.id, court.id, { bookingDate: nextDate(), startTime: '10:00', endTime: '11:00', reason: 'Repair' })).rejects.toMatchObject({ code: 'SLOT_BLOCK_OVERLAP_ACTIVE_BOOKING' });
 });
+
+it('owner creates an on-app hold for an active player and snapshots prices with a notification', async () => {
+  const { owner, player, court } = await fixture();
+  const response = await request(app).post(`/api/v1/owner/courts/${court.id}/bookings`).set('x-user-id', String(owner.id)).send({
+    bookingDate: nextDate(), startTime: '12:00', durationMinutes: 90, customerType: 'REGISTERED', customerEmail: player.email,
+  });
+  expect(response.status).toBe(201);
+  expect(response.body.data).toMatchObject({ status: 'PENDING_PAYMENT', totalAmount: 150000, createdByOwnerId: owner.id, player: { email: player.email } });
+  const [stored] = await db.select().from(bookings).where(eq(bookings.id, response.body.data.id));
+  expect(stored.playerId).toBe(player.id);
+  expect(stored.createdByOwnerId).toBe(owner.id);
+  expect(stored.expiresAt).not.toBeNull();
+  expect((await bookingService.getBookingDetail(player.id, stored.id)).pricingDetails).toHaveLength(1);
+  const notices = await request(app).get('/api/v1/notifications').set('x-user-id', String(player.id));
+  expect(JSON.stringify(notices.body)).toContain('Chủ sân đã tạo lịch đặt hộ bạn');
+});
+
+it('guest reservations store contact without creating a payment and cancel without a wallet refund', async () => {
+  const { owner, court } = await fixture();
+  const response = await request(app).post(`/api/v1/owner/courts/${court.id}/bookings`).set('x-user-id', String(owner.id)).send({
+    bookingDate: nextDate(), startTime: '12:00', durationMinutes: 60, customerType: 'GUEST', guestName: 'Khách vãng lai', guestPhone: '0901234567',
+  });
+  expect(response.status).toBe(201);
+  expect(response.body.data).toMatchObject({ status: 'CONFIRMED', bookingKind: 'GUEST', totalAmount: 100000, player: { fullName: 'Khách vãng lai', phone: '0901234567', email: null } });
+  const id = response.body.data.id;
+  const [stored] = await db.select().from(bookings).where(eq(bookings.id, id));
+  expect(stored.guestName).toBe('Khách vãng lai');
+  expect(stored.expiresAt).toBeNull();
+  expect(await db.select().from(payments).where(eq(payments.bookingId, id))).toHaveLength(0);
+  const cancelled = await request(app).post(`/api/v1/owner/bookings/${id}/cancel`).set('x-user-id', String(owner.id)).send({ reason: 'Khách đổi lịch' });
+  expect(cancelled.status).toBe(200);
+  expect(cancelled.body.data).toMatchObject({ status: 'CANCELLED', refundStatus: 'NONE' });
+});
+
+it('owner creation rejects unowned courts, missing contacts and invalid customer accounts', async () => {
+  const { owner, player, court } = await fixture();
+  const other = await createTestUser({ role: 'COURT_OWNER' });
+  const path = `/api/v1/owner/courts/${court.id}/bookings`;
+  const input = { bookingDate: nextDate(), startTime: '12:00', durationMinutes: 60, customerType: 'REGISTERED', customerEmail: player.email };
+  expect((await request(app).post(path).set('x-user-id', String(other.id)).send(input)).status).toBe(404);
+  expect((await request(app).post(path).set('x-user-id', String(player.id)).send(input)).status).toBe(403);
+  expect((await request(app).post(path).set('x-user-id', String(owner.id)).send({ ...input, customerEmail: owner.email })).status).toBe(400);
+  expect((await request(app).post(path).set('x-user-id', String(owner.id)).send({ bookingDate: nextDate(), startTime: '12:00', durationMinutes: 60, customerType: 'GUEST', guestName: 'Khách' })).status).toBe(400);
+  expect((await request(app).post(path).set('x-user-id', String(owner.id)).send({ bookingDate: nextDate(), startTime: '12:00', durationMinutes: 60, customerType: 'GUEST', guestName: 'Khách', guestPhone: '+12345678901234567890' })).status).toBe(400);
+  expect(await db.select().from(bookings).where(eq(bookings.courtId, court.id))).toHaveLength(0);
+});
+
+it('serializes owner-created guest reservations against player holds and maintenance', async () => {
+  const { owner, player, court } = await fixture();
+  const { ownerBookingCreationService } = await import('../services/owner/OwnerBookingCreationService');
+  const date = nextDate();
+  const result = await Promise.allSettled([
+    ownerBookingCreationService.create(owner.id, court.id, { bookingDate: date, startTime: '12:00', durationMinutes: 60, customerType: 'GUEST', guestName: 'Khách', guestPhone: '0901234567' }),
+    bookingService.createBooking(player.id, { courtId: court.id, bookingDate: date, startTime: '12:00', durationMinutes: 60 }),
+    blocks.create(owner.id, court.id, { bookingDate: date, startTime: '12:00', endTime: '13:00', reason: 'Bảo trì' }),
+  ]);
+  expect(result.filter(row => row.status === 'fulfilled')).toHaveLength(1);
+});
+
+it('searches owner booking history across pages with literal text and combined filters', async () => {
+  const { owner, player, facility, court } = await fixture();
+  const { ownerBookingCreationService } = await import('../services/owner/OwnerBookingCreationService');
+  const date = nextDate();
+  const held = await bookingService.createBooking(player.id, { courtId: court.id, bookingDate: date, startTime: '10:00', durationMinutes: 60 });
+  const guest = await ownerBookingCreationService.create(owner.id, court.id, { bookingDate: date, startTime: '12:00', durationMinutes: 60, customerType: 'GUEST', guestName: 'Khách A_%', guestPhone: '0987654321' });
+  const path = `/api/v1/owner/facilities/${facility.id}/bookings`;
+  const search = (q: string, extra = {}) => request(app).get(path).query({ q, ...extra }).set('x-user-id', String(owner.id));
+  for (const term of ['private player', player.email, '0901234567', held.bookingCode]) {
+    const result = await search(term);
+    expect(result.status).toBe(200);
+    expect(result.body.data.map((row: { id: number }) => row.id)).toEqual([held.id]);
+    expect(result.body.meta.total).toBe(1);
+  }
+  for (const term of ['Khách A', '0987654321', '%', 'A_']) {
+    const result = await search(term);
+    expect(result.status).toBe(200);
+    expect(result.body.data.map((row: { id: number }) => row.id)).toEqual([guest.id]);
+  }
+  const paged = await search('C1', { page: 2, limit: 1 });
+  expect(paged.body.data).toHaveLength(1);
+  expect(paged.body.meta).toMatchObject({ total: 2, totalPages: 2, page: 2 });
+  expect((await search('private', { status: 'CONFIRMED' })).body.meta.total).toBe(0);
+  expect((await search('private', { dateFrom: '2020-01-01', dateTo: '2020-01-02' })).body.meta.total).toBe(0);
+  expect((await search(owner.email)).body.meta.total).toBe(0);
+  expect((await search('x'.repeat(121))).status).toBe(400);
+  const otherOwner = await createTestUser({ role: 'COURT_OWNER' });
+  expect((await request(app).get(path).query({ q: 'private' }).set('x-user-id', String(otherOwner.id))).status).toBe(404);
+});

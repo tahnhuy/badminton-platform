@@ -1,5 +1,5 @@
 {
-  "id": "7bd05bcc-483d-4e75-a48b-da0d73b04068",
+  "id": "d99819c9-cf09-4fa4-b203-954e4b807b20",
   "prevId": "ed0be00d-d9ab-408d-8bc7-98164079ac5c",
   "version": "7",
   "dialect": "postgresql",
@@ -1925,6 +1925,24 @@
           "primaryKey": false,
           "notNull": true
         },
+        "created_by_owner_id": {
+          "name": "created_by_owner_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "guest_name": {
+          "name": "guest_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "guest_phone": {
+          "name": "guest_phone",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "court_id": {
           "name": "court_id",
           "type": "bigint",
@@ -2113,6 +2131,19 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "bookings_created_by_owner_id_users_id_fk": {
+          "name": "bookings_created_by_owner_id_users_id_fk",
+          "tableFrom": "bookings",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by_owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "bookings_court_id_courts_id_fk": {
           "name": "bookings_court_id_courts_id_fk",
           "tableFrom": "bookings",
@@ -2138,7 +2169,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "bookings_guest_contact_check": {
+          "name": "bookings_guest_contact_check",
+          "value": "(\"bookings\".\"guest_name\" IS NULL AND \"bookings\".\"guest_phone\" IS NULL) OR (\"bookings\".\"created_by_owner_id\" IS NOT NULL AND \"bookings\".\"player_id\" = \"bookings\".\"created_by_owner_id\" AND \"bookings\".\"guest_name\" IS NOT NULL AND \"bookings\".\"guest_phone\" IS NOT NULL)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.payment_refunds": {
@@ -3079,12 +3115,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "closed_revision": {
-          "name": "closed_revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "decided_by": {
           "name": "decided_by",
           "type": "bigint",
@@ -3320,10 +3350,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "chk_matchmaking_membership_closed_revision": {
-          "name": "chk_matchmaking_membership_closed_revision",
-          "value": "\"matchmaking_invitations\".\"closed_revision\" IS NULL OR \"matchmaking_invitations\".\"closed_revision\" > 0"
-        },
         "chk_matchmaking_invitations_kind": {
           "name": "chk_matchmaking_invitations_kind",
           "value": "\"matchmaking_invitations\".\"kind\" IN ('INVITE', 'APPLY')"
@@ -3493,93 +3519,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "flow_version": {
-          "name": "flow_version",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "recruitment_count": {
-          "name": "recruitment_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recruitment_open": {
-          "name": "recruitment_open",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closure_revision": {
-          "name": "closure_revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "terms_locked_at": {
-          "name": "terms_locked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "province_code": {
-          "name": "province_code",
-          "type": "varchar(2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ward_code": {
-          "name": "ward_code",
-          "type": "varchar(5)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fee_model": {
-          "name": "fee_model",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "collection_method": {
-          "name": "collection_method",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "base_fee": {
-          "name": "base_fee",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "surcharge_max": {
-          "name": "surcharge_max",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "surcharge_condition": {
-          "name": "surcharge_condition",
-          "type": "varchar(200)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "venue_source": {
-          "name": "venue_source",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
         "match_type": {
           "name": "match_type",
           "type": "varchar",
@@ -3676,13 +3615,13 @@
           "name": "capacity",
           "type": "smallint",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "min_players": {
           "name": "min_players",
           "type": "smallint",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "companion_count": {
           "name": "companion_count",
@@ -3777,72 +3716,6 @@
         }
       },
       "indexes": {
-        "matchmaking_requests_desired_location_idx": {
-          "name": "matchmaking_requests_desired_location_idx",
-          "columns": [
-            {
-              "expression": "province_code",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "ward_code",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "start_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "matchmaking_requests_version_status_idx": {
-          "name": "matchmaking_requests_version_status_idx",
-          "columns": [
-            {
-              "expression": "flow_version",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "start_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "matchmaking_requests_location_idx": {
           "name": "matchmaking_requests_location_idx",
           "columns": [
@@ -3936,19 +3809,6 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "matchmaking_requests_province_code_administrative_provinces_code_fk": {
-          "name": "matchmaking_requests_province_code_administrative_provinces_code_fk",
-          "tableFrom": "matchmaking_requests",
-          "tableTo": "administrative_provinces",
-          "columnsFrom": [
-            "province_code"
-          ],
-          "columnsTo": [
-            "code"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "matchmaking_requests_min_skill_level_id_skill_levels_id_fk": {
           "name": "matchmaking_requests_min_skill_level_id_skill_levels_id_fk",
           "tableFrom": "matchmaking_requests",
@@ -4027,21 +3887,6 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "matchmaking_requests_desired_ward_fk": {
-          "name": "matchmaking_requests_desired_ward_fk",
-          "tableFrom": "matchmaking_requests",
-          "tableTo": "administrative_wards",
-          "columnsFrom": [
-            "province_code",
-            "ward_code"
-          ],
-          "columnsTo": [
-            "province_code",
-            "code"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "matchmaking_requests_province_ward_fk": {
           "name": "matchmaking_requests_province_ward_fk",
           "tableFrom": "matchmaking_requests",
@@ -4062,30 +3907,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "chk_matchmaking_requests_version": {
-          "name": "chk_matchmaking_requests_version",
-          "value": "\"matchmaking_requests\".\"flow_version\" IN (1, 2) AND \"matchmaking_requests\".\"version\" > 0 AND \"matchmaking_requests\".\"closure_revision\" >= 0"
-        },
-        "chk_matchmaking_requests_desired_ward": {
-          "name": "chk_matchmaking_requests_desired_ward",
-          "value": "\"matchmaking_requests\".\"ward_code\" IS NULL OR \"matchmaking_requests\".\"province_code\" IS NOT NULL"
-        },
-        "chk_matchmaking_requests_v2_shape": {
-          "name": "chk_matchmaking_requests_v2_shape",
-          "value": "\"matchmaking_requests\".\"flow_version\" = 1 OR (\n    \"matchmaking_requests\".\"match_type\" = 'GROUP' AND \"matchmaking_requests\".\"recruitment_count\" IS NOT NULL AND \"matchmaking_requests\".\"recruitment_count\" > 0\n    AND \"matchmaking_requests\".\"recruitment_open\" IS NOT NULL AND \"matchmaking_requests\".\"province_code\" IS NOT NULL\n    AND \"matchmaking_requests\".\"capacity\" IS NULL AND \"matchmaking_requests\".\"min_players\" IS NULL AND \"matchmaking_requests\".\"companion_count\" = 0\n    AND \"matchmaking_requests\".\"fee_model\" IS NOT NULL AND \"matchmaking_requests\".\"fee_model\" IN ('FIXED', 'ACTUAL')\n    AND \"matchmaking_requests\".\"collection_method\" IS NOT NULL AND \"matchmaking_requests\".\"collection_method\" IN ('WALLET', 'DIRECT')\n    AND \"matchmaking_requests\".\"venue_source\" IS NOT NULL AND \"matchmaking_requests\".\"venue_source\" IN ('NONE', 'EXTERNAL', 'BOOKING')\n  )"
-        },
-        "chk_matchmaking_requests_v2_fees": {
-          "name": "chk_matchmaking_requests_v2_fees",
-          "value": "\"matchmaking_requests\".\"flow_version\" = 1 OR (\n    (\"matchmaking_requests\".\"fee_model\" = 'FIXED' AND \"matchmaking_requests\".\"base_fee\" IS NOT NULL AND \"matchmaking_requests\".\"base_fee\" >= 0 AND \"matchmaking_requests\".\"base_fee\" = trunc(\"matchmaking_requests\".\"base_fee\"))\n    OR (\"matchmaking_requests\".\"fee_model\" = 'ACTUAL' AND \"matchmaking_requests\".\"base_fee\" IS NULL AND \"matchmaking_requests\".\"surcharge_max\" IS NULL AND \"matchmaking_requests\".\"surcharge_condition\" IS NULL)\n  )"
-        },
-        "chk_matchmaking_requests_surcharge": {
-          "name": "chk_matchmaking_requests_surcharge",
-          "value": "\"matchmaking_requests\".\"surcharge_max\" IS NULL OR (\n    \"matchmaking_requests\".\"surcharge_max\" >= 0 AND \"matchmaking_requests\".\"surcharge_max\" = trunc(\"matchmaking_requests\".\"surcharge_max\")\n    AND (\"matchmaking_requests\".\"surcharge_max\" = 0 OR (\"matchmaking_requests\".\"surcharge_condition\" IS NOT NULL AND length(trim(\"matchmaking_requests\".\"surcharge_condition\")) > 0))\n  )"
-        },
-        "chk_matchmaking_requests_v2_venue": {
-          "name": "chk_matchmaking_requests_v2_venue",
-          "value": "\"matchmaking_requests\".\"flow_version\" = 1 OR (\n    (\"matchmaking_requests\".\"venue_source\" = 'NONE' AND \"matchmaking_requests\".\"booking_id\" IS NULL AND \"matchmaking_requests\".\"external_court_name\" IS NULL)\n    OR (\"matchmaking_requests\".\"venue_source\" = 'EXTERNAL' AND \"matchmaking_requests\".\"booking_id\" IS NULL)\n    OR (\"matchmaking_requests\".\"venue_source\" = 'BOOKING' AND \"matchmaking_requests\".\"booking_id\" IS NOT NULL AND \"matchmaking_requests\".\"external_court_name\" IS NULL)\n  )"
-        },
         "matchmaking_requests_ward_requires_province": {
           "name": "matchmaking_requests_ward_requires_province",
           "value": "\"matchmaking_requests\".\"external_court_ward_code\" IS NULL OR \"matchmaking_requests\".\"external_court_province_code\" IS NOT NULL"
@@ -4100,1114 +3921,19 @@
         },
         "chk_matchmaking_requests_type_shape": {
           "name": "chk_matchmaking_requests_type_shape",
-          "value": "\"matchmaking_requests\".\"flow_version\" = 2 OR (\n    \"matchmaking_requests\".\"capacity\" IS NOT NULL AND \"matchmaking_requests\".\"min_players\" IS NOT NULL AND (\n    (\"matchmaking_requests\".\"match_type\" = 'SINGLES' AND \"matchmaking_requests\".\"capacity\" = 2 AND \"matchmaking_requests\".\"min_players\" = 2 AND \"matchmaking_requests\".\"companion_count\" = 0)\n    OR (\"matchmaking_requests\".\"match_type\" = 'DOUBLES' AND \"matchmaking_requests\".\"capacity\" = 4 AND \"matchmaking_requests\".\"min_players\" = 4 AND \"matchmaking_requests\".\"companion_count\" = 0)\n    OR (\"matchmaking_requests\".\"match_type\" = 'GROUP' AND \"matchmaking_requests\".\"capacity\" BETWEEN 3 AND 20 AND \"matchmaking_requests\".\"min_players\" BETWEEN 2 AND \"matchmaking_requests\".\"capacity\" AND 1 + \"matchmaking_requests\".\"companion_count\" <= \"matchmaking_requests\".\"capacity\")\n  ))"
+          "value": "(\n    (\"matchmaking_requests\".\"match_type\" = 'SINGLES' AND \"matchmaking_requests\".\"capacity\" = 2 AND \"matchmaking_requests\".\"min_players\" = 2 AND \"matchmaking_requests\".\"companion_count\" = 0)\n    OR (\"matchmaking_requests\".\"match_type\" = 'DOUBLES' AND \"matchmaking_requests\".\"capacity\" = 4 AND \"matchmaking_requests\".\"min_players\" = 4 AND \"matchmaking_requests\".\"companion_count\" = 0)\n    OR (\"matchmaking_requests\".\"match_type\" = 'GROUP' AND \"matchmaking_requests\".\"capacity\" BETWEEN 3 AND 20 AND \"matchmaking_requests\".\"min_players\" BETWEEN 2 AND \"matchmaking_requests\".\"capacity\" AND 1 + \"matchmaking_requests\".\"companion_count\" <= \"matchmaking_requests\".\"capacity\")\n  )"
         },
         "chk_matchmaking_requests_external_court": {
           "name": "chk_matchmaking_requests_external_court",
-          "value": "\"matchmaking_requests\".\"flow_version\" = 2 OR (\n    (\"matchmaking_requests\".\"external_court_name\" IS NULL AND \"matchmaking_requests\".\"external_court_city\" IS NULL AND \"matchmaking_requests\".\"external_court_district\" IS NULL AND \"matchmaking_requests\".\"external_court_address\" IS NULL)\n    OR (\"matchmaking_requests\".\"external_court_name\" IS NOT NULL AND \"matchmaking_requests\".\"external_court_city\" IS NOT NULL AND \"matchmaking_requests\".\"external_court_district\" IS NOT NULL AND \"matchmaking_requests\".\"external_court_address\" IS NOT NULL)\n  )"
+          "value": "(\n    (\"matchmaking_requests\".\"external_court_name\" IS NULL AND \"matchmaking_requests\".\"external_court_city\" IS NULL AND \"matchmaking_requests\".\"external_court_district\" IS NULL AND \"matchmaking_requests\".\"external_court_address\" IS NULL)\n    OR (\"matchmaking_requests\".\"external_court_name\" IS NOT NULL AND \"matchmaking_requests\".\"external_court_city\" IS NOT NULL AND \"matchmaking_requests\".\"external_court_district\" IS NOT NULL AND \"matchmaking_requests\".\"external_court_address\" IS NOT NULL)\n  )"
         },
         "chk_matchmaking_requests_court_consistency": {
           "name": "chk_matchmaking_requests_court_consistency",
-          "value": "\"matchmaking_requests\".\"flow_version\" = 2 OR \"matchmaking_requests\".\"booking_id\" IS NULL OR \"matchmaking_requests\".\"external_court_name\" IS NULL OR \"matchmaking_requests\".\"court_same_venue_confirmed_at\" IS NOT NULL"
+          "value": "\"matchmaking_requests\".\"booking_id\" IS NULL OR \"matchmaking_requests\".\"external_court_name\" IS NULL OR \"matchmaking_requests\".\"court_same_venue_confirmed_at\" IS NOT NULL"
         },
         "chk_matchmaking_requests_same_venue_pair": {
           "name": "chk_matchmaking_requests_same_venue_pair",
           "value": "(\"matchmaking_requests\".\"court_same_venue_confirmed_at\" IS NULL) = (\"matchmaking_requests\".\"court_same_venue_confirmed_by\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.matchmaking_bills": {
-      "name": "matchmaking_bills",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "byDefault",
-            "name": "matchmaking_bills_id_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "cache": "1",
-            "cycle": false
-          }
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "estimate_court": {
-          "name": "estimate_court",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "estimate_shuttle": {
-          "name": "estimate_shuttle",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "estimate_other": {
-          "name": "estimate_other",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "estimate_count": {
-          "name": "estimate_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "actual_court": {
-          "name": "actual_court",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "actual_shuttle": {
-          "name": "actual_shuttle",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "actual_other": {
-          "name": "actual_other",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "actual_count": {
-          "name": "actual_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "precollect_enabled": {
-          "name": "precollect_enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "estimate_locked_at": {
-          "name": "estimate_locked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "finalized_at": {
-          "name": "finalized_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "finalized_by": {
-          "name": "finalized_by",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_matchmaking_bill_request": {
-          "name": "uq_matchmaking_bill_request",
-          "columns": [
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "matchmaking_bills_request_id_matchmaking_requests_id_fk": {
-          "name": "matchmaking_bills_request_id_matchmaking_requests_id_fk",
-          "tableFrom": "matchmaking_bills",
-          "tableTo": "matchmaking_requests",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "matchmaking_bills_finalized_by_users_id_fk": {
-          "name": "matchmaking_bills_finalized_by_users_id_fk",
-          "tableFrom": "matchmaking_bills",
-          "tableTo": "users",
-          "columnsFrom": [
-            "finalized_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "chk_mm_bill_version": {
-          "name": "chk_mm_bill_version",
-          "value": "\"matchmaking_bills\".\"version\" > 0"
-        },
-        "chk_mm_bill_estimate_court": {
-          "name": "chk_mm_bill_estimate_court",
-          "value": "\"matchmaking_bills\".\"estimate_court\" IS NULL OR (\"matchmaking_bills\".\"estimate_court\" >= 0 AND \"matchmaking_bills\".\"estimate_court\" = trunc(\"matchmaking_bills\".\"estimate_court\"))"
-        },
-        "chk_mm_bill_estimate_shuttle": {
-          "name": "chk_mm_bill_estimate_shuttle",
-          "value": "\"matchmaking_bills\".\"estimate_shuttle\" IS NULL OR (\"matchmaking_bills\".\"estimate_shuttle\" >= 0 AND \"matchmaking_bills\".\"estimate_shuttle\" = trunc(\"matchmaking_bills\".\"estimate_shuttle\"))"
-        },
-        "chk_mm_bill_estimate_other": {
-          "name": "chk_mm_bill_estimate_other",
-          "value": "\"matchmaking_bills\".\"estimate_other\" IS NULL OR (\"matchmaking_bills\".\"estimate_other\" >= 0 AND \"matchmaking_bills\".\"estimate_other\" = trunc(\"matchmaking_bills\".\"estimate_other\"))"
-        },
-        "chk_mm_bill_actual_court": {
-          "name": "chk_mm_bill_actual_court",
-          "value": "\"matchmaking_bills\".\"actual_court\" IS NULL OR (\"matchmaking_bills\".\"actual_court\" >= 0 AND \"matchmaking_bills\".\"actual_court\" = trunc(\"matchmaking_bills\".\"actual_court\"))"
-        },
-        "chk_mm_bill_actual_shuttle": {
-          "name": "chk_mm_bill_actual_shuttle",
-          "value": "\"matchmaking_bills\".\"actual_shuttle\" IS NULL OR (\"matchmaking_bills\".\"actual_shuttle\" >= 0 AND \"matchmaking_bills\".\"actual_shuttle\" = trunc(\"matchmaking_bills\".\"actual_shuttle\"))"
-        },
-        "chk_mm_bill_actual_other": {
-          "name": "chk_mm_bill_actual_other",
-          "value": "\"matchmaking_bills\".\"actual_other\" IS NULL OR (\"matchmaking_bills\".\"actual_other\" >= 0 AND \"matchmaking_bills\".\"actual_other\" = trunc(\"matchmaking_bills\".\"actual_other\"))"
-        },
-        "chk_mm_bill_counts": {
-          "name": "chk_mm_bill_counts",
-          "value": "(\"matchmaking_bills\".\"estimate_count\" IS NULL OR \"matchmaking_bills\".\"estimate_count\" > 0) AND (\"matchmaking_bills\".\"actual_count\" IS NULL OR \"matchmaking_bills\".\"actual_count\" > 0)"
-        },
-        "chk_mm_bill_precollect": {
-          "name": "chk_mm_bill_precollect",
-          "value": "NOT \"matchmaking_bills\".\"precollect_enabled\" OR (\"matchmaking_bills\".\"estimate_count\" IS NOT NULL AND \"matchmaking_bills\".\"estimate_court\" IS NOT NULL AND \"matchmaking_bills\".\"estimate_shuttle\" IS NOT NULL AND \"matchmaking_bills\".\"estimate_other\" IS NOT NULL)"
-        },
-        "chk_mm_bill_finalized": {
-          "name": "chk_mm_bill_finalized",
-          "value": "(\"matchmaking_bills\".\"finalized_at\" IS NULL AND \"matchmaking_bills\".\"finalized_by\" IS NULL) OR (\"matchmaking_bills\".\"finalized_at\" IS NOT NULL AND \"matchmaking_bills\".\"finalized_by\" IS NOT NULL AND \"matchmaking_bills\".\"actual_count\" IS NOT NULL AND \"matchmaking_bills\".\"actual_court\" IS NOT NULL AND \"matchmaking_bills\".\"actual_shuttle\" IS NOT NULL AND \"matchmaking_bills\".\"actual_other\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.matchmaking_booking_links": {
-      "name": "matchmaking_booking_links",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "byDefault",
-            "name": "matchmaking_booking_links_id_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "cache": "1",
-            "cycle": false
-          }
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "booking_id": {
-          "name": "booking_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "linked_by": {
-          "name": "linked_by",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "linked_at": {
-          "name": "linked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "unlinked_at": {
-          "name": "unlinked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "booking_cancelled_at": {
-          "name": "booking_cancelled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "uq_mm_booking_link_active_request": {
-          "name": "uq_mm_booking_link_active_request",
-          "columns": [
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"matchmaking_booking_links\".\"unlinked_at\" IS NULL AND \"matchmaking_booking_links\".\"booking_cancelled_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_mm_booking_link_active_booking": {
-          "name": "uq_mm_booking_link_active_booking",
-          "columns": [
-            {
-              "expression": "booking_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"matchmaking_booking_links\".\"unlinked_at\" IS NULL AND \"matchmaking_booking_links\".\"booking_cancelled_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "mm_booking_link_booking_idx": {
-          "name": "mm_booking_link_booking_idx",
-          "columns": [
-            {
-              "expression": "booking_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "mm_booking_link_history_idx": {
-          "name": "mm_booking_link_history_idx",
-          "columns": [
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "linked_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "matchmaking_booking_links_request_id_matchmaking_requests_id_fk": {
-          "name": "matchmaking_booking_links_request_id_matchmaking_requests_id_fk",
-          "tableFrom": "matchmaking_booking_links",
-          "tableTo": "matchmaking_requests",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "matchmaking_booking_links_booking_id_bookings_id_fk": {
-          "name": "matchmaking_booking_links_booking_id_bookings_id_fk",
-          "tableFrom": "matchmaking_booking_links",
-          "tableTo": "bookings",
-          "columnsFrom": [
-            "booking_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "matchmaking_booking_links_linked_by_users_id_fk": {
-          "name": "matchmaking_booking_links_linked_by_users_id_fk",
-          "tableFrom": "matchmaking_booking_links",
-          "tableTo": "users",
-          "columnsFrom": [
-            "linked_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.matchmaking_fee_operations": {
-      "name": "matchmaking_fee_operations",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "byDefault",
-            "name": "matchmaking_fee_operations_id_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "cache": "1",
-            "cycle": false
-          }
-        },
-        "bill_id": {
-          "name": "bill_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "share_id": {
-          "name": "share_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "operation_kind": {
-          "name": "operation_kind",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount": {
-          "name": "amount",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PENDING'"
-        },
-        "parent_operation_id": {
-          "name": "parent_operation_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_revision": {
-          "name": "closed_revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ledger_entry_id": {
-          "name": "ledger_entry_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "business_key": {
-          "name": "business_key",
-          "type": "varchar(120)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "client_request_id": {
-          "name": "client_request_id",
-          "type": "varchar(120)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "request_hash": {
-          "name": "request_hash",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "confirmed_by": {
-          "name": "confirmed_by",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "claim_token": {
-          "name": "claim_token",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "claimed_until": {
-          "name": "claimed_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "next_attempt_at": {
-          "name": "next_attempt_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_error_code": {
-          "name": "last_error_code",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "completed_at": {
-          "name": "completed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_mm_fee_operation_business": {
-          "name": "uq_mm_fee_operation_business",
-          "columns": [
-            {
-              "expression": "business_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_mm_fee_operation_ledger": {
-          "name": "uq_mm_fee_operation_ledger",
-          "columns": [
-            {
-              "expression": "ledger_entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"matchmaking_fee_operations\".\"ledger_entry_id\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_mm_fee_operation_client": {
-          "name": "uq_mm_fee_operation_client",
-          "columns": [
-            {
-              "expression": "created_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "client_request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"matchmaking_fee_operations\".\"client_request_id\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_mm_fee_operation_auto_charge": {
-          "name": "uq_mm_fee_operation_auto_charge",
-          "columns": [
-            {
-              "expression": "share_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "closed_revision",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"matchmaking_fee_operations\".\"operation_kind\" = 'CHARGE' AND \"matchmaking_fee_operations\".\"closed_revision\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "mm_fee_operation_bill_idx": {
-          "name": "mm_fee_operation_bill_idx",
-          "columns": [
-            {
-              "expression": "bill_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "mm_fee_operation_share_idx": {
-          "name": "mm_fee_operation_share_idx",
-          "columns": [
-            {
-              "expression": "share_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "mm_fee_operation_pending_idx": {
-          "name": "mm_fee_operation_pending_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "next_attempt_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "mm_fee_operation_parent_idx": {
-          "name": "mm_fee_operation_parent_idx",
-          "columns": [
-            {
-              "expression": "parent_operation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "matchmaking_fee_operations_bill_id_matchmaking_bills_id_fk": {
-          "name": "matchmaking_fee_operations_bill_id_matchmaking_bills_id_fk",
-          "tableFrom": "matchmaking_fee_operations",
-          "tableTo": "matchmaking_bills",
-          "columnsFrom": [
-            "bill_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "matchmaking_fee_operations_parent_operation_id_matchmaking_fee_operations_id_fk": {
-          "name": "matchmaking_fee_operations_parent_operation_id_matchmaking_fee_operations_id_fk",
-          "tableFrom": "matchmaking_fee_operations",
-          "tableTo": "matchmaking_fee_operations",
-          "columnsFrom": [
-            "parent_operation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "matchmaking_fee_operations_ledger_entry_id_wallet_ledger_entries_id_fk": {
-          "name": "matchmaking_fee_operations_ledger_entry_id_wallet_ledger_entries_id_fk",
-          "tableFrom": "matchmaking_fee_operations",
-          "tableTo": "wallet_ledger_entries",
-          "columnsFrom": [
-            "ledger_entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "matchmaking_fee_operations_created_by_users_id_fk": {
-          "name": "matchmaking_fee_operations_created_by_users_id_fk",
-          "tableFrom": "matchmaking_fee_operations",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "matchmaking_fee_operations_confirmed_by_users_id_fk": {
-          "name": "matchmaking_fee_operations_confirmed_by_users_id_fk",
-          "tableFrom": "matchmaking_fee_operations",
-          "tableTo": "users",
-          "columnsFrom": [
-            "confirmed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "mm_fee_operation_bill_share_fk": {
-          "name": "mm_fee_operation_bill_share_fk",
-          "tableFrom": "matchmaking_fee_operations",
-          "tableTo": "matchmaking_fee_shares",
-          "columnsFrom": [
-            "bill_id",
-            "share_id"
-          ],
-          "columnsTo": [
-            "bill_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "chk_mm_fee_operation_amount": {
-          "name": "chk_mm_fee_operation_amount",
-          "value": "\"matchmaking_fee_operations\".\"amount\" > 0 AND \"matchmaking_fee_operations\".\"amount\" = trunc(\"matchmaking_fee_operations\".\"amount\")"
-        },
-        "chk_mm_fee_operation_status": {
-          "name": "chk_mm_fee_operation_status",
-          "value": "\"matchmaking_fee_operations\".\"status\" IN ('PENDING', 'SUCCEEDED', 'FAILED', 'CANCELLED')"
-        },
-        "chk_mm_fee_operation_kind": {
-          "name": "chk_mm_fee_operation_kind",
-          "value": "\"matchmaking_fee_operations\".\"operation_kind\" IN ('CHARGE', 'REFUND', 'PAYOUT') AND \"matchmaking_fee_operations\".\"source\" IN ('WALLET', 'DIRECT')"
-        },
-        "chk_mm_fee_operation_target": {
-          "name": "chk_mm_fee_operation_target",
-          "value": "(\"matchmaking_fee_operations\".\"operation_kind\" = 'PAYOUT' AND \"matchmaking_fee_operations\".\"share_id\" IS NULL AND \"matchmaking_fee_operations\".\"source\" = 'WALLET') OR (\"matchmaking_fee_operations\".\"operation_kind\" <> 'PAYOUT' AND \"matchmaking_fee_operations\".\"share_id\" IS NOT NULL)"
-        },
-        "chk_mm_fee_operation_refund": {
-          "name": "chk_mm_fee_operation_refund",
-          "value": "(\"matchmaking_fee_operations\".\"operation_kind\" = 'REFUND') = (\"matchmaking_fee_operations\".\"parent_operation_id\" IS NOT NULL)"
-        },
-        "chk_mm_fee_operation_ledger_source": {
-          "name": "chk_mm_fee_operation_ledger_source",
-          "value": "(\"matchmaking_fee_operations\".\"source\" = 'DIRECT' AND \"matchmaking_fee_operations\".\"ledger_entry_id\" IS NULL) OR (\"matchmaking_fee_operations\".\"source\" = 'WALLET' AND ((\"matchmaking_fee_operations\".\"status\" = 'SUCCEEDED' AND \"matchmaking_fee_operations\".\"ledger_entry_id\" IS NOT NULL) OR (\"matchmaking_fee_operations\".\"status\" <> 'SUCCEEDED' AND \"matchmaking_fee_operations\".\"ledger_entry_id\" IS NULL)))"
-        },
-        "chk_mm_fee_operation_attempts": {
-          "name": "chk_mm_fee_operation_attempts",
-          "value": "\"matchmaking_fee_operations\".\"attempts\" >= 0 AND (\"matchmaking_fee_operations\".\"closed_revision\" IS NULL OR \"matchmaking_fee_operations\".\"closed_revision\" > 0)"
-        },
-        "chk_mm_fee_operation_client_actor": {
-          "name": "chk_mm_fee_operation_client_actor",
-          "value": "\"matchmaking_fee_operations\".\"client_request_id\" IS NULL OR \"matchmaking_fee_operations\".\"created_by\" IS NOT NULL"
-        },
-        "chk_mm_fee_operation_claim": {
-          "name": "chk_mm_fee_operation_claim",
-          "value": "(\"matchmaking_fee_operations\".\"claim_token\" IS NULL) = (\"matchmaking_fee_operations\".\"claimed_until\" IS NULL)"
-        },
-        "chk_mm_fee_operation_completed": {
-          "name": "chk_mm_fee_operation_completed",
-          "value": "\"matchmaking_fee_operations\".\"status\" <> 'SUCCEEDED' OR \"matchmaking_fee_operations\".\"completed_at\" IS NOT NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.matchmaking_fee_shares": {
-      "name": "matchmaking_fee_shares",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "byDefault",
-            "name": "matchmaking_fee_shares_id_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "cache": "1",
-            "cycle": false
-          }
-        },
-        "bill_id": {
-          "name": "bill_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "subject_kind": {
-          "name": "subject_kind",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "subject_key": {
-          "name": "subject_key",
-          "type": "varchar(120)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "membership_id": {
-          "name": "membership_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "player_id": {
-          "name": "player_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "display_label": {
-          "name": "display_label",
-          "type": "varchar(120)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quoted_amount": {
-          "name": "quoted_amount",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "final_amount": {
-          "name": "final_amount",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_revision": {
-          "name": "closed_revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "excluded_at": {
-          "name": "excluded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "first_paid_at": {
-          "name": "first_paid_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_mm_fee_share_subject": {
-          "name": "uq_mm_fee_share_subject",
-          "columns": [
-            {
-              "expression": "bill_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "subject_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_mm_fee_share_membership": {
-          "name": "uq_mm_fee_share_membership",
-          "columns": [
-            {
-              "expression": "membership_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"matchmaking_fee_shares\".\"membership_id\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "mm_fee_share_bill_player_idx": {
-          "name": "mm_fee_share_bill_player_idx",
-          "columns": [
-            {
-              "expression": "bill_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "player_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "matchmaking_fee_shares_bill_id_matchmaking_bills_id_fk": {
-          "name": "matchmaking_fee_shares_bill_id_matchmaking_bills_id_fk",
-          "tableFrom": "matchmaking_fee_shares",
-          "tableTo": "matchmaking_bills",
-          "columnsFrom": [
-            "bill_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "matchmaking_fee_shares_membership_id_matchmaking_invitations_id_fk": {
-          "name": "matchmaking_fee_shares_membership_id_matchmaking_invitations_id_fk",
-          "tableFrom": "matchmaking_fee_shares",
-          "tableTo": "matchmaking_invitations",
-          "columnsFrom": [
-            "membership_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "matchmaking_fee_shares_player_id_users_id_fk": {
-          "name": "matchmaking_fee_shares_player_id_users_id_fk",
-          "tableFrom": "matchmaking_fee_shares",
-          "tableTo": "users",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "uq_mm_fee_share_bill_identity": {
-          "name": "uq_mm_fee_share_bill_identity",
-          "nullsNotDistinct": false,
-          "columns": [
-            "bill_id",
-            "id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "chk_mm_fee_share_kind": {
-          "name": "chk_mm_fee_share_kind",
-          "value": "(\n    (\"matchmaking_fee_shares\".\"subject_kind\" = 'HOST' AND \"matchmaking_fee_shares\".\"player_id\" IS NOT NULL AND \"matchmaking_fee_shares\".\"membership_id\" IS NULL)\n    OR (\"matchmaking_fee_shares\".\"subject_kind\" = 'MEMBER' AND \"matchmaking_fee_shares\".\"player_id\" IS NOT NULL AND \"matchmaking_fee_shares\".\"membership_id\" IS NOT NULL)\n    OR (\"matchmaking_fee_shares\".\"subject_kind\" = 'EXTERNAL' AND \"matchmaking_fee_shares\".\"player_id\" IS NULL AND \"matchmaking_fee_shares\".\"membership_id\" IS NULL)\n  )"
-        },
-        "chk_mm_fee_share_key": {
-          "name": "chk_mm_fee_share_key",
-          "value": "length(trim(\"matchmaking_fee_shares\".\"subject_key\")) > 0 AND length(trim(\"matchmaking_fee_shares\".\"display_label\")) > 0"
-        },
-        "chk_mm_fee_share_quoted": {
-          "name": "chk_mm_fee_share_quoted",
-          "value": "\"matchmaking_fee_shares\".\"quoted_amount\" IS NULL OR (\"matchmaking_fee_shares\".\"quoted_amount\" >= 0 AND \"matchmaking_fee_shares\".\"quoted_amount\" = trunc(\"matchmaking_fee_shares\".\"quoted_amount\"))"
-        },
-        "chk_mm_fee_share_final": {
-          "name": "chk_mm_fee_share_final",
-          "value": "\"matchmaking_fee_shares\".\"final_amount\" IS NULL OR (\"matchmaking_fee_shares\".\"final_amount\" >= 0 AND \"matchmaking_fee_shares\".\"final_amount\" = trunc(\"matchmaking_fee_shares\".\"final_amount\"))"
-        },
-        "chk_mm_fee_share_revision": {
-          "name": "chk_mm_fee_share_revision",
-          "value": "\"matchmaking_fee_shares\".\"closed_revision\" IS NULL OR \"matchmaking_fee_shares\".\"closed_revision\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -12367,7 +11093,7 @@
       "checkConstraints": {
         "chk_wallet_entry_type": {
           "name": "chk_wallet_entry_type",
-          "value": "\"wallet_ledger_entries\".\"entry_type\" IN ('TOP_UP', 'PAYMENT', 'REFUND', 'WITHDRAWAL', 'PAYOUT', 'ADMIN_ADJUSTMENT', 'OWNER_EARNING', 'OWNER_EARNING_REVERSAL', 'TOURNAMENT_EARNING', 'MATCHMAKING_EARNING')"
+          "value": "\"wallet_ledger_entries\".\"entry_type\" IN ('TOP_UP', 'PAYMENT', 'REFUND', 'WITHDRAWAL', 'PAYOUT', 'ADMIN_ADJUSTMENT', 'OWNER_EARNING', 'OWNER_EARNING_REVERSAL', 'TOURNAMENT_EARNING')"
         },
         "chk_wallet_entry_amount": {
           "name": "chk_wallet_entry_amount",

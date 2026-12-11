@@ -46,10 +46,20 @@ export const walletApi = {
     accountNumber: string;
     accountName: string;
     isDefault?: boolean;
+    withdrawalPin?: string;
+    withdrawalPinConfirm?: string;
   }): Promise<WalletBankAccount> {
     const result = await httpClient<Envelope<WalletBankAccount>>('/api/v1/wallet/bank-accounts', {
       method: 'POST',
       body: JSON.stringify(input),
+    });
+    return result.data;
+  },
+
+  async manageBankAccount(id: number, action: 'edit' | 'delete' | 'default', input?: Pick<WalletBankAccount, 'bankCode' | 'accountNumber' | 'accountName'>): Promise<WalletBankAccount[]> {
+    const result = await httpClient<Envelope<WalletBankAccount[]>>(`/api/v1/wallet/bank-accounts/${id}${action === 'default' ? '/default' : ''}`, {
+      method: action === 'edit' ? 'PUT' : action === 'delete' ? 'DELETE' : 'PATCH',
+      ...(action === 'edit' && input ? { body: JSON.stringify({ bankCode: input.bankCode, accountNumber: input.accountNumber, accountName: input.accountName }) } : {}),
     });
     return result.data;
   },

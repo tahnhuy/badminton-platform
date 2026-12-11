@@ -1,3 +1,4 @@
+import { chooseTimeRangePreset } from './e2e-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { createE2EUser, resetDatabase, seedCourt } from './e2e-helpers';
 
@@ -48,9 +49,9 @@ test('Admin opens the dashboard, switches range, refreshes and navigates to a ma
   const chartsResponse = page.waitForResponse(response =>
     response.url().includes('/api/v1/admin/dashboard/charts?range=year') && response.request().method() === 'GET',
   );
-  await page.getByRole('button', { name: 'Năm này', exact: true }).click();
+  await chooseTimeRangePreset(page, 'Năm này');
   await expect((await chartsResponse).ok()).toBeTruthy();
-  await expect(page.locator('[data-range="year"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-range="custom"]')).toContainText('Năm này');
 
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
   const weekStart = new Date(`${today}T00:00:00Z`);

@@ -1,4 +1,6 @@
-import { and, count, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { tableOrder, type TableSortQuery } from '../../shared/table-sort';
+import { and, count, desc, eq, gte, ilike, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import { businessDateBounds } from '../../shared/date-range';
 import { alias } from 'drizzle-orm/pg-core';
 import { db, users } from '../../db';
 import { ownerPartnershipRequests as requests } from '../../db/schema/partnership';
@@ -20,6 +22,28 @@ const createdUser = alias(users, 'created_user');
 
 export const OPEN_STATUSES: OwnerRequestStatus[] = ['PENDING', 'CONTACTED'];
 
+export interface OwnerRequestFilter extends TableSortQuery {
+  status?: OwnerRequestStatus;
+  q?: string;
+  /** Province code (already resolved by validation). */
+  city?: string;
+  /** Inclusive Asia/Ho_Chi_Minh calendar days (YYYY-MM-DD) filtering the submission time. */
+  startDate?: string;
+  endDate?: string;
+}
+function listConditions(filter: OwnerRequestFilter, withStatus: boolean): SQL | undefined {
+  const filters: SQL[] = [];
+  if (withStatus && filter.status) filters.push(eq(requests.status, filter.status));
+  if (filter.q) {
+    const term = `%${filter.q.replace(/[\\%_]/g, char => `\\${char}`)}%`;
+    filters.push(or(ilike(requests.contactName, term), ilike(requests.email, term), ilike(requests.phone, term), ilike(requests.facilityName, term))!);
+  }
+  if (filter.city) filters.push(eq(requests.provinceCode, filter.city));
+  const submitted = businessDateBounds(filter.startDate, filter.endDate);
+  if (submitted.from) filters.push(gte(requests.createdAt, submitted.from));
+  if (submitted.to) filters.push(lt(requests.createdAt, submitted.to));
+  return filters.length > 0 ? and(...filters) : undefined;
+}
 function viewQuery(executor: Executor) {
   return executor
     .select({
@@ -72,22 +96,16 @@ export const partnershipRequestRepository = {
     return updated.length > 0;
   },
 
-  async list(options: { status?: OwnerRequestStatus; q?: string; page: number; limit: number }) {
-    const filters: SQL[] = [];
-    if (options.status) filters.push(eq(requests.status, options.status));
-    if (options.q) {
-      const term = `%${options.q.replace(/[\\%_]/g, char => `\\${char}`)}%`;
-      filters.push(or(ilike(requests.contactName, term), ilike(requests.email, term), ilike(requests.phone, term), ilike(requests.facilityName, term))!);
-    }
-    const where = filters.length > 0 ? and(...filters) : undefined;
-    const rows = await viewQuery(db).where(where).orderBy(desc(requests.createdAt), desc(requests.id))
+  async list(options: OwnerRequestFilter & { page: number; limit: number }) {
+    const where = listConditions(options, true);
+    const rows = await viewQuery(db).where(where).orderBy(...tableOrder(options, { status: requests.status, contact: requests.contactName, facility: requests.facilityName, city: requests.city, createdAt: requests.createdAt }, [desc(requests.createdAt), desc(requests.id)]))
       .limit(options.limit).offset((options.page - 1) * options.limit);
     const [{ total }] = await db.select({ total: count() }).from(requests).where(where);
     return { rows: rows.map(toView), total: Number(total) };
   },
-
-  async countsByStatus(): Promise<Record<OwnerRequestStatus, number>> {
-    const rows = await db.select({ status: requests.status, n: count() }).from(requests).groupBy(requests.status);
+  /** Per-status counts. Pass the list filters to follow them (the status filter itself is ignored). */
+  async countsByStatus(filter: OwnerRequestFilter = {}): Promise<Record<OwnerRequestStatus, number>> {
+    const rows = await db.select({ status: requests.status, n: count() }).from(requests).where(listConditions(filter, false)).groupBy(requests.status);
     const counts: Record<OwnerRequestStatus, number> = { PENDING: 0, CONTACTED: 0, APPROVED: 0, REJECTED: 0 };
     for (const row of rows) counts[row.status as OwnerRequestStatus] = Number(row.n);
     return counts;

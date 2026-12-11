@@ -24,6 +24,8 @@ const RING: Record<ReactionType, string> = {
 
 interface ReactionButtonProps {
   value: string | null;
+  compact?: boolean;
+  label?: string;
   disabled?: boolean;
   onChange: (type: ReactionType | null) => void;
 }
@@ -37,7 +39,7 @@ interface ReactionButtonProps {
  * after another; the hovered emoji grows while the others shrink; a new reaction bounces in on the button
  * with a fading ring, removing it shrinks the emoji away and brings the outline thumb back.
  */
-export function ReactionButton({ value, disabled, onChange }: ReactionButtonProps) {
+export function ReactionButton({ value, disabled, onChange, compact = false, label = "Cảm xúc bài viết" }: ReactionButtonProps) {
   const [open, setOpen] = useState(false);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const openTimer = useRef<number | undefined>(undefined);
@@ -100,7 +102,7 @@ export function ReactionButton({ value, disabled, onChange }: ReactionButtonProp
   return <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion="user">
     <div className="relative" onPointerEnter={onEnter} onPointerLeave={onLeave}>
       <AnimatePresence>
-        {open && <m.div key="bar" role="group" aria-label="Cảm xúc bài viết" onKeyDown={onBarKey} onPointerLeave={() => setHot(null)}
+        {open && <m.div key="bar" role="group" aria-label={label} onKeyDown={onBarKey} onPointerLeave={() => setHot(null)}
           initial={{ opacity: 0, y: 10, scale: 0.85 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.92, transition: { duration: 0.15 } }} transition={SPRING}
           className="absolute bottom-full left-0 z-30 mb-2 flex origin-bottom-left gap-0.5 rounded-full border border-border/80 bg-card p-1.5 shadow-float">
           {REACTIONS.map((reaction, index) => <m.button key={reaction.type} ref={node => { itemRefs.current[index] = node; }} type="button"
@@ -119,7 +121,7 @@ export function ReactionButton({ value, disabled, onChange }: ReactionButtonProp
         onClick={onClick} onKeyDown={onButtonKey} onPointerDown={onPressStart} onPointerUp={onPressEnd} onPointerCancel={onPressEnd}
         onContextMenu={event => { if (open || longPressed.current) event.preventDefault(); }}
         className={cn('inline-flex h-11 w-full select-none items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-[background-color,color,scale] motion-safe:active:scale-97',
-          current ? TONE[current.type] : 'text-muted-foreground')}>
+          current ? TONE[current.type] : 'text-muted-foreground', compact && 'h-8 gap-1 px-2 text-xs')}>
         <span aria-hidden="true" className="relative flex size-6 items-center justify-center">
           <AnimatePresence mode="popLayout" initial={false}>
             {current

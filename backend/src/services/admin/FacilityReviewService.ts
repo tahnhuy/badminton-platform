@@ -1,3 +1,4 @@
+import type { TableSortQuery } from '../../shared/table-sort';
 import type { TransactionContext } from '../../contracts/TransactionContext';
 import { facilityImageService, proposedImagesOf } from '../facility/FacilityImageService';
 import { reviewDto } from '../../repositories/owner/OwnerReviewRepository';
@@ -14,9 +15,9 @@ import { userRepository } from '../../repositories/user/UserRepository';
 function missing(): never { throw new AppError('FACILITY_NOT_FOUND', 404, 'Review target not found'); }
 function conflict(): never { throw new AppError('REVIEW_NOT_PENDING', 409, 'Review attempt is not pending'); }
 export const facilityReviewService = {
-  async list(query: DashboardRangeQuery & { sort?: 'newest' | 'oldest'; search?: string; status?: 'PENDING' | 'APPROVED' | 'REJECTED'; target?: 'FACILITY' | 'COURT' }, page: number, limit: number) {
+  async list(query: DashboardRangeQuery & TableSortQuery & { sort?: 'newest' | 'oldest'; search?: string; status?: 'PENDING' | 'APPROVED' | 'REJECTED'; target?: 'FACILITY' | 'COURT'; kind?: string }, page: number, limit: number) {
     const bounds = resolveDashboardRange(query);
-    const { rows, total } = await repo.list(page, limit, { sort: query.sort, search: query.search, status: query.status, target: query.target, start: bounds.start, end: bounds.end });
+    const { rows, total } = await repo.list(page, limit, { sortBy: query.sortBy, sortDirection: query.sortDirection, sort: query.sort, search: query.search, status: query.status, target: query.target, kind: query.kind, start: bounds.start, end: bounds.end });
     const facilityIds = [...new Set(rows.map(row => row.facilityId ?? row.courtFacilityId).filter((id): id is number => typeof id === 'number'))];
     const shown = await facilityImageService.listFor(facilityIds);
     const items = rows.map(row => ({

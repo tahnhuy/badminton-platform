@@ -114,8 +114,6 @@ describe('Core Auth Endpoints (Wave 6)', () => {
           email: 'ACTIVE_DUPE@EXAMPLE.COM',
           password: 'ValidPassword123!',
           fullName: 'Test Player',
-          withdrawalPin: '284691',
-          withdrawalPinConfirm: '284691',
           skillSurvey: surveyBody(),
         });
 
@@ -136,8 +134,6 @@ describe('Core Auth Endpoints (Wave 6)', () => {
           email: 'DELETED_USER@EXAMPLE.COM',
           password: 'ValidPassword123!',
           fullName: 'Another Test',
-          withdrawalPin: '284691',
-          withdrawalPinConfirm: '284691',
           skillSurvey: surveyBody(),
         });
 
@@ -156,8 +152,6 @@ describe('Core Auth Endpoints (Wave 6)', () => {
           email: 'shortpass@example.com',
           password: 'short',
           fullName: 'Short Pass',
-          withdrawalPin: '284691',
-          withdrawalPinConfirm: '284691',
           skillSurvey: surveyBody(),
         });
       expect(resPass.status).toBe(400);
@@ -170,8 +164,6 @@ describe('Core Auth Endpoints (Wave 6)', () => {
           email: 'roleinject@example.com',
           password: 'ValidPassword123!',
           fullName: 'Role Inject',
-          withdrawalPin: '284691',
-          withdrawalPinConfirm: '284691',
           skillSurvey: surveyBody(),
           role: 'ADMIN',
         });

@@ -81,3 +81,5 @@ Kiểm chứng hiện tại (2026-11-25): runner đã đối chiếu thành côn
 2026-12-11: giữ số 0050 cho sửa R01 — thêm `matchmaking_fee_shares.precollect_consent_at` nullable, không backfill sự đồng ý từ báo giá cũ. Chưa áp dụng tại lúc đăng ký số; sẽ ghi kết quả sau kiểm chứng.
 
 0050 đã kiểm chứng ngày 11/12/2026: sao lưu `.local-artifacts/db-backups/mm-before-0050-20261211.dump` (629.198 byte), phục hồi `mm0050_rehearsal_20261211_1240`, áp dụng/chạy lại cả bản sao và dev. 85 bảng cũ khớp dữ liệu; cột mới NULL không được backfill thành quyền thu. 51 di trú không lệch schema. Chưa thao tác máy chủ.
+
+2026-12-11: Merge develop vào `fix/admin-owner-wallet-review`: giữ migration 0049–0053 của nhánh hiện tại, đổi hai migration matchmaking từ develop thành `0054_matchmaking_redesign_foundation.sql` và `0055_matchmaking_precollect_consent.sql`. Snapshot 0054–0055 kết hợp schema hai nhánh; `verify:migrations` PASS, 56 migrations, không lệch schema. Đây là thay đổi metadata/file trong Git; chưa chạy migration trên DB. Các ghi chú áp dụng 0049/0050 matchmaking phía trên là lịch sử trên develop trước khi đổi số. Số kế tiếp trên nhánh hợp nhất là 0056.

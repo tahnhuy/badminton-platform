@@ -1,3 +1,4 @@
+import { tableOrder, userNameOrder, type TableSortQuery } from '../../shared/table-sort';
 import { and, count, desc, eq, gte, lte, sql, SQL } from 'drizzle-orm';
 import { db } from '../../db';
 import { bookings, paymentRefunds, payments, paymentRefunds as refunds } from '../../db/schema/bookings';
@@ -39,7 +40,7 @@ export interface FinanceTransactionRow {
   requestType: string | null;
 }
 
-export interface FinanceTransactionFilter {
+export interface FinanceTransactionFilter extends TableSortQuery {
   source?: FinanceTransactionSource;
   status?: string;
   userId?: number;
@@ -293,7 +294,7 @@ export class FinanceQueryRepository {
       LEFT JOIN player_profiles pp ON pp.user_id = u.id
       LEFT JOIN court_owner_profiles op ON op.user_id = u.id
       ${where}
-      ORDER BY t.occurred_at DESC, t.source ASC, t.source_id DESC
+      ORDER BY ${sql.join(tableOrder(filter, { time: sql`t.occurred_at`, source: sql`t.source`, type: sql`t.type`, status: sql`t.status`, user: sql`COALESCE(NULLIF(BTRIM(pp.full_name), ''), NULLIF(BTRIM(op.business_name), ''), u.email)`, amount: sql`t.amount`, ref: sql`concat(t.reference_type, t.reference_id)`, desc: sql`t.description` }, [sql`t.occurred_at DESC`, sql`t.source ASC`, sql`t.source_id DESC`]), sql`, `)}
       LIMIT ${filter.limit} OFFSET ${offset}
     `);
 
@@ -357,19 +358,19 @@ export class FinanceQueryRepository {
     };
   }
 
-  async walletEntries(userId: number, page: number, limit: number) {
+  async walletEntries(userId: number, page: number, limit: number, sorting: TableSortQuery = {}) {
     const rows = await db
       .select()
       .from(walletLedgerEntries)
       .where(eq(walletLedgerEntries.userId, userId))
-      .orderBy(desc(walletLedgerEntries.createdAt), desc(walletLedgerEntries.id))
+      .orderBy(...tableOrder(sorting, { id: walletLedgerEntries.id, time: walletLedgerEntries.createdAt, type: walletLedgerEntries.entryType, amount: walletLedgerEntries.amount, balance: walletLedgerEntries.balanceAfter, ref: sql`concat(${walletLedgerEntries.referenceType}, ${walletLedgerEntries.referenceId})`, desc: walletLedgerEntries.description, actor: userNameOrder(walletLedgerEntries.createdBy) }, [desc(walletLedgerEntries.createdAt), desc(walletLedgerEntries.id)]))
       .limit(limit)
       .offset((page - 1) * limit);
     const [total] = await db.select({ total: count() }).from(walletLedgerEntries).where(eq(walletLedgerEntries.userId, userId));
     return { rows, total: Number(total?.total ?? 0) };
   }
 
-  async walletHolds(userId: number, status?: string, page = 1, limit = 20) {
+  async walletHolds(userId: number, status?: string, page = 1, limit = 20, sorting: TableSortQuery = {}) {
     const conditions: SQL[] = [eq(walletHolds.userId, userId)];
     if (status) conditions.push(eq(walletHolds.status, status));
     const where = and(...conditions);
@@ -377,14 +378,14 @@ export class FinanceQueryRepository {
       .select()
       .from(walletHolds)
       .where(where)
-      .orderBy(desc(walletHolds.createdAt), desc(walletHolds.id))
+      .orderBy(...tableOrder(sorting, { id: walletHolds.id, amount: walletHolds.amount, status: walletHolds.status, time: walletHolds.createdAt, ref: sql`concat(${walletHolds.referenceType}, ${walletHolds.referenceId})` }, [desc(walletHolds.createdAt), desc(walletHolds.id)]))
       .limit(limit)
       .offset((page - 1) * limit);
     const [total] = await db.select({ total: count() }).from(walletHolds).where(where);
     return { rows, total: Number(total?.total ?? 0) };
   }
 
-  async topUps(filter: {
+  async topUps(filter: TableSortQuery & {
     status?: string; provider?: string; userId?: number; from?: Date; to?: Date; page: number; limit: number;
   }) {
     const conditions: SQL[] = [];
@@ -398,7 +399,7 @@ export class FinanceQueryRepository {
       .select()
       .from(walletTopUps)
       .where(where)
-      .orderBy(desc(walletTopUps.createdAt), desc(walletTopUps.id))
+      .orderBy(...tableOrder(filter, { id: walletTopUps.id, user: userNameOrder(walletTopUps.userId), amount: walletTopUps.amount, status: walletTopUps.status, provider: walletTopUps.provider, ref: walletTopUps.txnRef, created: walletTopUps.createdAt, paid: walletTopUps.paidAt }, [desc(walletTopUps.createdAt), desc(walletTopUps.id)]))
       .limit(filter.limit)
       .offset((filter.page - 1) * filter.limit);
     const [total] = await db.select({ total: count() }).from(walletTopUps).where(where);
@@ -410,7 +411,7 @@ export class FinanceQueryRepository {
     return row ?? null;
   }
 
-  async payouts(filter: {
+  async payouts(filter: TableSortQuery & {
     status?: string; requestType?: string; userId?: number; from?: Date; to?: Date; page: number; limit: number;
   }) {
     const conditions: SQL[] = [];
@@ -424,7 +425,7 @@ export class FinanceQueryRepository {
       .select()
       .from(walletPayoutRequests)
       .where(where)
-      .orderBy(desc(walletPayoutRequests.createdAt), desc(walletPayoutRequests.id))
+      .orderBy(...tableOrder(filter, { id: walletPayoutRequests.id, user: userNameOrder(walletPayoutRequests.userId), type: walletPayoutRequests.requestType, amount: walletPayoutRequests.amount, status: walletPayoutRequests.status, created: walletPayoutRequests.createdAt, paid: walletPayoutRequests.paidAt }, [desc(walletPayoutRequests.createdAt), desc(walletPayoutRequests.id)]))
       .limit(filter.limit)
       .offset((filter.page - 1) * filter.limit);
     const [total] = await db.select({ total: count() }).from(walletPayoutRequests).where(where);
@@ -444,7 +445,7 @@ export class FinanceQueryRepository {
     return { ...row.payout, bankAccount: bank.rows[0] ?? null };
   }
 
-  async refunds(filter: {
+  async refunds(filter: TableSortQuery & {
     status?: string; paymentId?: number; userId?: number; from?: Date; to?: Date; page: number; limit: number;
   }) {
     const conditions: SQL[] = [];
@@ -474,7 +475,7 @@ export class FinanceQueryRepository {
       .innerJoin(payments, eq(payments.id, refunds.paymentId))
       .leftJoin(bookings, eq(bookings.id, payments.bookingId))
       .where(where)
-      .orderBy(desc(refunds.updatedAt), desc(refunds.paymentId))
+      .orderBy(...tableOrder(filter, { payment: refunds.paymentId, booking: payments.bookingId, user: userNameOrder(bookings.playerId), amount: payments.amount, status: refunds.status, attempts: refunds.attempts, error: refunds.lastError, updated: refunds.updatedAt }, [desc(refunds.updatedAt), desc(refunds.paymentId)]))
       .limit(filter.limit)
       .offset((filter.page - 1) * filter.limit);
     const [total] = await db
@@ -501,7 +502,7 @@ export class FinanceQueryRepository {
     return result[0] ?? null;
   }
 
-  async ownerEarnings(filter: {
+  async ownerEarnings(filter: TableSortQuery & {
     ownerId?: number; from?: Date; to?: Date; page: number; limit: number;
   }) {
     const conditions: SQL[] = [
@@ -519,7 +520,7 @@ export class FinanceQueryRepository {
       LEFT JOIN bookings b ON l.reference_type = 'BOOKING' AND b.id = l.reference_id
       INNER JOIN users u ON u.id = l.user_id
       ${where}
-      ORDER BY l.created_at DESC, l.id DESC
+      ORDER BY ${sql.join(tableOrder(filter, { id: sql`l.id`, owner: userNameOrder(sql`l.user_id`), booking: sql`COALESCE(b.booking_code, l.reference_id::text)`, type: sql`l.entry_type`, amount: sql`l.amount`, balance: sql`l.balance_after`, desc: sql`l.description`, time: sql`l.created_at` }, [sql`l.created_at DESC`, sql`l.id DESC`]), sql`, `)}
       LIMIT ${filter.limit} OFFSET ${offset}
     `);
     return {
@@ -557,7 +558,7 @@ export class FinanceQueryRepository {
     return row ?? null;
   }
 
-  async eligibleOwnerEarnings(filter: { from?: string; to?: string; limit: number }) {
+  async eligibleOwnerEarnings(filter: TableSortQuery & { from?: string; to?: string; limit: number }) {
     const conditions: SQL[] = [
       sql`b.status IN ('CONFIRMED', 'IN_PROGRESS', 'COMPLETED')`,
       sql`b.total_amount > 0`,

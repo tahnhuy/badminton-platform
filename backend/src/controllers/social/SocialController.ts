@@ -1,3 +1,4 @@
+import { socialConfig } from '../../shared/config/social-config';
 import { Request, Response, NextFunction } from 'express';
 import { AppError, UnauthorizedError } from '../../errors/AppError';
 import { socialPostService, SocialPostService } from '../../services/social/SocialPostService';
@@ -35,6 +36,13 @@ export class SocialController {
     private readonly posts: SocialPostService = socialPostService,
     private readonly interactions: SocialInteractionService = socialInteractionService,
   ) {}
+
+  commentSettings = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const config = await socialConfig.get();
+      res.status(200).json({ data: { previewLimit: config.commentPreviewLimit, repliesExpanded: config.commentRepliesExpanded } });
+    } catch (err) { forward(res, next, err); }
+  };
 
   listFeed = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -95,8 +103,15 @@ export class SocialController {
   createComment = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const body = req.body as CreateCommentBody;
-      const result = await this.interactions.createComment(viewerOf(req), idParam(req), body.body, body.clientRequestId);
+      const result = await this.interactions.createComment(viewerOf(req), idParam(req), body.body, body.clientRequestId, body.replyToId);
       res.status(result.replay ? 200 : 201).json({ data: result.comment });
+    } catch (err) { forward(res, next, err); }
+  };
+
+  setCommentReaction = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const type = req.method === 'DELETE' ? null : req.body.type;
+      res.status(200).json({ data: await this.interactions.setCommentReaction(viewerOf(req), idParam(req), type) });
     } catch (err) { forward(res, next, err); }
   };
 

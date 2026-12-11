@@ -182,7 +182,7 @@ not grant any finance access.
 ### 7.1 Finance Overview
 
 - **FR-FIN-01:** The system can show only `ADMIN` a finance overview for a selected
-  range (`today`, `7d`, `30d`, `this_month`, or a custom bounded range).
+  range (`today`, `week`, `this_month`, `year`, the legacy `7d`/`30d`, or a custom bounded range of at most 366 days; the Admin UI offers Ngày này, Tuần này, Tháng này, Năm này and Tùy chọn). Revised 2026-12-09.
 - **FR-FIN-02:** The overview can show: total wallet balance, total held, cash in,
   cash out, refunds, gross payment revenue, net estimated revenue, Owner earnings,
   pending payouts, failed refunds, and reconciliation discrepancy count.

@@ -47,7 +47,6 @@ import { BlockListPage } from '../features/messaging/pages/BlockListPage';
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage';
 import { NotificationDetailPage } from '../features/notifications/pages/NotificationDetailPage';
 import { NotificationsProvider } from '../features/notifications/notifications-context';
-import { AdminTimeRangeProvider } from '../features/admin/contexts/admin-time-range';
 
 function RedirectWithSearch({ to }: { to: string }) {
   const location = useLocation();
@@ -207,11 +206,9 @@ export const router = createBrowserRouter([
     path: '/admin',
     element: (
       <RequireAuth allowedRoles={['ADMIN']}>
-        <AdminTimeRangeProvider>
-          <NotificationsProvider>
-            <Suspense fallback={<p role="status" className="p-6 text-muted-foreground">Đang tải trang quản trị…</p>}><RouteTransition slide={false}><Outlet /></RouteTransition></Suspense>
-          </NotificationsProvider>
-        </AdminTimeRangeProvider>
+        <NotificationsProvider>
+          <Suspense fallback={<p role="status" className="p-6 text-muted-foreground">Đang tải trang quản trị…</p>}><RouteTransition animated={false}><Outlet /></RouteTransition></Suspense>
+        </NotificationsProvider>
       </RequireAuth>
     ),
     children: [

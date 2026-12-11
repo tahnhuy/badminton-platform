@@ -1,4 +1,7 @@
-import { db } from '../../db';
+import { and, eq, ne } from 'drizzle-orm';
+import { walletBankAccounts, walletPayoutRequests, walletHolds } from '../../db/schema/wallet';
+import { db, withdrawalPins } from '../../db';
+import { isWithdrawalPinAcceptable, withdrawalPinHasher } from '../auth/withdrawal-pin-hasher';
 import { walletRequestExpiryService, assertWalletRequestActive, newWalletRequestDeadline } from './WalletRequestExpiryService';
 import type { TransactionContext } from '../../contracts/TransactionContext';
 import { AppError, ForbiddenError, NotFoundError } from '../../errors/AppError';
@@ -25,12 +28,69 @@ export class WalletPayoutService {
     accountNumber: string;
     accountName: string;
     isDefault?: boolean;
+    withdrawalPin?: string;
+    withdrawalPinConfirm?: string;
   }) {
-    return walletRepository.createBankAccount({ userId, ...input });
+    if (input.withdrawalPin !== undefined && (!/^\d{6}$/.test(input.withdrawalPin) || input.withdrawalPin !== input.withdrawalPinConfirm)) {
+      throw new AppError('VALIDATION_FAILED', 400, 'Mã PIN phải gồm 6 chữ số và xác nhận phải khớp.');
+    }
+    if (input.withdrawalPin && !isWithdrawalPinAcceptable(input.withdrawalPin)) {
+      throw new AppError('WALLET_PIN_WEAK', 400, 'Mã PIN quá dễ đoán. Vui lòng chọn mã khác.');
+    }
+    const pinHash = input.withdrawalPin ? await withdrawalPinHasher.hash(input.withdrawalPin) : null;
+    return db.transaction(async tx => {
+      await userRepository.lockUsersAscending([userId], tx);
+      if (!await withdrawalPinService.hasPin(userId, tx)) {
+        if (!pinHash) throw new AppError('WALLET_PIN_NOT_SET', 400, 'Vui lòng tạo mã PIN rút tiền khi thêm tài khoản ngân hàng đầu tiên.');
+        await tx.insert(withdrawalPins).values({ userId, pinHash });
+      }
+      const accounts = await walletRepository.listBankAccounts(userId, tx);
+      const isDefault = input.isDefault || !accounts.some(account => account.isDefault);
+      await this.assertUniqueBank(userId, input, tx);
+      if (isDefault) await tx.update(walletBankAccounts).set({ isDefault: false }).where(eq(walletBankAccounts.userId, userId));
+      return walletRepository.createBankAccount({ userId, bankCode: input.bankCode, accountNumber: input.accountNumber, accountName: input.accountName, isDefault }, tx);
+    });
   }
 
   async listBankAccounts(userId: number) {
     return walletRepository.listBankAccounts(userId);
+  }
+
+  private async assertUniqueBank(userId: number, input: { bankCode: string; accountNumber: string }, tx: TransactionContext) {
+    const accounts = await walletRepository.listBankAccounts(userId, tx);
+    if (accounts.some(account => account.bankCode.toLowerCase() === input.bankCode.toLowerCase() && account.accountNumber === input.accountNumber)) {
+      throw new AppError('WALLET_BANK_ACCOUNT_DUPLICATE', 409, 'Tài khoản ngân hàng này đã được thêm.');
+    }
+  }
+
+  async manageBankAccount(userId: number, id: number, action: 'edit' | 'delete' | 'default', input?: { bankCode: string; accountNumber: string; accountName: string }) {
+    return db.transaction(async tx => {
+      await userRepository.lockUsersAscending([userId], tx);
+      const bank = await walletRepository.findBankAccount(id, tx);
+      if (!bank || bank.deletedAt || bank.userId !== userId) throw new NotFoundError('Không tìm thấy tài khoản ngân hàng.', 'WALLET_BANK_ACCOUNT_NOT_FOUND');
+      if (action === 'default') {
+        await tx.update(walletBankAccounts).set({ isDefault: false }).where(eq(walletBankAccounts.userId, userId));
+        await tx.update(walletBankAccounts).set({ isDefault: true }).where(eq(walletBankAccounts.id, id));
+      } else {
+        const held = await tx.select({ id: walletPayoutRequests.id, amount: walletHolds.amount })
+          .from(walletPayoutRequests).innerJoin(walletHolds, eq(walletHolds.id, walletPayoutRequests.holdId))
+          .where(and(eq(walletPayoutRequests.bankAccountId, id), eq(walletHolds.status, 'HELD')));
+        if (held.length) {
+          const amount = held.reduce((total, row) => total + Number(row.amount), 0).toLocaleString('vi-VN');
+          throw new AppError('WALLET_BANK_ACCOUNT_FUNDS_HELD', 409, `Không thể ${action === 'delete' ? 'xóa' : 'sửa'} tài khoản này: hệ thống đang giữ ${amount} ₫ cho yêu cầu rút tiền ${held.map(row => '#' + row.id).join(', ')}. Vui lòng chờ yêu cầu hoàn tất hoặc tiền được giải phóng rồi thử lại.`);
+        }
+        // Retain the original destination for historical payout requests.
+        await tx.update(walletBankAccounts).set({ deletedAt: new Date(), isDefault: false }).where(eq(walletBankAccounts.id, id));
+        if (action === 'edit' && input) {
+          await this.assertUniqueBank(userId, input, tx);
+          await walletRepository.createBankAccount({ userId, ...input, isDefault: bank.isDefault }, tx);
+        } else if (bank.isDefault) {
+          const [next] = await walletRepository.listBankAccounts(userId, tx);
+          if (next) await tx.update(walletBankAccounts).set({ isDefault: true }).where(and(eq(walletBankAccounts.id, next.id), ne(walletBankAccounts.id, id)));
+        }
+      }
+      return walletRepository.listBankAccounts(userId, tx);
+    });
   }
 
   async createRequest(userId: number, input: {
@@ -83,13 +143,14 @@ export class WalletPayoutService {
           );
         }
 
+        // Keep bank setup, PIN reset and payout creation in user → PIN lock order.
+        await userRepository.lockUsersAscending([userId], tx);
         await withdrawalPinService.assertPinUnchanged(userId, pinVersion, tx);
 
         const bank = await walletRepository.findBankAccount(input.bankAccountId, tx);
-        if (!bank) throw new NotFoundError('Bank account not found', 'WALLET_BANK_ACCOUNT_NOT_FOUND');
+        if (!bank || bank.deletedAt) throw new NotFoundError('Bank account not found', 'WALLET_BANK_ACCOUNT_NOT_FOUND');
         if (bank.userId !== userId) throw new ForbiddenError('You do not own this bank account', 'WALLET_BANK_ACCOUNT_FORBIDDEN');
 
-        await userRepository.lockUsersAscending([userId], tx);
         const request = await walletRepository.createPayoutRequest({
           userId,
           requestType: input.requestType,
@@ -148,7 +209,8 @@ export class WalletPayoutService {
 
   async listMine(userId: number): Promise<WalletPayoutRequestRecord[]> {
     await walletRequestExpiryService.runOnce();
-    return walletRepository.listPayoutRequestsByUser(userId);
+    const requests = await walletRepository.listPayoutRequestsByUser(userId);
+    return Promise.all(requests.map(async request => ({ ...request, bankAccount: await walletRepository.findBankAccount(request.bankAccountId) })));
   }
 
   async listAdmin(status?: WalletPayoutRequestRecord['status']): Promise<WalletPayoutRequestRecord[]> {

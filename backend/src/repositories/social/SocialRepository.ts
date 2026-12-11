@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull, lte, notInArray, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../db';
-import { posts, postImages, postReactions, postComments } from '../../db/schema/social';
+import { posts, postImages, postReactions, postComments, commentReactions } from '../../db/schema/social';
 import { users, playerProfiles, skillLevels } from '../../db/schema/users';
 
 // Social persistence (database-schema.md §13.2). Lock ranks (Matchmaking Tech Design
@@ -37,6 +37,7 @@ export type PostRow = {
 
 export const commentColumns = {
   id: postComments.id,
+  replyToId: postComments.replyToId,
   postId: postComments.postId,
   authorId: postComments.authorId,
   body: postComments.body,
@@ -47,7 +48,7 @@ export const commentColumns = {
   createdAt: postComments.createdAt,
 };
 export type CommentRow = {
-  id: number; postId: number; authorId: number; body: string; clientRequestId: string | null;
+  replyToId: number | null; id: number; postId: number; authorId: number; body: string; clientRequestId: string | null;
   creationHash: string; deletedAt: Date | null; hiddenAt: Date | null; createdAt: Date;
 };
 
@@ -277,6 +278,26 @@ export class SocialRepository {
 
   // --------------------------------------------------------------- comments
 
+  async commentReactionRows(ids: number[]) {
+    if (!ids.length) return [];
+    return db.select().from(commentReactions).where(inArray(commentReactions.commentId, ids));
+  }
+
+  async setCommentReaction(commentId: number, userId: number, type: string | null, tx: Executor) {
+    if (type === null) {
+      await tx.delete(commentReactions).where(and(eq(commentReactions.commentId, commentId), eq(commentReactions.userId, userId)));
+    } else {
+      await tx.insert(commentReactions).values({ commentId, userId, type }).onConflictDoUpdate({
+        target: [commentReactions.commentId, commentReactions.userId], set: { type },
+      });
+    }
+  }
+
+  async findCommentsByIds(ids: readonly number[], executor: Executor = db): Promise<CommentRow[]> {
+    if (!ids.length) return [];
+    return executor.select(commentColumns).from(postComments).where(inArray(postComments.id, [...ids]));
+  }
+
   async findComment(commentId: number, executor: Executor = db): Promise<CommentRow | null> {
     const rows = await executor.select(commentColumns).from(postComments).where(eq(postComments.id, commentId)).limit(1);
     return rows[0] ?? null;
@@ -300,7 +321,7 @@ export class SocialRepository {
     return { used: Number(row.used), secondsToReset: Math.max(1, Number(row.seconds ?? 1)) };
   }
 
-  async insertComment(values: { postId: number; authorId: number; body: string; clientRequestId: string; creationHash: string }, tx: Executor): Promise<CommentRow> {
+  async insertComment(values: { replyToId?: number | null; postId: number; authorId: number; body: string; clientRequestId: string; creationHash: string }, tx: Executor): Promise<CommentRow> {
     const [row] = await tx.insert(postComments).values(values).returning(commentColumns);
     return row;
   }

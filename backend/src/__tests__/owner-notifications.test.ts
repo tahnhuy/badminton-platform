@@ -155,7 +155,7 @@ describe('Owner notifications (P0)', () => {
   it('notifies the Owner on payout approved, rejected and paid exactly once', async () => {
     const { owner, admin } = await fixture();
     await walletService.credit({ userId: owner.id, amount: '100000', entryType: 'TOP_UP' });
-    const bank = await walletPayoutService.createBankAccount(owner.id, {
+    const bank = await walletPayoutService.createBankAccount(owner.id, { withdrawalPin: '284691', withdrawalPinConfirm: '284691',
       bankCode: 'MBBank', accountNumber: '0123456789', accountName: 'NGUYEN VAN A',
     });
     await ensureWithdrawalPin(owner.id);
@@ -187,7 +187,7 @@ describe('Owner notifications (P0)', () => {
   it('does not notify a Player withdrawal as an Owner payout', async () => {
     const { player, admin } = await fixture();
     await walletService.credit({ userId: player.id, amount: '100000', entryType: 'TOP_UP' });
-    const bank = await walletPayoutService.createBankAccount(player.id, {
+    const bank = await walletPayoutService.createBankAccount(player.id, { withdrawalPin: '284691', withdrawalPinConfirm: '284691',
       bankCode: 'MBBank', accountNumber: '0123456789', accountName: 'NGUYEN VAN A',
     });
     await ensureWithdrawalPin(player.id);
@@ -300,7 +300,7 @@ describe('Owner notification resolvers', () => {
     const { owner, admin } = await fixture();
     const otherOwner = await createTestUser({ email: email('other-owner-earning'), role: 'COURT_OWNER' });
     await walletService.credit({ userId: owner.id, amount: '100000', entryType: 'TOP_UP' });
-    const bank = await walletPayoutService.createBankAccount(owner.id, {
+    const bank = await walletPayoutService.createBankAccount(owner.id, { withdrawalPin: '284691', withdrawalPinConfirm: '284691',
       bankCode: 'MBBank', accountNumber: '0123456789', accountName: 'NGUYEN VAN A',
     });
     await ensureWithdrawalPin(owner.id);

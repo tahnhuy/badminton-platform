@@ -378,7 +378,7 @@ describe('Admin finance module', () => {
   it('approves and marks a payout paid through the finance API', async () => {
     const { admin, player } = await createFixture();
     await walletService.credit({ userId: player.id, amount: '100000', entryType: 'TOP_UP' });
-    const bank = await walletPayoutService.createBankAccount(player.id, {
+    const bank = await walletPayoutService.createBankAccount(player.id, { withdrawalPin: '284691', withdrawalPinConfirm: '284691',
       bankCode: 'MBBank', accountNumber: '0123456789', accountName: 'PLAYER',
     });
     await ensureWithdrawalPin(player.id);

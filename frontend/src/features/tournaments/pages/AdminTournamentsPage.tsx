@@ -1,18 +1,20 @@
+import { FilterToolbar } from '@/components/common/filter-toolbar';
+import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
+import { AdminDataTable } from '@/features/admin/components/AdminDataTable';
+import { useAdminTableSort } from '@/features/admin/hooks/use-admin-table-sort';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, RefreshCw, Search, Trophy } from 'lucide-react';
+import { Ban, RefreshCw, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { EmptyState } from '@/components/common/empty-state';
 import { Pagination } from '@/components/common/pagination';
 import { httpClient } from '@/shared/api/http-client';
-import { cn } from '@/shared/utils/cn';
 import { AdminHeader } from '@/features/admin/components/AdminHeader';
 import { AdminMain } from '@/features/admin/components/AdminMain';
 import { AdminSidebar } from '@/features/admin/components/AdminSidebar';
@@ -24,7 +26,7 @@ const TERMINAL: TournamentStatus[] = ['COMPLETED', 'CANCELLED'];
 
 /** `/admin/tournaments` — monitor every tournament; Admin can only cancel (Tech Design §3.5; TRN-12). */
 export function AdminTournamentsPage() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useAdminSidebar();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   // Deep link (notification / global search): show only that tournament until cleared.
@@ -34,15 +36,16 @@ export function AdminTournamentsPage() {
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
+  const tableSort = useAdminTableSort(setPage);
   const [target, setTarget] = useState<Tournament | null>(null);
   const [reason, setReason] = useState('');
   const client = useQueryClient();
   useEffect(() => { const id = setTimeout(() => { setQ(search.trim()); setPage(1); }, 300); return () => clearTimeout(id); }, [search]);
 
   const list = useQuery({
-    queryKey: ['admin', 'tournaments', highlight, status, q, page],
-    queryFn: () => httpClient<Page<Tournament>>(highlight ? `/api/v1/admin/tournaments?id=${highlight}`
-      : `/api/v1/admin/tournaments?page=${page}&limit=20${status ? `&status=${status}` : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`),
+    queryKey: ['admin', 'tournaments', highlight, status, q, page, tableSort.query],
+    queryFn: () => httpClient<Page<Tournament>>((highlight ? `/api/v1/admin/tournaments?id=${highlight}`
+      : `/api/v1/admin/tournaments?page=${page}&limit=20${status ? `&status=${status}` : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`) + (tableSort.sorting ? `&sortBy=${tableSort.sorting.key}&sortDirection=${tableSort.sorting.direction}` : '')),
     placeholderData: keepPreviousData,
   });
   const cancel = useMutation({
@@ -77,43 +80,25 @@ export function AdminTournamentsPage() {
           <span>Đang xem giải #{highlight} từ liên kết.</span>
           <Button type="button" variant="ghost" className="h-9" onClick={() => setParams({}, { replace: true })}>Xem tất cả giải</Button>
         </div>}
-        <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-4">
-          <div className="flex min-w-56 flex-1 flex-col gap-1.5">
-            <Label htmlFor="admin-trn-search">Tìm theo tên</Label>
-            <div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input id="admin-trn-search" type="search" className="h-11 pl-9" value={search} onChange={e => setSearch(e.target.value)} placeholder="Tên giải" /></div>
-          </div>
-          <div className="flex w-56 flex-col gap-1.5">
-            <Label htmlFor="admin-trn-status">Trạng thái</Label>
-            <Select id="admin-trn-status" value={status} onChange={value => { setStatus(value); setPage(1); }}
-              options={[{ value: '', label: 'Tất cả' }, ...(Object.keys(STATUS_LABEL) as TournamentStatus[]).map(s => ({ value: s, label: STATUS_LABEL[s] }))]} />
-          </div>
-        </div>
+        <FilterToolbar search={{ value: search, onChange: setSearch, placeholder: 'Tên giải' }}
+          filters={[{ id: 'status', label: 'Trạng thái', value: status, placeholder: 'Tất cả', ariaLabel: 'Trạng thái',
+            options: (Object.keys(STATUS_LABEL) as TournamentStatus[]).map(value => ({ value, label: STATUS_LABEL[value] })),
+            onChange: value => { setStatus(value); setPage(1); } }]}
+          activeChips={status ? [{ id: 'status', label: STATUS_LABEL[status as TournamentStatus], onRemove: () => { setStatus(''); setPage(1); } }] : []}
+          onClearAll={() => { setSearch(''); setStatus(''); setPage(1); }} />
         {list.isPending ? <div className="grid gap-2">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
           : list.isError ? <EmptyState icon={Trophy} title="Không tải được danh sách" description="Kiểm tra kết nối rồi thử lại." action={{ label: 'Thử lại', onClick: () => list.refetch() }} role="alert" />
             : rows.length === 0 ? <EmptyState icon={Trophy} title="Không có giải nào" description="Đổi bộ lọc để xem giải khác." />
-              : <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-                <table className="w-full min-w-200 text-sm">
-                  <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">
-                    <tr><th className="px-4 py-3">Giải</th><th className="px-4 py-3">Organizer</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3">Người tham gia</th><th className="px-4 py-3">Lệ phí</th><th className="px-4 py-3">Bắt đầu</th><th className="px-4 py-3 text-right">Thao tác</th></tr>
-                  </thead>
-                  <tbody>
-                    {rows.map(t => <tr key={t.id} className={cn('border-t border-border', highlight === t.id && 'bg-brand-light')}>
-                      <td className="px-4 py-3"><p className="font-semibold">{t.name}</p><p className="text-xs text-muted-foreground">#{t.id} · {matchTypeLabel(t.matchType)}</p></td>
-                      <td className="px-4 py-3">{t.organizer?.fullName ?? '—'}</td>
-                      <td className="px-4 py-3"><StatusPill status={t.status} /></td>
-                      <td className="px-4 py-3 tabular-nums">{t.confirmedCount}/{t.participantLimit}</td>
-                      <td className="px-4 py-3">{feeLabel(t.entryFee)}</td>
-                      <td className="px-4 py-3">{formatDateTime(t.tournamentStart)}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-2">
-                          {!TERMINAL.includes(t.status) && <Button type="button" variant="danger-soft" className="h-9" onClick={() => setTarget(t)}><Ban aria-hidden="true" />Huỷ giải</Button>}
-                        </div>
-                      </td>
-                    </tr>)}
-                  </tbody>
-                </table>
-              </div>}
+              : <AdminDataTable data={rows} sorting={tableSort.sorting} onSortChange={tableSort.onSortChange} keyExtractor={t => t.id} rowClassName={t => highlight === t.id ? 'bg-brand-light' : undefined} columns={[
+                { key: 'name', header: 'Giải', minWidth: 220, render: t => <div><p className="font-semibold">{t.name}</p><p className="text-xs text-muted-foreground">#{t.id} · {matchTypeLabel(t.matchType)}</p></div> },
+                { key: 'organizer', header: 'Người tổ chức', minWidth: 160, render: t => t.organizer?.fullName ?? '—' },
+                { key: 'status', header: 'Trạng thái', minWidth: 160, render: t => <StatusPill status={t.status} /> },
+                { key: 'participants', header: 'Người tham gia', minWidth: 150, render: t => `${t.confirmedCount}/${t.participantLimit}` },
+                { key: 'fee', header: 'Lệ phí', minWidth: 140, render: t => feeLabel(t.entryFee) },
+                { key: 'start', header: 'Bắt đầu', minWidth: 180, render: t => formatDateTime(t.tournamentStart) },
+                { key: 'actions', header: 'Thao tác', minWidth: 150, render: t => !TERMINAL.includes(t.status) && <Button type="button" variant="danger-soft" className="h-9" onClick={() => setTarget(t)}><Ban aria-hidden="true" />Huỷ giải</Button> },
+              ]} />}
+
         {(list.data?.meta.totalPages ?? 1) > 1 && <Pagination page={page} totalPages={list.data!.meta.totalPages} onPageChange={setPage} />}
       </main>
     </AdminMain>

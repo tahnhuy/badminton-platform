@@ -48,6 +48,32 @@ describe('Court standard claims', () => {
     await db.delete(mediaFiles);
   });
 
+  it('filters the admin claim list by search and submission date, with counts that ignore the status filter', async () => {
+    const { owner, admin, court } = await setup();
+    const created = await submit(owner.id, court.id, { standardCode: 'BWF_GRADE_2', issuer: 'Viện Thể thao', referenceNo: 'REF-77', expiresAt: '2030-12-31' });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const list = (query: Record<string, string>) => api(admin.id, 'get', '/api/v1/admin/standards/claims').query(query);
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const zero = { PENDING: 0, VERIFIED: 0, REJECTED: 0, INVALIDATED: 0 };
+
+    const bySearch = await list({ search: 'standard facility' });
+    expect(bySearch.body.data).toHaveLength(1);
+    expect(bySearch.body.meta.counts).toEqual({ ...zero, PENDING: 1 });
+    expect((await list({ search: 'vien the thao' })).body.data).toHaveLength(1);
+    expect((await list({ search: 'ref-77' })).body.data).toHaveLength(1);
+    const noMatch = await list({ search: 'khong-co' });
+    expect(noMatch.body.data).toHaveLength(0);
+    expect(noMatch.body.meta.counts).toEqual(zero);
+
+    expect((await list({ startDate: today, endDate: today })).body.data).toHaveLength(1);
+    expect((await list({ startDate: '2020-01-01', endDate: '2020-01-02' })).body.data).toHaveLength(0);
+
+    const verified = await list({ status: 'VERIFIED' });
+    expect(verified.body.data).toHaveLength(0);
+    expect(verified.body.meta.counts.PENDING).toBe(1);
+    expect((await list({ startDate: '2026-02-01', endDate: '2026-01-01' })).status).toBe(400);
+  });
+
   it('submits, verifies and publishes only valid verified claims with private evidence', async () => {
     const { owner, admin, other, facility, court } = await setup();
     const created = await submit(owner.id, court.id, {

@@ -22,17 +22,35 @@ export interface StandardClaimItem {
   evidenceMediaIds: number[];
 }
 
+export type StandardClaimStatus = StandardClaimItem['status'];
 export interface StandardClaimPage {
   data: StandardClaimItem[];
-  meta: { page: number; limit: number; total: number; totalPages: number };
+  /** `counts` follows the search and date filters but not the status filter, so tabs can show every status. */
+  meta: { page: number; limit: number; total: number; totalPages: number; counts?: Record<StandardClaimStatus, number> };
+}
+export interface StandardClaimQuery {
+  status?: string;
+  search?: string;
+  /** Inclusive submission dates (YYYY-MM-DD). */
+  startDate?: string;
+  endDate?: string;
+  page: number;
+  limit?: number;
+  sortBy?: string;
+  sortDirection?: 'asc' | 'desc';
 }
 
 export const ADMIN_STANDARD_CLAIMS_CHANGED_EVENT = 'admin-standard-claims-changed';
 
 export const adminStandardService = {
-  list(status: string, page: number, limit = 20) {
-    const query = new URLSearchParams({ page: String(page), limit: String(limit) });
-    if (status) query.set('status', status);
+  list(params: StandardClaimQuery) {
+    const query = new URLSearchParams({ page: String(params.page), limit: String(params.limit ?? 20) });
+    if (params.status) query.set('status', params.status);
+    if (params.search) query.set('search', params.search);
+    if (params.startDate) query.set('startDate', params.startDate);
+    if (params.endDate) query.set('endDate', params.endDate);
+    if (params.sortBy) query.set('sortBy', params.sortBy);
+    if (params.sortDirection) query.set('sortDirection', params.sortDirection);
     return httpClient<StandardClaimPage>(`/api/v1/admin/standards/claims?${query.toString()}`);
   },
   async decide(id: number, approve: boolean, reason?: string) {

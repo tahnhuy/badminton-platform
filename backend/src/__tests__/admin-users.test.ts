@@ -227,6 +227,24 @@ describe('Admin User Management Tests (Task 2 & Task 3)', () => {
       expect(res.body.data[0].email).toBe('owner@badminton.com');
     });
 
+    it('should filter users by inclusive joined date range in Asia/Ho_Chi_Minh days', async () => {
+      // 2026-03-01 23:59:59 and 2026-03-02 00:00:00 in UTC+7.
+      await db.update(users).set({ createdAt: new Date('2026-03-01T16:59:59Z') }).where(eq(users.id, playerUserId));
+      await db.update(users).set({ createdAt: new Date('2026-03-01T17:00:00Z') }).where(eq(users.id, courtOwnerUserId));
+      const emails = async (query: string) => {
+        const res = await request(app).get(`/api/v1/admin/users?${query}`).set('x-user-id', String(adminUserId));
+        expect(res.status, query).toBe(200);
+        return res.body.data.map((u: { email: string }) => u.email).sort();
+      };
+      expect(await emails('startDate=2026-03-01&endDate=2026-03-01')).toEqual(['player@badminton.com']);
+      expect(await emails('startDate=2026-03-02&endDate=2026-03-02')).toEqual(['owner@badminton.com']);
+      expect(await emails('startDate=2026-03-01&endDate=2026-03-02')).toEqual(['owner@badminton.com', 'player@badminton.com']);
+      for (const query of ['startDate=2026-03-02&endDate=2026-03-01', 'startDate=2025-01-01&endDate=2026-03-01', 'startDate=nope']) {
+        const res = await request(app).get(`/api/v1/admin/users?${query}`).set('x-user-id', String(adminUserId));
+        expect(res.status, query).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      }
+    });
     it('should return 400 VALIDATION_FAILED when invalid parameters are supplied', async () => {
       const res = await request(app)
         .get('/api/v1/admin/users?page=0&role=SUPERADMIN')

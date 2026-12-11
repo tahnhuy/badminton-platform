@@ -52,9 +52,6 @@ export const registerSchema = z
       .min(1)
       .max(255),
     phone: playerPhone.optional(),
-    /** Reusable 6-digit withdrawal PIN, set by the user at registration (§3.1). */
-    withdrawalPin: z.string().regex(/^\d{6}$/, 'Withdrawal PIN must be 6 digits'),
-    withdrawalPinConfirm: z.string(),
     /** The client's previous pending challenge, cancelled when the email changes. */
     previousChallengeId: z.string().trim().min(1).max(64).optional(),
     skillSurvey: skillSurveyAnswersSchema,
@@ -67,13 +64,6 @@ export const registerSchema = z
         path: ['password'],
         message: 'Password does not satisfy policy requirements',
         params: { errorCode: 'AUTH_PASSWORD_POLICY_VIOLATION' },
-      });
-    }
-    if (data.withdrawalPin !== data.withdrawalPinConfirm) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['withdrawalPinConfirm'],
-        message: 'Withdrawal PIN confirmation does not match',
       });
     }
   });

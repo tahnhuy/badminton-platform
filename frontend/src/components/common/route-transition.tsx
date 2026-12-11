@@ -11,9 +11,10 @@ const TIMING: KeyframeAnimationOptions = { duration: 280, easing: 'cubic-bezier(
  * - The first render (a load or a typed URL) does not animate; pages bring their own entrance.
  * - Search-parameter changes (filters, tabs kept in the URL) do not replay it.
  * - A stable transitionKey groups sub-routes of one workspace (for example, chat rooms).
+ * - animated=false preserves scroll handling without fading shell navigation or content.
  * The animation leaves no `translate` behind, so fixed children stay fixed.
  */
-export function RouteTransition({ children, slide = true, transitionKey }: { children: ReactNode; slide?: boolean; transitionKey?: string }) {
+export function RouteTransition({ children, slide = true, animated = true, transitionKey }: { children: ReactNode; slide?: boolean; animated?: boolean; transitionKey?: string }) {
   const { pathname, hash } = useLocation();
   const pageKey = transitionKey ?? pathname;
   const ref = useRef<HTMLDivElement>(null);
@@ -22,12 +23,13 @@ export function RouteTransition({ children, slide = true, transitionKey }: { chi
   useLayoutEffect(() => {
     if (previous.current === pageKey) return;
     previous.current = pageKey;
+    if (!animated) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Shells containing fixed navigation must keep their viewport containing block.
     const keyframes = slide ? KEYFRAMES : [{ opacity: 0 }, { opacity: 1 }];
     const animation = !reduce ? ref.current?.animate?.(keyframes, TIMING) : undefined;
     return () => animation?.cancel();
-  }, [pageKey, slide]);
+  }, [pageKey, slide, animated]);
 
   useEffect(() => {
     if (hash) return; // in-page anchors scroll themselves

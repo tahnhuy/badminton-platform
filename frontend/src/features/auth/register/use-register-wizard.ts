@@ -11,7 +11,7 @@ import { FORM_OUTDATED_CODES, registerErrorMessage } from './register-errors';
 import { accountSchema, stepMissing, type AccountValues } from './register-schema';
 import { clearHiddenAnswers, isSkillStep, questionMap, sanitizeAnswers } from './survey-logic';
 
-const ACCOUNT_FIELDS = ['email', 'password', 'fullName', 'phone'] as const;
+const ACCOUNT_FIELDS = ['email', 'password', 'confirmPassword', 'fullName', 'phone'] as const;
 type AccountField = typeof ACCOUNT_FIELDS[number];
 const isAccountField = (field: string): field is AccountField => (ACCOUNT_FIELDS as readonly string[]).includes(field);
 
@@ -80,12 +80,13 @@ export function useRegisterWizard(survey: SkillSurvey) {
   const attentionTimer = useRef<number | undefined>(undefined);
   const finished = useRef(false);
   /** Field to focus once submission ends (inputs are disabled while submitting). */
-  const [focusField, setFocusField] = useState<'email' | 'password' | 'withdrawalPin' | null>(null);
+  const [focusField, setFocusField] = useState<'email' | 'password' | null>(null);
   const pending = useRef(false);
 
   const form = useForm<AccountValues>({
     resolver: zodResolver(accountSchema),
-    defaultValues: { ...initial.account, password: '' },
+    mode: 'onChange',
+    defaultValues: { ...initial.account, password: '', confirmPassword: '' },
   });
   const [email, fullName, phone] = form.watch(['email', 'fullName', 'phone']);
   const submitting = form.formState.isSubmitting;
@@ -229,7 +230,7 @@ export function useRegisterWizard(survey: SkillSurvey) {
     setAnswers({});
     setStep(0); setMaxStep(0); setSkillIndex(0); setMissing([]); setResumed(false); setSubmitError(null);
     setDirection(-1); setFocusOnEnter(true);
-    form.reset({ ...EMPTY_ACCOUNT, password: '', withdrawalPin: '', withdrawalPinConfirm: '' });
+    form.reset({ ...EMPTY_ACCOUNT, password: '', confirmPassword: '' });
     if (step === 0) document.getElementById(STEP_HEADING_ID)?.focus({ preventScroll: true });
   }, [form, step]);
 
@@ -249,8 +250,6 @@ export function useRegisterWizard(survey: SkillSurvey) {
         email: values.email.trim(),
         password: values.password,
         fullName: values.fullName.trim(),
-        withdrawalPin: values.withdrawalPin,
-        withdrawalPinConfirm: values.withdrawalPinConfirm,
         ...(values.phone.trim() ? { phone: values.phone.trim() } : {}),
         ...(previousChallengeId ? { previousChallengeId } : {}),
         skillSurvey: { version: survey.version, answers: submitted },
@@ -271,11 +270,6 @@ export function useRegisterWizard(survey: SkillSurvey) {
         setExistingEmail(true);
         form.setError('email', { type: 'server', message: 'Email này đã có tài khoản. Đăng nhập hoặc dùng Quên mật khẩu.' });
         setFocusField('email');
-        return;
-      }
-      if (reason.code === 'WALLET_PIN_WEAK') {
-        form.setError('withdrawalPin', { type: 'server', message: 'Mã PIN quá dễ đoán. Vui lòng chọn mã khác, tránh các chữ số lặp lại hoặc liên tiếp.' });
-        setFocusField('withdrawalPin');
         return;
       }
       if (reason.code === 'AUTH_PASSWORD_POLICY_VIOLATION') {

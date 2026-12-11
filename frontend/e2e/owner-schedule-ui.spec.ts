@@ -92,8 +92,14 @@ test('maintenance overlap keeps input and blocks controls while the command is p
 
 test('history keeps ten-row pagination and filtering resets page one', async ({ page }) => {
   const queries: URLSearchParams[] = []; await setup(page, { '/api/v1/owner/facilities/11/bookings': route => { const query = new URL(route.request().url()).searchParams; queries.push(query); const p = Number(query.get('page')); return route.fulfill({ json: { data: [{ ...booking, bookingCode: `BK page ${p}` }], meta: { page: p, limit: 10, total: 11, totalPages: 2 } } }); } }, 'history');
-  const history = panel(page, 'Chi tiết lịch đặt'); await history.getByRole('button', { name: 'Sau', exact: true }).click(); await expect(history.getByRole('button', { name: 'BK page 2', exact: true })).toBeVisible(); await chooseSelectOption(history.getByLabel('Lọc trạng thái booking', { exact: true }), 'CANCELLED');
+  const history = panel(page, 'Chi tiết lịch đặt'); await history.getByRole('button', { name: 'Trang sau', exact: true }).click(); await expect(history.getByRole('button', { name: 'BK page 2', exact: true })).toBeVisible(); await chooseSelectOption(history.getByLabel('Lọc trạng thái booking', { exact: true }), 'CANCELLED');
   await expect(history.getByRole('button', { name: 'BK page 1', exact: true })).toBeVisible(); expect(queries.at(-1)?.get('status')).toBe('CANCELLED'); expect(queries.at(-1)?.get('limit')).toBe('10');
+  await history.getByRole('button', { name: 'Trang sau', exact: true }).click();
+  await expect(history.getByRole('button', { name: 'BK page 2', exact: true })).toBeVisible();
+  await chooseSelectOption(history.getByLabel('Hiển thị', { exact: true }), '50');
+  await expect(history.getByRole('button', { name: 'BK page 1', exact: true })).toBeVisible();
+  expect(queries.at(-1)?.get('limit')).toBe('50');
+  expect(queries.at(-1)?.get('status')).toBe('CANCELLED');
 });
 
 test('polling failure preserves last schedule and retry restores the read', async ({ page }) => {
@@ -165,8 +171,8 @@ test('timeline shares player status colors and shows readable state labels', asy
   await setup(page, {}, 'grid');
   const timeline = page.getByRole('region', { name: 'Lịch sân 24 giờ', exact: true });
   await expect(timeline.getByRole('button', { name: /Sân 01, 08:00–09:00/ })).toHaveClass(/bg-danger-bg/);
-  await expect(timeline.getByRole('img', { name: /Sân 01, 07:00–08:00/ })).toHaveClass(/bg-success-bg/);
-  await expect(timeline.getByRole('img', { name: /Sân 01, 09:00–10:00/ })).toHaveClass(/bg-caution-bg/);
+  await expect(timeline.getByRole('button', { name: /Sân 01, 07:00–08:00/ })).toHaveClass(/bg-success-bg/);
+  await expect(timeline.getByRole('button', { name: /Sân 01, 09:00–10:00/ })).toHaveClass(/bg-caution-bg/);
   await expect(timeline.getByRole('button', { name: /Sân 01, 08:00–09:00/ })).toContainText('Đã đặt');
   await expect(timeline.getByRole('button', { name: /Sân 01, 10:00–11:00/ })).toContainText('Giải đấu');
 });
@@ -179,7 +185,7 @@ for (const width of [390, 1280]) test(`owner minute timeline ${width}: proportio
   ] }] } } }) }, 'grid');
   const timeline = page.getByRole('region', { name: 'Lịch sân 24 giờ', exact: true });
   const booked = timeline.getByRole('button', { name: /08:05–09:05/ });
-  const blocked = timeline.getByRole('img', { name: /09:05–09:35/ });
+  const blocked = timeline.getByRole('button', { name: /09:05–09:35/ });
   const first = (await booked.boundingBox())!;
   expect(first.width / (await blocked.boundingBox())!.width).toBeCloseTo(2, 1);
   expect(first.width).toBeCloseTo(120, 0);
@@ -213,4 +219,215 @@ for (const width of [390, 1280]) test(`owner today viewport ${width}: starts at 
   await expect.poll(() => timeline.evaluate(node => node.scrollLeft)).toBe(600);
   await page.getByLabel('Ngày xem lịch', { exact: true }).fill('2030-01-02');
   await expect.poll(() => timeline.evaluate(node => node.scrollLeft)).toBe(720);
+});
+
+
+for (const width of [390, 1280]) test(`grid locked slot opens a popup and unlocks at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 950 });
+  const writes: unknown[] = [];
+  let unlocked = false;
+  await setup(page, {
+    '/api/v1/owner/facilities/11/schedule': route => route.fulfill({ json: { data: unlocked ? { ...schedule, courts: schedule.courts.map(court => ({ ...court, slots: court.slots.map(slot => slot.blockId === 71 ? { startTime: slot.startTime, endTime: slot.endTime, state: 'FREE', pricePerHour: 100000 } : slot) })) } : schedule } }),
+    '/api/v1/owner/courts/21/unblock-slots': route => { writes.push(route.request().postDataJSON()); unlocked = true; return route.fulfill({ json: { data: {} } }); },
+  }, 'grid');
+  await expect(page.getByRole('button', { name: 'Khóa sân trên lưới', exact: true })).toHaveCount(0);
+  const timeline = page.getByRole('region', { name: 'Lịch sân 24 giờ' });
+  const locked = timeline.getByRole('button', { name: /09:00–10:00.*xem thông tin khóa sân/ });
+  await locked.click();
+  const popup = page.getByRole('dialog', { name: 'Thông tin khóa sân' });
+  await expect(popup).toContainText('Sân 01');
+  await expect(popup).toContainText('09:00–10:00');
+  await expect(popup).toContainText('Bảo trì đèn');
+  expect(writes).toHaveLength(0);
+  await popup.getByRole('button', { name: 'Mở khóa khoảng giờ', exact: true }).click();
+  await expect(popup).toBeHidden();
+  expect(writes).toEqual([{ blockId: 71 }]);
+  await expect(timeline.getByRole('button', { name: /09:00–10:00.*tạo booking/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('locked popup shows the whole block and keeps errors available for retry', async ({ page }) => {
+  let attempts = 0;
+  const data = { ...schedule, courts: [{ ...schedule.courts[0], slots: [
+    { startTime: '09:00', endTime: '09:30', state: 'BLOCKED', blockId: 71, reason: 'Sửa đèn' },
+    { startTime: '09:30', endTime: '10:00', state: 'BLOCKED', blockId: 71, reason: 'Sửa đèn' },
+  ] }] };
+  await setup(page, {
+    '/api/v1/owner/facilities/11/schedule': route => route.fulfill({ json: { data } }),
+    '/api/v1/owner/courts/21/unblock-slots': route => {
+      attempts += 1;
+      return attempts === 1 ? route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR', message: 'Failed' } } }) : route.fulfill({ json: { data: {} } });
+    },
+  }, 'grid');
+  const slot = page.getByRole('region', { name: 'Lịch sân 24 giờ' }).getByRole('button', { name: /09:30–10:00.*xem thông tin khóa sân/ });
+  await slot.focus(); await slot.press('Enter');
+  const popup = page.getByRole('dialog', { name: 'Thông tin khóa sân' });
+  await expect(popup).toContainText('09:00–10:00');
+  await popup.getByRole('button', { name: 'Mở khóa khoảng giờ', exact: true }).click();
+  await expect(popup.getByRole('alert')).toBeVisible();
+  await popup.getByRole('button', { name: 'Mở khóa khoảng giờ', exact: true }).click();
+  await expect(popup).toBeHidden(); expect(attempts).toBe(2);
+});
+
+for (const width of [390, 1280]) test(`timeline remains below navigation when the page scrolls at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await setup(page, {}, 'grid');
+  const timeline = page.getByRole('region', { name: 'Lịch sân 24 giờ', exact: true });
+  await timeline.evaluate(node => {
+    node.scrollLeft = 900;
+    window.scrollBy({ top: node.getBoundingClientRect().top - 20, behavior: 'instant' });
+  });
+  await expect.poll(() => timeline.evaluate(node => Math.round(node.getBoundingClientRect().top))).toBe(20);
+  const banner = page.getByRole('banner');
+  const headerReceivesPointer = () => banner.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return [0.2, 0.5, 0.8].every(ratio => node.contains(document.elementFromPoint(rect.left + rect.width * ratio, rect.top + 32)));
+  });
+  await expect.poll(headerReceivesPointer).toBe(true);
+  await banner.getByRole('button', { name: 'Mở menu tài khoản', exact: true }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
+});
+
+test('each schedule tab preserves independent filters', async ({ page }) => {
+  const queries: URLSearchParams[] = [];
+  await setup(page, { '/api/v1/owner/facilities/11/bookings': route => {
+    queries.push(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: { data: [booking], meta: { page: 1, limit: 10, total: 1, totalPages: 1 } } });
+  } }, 'grid');
+  await page.getByLabel('Ngày xem lịch', { exact: true }).fill('2030-01-02');
+  await page.getByRole('tab', { name: 'Danh sách khoảng giờ', exact: true }).click();
+  await expect(page.getByLabel('Ngày xem lịch', { exact: true })).not.toHaveValue('2030-01-02');
+  await page.getByLabel('Ngày xem lịch', { exact: true }).fill('2030-01-03');
+  await page.getByRole('tab', { name: 'Lịch sử booking', exact: true }).click();
+  await expect(page.getByLabel('Ngày xem lịch', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Khóa bảo trì', exact: true })).toHaveCount(0);
+  await chooseSelectOption(page.getByLabel('Lọc trạng thái booking', { exact: true }), 'CANCELLED');
+  await chooseSelectOption(page.getByLabel('Thời gian đặt sân', { exact: true }), 'custom');
+  await page.getByLabel('Từ ngày', { exact: true }).fill('2030-01-04');
+  await page.getByLabel('Đến ngày', { exact: true }).fill('2030-01-05');
+  await expect.poll(() => queries.at(-1)?.get('dateTo')).toBe('2030-01-05');
+  expect(queries.at(-1)?.get('dateFrom')).toBe('2030-01-04');
+  expect(queries.at(-1)?.get('status')).toBe('CANCELLED');
+  await page.getByRole('tab', { name: 'Lưới sân', exact: true }).click();
+  await expect(page.getByLabel('Ngày xem lịch', { exact: true })).toHaveValue('2030-01-02');
+  await page.getByRole('tab', { name: 'Danh sách khoảng giờ', exact: true }).click();
+  await expect(page.getByLabel('Ngày xem lịch', { exact: true })).toHaveValue('2030-01-03');
+  await page.getByRole('tab', { name: 'Lịch sử booking', exact: true }).click();
+  await expect(page.getByLabel('Từ ngày', { exact: true })).toHaveValue('2030-01-04');
+  await expect(page.getByLabel('Đến ngày', { exact: true })).toHaveValue('2030-01-05');
+});
+
+for (const width of [390, 1280]) test(`only the list tab has a slot status filter at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 950 });
+  await setup(page, {}, 'grid');
+  await expect(page.getByLabel('Lọc trạng thái khoảng giờ', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Ngày xem lịch', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Danh sách khoảng giờ', exact: true }).click();
+  await chooseSelectOption(page.getByLabel('Lọc trạng thái khoảng giờ', { exact: true }), 'BLOCKED');
+  const list = panel(page, 'Các khoảng giờ & thao tác');
+  await expect(list.getByRole('row')).toHaveCount(2);
+  await page.getByRole('tab', { name: 'Lưới sân', exact: true }).click();
+  await expect(page.getByLabel('Lọc trạng thái khoảng giờ', { exact: true })).toHaveCount(0);
+  const timeline = page.getByRole('region', { name: 'Lịch sân 24 giờ' });
+  await expect(timeline.getByRole('button', { name: /07:00–08:00.*tạo booking/ })).toHaveCount(1);
+  await expect(timeline.getByRole('button', { name: /08:00–09:00.*xem chi tiết/ })).toHaveCount(1);
+  await page.getByRole('tab', { name: 'Danh sách khoảng giờ', exact: true }).click();
+  await expect(page.getByLabel('Lọc trạng thái khoảng giờ', { exact: true })).toContainText('Khóa bảo trì');
+  await expect(list.getByRole('row')).toHaveCount(2);
+  await page.getByRole('tab', { name: 'Lịch sử booking', exact: true }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Lịch sử booking', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Lọc trạng thái booking', { exact: true })).toContainText('Mọi trạng thái');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+for (const width of [1280, 1920]) test(`list date and status controls align on desktop at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 950 });
+  await setup(page);
+  const date = (await page.getByLabel('Ngày xem lịch', { exact: true }).boundingBox())!;
+  const status = (await page.getByLabel('Lọc trạng thái khoảng giờ', { exact: true }).boundingBox())!;
+  expect(Math.abs(date.y - status.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(date.height - status.height)).toBeLessThanOrEqual(1);
+  for (const name of ['Làm mới lịch', 'Khóa bảo trì', 'Tạo booking']) {
+    const action = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+    expect(Math.abs(action.y - date.y)).toBeLessThanOrEqual(1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  const dateLabel = (await page.locator('label').filter({ hasText: /^Ngày xem lịch$/ }).boundingBox())!;
+  const statusLabel = (await page.locator('label').filter({ hasText: /^Lọc trạng thái khoảng giờ$/ }).boundingBox())!;
+  expect(Math.abs(dateLabel.y - statusLabel.y)).toBeLessThanOrEqual(1);
+  await page.getByRole('tab', { name: 'Lưới sân', exact: true }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Lưới sân', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Ngày xem lịch', { exact: true })).toBeVisible();
+  const gridDate = (await page.getByLabel('Ngày xem lịch', { exact: true }).boundingBox())!;
+  for (const name of ['Làm mới lịch', 'Khóa bảo trì', 'Tạo booking']) {
+    const action = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+    expect(Math.abs(action.y - gridDate.y)).toBeLessThanOrEqual(1);
+  }
+  await page.getByRole('tab', { name: 'Lịch sử booking', exact: true }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Lịch sử booking', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Lọc trạng thái booking', { exact: true })).toBeVisible();
+  await chooseSelectOption(page.getByLabel('Thời gian đặt sân', { exact: true }), 'custom');
+  const historyStatus = (await page.getByLabel('Lọc trạng thái booking', { exact: true }).boundingBox())!;
+  for (const label of ['Từ ngày', 'Đến ngày']) {
+    const input = (await page.getByLabel(label, { exact: true }).boundingBox())!;
+    expect(Math.abs(input.y - historyStatus.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(input.height - historyStatus.height)).toBeLessThanOrEqual(1);
+  }
+  const refresh = (await page.getByRole('button', { name: 'Làm mới lịch sử', exact: true }).boundingBox())!;
+  expect(Math.abs(refresh.y - historyStatus.y)).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('booking history presets use Vietnam dates and inclusive calendar ranges', async ({ page }) => {
+  await page.clock.install({ time: new Date('2028-02-15T18:30:00Z') });
+  const queries: URLSearchParams[] = [];
+  await setup(page, { '/api/v1/owner/facilities/11/bookings': route => {
+    const query = new URL(route.request().url()).searchParams; queries.push(query);
+    return route.fulfill({ json: { data: [booking], meta: { page: Number(query.get('page')), limit: 10, total: 11, totalPages: 2 } } });
+  } }, 'history');
+  await expect.poll(() => queries.at(-1)?.get('dateFrom')).toBe('2028-02-16');
+  expect(queries.at(-1)?.get('dateTo')).toBe('2028-02-16');
+  const preset = page.getByLabel('Thời gian đặt sân', { exact: true });
+  await page.getByRole('button', { name: 'Trang sau', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Trang 2', exact: true })).toHaveAttribute('aria-current', 'page');
+  await chooseSelectOption(preset, 'month');
+  await expect.poll(() => queries.at(-1)?.get('dateTo')).toBe('2028-02-29');
+  expect(queries.at(-1)?.get('dateFrom')).toBe('2028-02-01');
+  expect(queries.at(-1)?.get('page')).toBe('1');
+  await chooseSelectOption(preset, 'year');
+  await expect.poll(() => queries.at(-1)?.get('dateTo')).toBe('2028-12-31');
+  expect(queries.at(-1)?.get('dateFrom')).toBe('2028-01-01');
+  await chooseSelectOption(preset, 'custom');
+  await page.getByLabel('Từ ngày', { exact: true }).fill('2028-02-03');
+  await page.getByLabel('Đến ngày', { exact: true }).fill('2028-02-03');
+  await expect.poll(() => queries.at(-1)?.get('dateTo')).toBe('2028-02-03');
+  expect(queries.at(-1)?.get('dateFrom')).toBe('2028-02-03');
+  await chooseSelectOption(preset, 'day');
+  await expect(page.getByLabel('Từ ngày', { exact: true })).toHaveCount(0);
+  await chooseSelectOption(preset, 'custom');
+  await expect(page.getByLabel('Từ ngày', { exact: true })).toHaveValue('2028-02-03');
+});
+
+for (const width of [390, 1280]) test(`booking history search keeps filters and resets pagination at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 950 });
+  const queries: URLSearchParams[] = [];
+  await setup(page, { '/api/v1/owner/facilities/11/bookings': route => {
+    const q = new URL(route.request().url()).searchParams; queries.push(q);
+    return route.fulfill({ json: { data: [{ ...booking, bookingCode: q.get('q') ? 'BK search result' : 'BK91' }], meta: { page: Number(q.get('page')), limit: 10, total: 11, totalPages: 2 } } });
+  } }, 'history');
+  await chooseSelectOption(page.getByLabel('Lọc trạng thái booking', { exact: true }), 'CANCELLED');
+  await page.getByRole('button', { name: 'Trang sau', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Trang 2', exact: true })).toHaveAttribute('aria-current', 'page');
+  const input = page.getByRole('searchbox', { name: 'Tìm kiếm booking', exact: true });
+  await input.fill('  Khách & A  '); await input.press('Enter');
+  await expect(page.getByRole('button', { name: 'BK search result', exact: true })).toBeVisible();
+  expect(queries.at(-1)?.get('q')).toBe('Khách & A');
+  expect(queries.at(-1)?.get('page')).toBe('1');
+  expect(queries.at(-1)?.get('status')).toBe('CANCELLED');
+  expect(queries.at(-1)?.get('dateFrom')).toBeTruthy();
+  await page.getByRole('button', { name: 'Xóa tìm kiếm', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'BK91', exact: true })).toBeVisible();
+  expect(queries.at(-1)?.has('q')).toBe(false);
+  await expect(input).toHaveValue('');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });

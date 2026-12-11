@@ -1,13 +1,18 @@
-import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { compareSortValues, type SortValue, type TableSort } from '@/shared/utils/table-sort';
+import { Fragment, useState, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Table, TableHead, TableCell } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/shared/utils/cn';
 
 export interface ColumnDef<T> {
+  sortValue?: (item: T) => SortValue; sortable?: boolean;
   key: string; header: ReactNode; width?: string | number; minWidth?: string | number;
   className?: string; headerClassName?: string; render: (item: T, index: number) => ReactNode;
 }
 export interface DataTableProps<T> {
+  /** onSortChange delegates sorting to the caller, before server/client pagination. */
+  sortable?: boolean; sorting?: TableSort | null; onSortChange?: (sort: TableSort | null) => void;
   /** Opt into a bounded scroll region with an opaque, sticky column header. */
   scrollable?: boolean;
   data: T[]; columns: ColumnDef<T>[]; keyExtractor: (item: T) => string | number;
@@ -22,7 +27,22 @@ export interface DataTableProps<T> {
 }
 /** Column widths are runtime inputs owned by each caller; layout and presentation are shared. */
 function columnStyle<T>(column: ColumnDef<T>): CSSProperties { return { width: column.width, minWidth: column.minWidth }; }
-export function DataTable<T>({ data, columns, keyExtractor, isLoading = false, selectable = false, selectedIds = [], onSelectAll, onSelectItem, emptyState, skeletonRows = 6, onRowClick, rowClassName, renderExpandedRow, footer, scrollable = false }: DataTableProps<T>) {
+export function DataTable<T>({ data, columns, keyExtractor, isLoading = false, selectable = false, selectedIds = [], onSelectAll, onSelectItem, emptyState, skeletonRows = 6, onRowClick, rowClassName, renderExpandedRow, footer, scrollable = false, sortable = false, sorting, onSortChange }: DataTableProps<T>) {
+  const [localSort, setLocalSort] = useState<TableSort | null>(null);
+  const activeSort = onSortChange ? sorting : localSort;
+  const rows = useMemo(() => {
+    if (!sortable || onSortChange || !activeSort) return data;
+    const column = columns.find(col => col.key === activeSort.key);
+    if (!column) return data;
+    const value = column.sortValue ?? ((item: T) => (item as Record<string, SortValue>)[column.key]);
+    return [...data].sort((a, b) => compareSortValues(value(a), value(b), activeSort.direction));
+  }, [data, columns, sortable, onSortChange, activeSort]);
+  const sortColumn = (key: string) => {
+    const next: TableSort | null = activeSort?.key === key && activeSort.direction === 'desc'
+      ? null
+      : { key, direction: activeSort?.key === key ? 'desc' : 'asc' };
+    if (onSortChange) onSortChange(next); else setLocalSort(next);
+  };
   const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(keyExtractor(item)));
   const isSomeSelected = data.some(item => selectedIds.includes(keyExtractor(item))) && !isAllSelected;
   return <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
@@ -32,7 +52,16 @@ export function DataTable<T>({ data, columns, keyExtractor, isLoading = false, s
         <thead className={scrollable ? 'sticky top-0 z-10 bg-card' : undefined}>
           <tr>{selectable && <TableHead className="w-12 min-w-12 text-center">
             <input type="checkbox" className="size-4 accent-primary" aria-label="Chọn tất cả hàng" checked={isAllSelected} ref={el => { if (el) el.indeterminate = isSomeSelected; }} onChange={e => onSelectAll?.(e.target.checked)} />
-          </TableHead>}{columns.map(col => <TableHead key={col.key} className={col.headerClassName || col.className} style={columnStyle(col)}>{col.header}</TableHead>)}</tr>
+          </TableHead>}{columns.map(col => {
+            const canSort = sortable && (col.sortable ?? !['actions', 'action', 'open', 'match'].includes(col.key));
+            const selected = activeSort?.key === col.key;
+            const Icon = selected ? activeSort.direction === 'asc' ? ArrowUp : ArrowDown : ArrowUpDown;
+            return <TableHead key={col.key} aria-sort={canSort ? selected ? activeSort.direction === 'asc' ? 'ascending' : 'descending' : 'none' : undefined} className={col.headerClassName || col.className} style={columnStyle(col)}>
+              {canSort ? <button type="button" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md text-left outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" onClick={() => sortColumn(col.key)} title={selected ? activeSort.direction === 'desc' ? 'Bỏ sắp xếp' : 'Sắp xếp giảm dần' : 'Sắp xếp tăng dần'} aria-label={`Sắp xếp theo ${typeof col.header === 'string' ? col.header : col.key}`}>
+                <span>{col.header}</span><Icon aria-hidden="true" className={cn('size-4 shrink-0', selected ? 'text-primary' : 'text-muted-foreground')} />
+              </button> : col.header}
+            </TableHead>;
+          })}</tr>
         </thead>
         <tbody>{isLoading ? Array.from({ length: skeletonRows }).map((_, index) => <tr key={`skeleton-${index}`}>{selectable && <TableCell className="text-center">
           <Skeleton className="mx-auto size-4 rounded-md" />
@@ -43,7 +72,7 @@ export function DataTable<T>({ data, columns, keyExtractor, isLoading = false, s
             <span className="text-sm font-semibold">Không tìm thấy dữ liệu phù hợp</span>
             <span className="text-sm">Vui lòng điều chỉnh hoặc xóa các bộ lọc để xem kết quả.</span>
           </div>}</TableCell>
-        </tr> : data.map((item, index) => {
+        </tr> : rows.map((item, index) => {
           const id = keyExtractor(item), isSelected = selectedIds.includes(id);
           const expandedRow = renderExpandedRow?.(item, index);
           const isExpanded = expandedRow !== null && expandedRow !== undefined;

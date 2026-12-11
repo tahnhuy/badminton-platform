@@ -1,3 +1,4 @@
+import { tableSortQueryShape } from '../shared/table-sort';
 import { z } from 'zod';
 
 // Tournament Tech Design §3.1, §6.1 (TRN-02).
@@ -180,6 +181,7 @@ export const rankingQuerySchema = z.object({
 });
 
 export const adminTournamentsQuerySchema = z.object({
+  ...tableSortQueryShape,
   /** Deep link from notifications / global search: show just this tournament. */
   id: z.coerce.number().int().positive().optional(),
   status: z.enum(['DRAFT', 'OPEN_FOR_REGISTRATION', 'REGISTRATION_CLOSED', 'READY', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']).optional(),

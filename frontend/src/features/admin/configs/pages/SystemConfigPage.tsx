@@ -1,3 +1,4 @@
+import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
 import { useQueryClient } from '@tanstack/react-query';
 import { FACILITY_IMAGE_POLICY_KEY } from '@/shared/hooks/use-facility-image-policy';
 import { normalizeSearchText } from '@/shared/utils/search';
@@ -157,7 +158,7 @@ export const SystemConfigPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const focusedKey = searchParams.get('key') ?? '';
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useAdminSidebar();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const [expandedDomains, setExpandedDomains] = useState<string[]>([]);
@@ -301,7 +302,7 @@ export const SystemConfigPage: React.FC = () => {
           <FilterToolbar
             search={{ value: search, onChange: setSearch, placeholder: 'Tìm theo chức năng hoặc mô tả...' }}
             filters={[{
-              id: 'domain', value: domain, placeholder: 'Tất cả nhóm',
+              id: 'domain', label: 'Nhóm', value: domain, placeholder: 'Tất cả nhóm',
               options: CONFIG_DOMAINS.map(value => ({ value, label: DOMAIN_LABELS[value] })),
               onChange: value => setDomain(value as ConfigDomain | ''),
               ariaLabel: 'Lọc theo nhóm cấu hình',
@@ -311,7 +312,8 @@ export const SystemConfigPage: React.FC = () => {
               label: `Nhóm: ${DOMAIN_LABELS[domain]}`,
               onRemove: () => setDomain(''),
             }] : []}
-            rightActions={<span className="self-center text-sm font-semibold whitespace-nowrap text-muted-foreground">{visibleCount} cấu hình</span>}
+            totalCount={visibleCount}
+            totalCountLabel="cấu hình"
             onClearAll={clearFilters}
           />
 

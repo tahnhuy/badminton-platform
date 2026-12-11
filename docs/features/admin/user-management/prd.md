@@ -44,7 +44,7 @@ The badminton platform needs a centralized way to oversee and govern its user ba
 ### In Scope
 
 - Viewing a paginated list of all users.
-- Filtering and searching users by email, name, role, and status.
+- Filtering and searching users by email, name, role, status, and joined date (Ngày tham gia; added 2026-12-09).
 - Viewing detailed information of a specific user (profile details, associated facilities for owners, etc.).
 - Changing a user's account status (e.g., Active, Suspended/Deactivated).
 - Soft-deleting a user account.
@@ -74,7 +74,7 @@ The badminton platform needs a centralized way to oversee and govern its user ba
 
 - The Admin can view a paginated list of all users.
 - The Admin can search for users by email or name.
-- The Admin can filter the user list by role (`PLAYER`, `COURT_OWNER`, `ADMIN`) and status.
+- The Admin can filter the user list by role (`PLAYER`, `COURT_OWNER`, `ADMIN`), status, and joined date (an inclusive range of `Asia/Ho_Chi_Minh` days; optional; added 2026-12-09).
 - The Admin can view the detailed profile of a selected user (linking to `PLAYER_PROFILES` or `COURT_OWNER_PROFILES`).
 - The Admin can update a user's account status (e.g., from Active to Suspended).
 - The Admin can soft-delete a user account (setting `deleted_at`).

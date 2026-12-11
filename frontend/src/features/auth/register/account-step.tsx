@@ -1,4 +1,4 @@
-import { Check, KeyRound, Mail, Pencil, Phone, RotateCw, UserRound } from 'lucide-react';
+import { Check, Mail, Pencil, Phone, RotateCw, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -36,7 +36,7 @@ export function AccountStep({ wizard }: { wizard: RegisterWizard }) {
           <Button type="button" variant="outline" onClick={() => window.location.reload()}><RotateCw aria-hidden="true" />Tải lại trang</Button>
         </Alert>
         : <FocusAlert message={submitError.message} className="mb-5" />)}
-      <form id={ACCOUNT_FORM_ID} onSubmit={submit} noValidate aria-busy={isSubmitting} className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
+      <form id={ACCOUNT_FORM_ID} onSubmit={submit} noValidate aria-busy={isSubmitting} className="grid grid-cols-1 gap-3.5">
         <div className="space-y-1.5">
         <LabeledInput id="register-email" label="Email" icon={Mail} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
           required disabled={isSubmitting} placeholder="ban@example.com" error={errors.email?.message} aria-describedby="register-email-hint" {...form.register('email')} />
@@ -44,7 +44,7 @@ export function AccountStep({ wizard }: { wizard: RegisterWizard }) {
         </div>
         <div className="space-y-1.5">
         <PasswordInput id="register-password" label="Mật khẩu" toggleLabel="mật khẩu" autoComplete="new-password" required disabled={isSubmitting}
-          error={errors.password?.message} aria-describedby="register-password-rules" {...form.register('password')} />
+          error={errors.password?.message} aria-describedby="register-password-rules" {...form.register('password', { deps: ['confirmPassword'] })} />
         <ul id="register-password-rules" aria-label="Yêu cầu mật khẩu" className="flex flex-wrap gap-1.5">
           {rules.map(rule => <li key={rule.id} className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition-colors duration-200',
             rule.ok ? 'bg-accent text-primary' : 'bg-muted text-muted-foreground')}>
@@ -53,22 +53,14 @@ export function AccountStep({ wizard }: { wizard: RegisterWizard }) {
           </li>)}
         </ul>
         </div>
+        <PasswordInput id="register-confirmPassword" label="Nhập lại mật khẩu" toggleLabel="mật khẩu nhập lại" autoComplete="new-password" required disabled={isSubmitting}
+          error={errors.confirmPassword?.message} {...form.register('confirmPassword')} />
         <LabeledInput id="register-fullName" label="Họ và tên" icon={UserRound} autoComplete="name" required disabled={isSubmitting}
           placeholder="Nguyễn Văn A" error={errors.fullName?.message} {...form.register('fullName')} />
         <div className="space-y-1.5">
         <LabeledInput id="register-phone" label="Số điện thoại (không bắt buộc)" icon={Phone} type="tel" autoComplete="tel" maxLength={40}
           disabled={isSubmitting} error={errors.phone?.message} aria-describedby="register-phone-hint" {...form.register('phone')} />
         <p id="register-phone-hint" className="text-xs text-muted-foreground">Chỉ chủ sân của booking bạn đặt mới thấy.</p>
-        </div>
-        <div className="grid gap-x-4 gap-y-3 rounded-2xl border border-border bg-soft p-4 sm:col-span-2 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <h2 className="text-sm font-extrabold">Mã PIN rút tiền</h2>
-            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">Tự đặt 6 chữ số, dùng để xác nhận mỗi lần rút tiền. Không dùng mã này để đăng nhập.</p>
-          </div>
-          <PasswordInput id="register-withdrawal-pin" label="Mã PIN rút tiền" toggleLabel="mã PIN rút tiền" icon={KeyRound} inputMode="numeric" autoComplete="new-password" maxLength={6} required disabled={isSubmitting}
-            placeholder="••••••" error={errors.withdrawalPin?.message} {...form.register('withdrawalPin')} />
-          <PasswordInput id="register-withdrawal-pin-confirm" label="Nhập lại mã PIN" toggleLabel="mã PIN xác nhận" icon={KeyRound} inputMode="numeric" autoComplete="new-password" maxLength={6} required disabled={isSubmitting}
-            placeholder="••••••" error={errors.withdrawalPinConfirm?.message} {...form.register('withdrawalPinConfirm')} />
         </div>
       </form>
     </div>

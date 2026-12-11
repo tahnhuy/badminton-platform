@@ -364,6 +364,14 @@ export const configDefinitions = {
     domain: 'matchmaking', type: 'integer', defaultValue: 3, min: 1, max: 20,
     description: 'Open match-finding posts per Player',
   },
+  SOCIAL_COMMENT_PREVIEW_LIMIT: {
+    domain: 'social', type: 'integer', defaultValue: 3, min: 1, max: 20,
+    description: 'Maximum root comments shown below a feed post',
+  },
+  SOCIAL_COMMENT_REPLIES_EXPANDED: {
+    domain: 'social', type: 'boolean', defaultValue: false,
+    description: 'Expand comment replies by default in the full comment thread',
+  },
   SOCIAL_FEED_ENABLED: {
     domain: 'social', type: 'boolean', defaultValue: true,
     description: 'Enable/disable feed posts, reactions, comments',

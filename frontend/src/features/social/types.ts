@@ -14,7 +14,7 @@ export interface PostCard {
   /** Only for TOURNAMENT_RESULT posts. */
   tournamentResult?: TournamentResultCardData | null;
 }
-export interface PostComment { id: number; postId: number; body: string; author: Person; createdAt: string; canDelete: boolean }
+export interface PostComment { id: number; postId: number; body: string; author: Person; createdAt: string; canDelete: boolean; replyToId: number | null; replyTo: { authorName: string | null; body: string } | null; reactions: PostCard['reactions'] }
 export interface PageMeta { page: number; limit: number; total: number; totalPages: number; asOf?: string }
 export interface PageResult<T> { data: T[]; meta: PageMeta }
 export interface PostPayload { background?: PostBackground | null; type: 'FREE' | 'MATCH_FINDING'; body: string; title?: string; publish?: boolean; recruitment?: RecruitmentDraft | ModernRecruitmentDraft; clientRequestId: string }

@@ -11,6 +11,7 @@ import { ownerPartnershipRequests } from '../db/schema/partnership';
 import { clearConfigCache } from '../shared/config/config-registry';
 import { renderEmail } from '../services/email/templates';
 import { normalizeVietnamesePhone } from '../validation/partnership';
+import { locationCatalog } from '../shared/locations/catalog';
 import { notificationResourceResolver } from '../services/notifications/NotificationResourceResolver';
 import { createTestUser, flushEmailOutbox, latestOtp } from './test-helpers';
 
@@ -204,6 +205,34 @@ describe('Partnership request: Admin review', () => {
   });
 });
 
+describe('Partnership request: Admin list filters', () => {
+  it('filters by province and submission date; counts follow the filters but not the status', async () => {
+    const admin = await createTestUser({ role: 'ADMIN' });
+    const api = asAdmin(admin.id);
+    const first = await submitted({ email: 'p1@example.com', facilityName: 'Sân P1' });
+    const second = await submitted({ email: 'p2@example.com', facilityName: 'Sân P2' });
+    await api.post(`${ADMIN}/${second.id}/contact`);
+    await db.update(ownerPartnershipRequests).set({ createdAt: new Date('2026-03-01T16:59:59Z') }).where(eq(ownerPartnershipRequests.id, first.id));
+    const provinceCode = first.provinceCode!;
+    const other = locationCatalog.provinces.find(province => province.code !== provinceCode)!.code;
+
+    expect((await api.get(`${ADMIN}?city=${provinceCode}`)).body.data).toHaveLength(2);
+    expect((await api.get(`${ADMIN}?city=${encodeURIComponent('TP. Hồ Chí Minh')}`)).body.data).toHaveLength(2);
+    const elsewhere = await api.get(`${ADMIN}?city=${other}`);
+    expect(elsewhere.body.data).toHaveLength(0);
+    expect(elsewhere.body.meta.counts).toEqual({ PENDING: 0, CONTACTED: 0, APPROVED: 0, REJECTED: 0 });
+
+    const oldDay = await api.get(`${ADMIN}?startDate=2026-03-01&endDate=2026-03-01`);
+    expect(oldDay.body.data.map((row: { id: number }) => row.id)).toEqual([first.id]);
+    expect(oldDay.body.meta.counts).toEqual({ PENDING: 1, CONTACTED: 0, APPROVED: 0, REJECTED: 0 });
+    // Status tabs keep counting the other statuses while one status is selected.
+    const pendingToday = await api.get(`${ADMIN}?status=CONTACTED&city=${provinceCode}`);
+    expect(pendingToday.body.data.map((row: { id: number }) => row.id)).toEqual([second.id]);
+    expect(pendingToday.body.meta.counts).toEqual({ PENDING: 1, CONTACTED: 1, APPROVED: 0, REJECTED: 0 });
+    expect((await api.get(`${ADMIN}?startDate=2026-03-02&endDate=2026-03-01`)).status).toBe(400);
+    expect((await api.get(`${ADMIN}?city=Atlantis`)).status).toBe(400);
+  });
+});
 describe('Partnership request: helpers', () => {
   it('normalizes Vietnamese mobile numbers', () => {
     expect(normalizeVietnamesePhone('+84 912.345.678')).toBe('0912345678');

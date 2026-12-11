@@ -28,7 +28,7 @@ export function MessageBubble({ message: msg, previous: prevMsg, meId, conversat
   const canRecallMsg = (isMine || isGroupOwner) && !isRecalled;
   return <div id={`msg-item-${msg.id}`} className={cn('group relative flex min-w-0 flex-col gap-1 rounded-lg', isMine ? 'items-end' : 'items-start', isGroupedWithPrev ? 'mt-1' : 'mt-4', highlighted && 'ring-2 ring-ring')} onMouseLeave={() => setDismissedHoverMsgId(cur => cur === msg.id ? null : cur)}>
     {!isMine && !isGroupedWithPrev && <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">{msg.senderName}{senderIsOwner && <Badge>Chủ nhóm</Badge>}</span>}
-    <div className={cn('relative flex w-full min-w-0 items-center gap-1', isMine && 'flex-row-reverse')}>
+    <div className={cn('relative flex w-full min-w-0 items-center gap-1 min-[641px]:flex-wrap', isMine && 'flex-row-reverse')}>
     {renderMessageContent(isMine, isRecalled, msg, onQuote, recalledByGroupOwner, imageAttachments, onImage, fileAttachments)}
     {!featureDisabled && renderMessageActions(isMine, openMenuMsgId, msg, dismissedHoverMsgId, isRecalled, conversation, setDismissedHoverMsgId, onReact, onReply, setOpenMenuMsgId, canEditMsg, onEdit, canRecallMsg, onRecall, onHide, onReport, mobile)}
     </div>
@@ -113,7 +113,7 @@ function renderMessageActions(
       </PopoverContent>
     </Popover>;
   }
-  return <div className={cn('absolute -top-5 z-10 flex max-w-full items-center gap-1 rounded-full border border-border bg-card p-1 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-[640px]:static max-[640px]:border-transparent max-[640px]:bg-transparent max-[640px]:p-0 max-[640px]:opacity-100 max-[640px]:shadow-none', isMine ? 'right-0' : 'left-0', openMenuMsgId === msg.id && 'opacity-100', dismissedHoverMsgId === msg.id && 'invisible')}>
+  return <div className={cn('flex max-w-full shrink-0 items-center gap-1 rounded-full border border-border bg-card p-1 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100', openMenuMsgId === msg.id && 'opacity-100', dismissedHoverMsgId === msg.id && 'invisible')}>
     {!isRecalled && conversation.canSend && <div className="flex items-center gap-1 max-[640px]:hidden">
       <Popover>
         <PopoverTrigger asChild>

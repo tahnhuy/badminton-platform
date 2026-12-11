@@ -26,7 +26,7 @@ Platform administrators need comprehensive oversight and operational control ove
 ## 2. Goals
 - Enable Admins to view all registered facilities and courts with owner contact and court counts sourced from stored data (no inferred Grade/surface/thickness).
 - Provide high-level operational KPI summary cards backed by stored data (Total facilities excluding disabled, Total active courts, Active facilities, Suspended facilities), each stating its scope.
-- Provide multi-dimensional search and filtering (keyword, canonical city/region, operational status including `DISABLED`, and sorting).
+- Provide multi-dimensional search and filtering (keyword, canonical city/region, operational status (`ACTIVE`, `SUSPENDED`, `DISABLED`), and sorting). Revised 2026-12-09: the review states `PENDING_APPROVAL` and `REJECTED` are no longer list filters; they are handled in the approvals queue.
 - Enable Admins to export facility lists to Excel for auditing and reporting.
 - Enable Admins to moderate facility and court operational statuses (`ACTIVE` vs. `SUSPENDED`) and re-evaluate / reactivate eligible facilities.
 - Enable Admins to deactivate facilities or courts (with atomic cascade to child courts).

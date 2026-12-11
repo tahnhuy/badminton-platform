@@ -2,8 +2,9 @@ import { NextFunction, Request, Response } from 'express';
 import { ZodTypeAny } from 'zod';
 import { z } from 'zod';
 import { AppError } from '../errors/AppError';
+import { dateRangeProblem } from '../shared/date-range';
 
-export const DASHBOARD_RANGES = ['day', 'month', 'year', 'custom'] as const;
+export const DASHBOARD_RANGES = ['day', 'week', 'month', 'year', 'custom'] as const;
 export type DashboardRange = (typeof DASHBOARD_RANGES)[number];
 
 export const dashboardQuerySchema = z.object({
@@ -50,11 +51,12 @@ export function validateDashboardQuery(schema: ZodTypeAny) {
       if (range === 'custom') {
         const startDate = queryString(req.query.startDate);
         const endDate = queryString(req.query.endDate);
-        if (!isIsoDate(startDate) || !isIsoDate(endDate) || endDate <= startDate) {
+        const problem = !startDate || !endDate ? 'A custom range requires startDate and endDate' : dateRangeProblem(startDate, endDate);
+        if (problem) {
           throw new AppError(
             'ADMIN_DASHBOARD_INVALID_RANGE',
             400,
-            'A custom range requires startDate and endDate, and endDate must be after startDate',
+            problem,
             [{ field: 'startDate', code: 'invalid_custom_range' }],
           );
         }

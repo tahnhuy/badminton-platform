@@ -1,15 +1,17 @@
+import type { DataTableProps } from '@/components/common/data-table';
 import { useState, useEffect } from 'react';
 import { MoreVertical, KeyRound, Trash2, Eye, ShieldCheck, Users } from 'lucide-react';
 import type { User, PlayerProfile, CourtOwnerProfile } from '../types/user';
-import { DataTable, type ColumnDef } from '@/components/common/data-table';
+import { AdminDataTable as DataTable, type ColumnDef } from '@/features/admin/components/AdminDataTable';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/common/empty-state';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { formatDate } from '@/shared/utils/formatDate';
 import { nameInitial } from '@/shared/utils/name-initial';
+import { ROLE_LABELS } from '@/features/auth/role-labels';
 import { UserStatusBadge } from './UserStatusBadge';
-interface UserTableProps {
+interface UserTableProps { tableSort?: Pick<DataTableProps<User>, 'sorting' | 'onSortChange'>;
   users: User[];
   isLoading: boolean;
   selectedIds: number[];
@@ -21,7 +23,7 @@ interface UserTableProps {
   onDeleteUser: (user: User) => void;
 }
 
-export function UserTable({ users, isLoading, selectedIds, onSelectToggle, onSelectAllToggle, onViewDetails, onChangeStatus, onResetPassword, onDeleteUser }: UserTableProps) {
+export function UserTable({ tableSort, users, isLoading, selectedIds, onSelectToggle, onSelectAllToggle, onViewDetails, onChangeStatus, onResetPassword, onDeleteUser }: UserTableProps) {
   const [activeMenu, setActiveMenu] = useState<number | null>(null);
   useEffect(() => { const close = () => setActiveMenu(null); window.addEventListener('scroll', close, true); window.addEventListener('resize', close); return () => { window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); }; }, []);
   const getDisplayName = (user: User) => {
@@ -65,7 +67,7 @@ export function UserTable({ users, isLoading, selectedIds, onSelectToggle, onSel
         </div>;
       }
     },
-    { key: 'role', header: 'VAI TRÒ', minWidth: 145, render: user => <Badge>{user.role === 'PLAYER' ? 'VĐV (Player)' : user.role === 'COURT_OWNER' ? 'Chủ sân (Owner)' : 'Quản trị viên (Admin)'}</Badge> },
+    { key: 'role', header: 'VAI TRÒ', minWidth: 145, render: user => <Badge>{ROLE_LABELS[user.role]}</Badge> },
     { key: 'status', header: 'TRẠNG THÁI', minWidth: 140, render: user => <UserStatusBadge status={user.status} /> },
     { key: 'createdAt', header: 'NGÀY THAM GIA', minWidth: 110, render: user => formatDate(user.createdAt) },
     {
@@ -92,5 +94,5 @@ export function UserTable({ users, isLoading, selectedIds, onSelectToggle, onSel
       </div>
     },
   ];
-  return <DataTable<User> data={users} columns={columns} keyExtractor={u => u.id} rowClassName={() => '[&>td]:align-middle'} isLoading={isLoading} selectable selectedIds={selectedIds} onSelectAll={onSelectAllToggle} onSelectItem={id => onSelectToggle(Number(id))} emptyState={<EmptyState icon={Users} title="Không tìm thấy người dùng" description="Không có tài khoản nào phù hợp với bộ lọc hoặc từ khóa tìm kiếm của bạn." />} />;
+  return <DataTable<User> {...tableSort} data={users} columns={columns} keyExtractor={u => u.id} rowClassName={() => '[&>td]:align-middle'} isLoading={isLoading} selectable selectedIds={selectedIds} onSelectAll={onSelectAllToggle} onSelectItem={id => onSelectToggle(Number(id))} emptyState={<EmptyState icon={Users} title="Không tìm thấy người dùng" description="Không có tài khoản nào phù hợp với bộ lọc hoặc từ khóa tìm kiếm của bạn." />} />;
 }

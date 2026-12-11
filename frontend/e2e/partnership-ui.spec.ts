@@ -1,3 +1,4 @@
+import { expectAdminColumnSorting } from './admin-table-sorting-helpers';
 import { chooseLocation, PHU_NHUAN_WARD } from './location-helpers';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { account, errorBody, mockAuthApi } from './auth-ui-mocks';
@@ -217,4 +218,15 @@ test('rejecting needs a reason of at least 10 characters', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Xác nhận từ chối' }).click();
   expect(log.reject).toEqual([{ reason: 'Khu vực chưa hỗ trợ trong giai đoạn này.' }]);
   await expect(page.locator('[data-slot="owner-request-detail"]')).toContainText('Đã từ chối');
+});
+
+test('partnership data columns support server sorting', async ({ page }) => {
+  const queries: URLSearchParams[] = [];
+  await openQueue(page);
+  await page.route('**/api/v1/admin/owner-requests?*', route => {
+    queries.push(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: { data: [request()], meta: { page: 1, limit: 20, total: 1, totalPages: 1 } } });
+  });
+  await page.reload();
+  await expectAdminColumnSorting(page, ['status', 'contact', 'facility', 'city', 'createdAt'], () => queries.at(-1));
 });

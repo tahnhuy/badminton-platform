@@ -1,3 +1,4 @@
+import { userRepository } from '../../repositories/user/UserRepository';
 import { AppError } from '../../errors/AppError';
 import { logger } from '../../shared/logging/logger';
 import { systemConfig, SystemRole } from '../../shared/config/system-config';
@@ -20,7 +21,7 @@ import { skillSurveyService } from './SkillSurveyService';
 import { skillSurveyRepository } from '../../repositories/auth/SkillSurveyRepository';
 import { scoreSkillSurvey, toSkillSurveyResult, type SkillSurveyResult } from './skill-survey';
 import { passwordHasher } from './password-hasher';
-import { isWithdrawalPinAcceptable, withdrawalPinHasher } from './withdrawal-pin-hasher';
+import { isWithdrawalPinAcceptable } from './withdrawal-pin-hasher';
 import { emailOutboxService } from '../email/EmailOutboxService';
 import { withdrawalPinService } from '../wallet/WithdrawalPinService';
 import {
@@ -252,7 +253,7 @@ function parseForgotPassword(body: unknown): { email: string } {
 
 export const authService = {
   /**
-   * Starts a Player registration: validates the survey and PIN, stores a
+   * Starts a Player registration: validates the survey and account, stores a
    * temporary registration and sends an email OTP. No user or session exists yet.
    * An email that already belongs to an account returns 409 without sending mail.
    */
@@ -266,12 +267,6 @@ export const authService = {
     const existingUser = await authRepository.findUserByEmail(normalizedEmail);
     if (existingUser) {
       throw new AppError('AUTH_EMAIL_ALREADY_REGISTERED', 409, 'Email is already registered');
-    }
-
-    if (!isWithdrawalPinAcceptable(input.withdrawalPin)) {
-      throw new AppError('WALLET_PIN_WEAK', 400, 'Withdrawal PIN is too weak', [
-        { field: 'withdrawalPin', code: 'WALLET_PIN_WEAK' },
-      ]);
     }
 
     const otpConfig = await systemConfig.getOtpConfig();
@@ -288,10 +283,7 @@ export const authService = {
       return level.id;
     };
 
-    const [passwordHash, pinHash] = await Promise.all([
-      passwordHasher.hashPassword(input.password),
-      withdrawalPinHasher.hash(input.withdrawalPin),
-    ]);
+    const passwordHash = await passwordHasher.hashPassword(input.password);
 
     const pendingId = generateChallengeId();
     const challengeId = generateChallengeId();
@@ -319,7 +311,7 @@ export const authService = {
           id: pendingId,
           email: normalizedEmail,
           passwordHash,
-          pinHash,
+          pinHash: null,
           fullName: input.fullName.trim(),
           phone: input.phone ?? null,
           skillLevelId: levelId(score.skillLevelCode),
@@ -744,6 +736,7 @@ export const authService = {
     }
 
     await db.transaction(async (tx) => {
+      await userRepository.lockUsersAscending([userId], tx);
       const locked = await challengeRepository.findResetTokenByHash(tokenHash, tx, true);
       if (
         !locked ||

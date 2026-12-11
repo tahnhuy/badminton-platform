@@ -84,10 +84,15 @@ async function changed<T>(request: Promise<T>): Promise<T> {
 const base = '/api/v1/admin/owner-requests';
 
 export const adminOwnerRequestApi = {
-  list(params: { status?: OwnerRequestStatus | ''; q?: string; page: number; limit: number }) {
+  list(params: { sortBy?: string; sortDirection?: 'asc' | 'desc'; status?: OwnerRequestStatus | ''; q?: string; city?: string; startDate?: string; endDate?: string; page: number; limit: number }) {
     const query = new URLSearchParams({ page: String(params.page), limit: String(params.limit) });
     if (params.status) query.set('status', params.status);
     if (params.q?.trim()) query.set('q', params.q.trim());
+    if (params.city) query.set('city', params.city);
+    if (params.startDate) query.set('startDate', params.startDate);
+    if (params.endDate) query.set('endDate', params.endDate);
+    if (params.sortBy) query.set('sortBy', params.sortBy);
+    if (params.sortDirection) query.set('sortDirection', params.sortDirection);
     return httpClient<OwnerRequestPage>(`${base}?${query.toString()}`);
   },
   get: (id: number) => httpClient<{ data: OwnerRequest }>(`${base}/${id}`),

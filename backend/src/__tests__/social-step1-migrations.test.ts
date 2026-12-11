@@ -270,8 +270,10 @@ describe('SOC-01 constraints, SC-12 preflight and NTF-01 dedup index', { timeout
     const empty = await runSeed([]);
     expect(empty).toBeInstanceOf(Map);
     const seeded = empty as Map<string, string>;
+    // 0012 is a historical seed: keys added to these domains later are not part of it.
+    const laterKeys = ['SOCIAL_COMMENT_PREVIEW_LIMIT', 'SOCIAL_COMMENT_REPLIES_EXPANDED'];
     const keys = (Object.keys(configDefinitions) as ConfigKey[]).filter(key =>
-      ['social', 'messaging'].includes(configDefinitions[key].domain)
+      (['social', 'messaging'].includes(configDefinitions[key].domain) && !laterKeys.includes(key))
       || ['MATCHMAKING_APPLICATION_TIMEOUT_MINUTES', 'MATCHMAKING_INVITATION_TIMEOUT_MINUTES', 'MATCHMAKING_GROUP_MIN_SLOTS',
         'MATCHMAKING_GROUP_MAX_SLOTS', 'MATCHMAKING_MAX_OPEN_POSTS_PER_PLAYER', 'PLAYER_SKILL_ADJUSTMENT_MIN_MATCHES'].includes(key));
     expect(keys).toHaveLength(13);
