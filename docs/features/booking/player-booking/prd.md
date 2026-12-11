@@ -366,3 +366,7 @@ All open questions were resolved by the human owner on 2026-09-26.
 ## Phase 1 business review — Ready, 2026-10-31
 
 The human owner approved the Phase 1 business changes in this document after review. This approval covers the Social Matchmaking/Messaging changes only; it does not approve unrelated Draft content, new routes, schema, API, technology, or implementation. The affected technical documents and Tasks must be updated before implementation.
+
+## Trình bày trang tìm sân — yêu cầu người dùng 12/12/2026
+
+Trang `/courts` dùng nền xanh nhạt liền mạch như Tìm bạn chơi và banner minh họa sân/lưới/ánh đèn riêng. Hình chỉ trang trí, không đại diện cơ sở thật và không tạo số liệu/khả năng đặt giả. Giữ tên trang, nội dung lọc, thẻ cơ sở, chế độ xem, URL/ngữ cảnh trận và luồng đặt sân hiện hành. Không thay nghiệp vụ, giá, quyền hoặc API.

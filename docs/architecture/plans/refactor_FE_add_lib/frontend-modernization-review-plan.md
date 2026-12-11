@@ -10,6 +10,8 @@
 
 - Gallery trang chi tiết cơ sở: **DONE**, áp dụng mẫu đã được người dùng duyệt; nền trắng, ảnh trái/thông tin phải và khung 16:10 nhỏ. Giữ nghiệp vụ và data layer; lint/build PASS, 37 E2E PASS và backend thật 390/1280 px đã kiểm tra. Xem [phạm vi và kiểm chứng](reviews/facility-gallery-layout.md). Không thuộc ủy quyền commit các đợt lịch sử; chưa commit.
 
+**Đợt riêng 12/12/2026 — Nền và banner trang sân:** DONE kỹ thuật (chờ đánh giá thẩm mỹ); người dùng yêu cầu nền xanh nhẹ như Tìm bạn chơi. Dùng chung DiscoverySurface và banner minh họa sân/lưới/ánh đèn riêng theo yêu cầu bổ sung, giữ chức năng. 38 ca tìm sân + 29 ca tìm bạn chơi, build/lint/check:ui 371 tệp đạt; API local thật ở bốn kích thước đã xem. Chỉ local, chưa push. [Review/phạm vi](reviews/courts-discovery-background.md).
+
 ## 1. Trạng thái hiện tại
 
 **Đợt riêng 12/12/2026 — Tìm kèo:** DONE kỹ thuật sau sửa theo ảnh tham khảo mới (chờ người dùng đánh giá thẩm mỹ) theo [kế hoạch làm đẹp](../../../plans/23_ke-hoach-lam-dep-trang-tim-keo.md), [review trước sửa](reviews/matchmaking-discovery-visual.md). Đã làm phần đầu trang/bộ lọc/thẻ riêng/ảnh/khung chờ; sau phản hồi thay minh họa một người chơi bán hiện thực, bỏ bộ lọc chồng lấn và cân lại khung rỗng. 103/103 ca giao diện mô phỏng, build/lint/check:ui 369 tệp đạt; API thật chỉ đọc, xem 390/768/1280/1800px. Không lấy kết quả kỹ thuật làm sự chấp nhận thiết kế của người dùng. Phản hồi tiếp theo đã nối nền xanh nhạt xuyên suốt, làm mềm mép ảnh và chuyển tiếp footer; 29 ca danh sách + 4 ca hero, build/lint và API local thật đạt. Thay cơ chế tự thu ví để xử lý sau. Chỉ local, commit từng giai đoạn, chưa push; không thay trạng thái các đợt lịch sử.
