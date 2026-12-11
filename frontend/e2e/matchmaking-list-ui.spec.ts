@@ -9,6 +9,9 @@ const author = { id: 2, displayName: 'Lê Hoàng An', avatarUrl: null, skillLeve
 const recruitment = { access: 'PUBLIC', postId: 11, requestId: 21, viewerRelation: null, hostId: 2, matchType: 'DOUBLES', status: 'OPEN', startAt, durationMinutes: 90, capacity: 4, minPlayers: 4, companionCount: 0, filledSlots: 1, hasOpenSlots: true, ended: false, acceptedCount: 0, skillRange: { min: skills[0], max: skills[1] }, costNote: 'Chia đều tiền sân', externalCourt: { name: 'Sân Mẫu', address: '1 Đường Mẫu', district: 'Quận 7', city: 'Hồ Chí Minh' }, members: [] };
 const post = { id: 11, type: 'MATCH_FINDING', title: 'Kèo đôi tối thứ Ba', body: 'Cần thêm người chơi vui vẻ.', author, isAuthor: false, publishedAt: '2026-11-01T01:00:00.000Z', editedAt: null, isEdited: false, createdAt: '2026-11-01T01:00:00.000Z', images: [], reactions: { counts: {}, total: 0, viewerReaction: null }, commentCount: 0, recruitment };
 const envelope = (data: unknown[], page = 1, totalPages = 1) => ({ data, meta: { page, limit: 10, total: data.length, totalPages, asOf: '2026-11-01T01:00:00.000Z' } });
+const modernPost = (extra: Record<string, unknown> = {}) => ({ ...post, id: 50, title: 'Buổi chơi cùng bạn', recruitment: { ...recruitment, flowVersion: 2, requestId: 70, recruitmentOpen: true, recruitmentCount: 5, occupiedCount: 2, remainingSlots: 3,
+  playArea: { provinceCode: '79', provinceName: 'Hồ Chí Minh', wardCode: null, wardName: null }, court: { kind: 'EXTERNAL', name: 'Sân An Bình', address: '12 Đường bạn chơi' },
+  fees: { model: 'FIXED', baseFee: '80000', collectionMethod: 'DIRECT', precollectAmount: null }, ...extra } });
 const request = { id: 21, isOwner: false, matchType: 'DOUBLES', status: 'OPEN', preferredDate: '2099-11-03', preferredStartTime: '18:00:00', preferredEndTime: '19:30:00', area: 'Quận 7, Hồ Chí Minh', matchDurationMinutes: 90, expiresAt: startAt, createdAt: '2026-11-01T01:00:00.000Z', requiredPlayers: 4, acceptedCount: 1, remainingCount: 2, matchId: null };
 
 async function openDiscovery(page: Page, handlers: Record<string, (route: Route) => unknown> = {}) {
@@ -35,6 +38,39 @@ for (const width of [390, 1280]) test(`discovery ${width}: cards show recruitmen
   expect(query.get('hasOpenSlots')).toBe('true');
   expect(query.get('sort')).toBe('upcoming');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+for (const width of [390, 768, 1280]) test(`discovery media ${width}: first authorized image, pricing, owner route and recovery are preserved`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1000 }); const imageReads: string[] = [];
+  await page.route('**/uploads/discovery-*', route => {
+    const path = new URL(route.request().url()).pathname; imageReads.push(path);
+    return path.endsWith('failed.svg') ? route.fulfill({ status: 403, body: '' }) : route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="green"/></svg>' });
+  });
+  const first = { ...modernPost(), images: [{ id: 2, position: 2, url: '/uploads/discovery-unused.svg' }, { id: 1, position: 1, url: '/uploads/discovery-first.svg' }] };
+  const owner = { ...modernPost({ viewerRelation: 'HOST', access: 'FULL', hostId: 1, requestId: 71, fees: { model: 'ACTUAL', precollectAmount: '30000', collectionMethod: 'WALLET' } }), id: 51, isAuthor: true, author: { ...author, id: 1 }, title: 'Buổi của tôi', images: [{ id: 3, position: 0, url: '/uploads/discovery-failed.svg' }] };
+  await openDiscovery(page, { '/api/v1/posts': route => route.fulfill({ json: envelope([first, owner]) }) });
+  const card = page.getByRole('article', { name: 'Buổi chơi Buổi chơi cùng bạn' });
+  await expect(card.getByRole('img')).toHaveAttribute('src', '/uploads/discovery-first.svg');
+  await expect(card).toContainText('Còn tuyển 3 người'); await expect(card).toContainText('80.000đ');
+  await expect(card.getByRole('link', { name: 'Xem lời hẹn' })).toHaveAttribute('href', '/posts/50');
+  const own = page.getByRole('article', { name: 'Buổi chơi Buổi của tôi' });
+  await own.scrollIntoViewIfNeeded(); await expect(own.getByText('Ảnh không khả dụng', { exact: true })).toBeVisible();
+  await expect(own).toContainText('Thu trước 30.000đ/người');
+  await expect(own.getByRole('link', { name: 'Quản lý buổi chơi' })).toHaveAttribute('href', '/matchmaking/requests/71');
+  await own.getByRole('button', { name: 'Thao tác bài đăng' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Chỉnh sửa lời nhắn, ảnh' })).toBeVisible(); await page.keyboard.press('Escape');
+  expect(imageReads).not.toContain('/uploads/discovery-unused.svg');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('discovery price labels distinguish zero fixed fee from unknown actual cost', async ({ page }) => {
+  const rows = [modernPost({ fees: { model: 'FIXED', baseFee: '0', collectionMethod: 'DIRECT' } }), { ...modernPost({ fees: { model: 'ACTUAL', precollectAmount: null, collectionMethod: 'DIRECT' }, recruitmentOpen: false }), id: 51, title: 'Chia sau buổi' }];
+  await openDiscovery(page, { '/api/v1/posts': route => route.fulfill({ json: envelope(rows) }) });
+  await expect(page.getByRole('article', { name: 'Buổi chơi Buổi chơi cùng bạn' })).toContainText('0đ');
+  const actual = page.getByRole('article', { name: 'Buổi chơi Chia sau buổi' });
+  await expect(actual).toContainText('Chia thực tế'); await expect(actual).toContainText('Chưa xác định số tiền');
+  await expect(actual).toContainText('Đã ngừng nhận thêm');
+  await expect(actual.getByRole('img')).toHaveCount(0);
 });
 
 test('filters, sort and page live in the URL and reach the server', async ({ page }) => {
