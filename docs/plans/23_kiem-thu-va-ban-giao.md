@@ -193,3 +193,10 @@ Bằng chứng cuối: 40 ca backend/4 tệp và 68 ca trình duyệt đạt; c�
 ## Cập nhật DB local sau lỗi đặt sân — 11/12/2026, 20:22
 
 Người dùng đã cho chạy migration. Đã thử phục hồi/nâng cấp trên bản sao, đổi tên lịch sử hai migration Tìm kèo sau khi đối chiếu hash, áp dụng 5 tệp 0049–0053 còn thiếu và bỏ qua 0054/0055 đã có. DB local đủ 56 migration; chạy lại không có thao tác mới, dữ liệu cột cũ của 85 bảng không đổi. Mẫu tạo lịch/thu ví 160.000đ đã đạt trên bản sao; API lịch sân thật trả 200. DB dev không tạo lịch hoặc trừ tiền thử, ví người dùng trong ảnh còn 1.700.000đ. Sao lưu cuối `.local-artifacts/db-backups/before-develop-upgrade-local-20261211202228.dump`, 625.435 byte. Không seed/reset hoặc thao tác máy chủ; chi tiết ở kế hoạch §26 và sổ migration. Đây là cập nhật sau các ghi nhận chưa nâng DB ở đợt kiểm thử giao diện trước.
+
+
+## Bộ lọc gọn theo lựa chọn A — 11/12/2026
+
+Đã bỏ khung Đang lọc, dòng hướng dẫn dài và nút Tìm kèo. Khu vực/trình độ tự lọc, ngày giờ Áp dụng trong hộp riêng; Esc/Hủy bỏ phần chưa xác nhận. Chỉ có một nút Xóa bộ lọc cạnh số kết quả khi khác mặc định, giữ sắp xếp và về trang đầu. Tải lại giữ URL và có biểu tượng quay/trạng thái chờ, kết thúc cả khi lỗi liên tiếp; banner lỗi không thêm nút tải lại trùng. Điều kiện còn chỗ mặc định vẫn hiển thị ở số buổi còn tuyển và ô chọn trong hộp lọc.
+
+70 ca trình duyệt mô phỏng được kiểm chứng qua các lượt, gồm lượt cuối 3/3 ca bố cục/chọn/xóa 390/1280px và tải lại chậm/lỗi liên tiếp; build/lint đạt. Đã xem ảnh và kiểm tra chọn/xóa/tải lại bằng API local thật với tài khoản thử; các request trả 200, không tạo bài/đặt sân/thu tiền. Không thay API/backend/DB; shared hook chỉ thêm cờ refreshing, giữ loading/abort/polling cũ. Phạm vi và kết quả ở kế hoạch §27, PRD §16.13, Tech Design §25.14; log/ảnh ngoài Git. Chỉ commit local, chưa push.

@@ -261,6 +261,7 @@ Các quyết định dưới đây được tích lũy qua nhiều vòng trao đ
 | C46 — sau review, người dùng đồng ý hướng sửa A | Đổi sân linh hoạt trước giờ | **Chủ được đổi sân trước giờ chơi trong cùng tỉnh/thành**, giữ lịch/điều khoản phí đã khóa và thông báo người đã được nhận | Thay giới hạn đổi sân đã gắn ở C36 cho v2; giữ lịch sử liên kết sân cũ, không tự hủy lịch đặt sân cũ. Hai cấu hình 60 phút/3 buổi chưa thay |
 | C47 — người dùng duyệt 11/12 | Đăng và tìm người đơn giản | **Ưu tiên lịch/sân/trình/suất/giá, form tạo mặc định tự thu trực tiếp**, công cụ thu trước và quản lý tiền mở theo nhu cầu | Giữ chọn ví chủ động, điều kiện đồng ý mức phí, các bộ lọc và toàn bộ luồng tham gia/thu/hoàn; chưa thêm lọc giá |
 | C48 — người dùng chọn B 11/12 | Bỏ phụ thu cố định | **Bỏ tạo/sửa/xác nhận thêm phụ thu ở cả bài mới và cũ; giữ lịch sử đã phát sinh** | Không xóa/tính lại số cuối, giao dịch, phần còn phải trả/hoàn cũ. Chia thực tế vẫn quyết toán thiếu/thừa |
+| C49 — người dùng chọn A 11/12 | Bộ lọc gọn và phản hồi rõ | **Tự áp dụng khu vực/trình độ; ngày giờ Áp dụng trong hộp chọn; bỏ Tìm kèo, khung chip và hướng dẫn dài** | Một nút xóa khi khác mặc định, giữ sắp xếp; tải lại cùng truy vấn có trạng thái chờ. Không đổi điều kiện lọc/DB |
 
 Với C4, trước triển khai cần liệt kê các điểm gửi mới trong danh sách trận, chi tiết trận, dialog và điều hướng liên quan. Cách xem lịch sử trong hồ sơ phải giữ quyền riêng tư hiện hành. Chưa chốt có khóa endpoint gửi đánh giá ở backend hay chỉ gỡ thao tác gửi khỏi UI; không tự sửa API theo lựa chọn ẩn giao diện.
 
@@ -1183,3 +1184,14 @@ Dữ liệu ngoài tập đã duyệt của 86 bảng được so sánh trong c�
 Đã phục hồi bản sao, áp dụng 5 migration 0049–0053 còn thiếu, đối chiếu toàn bộ cột cũ/85 bảng và chạy lại không phát sinh thay đổi. Trên bản sao, tạo và thanh toán ví đúng lịch sân trong ảnh 160.000đ thành công. Sau đó tạm dừng backend local, sao lưu mới nhất, áp dụng và đối chiếu tương tự trên dev rồi cho backend tiếp tục; không tạo lịch/thu tiền thử trên DB dev.
 
 DB local đủ 56 migration, cuối 0055; giữ 49 tài khoản, 61 bài Cộng đồng, 59 cơ sở sân, 23 giải, 306 lịch đặt và 735 bút toán; ví người dùng trong ảnh giữ 1.700.000đ. API lịch Sân 02 ngày 12/12 trả 200. Bản sao lưu cuối `.local-artifacts/db-backups/before-develop-upgrade-local-20261211202228.dump` (625.435 byte, 0600); nhật ký `/tmp/local-db-upgrade-*`, ngoài Git. Không seed/reset, dọn dữ liệu, nâng DB test cũ, push hoặc thao tác máy chủ. Các ghi nhận “chưa áp dụng DB local” ở §25 và bàn giao trước đó là lịch sử trước ủy quyền mới này.
+
+
+## 27. Thu gọn bộ lọc theo phản hồi — 11/12/2026
+
+**Trạng thái: DONE.** Người dùng chọn A, nghiệp vụ ở PRD §16.13 và kỹ thuật §25.14. Rà soát: Tìm kèo dư khi khu vực/trình độ tự áp dụng; Xóa về mặc định nhưng vẫn render chip còn chỗ; tải lại gửi request nhưng hook không báo trạng thái chờ khi đã có dữ liệu. Bố cục có hai nút xóa, nhiều hàng thông tin lặp.
+
+Phạm vi: một thanh lọc (điện thoại hai cột), một hàng số kết quả/sắp xếp/tải lại; bỏ dòng hướng dẫn, chip và Tìm kèo. Chỉ hiện một nút xóa cạnh số kết quả khi có điều kiện tùy chọn, giữ cách sắp xếp. Tách nháp lịch để Esc/Hủy không rò sang lần tự lọc tiếp theo. Hook tài nguyên dùng chung chỉ thêm cờ theo dõi tải lại, không đổi request/cache/abort/polling/ý nghĩa loading hiện tại. Không sửa backend, DB hoặc cách tính phí.
+
+Đã kiểm chứng 70 ca trình duyệt mô phỏng qua các lượt (bộ chính 69/70 đạt; ca tải lại mới được sửa cách dựng độ trễ ban đầu cho StrictMode, đồng thời gỡ nút tải lại trùng ở banner lỗi, rồi kiểm tra lại thành công). Lượt cuối 3/3 ca chọn/xóa ở 390/1280px và tải lại thành công/lỗi lặp đạt; ca lịch nháp/Áp dụng/Esc cũng đạt. Build và lint/check:ui đạt. Đã xem ảnh hai kích thước, giảm padding ở màn hình hẹp và nhãn trình độ còn Tất cả.
+
+Kiểm tra API thật tại local bằng tài khoản thử: đăng nhập qua giao diện, chọn tỉnh tự lọc trả 200, xóa về mặc định trả 200, tải lại cùng truy vấn trả 200 và giữ URL; đăng xuất sau thử. Không tạo bài, đặt sân, thu tiền hoặc reset/seed DB. Bộ mô phỏng chạy UI-only, không khởi động backend kiểm thử hay nâng DB test. Log `/tmp/mm-filter-*`, ảnh ngoài Git. Rà soát giữ nguyên điều kiện lọc/quyền/phân trang và hành vi loading cũ của hook; chỉ thêm cờ cho tải lại tường minh. Chỉ commit local, chưa push.

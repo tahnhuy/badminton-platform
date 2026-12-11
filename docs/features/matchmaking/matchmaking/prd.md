@@ -678,3 +678,10 @@ Mục tiêu chính là thay bài tuyển bằng văn bản bằng thông tin có
 Người dùng chọn **B: bỏ chức năng phụ thu ở cả bài mới và bài cũ, giữ lịch sử đã phát sinh**. Phí cố định chỉ có mức chung đã công bố; không tạo/sửa điều khoản phụ thu hoặc xác nhận thêm phụ thu qua ứng dụng. Chi phí phát sinh khác do nhóm tự thỏa thuận bên ngoài. Không xóa điều khoản lịch sử, phần cuối đã quyết toán, giao dịch hoặc nghĩa vụ hoàn cũ; các khoản đã xác lập vẫn được thanh toán/hoàn theo lịch sử. Chia thực tế vẫn có đối chiếu thiếu/thừa và thu trước tùy chọn như trước. Mục này thay các mô tả phụ thu cố định còn hoạt động ở §16.3/§16.5/§16.9 và các quyết định cũ tương ứng.
 
 Thẻ khám phá ưu tiên lịch, sân/khu vực, trình độ, suất còn tuyển và giá; thông tin thu tiền nằm ở phần phụ. Chi tiết ưu tiên xin/duyệt/mời/chốt và quản lý người, có khu chi phí riêng truy cập rõ ràng; không che thông tin phí tại bước đồng ý tham gia. Giữ bộ lọc hiện hành, chưa thêm lọc theo giá vì giá cố định và khoản thu trước thực tế mang ý nghĩa khác nhau. Giữ rút/loại/hoàn/tuyển bổ sung và tiến trình không phụ thuộc sân.
+
+
+### 16.13. Bộ lọc gọn, tự áp dụng — người dùng chọn A 11/12/2026
+
+Chọn khu vực/trình độ tự cập nhật kết quả; ngày giờ và các lựa chọn khác được xác nhận bằng Áp dụng trong hộp chọn. Bỏ nút Tìm kèo, khung Đang lọc và dòng hướng dẫn dài. Chỉ có một nút Xóa bộ lọc bên số kết quả khi đã chọn điều kiện khác mặc định; trả về còn chỗ, bỏ điều kiện tùy chọn và về trang đầu, giữ cách sắp xếp đang chọn. Mặc định còn chỗ vẫn được thể hiện bằng số “buổi còn tuyển” và ô chọn trong hộp lọc.
+
+Tải lại danh sách giữ nguyên điều kiện/sắp xếp/trang, gửi lại yêu cầu hiện hành và có trạng thái đang tải, khóa nút lúc chờ. Thành công không bắt buộc thay đổi số kết quả; thất bại báo lỗi và cho thử lại. Đóng hộp ngày giờ bằng Hủy/Esc không áp dụng nội dung chưa xác nhận khi đổi khu vực/trình độ sau đó. Giữ quy tắc lọc, quyền xem, phân trang và bộ API hiện có.

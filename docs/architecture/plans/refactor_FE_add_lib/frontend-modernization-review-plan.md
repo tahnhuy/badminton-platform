@@ -50,6 +50,8 @@ Trạng thái hiện tại: `NOT_STARTED` → `UX_REVIEW` → `IN_PROGRESS` → 
 
 Đợt tinh gọn Tìm kèo ngày 11/12/2026 đã kiểm chứng local: 40 ca backend, 68 ca trình duyệt, build/lint đạt; được người dùng duyệt riêng cả UI và nghiệp vụ (mặc định thu trực tiếp, ngừng phụ thu); phạm vi, rà soát và bằng chứng ở [kế hoạch 23 §25](../../../plans/23_thiet-ke-lai-tim-keo.md#25-tinh-gọn-đăngtìm-người-bỏ-phụ-thu-cố-định--11122026). Không coi các thay đổi nghiệp vụ này là chỉnh giao diện thuần túy của D10/D11.
 
+Bộ lọc Tìm bạn chơi được người dùng chọn A ngày 11/12: bỏ khung chip/nút tìm trùng, tự áp dụng khu vực/trình độ, một nút xóa điều kiện tùy chọn và tải lại có phản hồi. Đã kiểm chứng 390/1280px, 70 ca mô phỏng qua các lượt, API local thật và build/lint; phạm vi và giới hạn ở [kế hoạch 23 §27](../../../plans/23_thiet-ke-lai-tim-keo.md#27-thu-gọn-bộ-lọc-theo-phản-hồi--11122026).
+
 ## 2. Cách thực hiện — chốt 19/11/2026
 
 ### 2.1 Khóa phạm vi

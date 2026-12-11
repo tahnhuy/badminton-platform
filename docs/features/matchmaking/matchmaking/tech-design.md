@@ -1887,3 +1887,10 @@ Giữ cột/DTO phụ thu để đọc dữ liệu lịch sử; không di trú, 
 Gỡ form khai/sửa/xác nhận phụ thu, không quảng bá phụ thu chưa xác lập trên thẻ. `canFinalize` chỉ dành ACTUAL. API quyết toán từ chối tạo quyết toán FIXED mới, kể cả bài cũ có trần phụ thu; các quyết toán FIXED đã ghi được phát lại đúng nội dung theo kiểm tra chống đổi lịch sử hiện có, không tạo nghĩa vụ mới. Giữ nguyên `finalAmount` và giao dịch đã phát sinh: không làm mất phần còn phải trả/hoàn hoặc tính lại theo phí gốc.
 
 Kiểm chứng: mặc định DIRECT, chủ động chọn WALLET; đăng ACTUAL không thu trước và có thu trước; chặn tạo/thêm/đổi/xác nhận phụ thu qua API; giữ nguyên khoản đã quyết toán, thanh toán và hoàn cũ; đồng ý mức thu, tranh chấp phiên bản và các luồng chốt/rút/loại không đổi. Kiểm tra trình duyệt 390/1280px và bộ phí trên DB kiểm thử tách biệt, không áp dụng nâng cấu trúc cho DB phát triển.
+
+
+### 25.14. Hợp đồng tương tác bộ lọc gọn — người dùng chọn A 11/12/2026
+
+Theo PRD §16.13: giữ debounce 400ms cho khu vực/trình độ và tham số URL/API hiện hành. Tách bản nháp ngày/giờ/ô chọn trong hộp thoại khỏi bản nháp điều kiện tự áp dụng; chỉ gộp vào điều kiện khi bấm Áp dụng. Hủy/Esc không thay điều kiện đã xác nhận. Kiểm tra ngày thực bằng helper ngày dùng chung. Xóa bộ lọc đặt `hasOpenSlots=true`, giữ `sort`, bỏ điều kiện khác và `page`; không render thao tác xóa cho trạng thái mặc định hoặc riêng đổi sắp xếp. Bỏ toàn bộ chip đang lọc, thay bằng giá trị trong ô chọn và phạm vi ở số kết quả.
+
+`useApiResource` bổ sung cờ `refreshing` dựa trên phiên gọi tải lại và phiên kết quả đã hoàn tất. Không đổi ý nghĩa `loading`, dữ liệu/lỗi, hủy yêu cầu, polling hoặc hàm `reload` của consumer khác. Trang khám phá dùng cờ để hiển thị tiến trình và chống bấm lặp nút Tải lại; lỗi lặp cùng nội dung vẫn kết thúc trạng thái chờ. Không đổi endpoint, DB, phụ thuộc hoặc cơ chế phân trang/quyền. Kiểm chứng chọn/xóa/lọc tự động, hủy/áp dụng lịch, tải lại cùng truy vấn, lỗi tải lại liên tiếp và bố cục 390/1280px.

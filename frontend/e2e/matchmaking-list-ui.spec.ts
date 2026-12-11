@@ -51,7 +51,7 @@ test('core filters stay compact; extended filters are opt-in', async ({ page }) 
   await openDiscovery(page);
   await expect(page.getByRole('combobox', { name: 'Tỉnh / thành phố' })).toBeVisible();
   await expect(page.getByLabel('Loại kèo')).toHaveCount(0);
-  await page.getByRole('button', { name: /Ngày giờ & bộ lọc khác/ }).click();
+  await page.getByRole('button', { name: /Ngày giờ/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Ngày giờ và bộ lọc kèo' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('Loại kèo')).toHaveCount(0);
@@ -62,7 +62,7 @@ test('core filters stay compact; extended filters are opt-in', async ({ page }) 
 test('clear filters restores the published defaults', async ({ page }) => {
   const reads = await openDiscovery(page);
   await page.goto('/matchmaking?district=Qu%E1%BA%ADn%207&hasOpenSlots=false');
-  await page.getByRole('button', { name: 'Xóa bộ lọc' }).first().click();
+  await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
   await expect.poll(() => reads.at(-1)?.get('hasOpenSlots')).toBe('true');
   await expect(page).toHaveURL(/hasOpenSlots=true/);
   expect(reads.at(-1)?.has('district')).toBe(false);
@@ -111,11 +111,90 @@ for (const width of [390, 1280]) test(`skill filter ${width}: selecting, changin
   await chooseSelectOption(skill, '2');
   await expect.poll(() => reads.at(-1)?.get('skillLevelId')).toBe('2');
   await expect(page).toHaveURL(/skillLevelId=2/);
-  await expect(page.getByRole('button', { name: 'Bỏ lọc Trình độ: Khá' })).toBeVisible();
+  await expect(skill).toContainText('Khá');
+  await expect(page.getByRole('button', { name: 'Xóa bộ lọc', exact: true })).toHaveCount(1);
   await chooseSelectOption(skill, '1');
   await expect.poll(() => reads.at(-1)?.get('skillLevelId')).toBe('1');
-  await expect(page.getByRole('button', { name: 'Bỏ lọc Trình độ: Trung bình' })).toBeVisible();
+  await expect(skill).toContainText('Trung bình');
   await chooseSelectOption(skill, '');
   await expect.poll(() => reads.at(-1)?.has('skillLevelId')).toBe(false);
-  await expect(page.getByRole('button', { name: /Bỏ lọc Trình độ:/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Xóa bộ lọc', exact: true })).toHaveCount(0);
+});
+
+for (const width of [390, 1280]) test(`compact filters ${width}: defaults need no reset, custom filters clear once and preserve sorting`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const reads = await openDiscovery(page);
+  const filters = page.getByRole('region', { name: 'Bộ lọc kèo', exact: true });
+  await expect(page.getByRole('button', { name: 'Tìm kèo', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Xóa bộ lọc', exact: true })).toHaveCount(0);
+  await expect(page.getByText('Đang lọc:', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Kết quả tự cập nhật/)).toHaveCount(0);
+  await expect(page.getByText('1 buổi còn tuyển', { exact: true })).toBeVisible();
+  expect((await filters.boundingBox())!.height).toBeLessThan(width === 390 ? 230 : 110);
+  await chooseSelectOption(page.getByLabel('Sắp xếp'), 'newest');
+  await expect.poll(() => reads.at(-1)?.get('sort')).toBe('newest');
+  await expect(page.getByRole('button', { name: 'Xóa bộ lọc', exact: true })).toHaveCount(0);
+  await chooseLocation(page, 'city', 'Hồ Chí Minh');
+  await expect.poll(() => reads.at(-1)?.get('city')).toBe('79');
+  const reset = page.getByRole('button', { name: 'Xóa bộ lọc', exact: true });
+  await expect(reset).toHaveCount(1); await reset.click();
+  await expect.poll(() => reads.at(-1)?.has('city')).toBe(false);
+  expect(reads.at(-1)?.get('sort')).toBe('newest');
+  expect(reads.at(-1)?.get('hasOpenSlots')).toBe('true');
+  await expect(reset).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `/tmp/mm-filters-compact-${width}.png`, fullPage: true });
+});
+
+test('reload requests the same search again and shows progress through success and repeated failure', async ({ page }) => {
+  let calls = 0; let hold = false; let fail = false; let release: (() => void) | undefined;
+  await openDiscovery(page, { '/api/v1/posts': async route => {
+    calls++;
+    if (hold) await new Promise<void>(resolve => { release = resolve; });
+    if (fail) return route.fulfill({ status: 500, json: { error: { code: 'INTERNAL_ERROR' } } });
+    return route.fulfill({ json: envelope([post]) });
+  } });
+  const reload = page.getByRole('button', { name: 'Tải lại danh sách', exact: true });
+  await expect(reload).toBeEnabled(); const initialUrl = page.url(); const initialCalls = calls;
+  hold = true;
+  await reload.click(); await expect.poll(() => calls).toBe(initialCalls + 1);
+  await expect(reload).toBeDisabled(); await expect(reload).toHaveAttribute('aria-busy', 'true');
+  await expect(reload).toContainText('Đang tải'); expect(page.url()).toBe(initialUrl);
+  hold = false; release!(); await expect(reload).toBeEnabled(); await expect(reload).toHaveAttribute('aria-busy', 'false');
+  fail = true;
+  for (const expected of [initialCalls + 2, initialCalls + 3]) {
+    await reload.click(); await expect.poll(() => calls).toBe(expected);
+    await expect(reload).toBeEnabled();
+    await expect(page.getByText('Không thể tải danh sách kèo. Bấm Tải lại để thử lại.')).toBeVisible();
+    await expect(page.getByText('Chưa tải được danh sách', { exact: true })).toBeVisible();
+  }
+  expect(page.url()).toBe(initialUrl);
+});
+
+test('calendar edits only apply on confirmation, survive a pending core filter and discard on Escape', async ({ page }) => {
+  const reads = await openDiscovery(page);
+  await chooseSelectOption(page.getByRole('combobox', { name: 'Trình độ', exact: true }), '2');
+  await page.getByRole('button', { name: /Ngày giờ/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ngày giờ và bộ lọc kèo' });
+  await dialog.getByLabel('Ngày chơi', { exact: true }).fill('12/12/2030');
+  await dialog.getByLabel('Từ giờ').fill('19:00'); await dialog.getByLabel('Đến giờ').fill('21:00');
+  await expect.poll(() => reads.at(-1)?.get('skillLevelId')).toBe('2');
+  expect(reads.at(-1)?.has('date')).toBe(false);
+  await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0);
+  await chooseLocation(page, 'city', 'Hồ Chí Minh');
+  await expect.poll(() => reads.at(-1)?.get('city')).toBe('79');
+  expect(reads.at(-1)?.has('date')).toBe(false); expect(reads.at(-1)?.has('timeFrom')).toBe(false);
+  await page.getByRole('button', { name: /Ngày giờ/ }).click();
+  await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('');
+  await dialog.getByLabel('Ngày chơi', { exact: true }).fill('31/02/2030');
+  await dialog.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Ngày chơi không hợp lệ');
+  expect(reads.at(-1)?.has('date')).toBe(false);
+  await dialog.getByLabel('Ngày chơi', { exact: true }).fill('12/12/2030');
+  await dialog.getByLabel('Từ giờ').fill('19:00'); await dialog.getByLabel('Đến giờ').fill('21:00');
+  await dialog.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => reads.at(-1)?.get('date')).toBe('2030-12-12');
+  expect(reads.at(-1)?.get('timeFrom')).toBe('19:00'); expect(reads.at(-1)?.get('timeTo')).toBe('21:00');
+  expect(reads.at(-1)?.get('skillLevelId')).toBe('2'); expect(reads.at(-1)?.get('city')).toBe('79');
 });
