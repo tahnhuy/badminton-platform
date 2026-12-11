@@ -1,6 +1,7 @@
 # Kế hoạch 23 — Phân tích và thiết kế lại Tìm kèo cùng các trang liên quan
 
 - Ngày lập: **10/12/2026**, giờ Việt Nam.
+- Đợt tiếp theo ngày **12/12/2026**: đã lập [kế hoạch làm đẹp trang Tìm kèo](23_ke-hoach-lam-dep-trang-tim-keo.md) từ ảnh tham khảo. **Chưa triển khai giao diện; trước mắt chờ người dùng kiểm thử logic theo yêu cầu mới nhất.** Các sửa chức năng/local đã hoàn thành được ghi tại §25–§32; hướng làm đẹp tiếp theo tại §33.
 - Trạng thái hiện tại: **Đã tinh gọn đăng/tìm người, bỏ phụ thu cố định và kiểm chứng local theo người dùng duyệt 11/12/2026**, nhánh `feat/matchmaking-post-simplification`; phạm vi/kiểm chứng tại §25. Đợt thiết kế lại trước đã hợp nhất vào develop; các ghi nhận commit/di trú/dọn ở phần dưới là lịch sử.
 - Giai đoạn 1–3: nghiệp vụ, bản mẫu tiếng Việt và thiết kế kỹ thuật đã được người dùng duyệt. Phần ghi nhận ban đầu “chưa sửa code” bên dưới là lịch sử phân tích, được thay bởi ủy quyền triển khai giai đoạn 4.
 - Giao diện mới đã được nối vào ứng dụng: form lịch/khu vực/số tuyển/phí, thẻ buổi chơi, quản lý, bốn nhóm Kèo của tôi và bảng chi phí. Đã chạy kiểm tra tích hợp và rà soát các phát hiện; báo cáo/kịch bản tại [bàn giao local](23_kiem-thu-va-ban-giao.md).
@@ -1234,3 +1235,9 @@ Kiểm chứng: 84/84 ca trình duyệt mô phỏng đạt trên bốn tệp Tì
 **Trạng thái: DONE.** Header gán cứng mọi `/posts/` vào Cộng đồng dù response là MATCH_FINDING. Sửa ngữ cảnh điều hướng dùng dữ liệu bài đã tải, có khóa pathname và cleanup; header/thanh điện thoại dùng chung tab. Giữ URL, request, quyền, nhãn và các tab khác; không tạo thêm truy vấn bài. Đặc tả sửa lỗi theo yêu cầu trực tiếp tại Tech Design §25.19 và frontend.md. Chỉ commit local, chưa push.
 
 Kiểm chứng: 4 ca điều hướng mới đạt, rồi bộ hồi quy đầy đủ 88/88 ca giao diện Tìm người chơi/Cộng đồng đạt. Bao gồm 390/1280px, link trực tiếp/tải lại/điều hướng trong ứng dụng/lịch sử trình duyệt, chờ/lỗi/thử lại không giữ tab cũ, FREE và TOURNAMENT_RESULT vẫn thuộc Cộng đồng. Build/lint/check:ui đạt (364 tệp). Kiểm tra local thật bằng tài khoản seed đã đặt lại mật khẩu ở lượt trước: đúng bài `/posts/143` trả MATCH_FINDING và chọn Tìm đối thủ cả khi mở trực tiếp/tải lại ở hai kích thước; một bài FREE thật chọn Cộng đồng. Đăng xuất phiên thử riêng sau kiểm tra; không gửi bài, đặt sân, thu tiền, reset/seed/migration hoặc đổi dữ liệu nghiệp vụ. Giữ nguyên hai dịch vụ local đang chạy của người dùng. Log `/tmp/mm-nav-*`, ngoài Git.
+
+## 33. Lập kế hoạch làm đẹp từ ảnh tham khảo — 12/12/2026
+
+Người dùng yêu cầu kế hoạch chi tiết, trước mắt tiếp tục kiểm thử chức năng/nghiệp vụ. Đã ghi [kế hoạch riêng của đợt giao diện](23_ke-hoach-lam-dep-trang-tim-keo.md): mốc kiểm thử logic trước, sau đó 5 giai đoạn dự kiến gồm chốt đặc tả, phần đầu trang/bộ lọc, thẻ gọn/hình ảnh, hiển thị đa thiết bị/hiệu ứng/trạng thái, kiểm tra/bàn giao. Ảnh chỉ định hướng thẩm mỹ, số liệu/chức năng minh họa không phải yêu cầu. Giữ nghiệp vụ hiện có và các trang ngoài danh sách theo phạm vi bảo vệ.
+
+**Trạng thái: đã lập kế hoạch, chưa duyệt triển khai giao diện.** Không đánh dấu Ready hoặc tự bắt đầu theo ủy quyền của đợt cũ. Chưa sửa mã, DB, seed hoặc thêm phụ thuộc trong lượt lập kế hoạch này; chỉ cập nhật tài liệu và commit local, chưa push.
