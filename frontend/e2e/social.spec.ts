@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { LOCATION_CATALOG, chooseLocation } from './location-helpers';
 
 const asOf = '2026-11-01T01:00:00.000Z';
 const skills = [{ id: 1, code: 'AVERAGE', name: 'Trung bình', rank: 1, description: null }, { id: 2, code: 'GOOD', name: 'Khá', rank: 2, description: null }];
@@ -13,6 +14,7 @@ async function setup(page: Page) {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/v1/auth/me') return route.fulfill({ json: { data: { id: 1, email: 'player@example.test', role: 'PLAYER', requiresPasswordChange: false } } });
     if (path === '/api/v1/players/me') return route.fulfill({ json: { data: profile } });
+    if (path === '/api/v1/locations') return route.fulfill({ json: { data: LOCATION_CATALOG } });
     if (path === '/api/v1/skill-levels') return route.fulfill({ json: { data: skills } });
     if (path === '/api/v1/posts') return route.fulfill({ json: envelope([base]) });
     if (path === '/api/v1/posts/10') return route.fulfill({ json: { data: base } });
@@ -121,7 +123,7 @@ test('host deletion uses KEEP and requires explicit confirmation', async ({ page
     return route.fulfill({ json: { data: { ...base, type: 'MATCH_FINDING', isAuthor: true, recruitment } } });
   });
   await page.goto('/posts/10'); await page.getByLabel('Thao tác bài đăng').click(); await page.getByRole('menuitem', { name: 'Xóa bài kèo' }).click();
-  expect(deleted).toBe(false); const dialog = page.getByRole('dialog'); await expect(dialog).toContainText('Booking được giữ nguyên'); await dialog.getByRole('button', { name: 'Xác nhận xóa', exact: true }).click(); await expect(page).toHaveURL(/\/matchmaking\/activity\?section=created$/); expect(deleted).toBe(true);
+  expect(deleted).toBe(false); const dialog = page.getByRole('dialog'); await expect(dialog).toContainText('Lịch đặt sân được giữ nguyên'); await dialog.getByRole('button', { name: 'Xác nhận xóa', exact: true }).click(); await expect(page).toHaveURL(/\/matchmaking\/activity\?section=created$/); expect(deleted).toBe(true);
 });
 
 test('hidden post is neutral but authorized host management remains available', async ({ page }) => {
@@ -141,18 +143,19 @@ test('community stays share-only at 390px without matchmaking filters', async ({
   expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
-test('creates an unpublished GROUP with the canonical payload and no booking/chat fields', async ({ page }) => {
-  let payload: Record<string, unknown> | undefined;
+test('creates an unpublished modern session with a common fee and no legacy capacity fields', async ({ page }) => {
+  let payload: Record<string, any> | undefined;
   await page.route('**/api/v1/posts', route => {
     if (route.request().method() === 'GET') return route.fulfill({ json: envelope([base]) });
     payload = JSON.parse(route.request().postData()!.match(/\r\n\r\n(\{[^\r\n]+\})\r\n/)![1]);
     return route.fulfill({ status: 201, json: { data: { ...base, publishedAt: null, type: 'MATCH_FINDING', recruitment } } });
   });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Đăng kèo' }).first().click(); const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Giao lưu', exact: true }).click(); await dialog.getByLabel('Ngày chơi', { exact: true }).fill('2099-11-03'); await dialog.getByLabel('Giờ bắt đầu').fill('18:00');
-  await dialog.getByRole('button', { name: 'Tạo kèo chưa công khai' }).click(); await expect(page).toHaveURL(/\/posts\/10$/);
-  expect(payload).toMatchObject({ type: 'MATCH_FINDING', publish: false, recruitment: { matchType: 'GROUP', startAt, durationMinutes: 90, capacity: 8, minPlayers: 4, companionCount: 0, minSkillLevelId: 1, maxSkillLevelId: 2 } });
-  expect(JSON.stringify(payload)).not.toMatch(/booking|conversation|message/i);
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click(); const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Ngày chơi', { exact: true }).fill('03/11/2099'); await dialog.getByLabel('Bắt đầu', { exact: true }).fill('18:00'); await dialog.getByLabel('Kết thúc', { exact: true }).fill('19:30');
+  await chooseLocation(page, 'city', 'Hồ Chí Minh', dialog); await dialog.getByLabel('Mức phí chung (đồng)').fill('70000');
+  await dialog.getByRole('button', { name: 'Tạo chưa công khai' }).click(); await expect(page).toHaveURL(/\/posts\/10$/);
+  expect(payload).toMatchObject({ type: 'MATCH_FINDING', publish: false, recruitment: { modelVersion: 2, startAt, durationMinutes: 90, recruitmentCount: 3, provinceCode: '79', baseFee: '70000', court: { kind: 'NONE' } } });
+  expect(payload!.recruitment).not.toHaveProperty('capacity'); expect(payload!.recruitment).not.toHaveProperty('matchType');
 });
 
 test('desktop feed and shared shell render without horizontal overflow', async ({ page }) => {
@@ -198,8 +201,8 @@ test('pending invitee can accept a published post without a self-Apply action', 
 });
 
 test('Matchmaking creation uses the same Social composer', async ({ page }) => {
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Đăng kèo', exact: true }).first().click(); const dialog = page.getByRole('dialog');
-  await expect(dialog).toHaveAccessibleName('Tạo bài tìm kèo'); await expect(dialog.getByRole('button', { name: 'Giao lưu', exact: true })).toBeVisible(); await expect(dialog.getByText('Booking của bạn')).toHaveCount(0);
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi', exact: true }).first().click(); const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAccessibleName('Hẹn một buổi chơi'); await expect(dialog.getByLabel('Số người cần tuyển thêm')).toBeVisible(); await expect(dialog.getByText('Loại kèo & sức chứa')).toHaveCount(0);
 });
 
 test('historical acceptance locks restricted fields and a retry sends only editable fields', async ({ page }) => {
@@ -224,8 +227,8 @@ test('NULL legacy schedule fields do not crash feed, request lists or invitation
   await page.route('**/api/v1/matchmaking-requests?**', route => route.fulfill({ json: envelope([request]) }));
   await page.route('**/api/v1/matchmaking-invitations?**', route => route.fulfill({ json: envelope([{ id: 30, requestId: 20, matchId: null, direction: 'RECEIVED', status: 'PENDING', expiresAt: startAt, respondedAt: null, createdAt: asOf, counterpart: { playerId: 2, displayName: 'Lê Hoàng An', skill: null }, request }]) }));
   await page.goto('/feed'); await expect(page.getByText(base.body)).toBeVisible(); await expect(page.getByText('Kèo của bạn')).toHaveCount(0);
-  await page.goto('/matchmaking/activity?section=created'); await expect(page.getByText('Xem số chỗ và người đi cùng trong chi tiết kèo.')).toBeVisible(); await expect(page.getByText('NaN', { exact: false })).toHaveCount(0);
-  await page.goto('/matchmaking/activity'); await expect(page.getByRole('button', { name: 'Chấp nhận', exact: true })).toBeVisible(); await expect(page.getByText('Unexpected Application Error!', { exact: false })).toHaveCount(0);
+  await page.goto('/matchmaking/activity?section=created'); await expect(page.getByText('Xem lịch trong chi tiết')).toBeVisible(); await expect(page.getByText('NaN', { exact: false })).toHaveCount(0);
+  await page.goto('/matchmaking/activity'); await expect(page.getByRole('link', { name: 'Quản lý buổi chơi' })).toHaveAttribute('href', '/matchmaking/requests/20'); await expect(page.getByText('Unexpected Application Error!', { exact: false })).toHaveCount(0);
 });
 
 const applicationFixture = { id: 40, requestId: 20, playerId: 1, status: 'PENDING', expiresAt: startAt, respondedAt: null, closeReason: null, createdAt: asOf,
@@ -262,10 +265,16 @@ test('failed Apply stays actionable and never renders a false pending state', as
   await page.goto('/posts/10'); await page.getByRole('button', { name: 'Xin tham gia', exact: true }).click(); await expect(page.getByRole('alert')).toBeVisible(); await expect(page.getByRole('button', { name: 'Xin tham gia', exact: true })).toBeEnabled(); await expect(page.getByText('Chờ duyệt', { exact: true })).toHaveCount(0);
 });
 
-test('my applications tab keeps an authorized management entry for accepted applications', async ({ page }) => {
-  await page.route('**/api/v1/matchmaking-applications?**', route => route.fulfill({ json: envelope([{ ...applicationFixture, status: 'ACCEPTED' }]) }));
-  await page.goto('/matchmaking?tab=applications'); await expect(page.getByRole('link', { name: 'Xem kèo đã tham gia' })).toHaveAttribute('href', '/matchmaking/requests/20');
+test('accepted application has a session management entry and pending application can be canceled from activity', async ({ page }) => {
+  let pending = false; let canceled = false;
+  await page.route('**/api/v1/matchmaking-requests?**', route => route.fulfill({ json: envelope(canceled ? [] : [{ ...detail, isOwner: false, viewerMembership: { id: 40, kind: 'APPLY', status: pending ? 'PENDING' : 'ACCEPTED' } }]) }));
+  await page.route('**/api/v1/matchmaking-applications/40/cancel', route => { canceled = true; return route.fulfill({ json: { data: {} } }); });
+  await page.goto('/matchmaking?tab=applications'); await expect(page.getByRole('link', { name: 'Xem buổi chơi' })).toHaveAttribute('href', '/matchmaking/requests/20');
   await expect(page.getByRole('button', { name: 'Hủy yêu cầu tham gia' })).toHaveCount(0);
+  pending = true; await page.reload(); await expect(page.getByText('Đang chờ chủ duyệt')).toBeVisible();
+  await page.getByRole('button', { name: 'Hủy yêu cầu tham gia' }).click(); expect(canceled).toBe(false);
+  await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Hiện không có việc cần xử lý' })).toBeVisible(); expect(canceled).toBe(true);
 });
 
 test('unavailable provider shows safe actionable text without a false pending application', async ({ page }) => {

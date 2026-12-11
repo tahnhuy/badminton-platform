@@ -1,3 +1,5 @@
+import { isRecruitmentOpen, isFull } from './recruitment-state';
+import { assertRecruitmentTermsVersion, recruitmentFeeMembershipService } from './RecruitmentFeeMembershipService';
 import { db } from '../../db';
 import { AppError, NotFoundError } from '../../errors/AppError';
 import { matchmakingRepository } from '../../repositories/matchmaking/MatchmakingRepository';
@@ -48,12 +50,6 @@ function intervalOf(request: { startAt: Date; durationMinutes: number }) {
   return { start: request.startAt, end: addMinutes(request.startAt, request.durationMinutes) };
 }
 
-function isRecruitmentOpen(request: any, now: Date): boolean {
-  if (request.status !== 'OPEN') return false;
-  if (request.expiresAt && request.expiresAt.getTime() <= now.getTime()) return false;
-  return request.startAt.getTime() > now.getTime();
-}
-
 /** Overlapping PENDING row of another recruitment to close on confirmed participation (MM-26). */
 interface ClosableRow {
   rowId: number;
@@ -63,9 +59,9 @@ interface ClosableRow {
 }
 
 export class MembershipService {
-  async acceptMembership(rowId: number, actorId: number): Promise<AcceptResult> {
+  async acceptMembership(rowId: number, actorId: number, expectedVersion?: number): Promise<AcceptResult> {
     for (;;) {
-      const outcome = await this.attempt(rowId, actorId);
+      const outcome = await this.attempt(rowId, actorId, expectedVersion);
       if (outcome === 'retry') continue;
       if (outcome instanceof CommitThenFail) throw outcome.error;
       return outcome;
@@ -77,7 +73,7 @@ export class MembershipService {
    * The required rank-40 set is derived from the snapshot interval; under the request lock
    * it is recomputed from the locked recruitment's interval (never from the snapshot).
    */
-  private async attempt(rowId: number, actorId: number): Promise<AcceptResult | CommitThenFail | 'retry'> {
+  private async attempt(rowId: number, actorId: number, expectedVersion?: number): Promise<AcceptResult | CommitThenFail | 'retry'> {
     const row = await matchmakingRepository.findInvitationById(rowId);
     if (!row) throw new NotFoundError('Không tìm thấy lời mời', 'MATCHMAKING_INVITATION_NOT_FOUND');
     const request = await matchmakingRepository.findRequestById(row.requestId);
@@ -111,6 +107,7 @@ export class MembershipService {
       // Replay: an ACCEPTED row closes nothing, so the overlap set is irrelevant.
       if (target.status === 'ACCEPTED') return this.replayAccepted(tx, target);
       if (target.status !== 'PENDING') return this.decide(tx, lockedRequest, target, actorId, []);
+      if (target.kind === 'INVITE') assertRecruitmentTermsVersion(lockedRequest, expectedVersion);
       // The recruitment interval may have changed while waiting for the locks: the
       // snapshot-derived lock set is no longer trustworthy, so retry with a new snapshot.
       const lockedInterval = intervalOf(lockedRequest);
@@ -173,7 +170,7 @@ export class MembershipService {
       throw conflict('MATCHMAKING_ACTION_NOT_AVAILABLE', 'Không thể thực hiện thao tác này');
     }
     const accepted = await matchmakingRepository.findAcceptedInvitees(request.id, tx);
-    if (1 + request.companionCount + accepted.length >= request.capacity) {
+    if (isFull(request, accepted.length)) {
       throw conflict('MATCHMAKING_REQUEST_FULL', 'Kèo đã đủ người');
     }
     const { start, end } = intervalOf(request);
@@ -205,6 +202,8 @@ export class MembershipService {
     const matchId: number | null = link?.matchId ?? null;
     // Acceptance reserves a seat. Only the host's close action seals the roster.
     if (link) await matchModule.activateGroupPlayer({ matchId: link.matchId, playerId: row.playerId }, tx);
+
+    await recruitmentFeeMembershipService.accepted(request, row.id, row.playerId, tx);
 
     // §24.5 step 7 (MM-31): inserts only, same transaction; recipients locked in attempt().
     await notify.pendingClosedByConflict(tx, overlapping.filter(r => closedIds.includes(r.rowId)));

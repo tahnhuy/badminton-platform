@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db, posts, matchmakingRequests, matchmakingInvitations, matchmakingMatches, matches } from '../db';
 import { recruitmentPort } from '../services/matchmaking/RecruitmentService';
 import { as, matchFindingPost, player, setConfig, skillIds, startIn } from './social-fixture';
-import type { RecruitmentDraftInput } from '../contracts/RecruitmentPort';
+import type { LegacyRecruitmentDraftInput as RecruitmentDraftInput } from '../contracts/RecruitmentPort';
 
 // MM-23: RecruitmentPort provider tested directly through a caller transaction (the
 // canonical POST /posts match-finding endpoint is SOC-04), plus PATCH/publish routes

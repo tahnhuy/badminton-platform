@@ -61,6 +61,12 @@ export class MatchBookingCancellationService {
 
     if (!booking) return;
 
+    if (!match && job.matchId === null) {
+      const request = await matchmakingRepository.findModernRequestByBookingId(job.bookingId);
+      if (request?.status === 'CANCELLED' && booking.status !== 'CANCELLED') await bookingService.cancelBookingForMatch(job.bookingId, 'Chủ kèo đã hủy buổi chơi và yêu cầu hủy lịch sân');
+      return;
+    }
+
     if (booking.status === 'CANCELLED') {
       if (!match || match.status === 'CANCELLED' || match.status === 'COMPLETED') return;
       await this.cancelMatchForCancelledBooking(match.id);
@@ -79,7 +85,7 @@ export class MatchBookingCancellationService {
     await db.transaction(async (tx) => {
       // Same lock order as Matchmaking writers: users → request → Match.
       const link = await matchmakingRepository.findMatchLinkByMatchId(matchId, tx);
-      let request: { playerId: number } | null = null;
+      let request: { playerId: number; flowVersion: number; bookingId: number | null } | null = null;
       let recipients: number[] = [];
       if (link) {
         const snapshot = await matchmakingRepository.findRequestById(link.requestId, tx);
@@ -93,6 +99,13 @@ export class MatchBookingCancellationService {
         const members = await matchmakingRepository.findAcceptedInvitees(link.requestId, tx);
         recipients = [...new Set([request?.playerId, ...members.map((member: { playerId: number }) => member.playerId)])]
           .filter((id): id is number => typeof id === 'number');
+      }
+
+      if (request?.flowVersion === 2) {
+        // Venue cancellation never cancels a v2 session or its participation fees.
+        // The synchronous Booking path detaches the link; legacy recovery jobs
+        // must not restore the former cascade.
+        return;
       }
 
       const match = await matchModule.lockMatch(matchId, tx);

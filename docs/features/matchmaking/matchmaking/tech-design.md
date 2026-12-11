@@ -1790,7 +1790,7 @@ Tất cả dưới `/api/v1`; giữ khuôn trả `data`, lỗi hiện tại và 
 | Xem tiền | `GET /matchmaking-requests/:id/fees` | Chủ xem bảng; người chơi chỉ phần của mình, kể cả đã bị loại còn nghĩa vụ hoàn; quyền ngoài hệ thống không được giả bằng tài khoản |
 | Thu trực tiếp | `POST /matchmaking-requests/:id/fees/:shareId/receipts` | Chủ xác nhận số tiền còn phải thu, nguồn `DIRECT`; chống đua với thu ví, không cho sửa/xóa lịch sử xác nhận |
 | Người chơi trả ví | `POST /matchmaking-requests/:id/fees/:shareId/payments` | Chính người phải trả, xác nhận số còn nợ và phiên bản; dùng cho trả lại sau lỗi, trả sau tuyển bù C43 hoặc trả thêm. Không tự trừ khi nạp ví |
-| Lập bảng chia | `PUT /matchmaking-requests/:id/bill` | Chủ nhập ước tính/thực chi/số chia; xem trước chưa ghi tiền. Không tự đổi phí chung đã khóa |
+| Lập bảng chia | `PUT /matchmaking-requests/:id/bill` | Chủ nhập thực chi/số chia; xem trước chưa ghi tiền. Khoản thu trước tùy chọn nhập tại tạo hoặc PATCH điều khoản. Không tự đổi phí chung đã khóa |
 | Quyết toán | `POST /matchmaking-requests/:id/bill/finalize` | Chủ xác nhận bảng tính đang xem; cố định thực chi, tạo phần cần trả thêm/hoàn; không tự thu phần thiếu |
 | Hoàn ngoài | `POST /matchmaking-requests/:id/refunds/:operationId/confirm` | Chủ ghi nhận đã hoàn khoản trực tiếp đang chờ; không sửa thu ví thành thu ngoài hoặc báo hệ thống đã chuyển tiền |
 | Chủ nhận | `POST /matchmaking-requests/:id/earnings` | Tính lại phần đủ điều kiện, kiểm tra phiên bản và mã thao tác; trả kết quả có bút toán ví |

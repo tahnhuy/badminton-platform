@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { recruitmentV2PatchSchema, recruitmentV2CourtSchema } from './matchmaking-redesign';
 
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,6 +54,7 @@ export const createMatchmakingRequestBodySchema = z.object({
 });
 
 export const listRequestsQuerySchema = z.object({
+  group: z.enum(['action_required', 'recruiting', 'upcoming', 'history']).optional(),
   status: z.enum(['OPEN', 'MATCHED', 'CANCELLED', 'EXPIRED']).optional(),
   /** host = own recruitments; member = accepted memberships; omitted = both (legacy). */
   role: z.enum(['host', 'member']).optional(),
@@ -75,6 +77,7 @@ export const sendInvitationBodySchema = z.object({
 });
 
 export const listInvitationsQuerySchema = z.object({
+  requestId: z.coerce.number().int().positive().optional(),
   direction: z.enum(['RECEIVED', 'SENT']).default('RECEIVED'),
   status: z.enum(['PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED', 'EXPIRED', 'WITHDRAWN']).optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -82,6 +85,7 @@ export const listInvitationsQuerySchema = z.object({
 });
 
 export const respondInvitationBodySchema = z.object({
+  expectedVersion: z.number().int().positive().optional(),
   decision: z.enum(['ACCEPTED', 'DECLINED']),
 });
 
@@ -102,7 +106,7 @@ export type ListMatchesQuery = z.infer<typeof listMatchesQuerySchema>;
 
 // MM-23: PATCH /matchmaking-requests/:id (Tech Design §24.9). Business ranges are
 // enforced by RecruitmentService with the approved MATCHMAKING_* codes.
-export const editRecruitmentBodySchema = z.object({
+const legacyEditRecruitmentBodySchema = z.object({
   matchType: z.enum(['SINGLES', 'DOUBLES', 'GROUP']).optional(),
   startAt: z.string().datetime({ offset: true }).optional(),
   durationMinutes: z.number().int().optional(),
@@ -113,6 +117,7 @@ export const editRecruitmentBodySchema = z.object({
   maxSkillLevelId: z.number().int().positive().optional(),
   costNote: z.string().max(1000).nullable().optional(),
 }).strict().refine(body => Object.keys(body).length > 0, { message: 'Cần ít nhất một trường cần sửa' });
+export const editRecruitmentBodySchema = z.union([recruitmentV2PatchSchema, legacyEditRecruitmentBodySchema]);
 export type EditRecruitmentBody = z.infer<typeof editRecruitmentBodySchema>;
 
 // MM-25: POST /matchmaking-requests/:id/cancel. An empty body means KEEP (the current
@@ -124,7 +129,7 @@ export type CancelRecruitmentBody = z.infer<typeof cancelRecruitmentBodySchema>;
 
 // MM-28: PUT /matchmaking-requests/:id/court (§24.9). Field rules are applied by the service
 // with MATCHMAKING_INVALID_COURT; BOOKING is accepted here and rejected as unavailable.
-export const setCourtBodySchema = z.discriminatedUnion('kind', [
+const legacySetCourtBodySchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('EXTERNAL'),
     name: z.string().max(1000),
@@ -140,6 +145,7 @@ export const setCourtBodySchema = z.discriminatedUnion('kind', [
     sameVenueConfirmed: z.boolean().optional(),
   }).strict(),
 ]);
+export const setCourtBodySchema = z.union([recruitmentV2CourtSchema, legacySetCourtBodySchema]);
 export type SetCourtBody = z.infer<typeof setCourtBodySchema>;
 
 const applicationStatus = z.enum(['PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED', 'EXPIRED', 'WITHDRAWN']);
@@ -153,7 +159,7 @@ export const hostApplicationsQuerySchema = applicationsQuerySchema.omit({ reques
 export type ApplicationsQuery = z.infer<typeof applicationsQuerySchema>;
 export const applicationIdParamSchema = z.object({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) });
 export const applicationDecisionSchema = z.object({ decision: z.enum(['ACCEPTED', 'DECLINED']) }).strict();
-export const createApplicationBodySchema = z.object({}).strict().optional();
+export const createApplicationBodySchema = z.object({ expectedVersion: z.number().int().positive().optional() }).strict().optional();
 
 export const removeRecruitmentMemberParamSchema = z.object({
   id: z.coerce.number().int().positive(),

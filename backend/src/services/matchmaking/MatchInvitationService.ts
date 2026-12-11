@@ -1,3 +1,4 @@
+import { isRecruitmentOpen } from './recruitment-state';
 import { db } from '../../db';
 import { AppError, ForbiddenError, NotFoundError } from '../../errors/AppError';
 import { matchmakingRepository } from '../../repositories/matchmaking/MatchmakingRepository';
@@ -64,7 +65,7 @@ export class MatchInvitationService {
       throw new NotFoundError('Không tìm thấy yêu cầu ghép trận', 'MATCHMAKING_REQUEST_NOT_FOUND');
     }
     const now = new Date();
-    if (effectiveRequestStatus(request.status, request.expiresAt, now) !== 'OPEN') {
+    if (!isRecruitmentOpen(request, now)) {
       throw new AppError('MATCHMAKING_REQUEST_NOT_OPEN', 409, 'Yêu cầu không còn mở để mời thêm người');
     }
 
@@ -115,7 +116,7 @@ export class MatchInvitationService {
           throw new NotFoundError('Không tìm thấy yêu cầu ghép trận', 'MATCHMAKING_REQUEST_NOT_FOUND');
         }
         const now = new Date();
-        if (effectiveRequestStatus(request.status, request.expiresAt, now) !== 'OPEN') {
+        if (!isRecruitmentOpen(request, now)) {
           throw new AppError('MATCHMAKING_REQUEST_NOT_OPEN', 409, 'Yêu cầu không còn mở để mời thêm người');
         }
         if (inviteeId === ownerId) {
@@ -173,6 +174,7 @@ export class MatchInvitationService {
   }
 
   async listInvitations(playerId: number, filter: {
+    requestId?: number;
     direction: 'RECEIVED' | 'SENT';
     status?: string;
     page: number;
@@ -196,6 +198,7 @@ export class MatchInvitationService {
           skill: toSkill(row),
         },
         request: {
+          ...(row.requestFlowVersion === 2 ? { flowVersion: 2 } : {}),
           hostName: row.requestHostName ?? null,
           startAt: row.requestStartAt ?? null,
           durationMinutes: row.requestDurationMinutes ?? null,
@@ -235,14 +238,14 @@ export class MatchInvitationService {
     }
   }
 
-  async respond(inviteeId: number, invitationId: number, decision: 'ACCEPTED' | 'DECLINED'): Promise<RespondResult> {
+  async respond(inviteeId: number, invitationId: number, decision: 'ACCEPTED' | 'DECLINED', expectedVersion?: number): Promise<RespondResult> {
     if (decision === 'ACCEPTED') {
       const snapshot = await matchmakingRepository.findInvitationById(invitationId);
       if (!snapshot || snapshot.kind !== 'INVITE') {
         throw new NotFoundError('Không tìm thấy lời mời', 'MATCHMAKING_INVITATION_NOT_FOUND');
       }
       // MM-22: shared acceptance transaction (§24.5).
-      const accepted = await membershipService.acceptMembership(invitationId, inviteeId);
+      const accepted = await membershipService.acceptMembership(invitationId, inviteeId, expectedVersion);
       return { invitationId, requestId: accepted.requestId, status: 'ACCEPTED', matchId: accepted.matchId };
     }
     const result = await this.withInvitationGroup(invitationId, async (tx, request, invitation): Promise<RespondResult | AppError> => {
@@ -264,7 +267,7 @@ export class MatchInvitationService {
         await matchmakingRepository.updateInvitationStatus(invitationId, 'EXPIRED', null, 'PENDING', tx);
         return new AppError('MATCHMAKING_INVITATION_EXPIRED', 409, 'Lời mời đã hết hạn');
       }
-      if (!request || effectiveRequestStatus(request.status, request.expiresAt, now) !== 'OPEN') {
+      if (!request || !isRecruitmentOpen(request, now)) {
         const closed = request?.status === 'CANCELLED' || request?.status === 'MATCHED';
         await matchmakingRepository.updateInvitationStatus(invitationId, closed ? 'CANCELLED' : 'EXPIRED', null, 'PENDING', tx,
           request?.status === 'MATCHED' ? { closeReason: 'RECRUITMENT_CLOSED' } : {});

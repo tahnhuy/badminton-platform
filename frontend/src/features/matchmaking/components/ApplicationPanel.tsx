@@ -23,8 +23,8 @@ const labels: Record<ApplicationStatus, string> = { PENDING: 'Chờ duyệt', AC
 type Command = { id: number; decision: 'ACCEPTED' | 'DECLINED' | 'CANCELLED' };
 
 /** One composition for host applicants, viewer pending state and the Player's history. */
-export function ApplicationPanel({ requestId, host = false, canApply = false, canDecide = false, onChanged }: {
-  requestId?: number; host?: boolean; canApply?: boolean; canDecide?: boolean; onChanged?: () => void;
+export function ApplicationPanel({ requestId, host = false, canApply = false, canDecide = false, expectedVersion, onChanged }: {
+  requestId?: number; host?: boolean; canApply?: boolean; canDecide?: boolean; expectedVersion?: number; onChanged?: () => void;
 }) {
   const [status, setStatus] = useState(host || requestId ? 'PENDING' : '');
   const [page, setPage] = useState(1);
@@ -66,7 +66,7 @@ export function ApplicationPanel({ requestId, host = false, canApply = false, ca
       </> : <Button type="button" variant="caution-soft" className="h-11" disabled={busy} onClick={() => { setError(''); setConfirmation({ id: row.id, decision: 'CANCELLED' }); }}>Hủy yêu cầu tham gia</Button>}</div>}
     </li>)}</ul>}
     {!resource.loading && !resource.error && !rows.length && <p className="rounded-lg bg-muted/60 p-4 text-sm text-muted-foreground">{host ? 'Chưa có yêu cầu tham gia phù hợp.' : 'Chưa có yêu cầu tham gia phù hợp.'}</p>}
-    {!host && requestId && canApply && !viewerPending && <Button type="button" className="h-11 self-start" disabled={busy || resource.loading || !!resource.error || !resource.data} onClick={() => void act(() => applicationApi.create(requestId), 'Đã gửi yêu cầu. Bạn chưa giữ chỗ cho đến khi chủ kèo duyệt.')}>{busy ? 'Đang gửi…' : 'Xin tham gia'}</Button>}
+    {!host && requestId && canApply && !viewerPending && <Button type="button" className="h-11 self-start" disabled={busy || resource.loading || !!resource.error || !resource.data} onClick={() => void act(() => applicationApi.create(requestId, expectedVersion), 'Đã gửi yêu cầu. Bạn chưa giữ chỗ cho đến khi chủ kèo duyệt.')}>{busy ? 'Đang gửi…' : 'Xin tham gia'}</Button>}
     {resource.data && resource.data.meta.totalPages > 1 && <div className="flex flex-wrap items-center justify-center gap-3">
       <Button type="button" variant="outline" className="h-11" disabled={resource.loading || page <= 1} onClick={() => setPage(value => value - 1)}><ChevronLeft aria-hidden="true" />Trang yêu cầu trước</Button>
       <span className="text-sm text-muted-foreground">Trang {page}/{resource.data.meta.totalPages}</span>

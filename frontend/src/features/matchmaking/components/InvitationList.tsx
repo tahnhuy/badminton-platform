@@ -74,7 +74,7 @@ export function InvitationList({ direction, refreshToken, onChanged }: Invitatio
         {invitation.status === 'ACCEPTED' && invitation.request.status === 'OPEN' && <Button asChild variant="outline" className="h-11"><Link to={`/matchmaking/requests/${invitation.requestId}`}>Xem nhóm</Link></Button>}
         {invitation.matchId && <Button asChild variant="info-soft" className="h-11"><Link to={`/matchmaking/matches/${invitation.matchId}`}>Xem trận</Link></Button>}
         {direction === 'RECEIVED' && invitation.status === 'PENDING' && <>
-          <Button type="button" className="h-11" disabled={busyId === invitation.id} onClick={() => void act(invitation.id, () => matchmakingService.respondInvitation(invitation.id, 'ACCEPTED'))}>Chấp nhận</Button>
+          {invitation.request.flowVersion === 2 ? <Button asChild className="h-11"><Link to={`/matchmaking/requests/${invitation.requestId}`}>Xem phí và nhận lời</Link></Button> : <Button type="button" className="h-11" disabled={busyId === invitation.id} onClick={() => void act(invitation.id, () => matchmakingService.respondInvitation(invitation.id, 'ACCEPTED'))}>Chấp nhận</Button>}
           <Button type="button" variant="danger-soft" className="h-11" disabled={busyId === invitation.id} onClick={() => void act(invitation.id, () => matchmakingService.respondInvitation(invitation.id, 'DECLINED'))}>Từ chối</Button>
         </>}
         {direction === 'RECEIVED' && invitation.status === 'ACCEPTED' && invitation.request.status === 'OPEN' && <Button type="button" variant="outline" className="h-11" disabled={busyId === invitation.id} onClick={() => void act(invitation.id, () => matchmakingService.withdrawInvitation(invitation.id))}>Rút khỏi nhóm</Button>}

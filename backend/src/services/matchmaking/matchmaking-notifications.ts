@@ -29,6 +29,16 @@ function forEach(requestId: number, recipients: number[], type: string, title: s
 }
 
 export const matchmakingNotifications = {
+  venueBookingCancelled(tx: TransactionContext, requestId: number, bookingId: number, recipients: number[]) {
+    return emit(tx, forEach(requestId, unique(recipients), 'MM_COURT_UPDATED', 'Lịch đặt sân đã bị hủy, buổi chơi vẫn giữ nguyên',
+      'Chủ kèo có thể cập nhật sân khác hoặc trao đổi địa điểm với nhóm. Lịch chơi và phí tham gia không tự thay đổi.',
+      id => `mm-venue-cancelled:${requestId}:${bookingId}:${id}`));
+  },
+  hostReopened(tx: TransactionContext, requestId: number, version: number, members: number[]) {
+    return emit(tx, forEach(requestId, unique(members), 'MM_RECRUITMENT_REOPENED', 'Buổi chơi đang tuyển thêm người',
+      'Chủ kèo đã mở tuyển bổ sung. Suất và khoản đã thanh toán của bạn được giữ nguyên.',
+      id => `mm-host-reopen:${requestId}:${version}:${id}`));
+  },
   memberRemoved(tx: TransactionContext, requestId: number, rowId: number, playerId: number) {
     return emit(tx, forEach(requestId, [playerId], 'MM_MEMBERSHIP_CHANGED', 'Bạn đã được loại khỏi kèo',
       'Chủ kèo đã loại bạn khỏi danh sách người chơi', () => `mm-member-removed:${rowId}`));
@@ -65,11 +75,11 @@ export const matchmakingNotifications = {
   },
 
   /** MM_POST_CANCELLED / MM_POST_CLOSED → members and pending Players (the actor excluded). */
-  post(tx: TransactionContext, requestId: number, status: 'CANCELLED' | 'MATCHED', recipients: number[], actorId: number | null, content: string) {
+  post(tx: TransactionContext, requestId: number, status: 'CANCELLED' | 'MATCHED', recipients: number[], actorId: number | null, content: string, revision?: number) {
     const type = status === 'CANCELLED' ? 'MM_POST_CANCELLED' : 'MM_POST_CLOSED';
     const title = status === 'CANCELLED' ? 'Kèo đã bị hủy' : 'Kèo đã chốt danh sách';
     return emit(tx, forEach(requestId, unique(recipients, actorId ? [actorId] : []), type, title, content,
-      id => `mm-post:${requestId}:${status}:${id}`));
+      id => revision ? `mm-post-v2:${requestId}:${revision}:${status}:${id}` : `mm-post:${requestId}:${status}:${id}`));
   },
 
   /** MM_RECRUITMENT_REOPENED → host and remaining members. */

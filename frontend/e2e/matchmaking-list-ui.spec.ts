@@ -29,7 +29,7 @@ for (const width of [390, 1280]) test(`discovery ${width}: cards show recruitmen
   await expect(card).toContainText('Chia đều tiền sân');
   await expect(card.getByRole('link', { name: 'Xem kèo' })).toHaveAttribute('href', '/posts/11');
   await expect(card.getByText(/cảm xúc|bình luận/i)).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Hoạt động của tôi' })).toHaveAttribute('href', '/matchmaking/activity');
+  await expect(page.getByRole('link', { name: 'Kèo của tôi' })).toHaveAttribute('href', '/matchmaking/activity');
   const query = reads.at(-1)!;
   expect(query.get('type')).toBe('MATCH_FINDING');
   expect(query.get('hasOpenSlots')).toBe('true');
@@ -54,7 +54,7 @@ test('core filters stay compact; extended filters are opt-in', async ({ page }) 
   await page.getByRole('button', { name: /Ngày giờ & bộ lọc khác/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Ngày giờ và bộ lọc kèo' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel('Loại kèo')).toBeVisible();
+  await expect(dialog.getByLabel('Loại kèo')).toHaveCount(0);
   await expect(dialog.getByLabel('Từ giờ')).toBeVisible();
   await expect(dialog.getByLabel('Chỉ kèo còn chỗ')).toBeChecked();
 });
@@ -82,26 +82,26 @@ test('legacy tabs and invitations link redirect into Hoạt động của tôi',
   await page.goto('/matchmaking/invitations?direction=SENT'); await expect(page).toHaveURL('/matchmaking/activity?section=created#invitations');
 });
 
-test('activity separates Kèo tham gia from Kèo đã tạo and keeps Các trận của tôi', async ({ page }) => {
-  const roles: string[] = [];
+test('activity uses four server-side groups and a role filter', async ({ page }) => {
+  const queries: URLSearchParams[] = [];
   await mockAuthApi(page, { user: account(), handlers: {
     '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
-    '/api/v1/matchmaking-requests': route => { roles.push(new URL(route.request().url()).searchParams.get('role') ?? ''); return route.fulfill({ json: envelope([request]) }); },
-    '/api/v1/matchmaking-invitations': route => route.fulfill({ json: envelope([]) }),
-    '/api/v1/matchmaking-applications': route => route.fulfill({ json: envelope([]) }),
+    '/api/v1/matchmaking-requests': route => { queries.push(new URL(route.request().url()).searchParams); return route.fulfill({ json: envelope([request]) }); },
   } });
   await page.goto('/matchmaking/activity');
-  await expect(page.getByRole('button', { name: 'Kèo tham gia' })).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => roles).toContain('member');
-  await expect(page.getByRole('link', { name: 'Các trận của tôi' })).toHaveAttribute('href', '/matchmaking/matches');
-  await page.getByRole('button', { name: 'Kèo đã tạo' }).click(); await expect(page).toHaveURL('/matchmaking/activity?section=created');
-  await expect.poll(() => roles).toContain('host');
+  await expect(page.getByRole('button', { name: 'Cần xử lý', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Sắp chơi', exact: true }).click();
+  await expect.poll(() => queries.at(-1)?.get('group')).toBe('upcoming');
+  await chooseSelectOption(page.getByRole('combobox', { name: 'Vai trò của bạn' }), 'host');
+  await expect.poll(() => queries.at(-1)?.get('role')).toBe('host');
+  expect(queries.at(-1)?.get('group')).toBe('upcoming');
 });
 
 test('create action opens the full match-finding composer', async ({ page }) => {
-  await openDiscovery(page); await page.getByRole('button', { name: 'Đăng kèo' }).first().click();
-  const dialog = page.getByRole('dialog'); await expect(dialog).toHaveAccessibleName('Tạo bài tìm kèo');
-  await expect(dialog.getByRole('button', { name: 'Giao lưu', exact: true })).toBeVisible();
+  await openDiscovery(page); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  const dialog = page.getByRole('dialog'); await expect(dialog).toHaveAccessibleName('Hẹn một buổi chơi');
+  await expect(dialog.getByLabel('Số người cần tuyển thêm')).toBeVisible();
+  await expect(dialog.getByText('Loại kèo & sức chứa')).toHaveCount(0);
 });
 
 for (const width of [390, 1280]) test(`skill filter ${width}: selecting, changing and clearing applies without another filter`, async ({ page }) => {

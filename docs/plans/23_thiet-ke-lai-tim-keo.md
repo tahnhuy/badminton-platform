@@ -1,11 +1,11 @@
 # Kế hoạch 23 — Phân tích và thiết kế lại Tìm kèo cùng các trang liên quan
 
 - Ngày lập: **10/12/2026**, giờ Việt Nam.
-- Trạng thái: **Giai đoạn 4 đang rà soát mã và kiểm tra tích hợp tại local**, nhánh `feat/matchmaking-redesign`. C1–C45 đã được người dùng xác nhận. Chưa dọn dữ liệu hoặc thao tác máy chủ.
+- Trạng thái: **Giai đoạn 4 đã triển khai/kiểm chứng local; giai đoạn 5 đang hoàn tất bàn giao**, nhánh `feat/matchmaking-redesign`. C1–C45 đã được người dùng xác nhận. Chưa dọn dữ liệu hoặc thao tác máy chủ.
 - Giai đoạn 1–3: nghiệp vụ, bản mẫu tiếng Việt và thiết kế kỹ thuật đã được người dùng duyệt. Phần ghi nhận ban đầu “chưa sửa code” bên dưới là lịch sử phân tích, được thay bởi ủy quyền triển khai giai đoạn 4.
-- Giao diện mới đã được nối vào ứng dụng: form lịch/khu vực/số tuyển/phí, thẻ buổi chơi, quản lý, bốn nhóm Kèo của tôi và bảng chi phí. Cần hoàn thành các lượt rà soát, kiểm tra và bàn giao trước khi tuyên bố xong giai đoạn 4–5.
+- Giao diện mới đã được nối vào ứng dụng: form lịch/khu vực/số tuyển/phí, thẻ buổi chơi, quản lý, bốn nhóm Kèo của tôi và bảng chi phí. Đã chạy kiểm tra tích hợp và rà soát các phát hiện; báo cáo/kịch bản tại [bàn giao local](23_kiem-thu-va-ban-giao.md).
 - Mục đích: dùng làm tài liệu làm việc xuyên suốt các lượt trao đổi tiếp theo. Chỉ các quyết định ghi rõ đã xác nhận tại §7 được duyệt về định hướng; các đề xuất còn lại tiếp tục chờ trao đổi.
-- Phạm vi hiện tại: **chỉ làm local**, có mã MM-32–MM-42; đang kiểm tra hồi quy và hoàn thiện các điểm phát hiện. Đã áp dụng di trú 0049 giữ dữ liệu trên dev; chỉ xem trước công cụ dọn, chưa thực hiện xóa. Chưa đẩy mã.
+- Phạm vi hiện tại: **chỉ làm local**, MM-32–MM-42 đã triển khai/kiểm chứng; MM-43 đang ghi nhận bàn giao. Đã áp dụng di trú 0049 giữ dữ liệu trên dev; chỉ xem trước công cụ dọn, chưa thực hiện xóa. Chưa đẩy mã.
 - Ủy quyền thực hiện tiếp: người dùng xác nhận làm hết kế hoạch **chỉ ở local**, ưu tiên trải nghiệm tìm/đăng bài tìm người chơi. Mỗi giai đoạn hoàn thành phải kiểm tra, tự rà soát, cập nhật tài liệu rồi ghi một bản Git riêng; cuối đợt gửi báo cáo và kịch bản kiểm thử cho người dùng. **Chỉ đẩy nhánh lên GitHub sau khi người dùng kiểm thử và đồng ý rõ ràng.** Không chạy thao tác dọn dữ liệu hiện có chỉ vì được phép phát triển/ghi bản Git.
 - Nguyên tắc người dùng yêu cầu: có vướng mắc logic hoặc cần quyết định mới thì nêu phương án và đề xuất để người dùng chọn; **không tự ý quyết định, không coi im lặng là đồng ý**.
 - Cách bàn giao lên máy chủ được người dùng làm rõ: mã lên GitHub rồi triển khai qua quy trình tự động của dự án. **Không trực tiếp truy cập/thao tác máy chủ.** Đã đọc `.github/workflows/ci.yml`: yêu cầu hợp nhất chỉ kiểm tra; cập nhật `main` hoặc chạy tay trên `main` sẽ triển khai sau khi kiểm tra hai phía đạt, gửi gói và gọi `/srv/smashpro/deploy.sh`. Theo hướng dẫn CD hiện có, tệp này sao lưu rồi chạy nâng cấp cấu trúc bằng `node dist/db/migrate.js`, chuyển phiên bản và khởi động lại; chưa truy cập để xác minh tệp thực tế trên máy chủ. Không mặc định yêu cầu người dùng chạy lại bước đã tự động. Trợ lý chuẩn bị tệp nâng cấp/công cụ và gửi lệnh cho phần cần chạy thủ công, đặc biệt dọn kèo cũ; không gắn công cụ dọn vào quy trình tự động. Việc ghi bản Git/đẩy mã vẫn theo yêu cầu riêng.
@@ -1093,7 +1093,7 @@ Lượt này đối chiếu mã/tài liệu, tính tay công thức 100.000đ/3 
 - Đã sao lưu dev, phục hồi vào cơ sở dữ liệu tạm, nâng cấp và chạy lại; dữ liệu cũ của 81 bảng không đổi. Sau đó áp dụng dev và đối chiếu lại: 48 tài khoản, 138 bài đăng (61 bài chia sẻ Cộng đồng và 1 bài kết quả giải), 59 cơ sở sân, 23 giải đấu, 735 bút toán ví giữ nguyên. Không xóa dữ liệu, không chạy lại dữ liệu mẫu, không truy cập máy chủ.
 - Chưa có đủ mã chức năng mới hoặc giao diện ứng dụng mới để thao tác toàn luồng. Tiến độ tạo/sửa và nhận/chốt/tuyển bù được cập nhật bên dưới; các phần tiền tiếp tục theo thứ tự đã duyệt.
 
-Ảnh, nhật ký, báo cáo đối chiếu chỉ ở thư mục tạm; bản sao lưu ở `.local-artifacts/db-backups/`, không đưa vào Git. Chưa tạo bản ghi Git, đẩy mã hoặc triển khai máy chủ.
+Ảnh, nhật ký, báo cáo đối chiếu chỉ ở thư mục tạm; bản sao lưu ở `.local-artifacts/db-backups/`, không đưa vào Git. Các giai đoạn đã duyệt được ghi bản Git riêng tại local; chưa đẩy mã hoặc triển khai máy chủ.
 
 ### MM-33–MM-34 — đã có mã tạo/sửa và danh sách, đang hoàn thiện
 
@@ -1111,3 +1111,11 @@ Lượt này đối chiếu mã/tài liệu, tính tay công thức 100.000đ/3 
 - Dữ liệu mẫu không còn tạo kèo hoặc đánh giá giao lưu; giải đấu giữ nguyên bước tạo. Đang kiểm tra lại bộ mẫu trên cơ sở dữ liệu tạm riêng, không chạy lên dev.
 - Công cụ dọn chỉ xem trước dev tại `localhost:5433/badminton_db`, mốc `11/12/2026 00:00 +07`: **30 kèo đủ điều kiện, 46 kèo bị chặn do phụ thuộc**. Chưa chạy thực hiện. Có ảnh, lịch/tiền sân, trò chuyện, đánh giá, kết quả hoặc báo cáo thì chặn để xem xét riêng; không tự gỡ liên kết nhằm xóa cho hết.
 - C45 đã được người dùng chọn B: bài chọn tự thu trực tiếp vẫn cho người chơi chủ động trả ví; không tự trừ ví khi chốt bài này. Việc ghi bản Git theo giai đoạn và báo cáo cuối đợt thực hiện sau kiểm tra/rà soát tương ứng; chưa đẩy mã.
+
+
+### Kết quả rà soát chốt giai đoạn 4 — 11/12/2026
+
+- Giao diện mới là mã ứng dụng thật, đã kiểm tra với máy chủ/API thật; không còn form loại/sức chứa ở luồng tạo mới. Kèo lịch sử không được diễn giải lại thành điều khoản mới.
+- Đã sửa các phát hiện: yêu cầu chờ duyệt bị mất điểm vào ở Kèo của tôi; phân biệt chờ duyệt/lời mời; tránh trùng nhóm tuyển bù/Sắp chơi; bổ sung nhiệm vụ thu trực tiếp cho chủ; sửa thứ tự lịch ổn định; phí riêng không cấp cho người chỉ mới xin; thu hồi quyền đội hình riêng tư khi bị loại nhưng giữ quyền khoản hoàn; lớp trò chuyện che nút; giờ qua ngày; sửa khoản thu trước tải số đã lưu; quyết toán gửi lại không thay phụ thu.
+- 53/53 ca trình duyệt đạt, gồm API thật, 390/1280 px và Cộng đồng; các lượt backend, bộ mẫu, di trú, biên dịch/lint có bằng chứng chi tiết trong báo cáo bàn giao. Các ca mới về C45, hoàn lỗi thử lại trên cùng giao dịch và danh sách cần xử lý đã chạy đạt.
+- Chưa dọn dev/máy chủ, chưa chạy seed dev, chưa đẩy mã. Khi đối chiếu bản sao lưu, tài khoản/bài/bình luận/cảm xúc/sân/sổ ví khớp từng hàng. Hai giải có thay đổi trạng thái/liên kết nhóm trước lượt đối chiếu; báo cáo ghi rõ, không tự hoàn nguyên hoặc tuyên bố toàn bộ dữ liệu giải giống hệt bản sao lưu.

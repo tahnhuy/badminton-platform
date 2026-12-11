@@ -3,11 +3,11 @@ import { matchmakingRequestService, MatchmakingRequestService } from '../../serv
 import { matchInvitationService, MatchInvitationService } from '../../services/matchmaking/MatchInvitationService';
 import { recruitmentService, normalizeExternalCourt } from '../../services/matchmaking/RecruitmentService';
 import { recruitmentLifecycleService } from '../../services/matchmaking/RecruitmentLifecycleService';
-import { UnauthorizedError } from '../../errors/AppError';
+import { recruitmentVenueService } from '../../services/matchmaking/RecruitmentVenueService';
+import { AppError, UnauthorizedError } from '../../errors/AppError';
 import {
   CancelRecruitmentBody,
   CandidatesQuery,
-  CreateMatchmakingRequestBody,
   SetCourtBody,
   EditRecruitmentBody,
   ListRequestsQuery,
@@ -32,9 +32,8 @@ export class MatchmakingRequestController {
 
   create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const body = req.body as CreateMatchmakingRequestBody;
-      const result = await this.service.createRequest(this.actorId(req), body);
-      res.status(201).json({ data: result });
+      this.actorId(req);
+      throw new AppError('MATCHMAKING_LEGACY_CREATE_RETIRED', 410, 'Hãy tải lại trang và dùng biểu mẫu đăng tìm người chơi mới');
     } catch (err) {
       next(err);
     }
@@ -78,6 +77,13 @@ export class MatchmakingRequestController {
     } catch (err) {
       next(err);
     }
+  };
+
+  reopen = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.params as unknown as { id: number };
+      res.status(200).json({ data: await recruitmentLifecycleService.reopen(this.actorId(req), id) });
+    } catch (err) { next(err); }
   };
 
   cancel = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -133,6 +139,10 @@ export class MatchmakingRequestController {
     try {
       const { id } = req.params as unknown as { id: number };
       const body = req.body as SetCourtBody;
+      if ('modelVersion' in body) {
+        res.status(200).json({ data: await recruitmentVenueService.update(this.actorId(req), id, body) });
+        return;
+      }
       const input = body.kind === 'EXTERNAL'
         ? { kind: 'EXTERNAL' as const, court: normalizeExternalCourt(body) }
         : { kind: 'BOOKING' as const };

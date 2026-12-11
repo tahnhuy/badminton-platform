@@ -25,6 +25,7 @@ import { CandidateList } from './CandidateList';
 import { RecruitmentEdit } from './RecruitmentEdit';
 import { ApiError } from '../../../shared/api/http-client';
 import { useBeforeInstant } from '../../../shared/hooks/useBeforeInstant';
+import { ModernRecruitmentActions } from './ModernRecruitmentActions';
 
 type Court = { name: string; city: string; district: string; ward: string; address: string };
 
@@ -77,6 +78,7 @@ export function RecruitmentActions({ requestId, published, skills, onChanged, ov
   const beforeStart = useBeforeInstant(detail?.startAt);
   const active = !!detail && ['OPEN', 'MATCHED'].includes(detail.status) && beforeStart;
   const { filled, progressStyle, canClose } = recruitmentCapacityState(detail);
+  if (detail?.flowVersion === 2) return <ModernRecruitmentActions detail={detail} published={published} skills={skills} overview={overview} onChanged={() => { resource.reload(); onChanged(); }} />;
   const tabClass = 'relative inline-flex items-center gap-2 min-h-12 shrink-0 border-b-2 border-transparent px-1 text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-primary';
   return <section aria-label="Tham gia và quản lý kèo" className={cn('grid min-w-0 items-start gap-6', overview && 'lg:grid-cols-[minmax(0,1fr)_19rem]')}>
     <RecruitmentPeople
@@ -114,7 +116,7 @@ export function RecruitmentActions({ requestId, published, skills, onChanged, ov
       </div>}
       {detail.status === 'OPEN' && filled >= detail.capacity && <Notice>Đã đủ người chơi, đang chờ chủ kèo chốt danh sách.</Notice>}
       {!overview && detail.externalCourt && <div className="flex gap-2.5 rounded-lg bg-muted/60 p-4"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><div className="flex min-w-0 flex-col gap-1"><h3 className="text-sm font-bold">{detail.externalCourt.name}</h3><p className="text-sm">{detail.externalCourt.address} · {[detail.externalCourt.ward, detail.externalCourt.district, detail.externalCourt.city].filter(Boolean).join(', ')}</p><small className="text-xs text-muted-foreground">Thông tin sân do chủ kèo cung cấp, chưa được xác minh.</small></div></div>}
-      {detail.cancellationReason && <Notice warning>{{ NO_COURT: 'Kèo đã hủy vì chưa có sân khi đến giờ chơi.', INSUFFICIENT_PLAYERS: 'Kèo đã hủy vì không đủ người. Booking vẫn được giữ nguyên.', HOST_CANCELLED: 'Chủ kèo đã hủy kèo.', HOST_LEFT: 'Chủ kèo đã rời kèo.', AUTHOR_DELETED: 'Bài viết đã được tác giả xóa.' }[detail.cancellationReason] ?? 'Kèo đã đóng.'}</Notice>}
+      {detail.cancellationReason && <Notice warning>{{ NO_COURT: 'Kèo đã hủy vì chưa có sân khi đến giờ chơi.', INSUFFICIENT_PLAYERS: 'Kèo đã hủy vì không đủ người. Lịch đặt sân vẫn được giữ nguyên.', HOST_CANCELLED: 'Chủ kèo đã hủy kèo.', HOST_LEFT: 'Chủ kèo đã rời kèo.', AUTHOR_DELETED: 'Bài viết đã được tác giả xóa.' }[detail.cancellationReason] ?? 'Kèo đã đóng.'}</Notice>}
       {detail.matchId && <Button asChild variant="info-soft" className="h-11 self-start"><Link to={`/matchmaking/matches/${detail.matchId}`}><Swords aria-hidden="true" />Xem trận đấu</Link></Button>}
       {detail.access === 'HOST' && (detail.conversationId || detail.status === 'MATCHED') && <div className="flex flex-col items-start gap-2">
         {detail.conversationId ? <Button asChild className="h-11"><Link to={`/messages/${detail.conversationId}`}><MessageCircle aria-hidden="true" />Mở nhóm chat</Link></Button> : <>
@@ -144,7 +146,7 @@ export function RecruitmentActions({ requestId, published, skills, onChanged, ov
       </>}
     {notice && <Notice>{notice}</Notice>}{error && !confirmation && !removing && !courtOpen && !editing && <Notice error>{error}</Notice>}
     {removing && <ConfirmDialog title="Loại người chơi khỏi kèo?" busy={busy} error={error} tone="danger" confirmLabel="Loại khỏi kèo" busyLabel="Đang xử lý…" onCancel={() => setRemoving(null)} onConfirm={() => void act(() => recruitmentApi.removeMember(requestId, removing.playerId))}
-      description={<><p>Bạn muốn loại {removing.displayName} khỏi danh sách? Người chơi sẽ nhận thông báo.</p><p>{detail?.status === 'MATCHED' ? detail.matchType === 'GROUP' ? 'Kèo sẽ mở tuyển lại để tìm người thay thế, giữ trận hiện tại.' : 'Kèo đơn/đôi đã chốt sẽ bị hủy cùng trận đấu. Booking nếu có sẽ được đưa vào xử lý hủy.' : 'Chỗ của người chơi sẽ được giải phóng để nhận người khác.'}</p></>} />}
+      description={<><p>Bạn muốn loại {removing.displayName} khỏi danh sách? Người chơi sẽ nhận thông báo.</p><p>{detail?.status === 'MATCHED' ? detail.matchType === 'GROUP' ? 'Kèo sẽ mở tuyển lại để tìm người thay thế, giữ trận hiện tại.' : 'Kèo đơn/đôi đã chốt sẽ bị hủy cùng trận đấu. Lịch đặt sân nếu có sẽ được đưa vào xử lý hủy.' : 'Chỗ của người chơi sẽ được giải phóng để nhận người khác.'}</p></>} />}
     {confirmation && <RecruitmentConfirmation
   confirmation={confirmation}
   busy={busy}
@@ -328,5 +330,5 @@ function RecruitmentConfirmation({
 }: RecruitmentConfirmationProps): ReactNode {
   return <ConfirmDialog title={confirmation === 'cancel' ? 'Hủy kèo?' : confirmation === 'withdraw' ? 'Rút khỏi kèo?' : 'Chốt danh sách người chơi?'} busy={busy} error={error}
     tone={confirmation === 'cancel' ? 'danger' : confirmation === 'withdraw' ? 'caution-soft' : 'success-soft'} confirmLabel="Xác nhận" busyLabel="Đang xử lý…" onCancel={() => setConfirmation(null)} onConfirm={() => void act(() => recruitmentApi.action(requestId, confirmation))}
-    description={confirmation === 'cancel' ? 'Kèo và các lời mời đang chờ sẽ đóng. Thành viên được thông báo. Nếu kèo đã chia tiền sân, booking sẽ bị hủy và hoàn tiền cho tất cả thành viên; booking chưa chia tiền được giữ nguyên.' : confirmation === 'withdraw' ? detail?.matchType === 'GROUP' ? 'Bạn sẽ không còn giữ chỗ. Kèo giao lưu sẽ kiểm tra lại số người tối thiểu và có thể mở tuyển lại.' : 'Rút khỏi kèo đơn hoặc đôi sẽ hủy trận đã hình thành. Bạn sẽ không còn giữ chỗ.' : 'Danh sách được chốt và trận đấu được tạo. Kèo ngừng nhận thêm người; các yêu cầu đang chờ sẽ đóng.'} />;
+    description={confirmation === 'cancel' ? 'Kèo và các lời mời đang chờ sẽ đóng. Thành viên được thông báo. Nếu kèo đã chia tiền sân, lịch đặt sân sẽ bị hủy và hoàn tiền cho tất cả thành viên; lịch đặt sân chưa chia tiền được giữ nguyên.' : confirmation === 'withdraw' ? detail?.matchType === 'GROUP' ? 'Bạn sẽ không còn giữ chỗ. Kèo giao lưu sẽ kiểm tra lại số người tối thiểu và có thể mở tuyển lại.' : 'Rút khỏi kèo đơn hoặc đôi sẽ hủy trận đã hình thành. Bạn sẽ không còn giữ chỗ.' : 'Danh sách được chốt và trận đấu được tạo. Kèo ngừng nhận thêm người; các yêu cầu đang chờ sẽ đóng.'} />;
 }

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { PageContainer } from '@/components/common/page-layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +16,7 @@ function MatchDetailView({ matchId }: { matchId: number }) {
   const load = useCallback(() => matchmakingService.getMatch(matchId), [matchId]);
   const { data, loading, error, refresh } = usePollingResource(load);
   const [leaving, setLeaving] = useState<MatchDetail | null>(null);
+  if (data?.flowVersion === 2 && data.requestId) return <Navigate to={`/matchmaking/requests/${data.requestId}`} replace />;
   return <PageContainer className="max-w-320">
     <nav className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:rounded-md [&_a]:hover:text-primary [&_a]:focus-visible:outline-none [&_a]:focus-visible:ring-2 [&_a]:focus-visible:ring-ring" aria-label="Điều hướng chi tiết trận"><Link to="/matchmaking/matches">← Các trận của tôi</Link><span>/</span><span>Trận #{matchId}</span></nav>
     {loading && !data && <div className="flex flex-col gap-4" role="status"><Skeleton className="h-64 rounded-panel" /><Skeleton className="h-80 rounded-2xl" /><span className="text-sm text-muted-foreground">Đang tải chi tiết trận...</span></div>}

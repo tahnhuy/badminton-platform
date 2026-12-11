@@ -3,6 +3,7 @@ export * from './users';
 export * from './facilities';
 export * from './bookings';
 export * from './matchmaking';
+export * from './matchmaking-fees';
 export * from './tournaments';
 export * from './ratings';
 export * from './reports';

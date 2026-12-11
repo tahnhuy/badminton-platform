@@ -259,6 +259,7 @@ export class SocialPostService {
         if (existing.creationHash !== creationHash) throw clientIdConflict();
         return { replay: true, postId: existing.id };
       }
+      if (!normalized.modern) throw new ValidationError('Biểu mẫu tìm người chơi đã thay đổi, vui lòng tải lại trang', [{ field: 'recruitment.modelVersion', code: 'unsupported_version' }]);
       const stored = await privateMediaService.storeImages(files, viewer.id, tx, IMAGE_CODE);
       const postId = await socialRepository.insertMatchFindingPost({
         authorId: viewer.id, title, body, clientRequestId: payload.clientRequestId, creationHash,

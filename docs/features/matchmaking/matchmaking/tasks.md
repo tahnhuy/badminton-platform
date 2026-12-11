@@ -1443,17 +1443,17 @@ Nguồn: [PRD §16](prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp
 | Mã | Đầu việc | Trạng thái | Phụ thuộc |
 |---|---|---|---|
 | MM-32 | Cấu trúc kèo mới và bốn bảng dự kiến | Đã triển khai/kiểm chứng | Thiết kế/schema được xem xét; rà số di trú |
-| MM-33 | Tạo/sửa bài theo số tuyển, lịch, khu vực và phí | Đã có mã; đang rà soát/kiểm tra tích hợp | MM-32 |
-| MM-34 | Nhận người, giữ suất, khóa điều khoản và tuyển bù | Đã có mã; đang rà soát/kiểm tra tích hợp | MM-33 |
-| MM-35 | Tiến trình buổi và tách hiệu lực lịch đặt sân | Đã có mã; đang rà soát/kiểm tra tích hợp | MM-34 |
-| MM-36 | Thu ví từng người và xác nhận thu trực tiếp | Đã có mã; đang rà soát/kiểm tra tích hợp | MM-34, hợp đồng Ví |
-| MM-37 | Rút/loại/hủy, trả suất và hoàn đúng nguồn | Đã có mã; đang rà soát/kiểm tra tích hợp | MM-35, MM-36 |
-| MM-38 | Bảng chia chi phí, phần lẻ và quyết toán | Đã có mã; đang rà soát/kiểm tra tích hợp | MM-36, MM-37 |
-| MM-39 | Chủ nhận thu nhập và đối chiếu sổ ví | Đã có mã; đang rà soát/kiểm tra tích hợp | MM-37, MM-38 |
-| MM-40 | Giao diện khám phá/tạo/chi tiết/Kèo của tôi/quản lý | Đã có mã; đang rà soát/kiểm tra tích hợp | MM-33–MM-35, bản mẫu được chấp thuận |
-| MM-41 | Giao diện phí/thu/hoàn/chia/nhận | Đã có mã; đang rà soát/kiểm tra tích hợp | MM-36–MM-39 |
-| MM-42 | Bỏ tạo kèo trong dữ liệu mẫu, công cụ dọn có chọn lọc | Đã có mã; đang rà soát/kiểm tra tích hợp | MM-32–MM-39, kiểm kê và phạm vi dọn được duyệt |
-| MM-43 | Kiểm tra tích hợp, nâng cấp dữ liệu và bàn giao | Được duyệt, chưa bắt đầu | Các phần liên quan hoàn thành; kiểm thử từng phần trước đó |
+| MM-33 | Tạo/sửa bài theo số tuyển, lịch, khu vực và phí | Đã triển khai/kiểm chứng local | MM-32 |
+| MM-34 | Nhận người, giữ suất, khóa điều khoản và tuyển bù | Đã triển khai/kiểm chứng local | MM-33 |
+| MM-35 | Tiến trình buổi và tách hiệu lực lịch đặt sân | Đã triển khai/kiểm chứng local | MM-34 |
+| MM-36 | Thu ví từng người và xác nhận thu trực tiếp | Đã triển khai/kiểm chứng local | MM-34, hợp đồng Ví |
+| MM-37 | Rút/loại/hủy, trả suất và hoàn đúng nguồn | Đã triển khai/kiểm chứng local | MM-35, MM-36 |
+| MM-38 | Bảng chia chi phí, phần lẻ và quyết toán | Đã triển khai/kiểm chứng local | MM-36, MM-37 |
+| MM-39 | Chủ nhận thu nhập và đối chiếu sổ ví | Đã triển khai/kiểm chứng local | MM-37, MM-38 |
+| MM-40 | Giao diện khám phá/tạo/chi tiết/Kèo của tôi/quản lý | Đã triển khai/kiểm chứng local | MM-33–MM-35, bản mẫu được chấp thuận |
+| MM-41 | Giao diện phí/thu/hoàn/chia/nhận | Đã triển khai/kiểm chứng local | MM-36–MM-39 |
+| MM-42 | Bỏ tạo kèo trong dữ liệu mẫu, công cụ dọn có chọn lọc | Đã triển khai/kiểm chứng local | MM-32–MM-39, kiểm kê và phạm vi dọn được duyệt |
+| MM-43 | Kiểm tra tích hợp, nâng cấp dữ liệu và bàn giao | Đã kiểm tra local; đang bàn giao | Các phần liên quan hoàn thành; kiểm thử từng phần trước đó |
 
 Thứ tự thực hiện chính: dữ liệu → tạo/nhận/chốt → tiến trình sân → thu → hoàn → quyết toán → nhận tiền; giao diện nối từng phần đã chạy thật. Các kiểm tra nằm ngay ở đầu việc chức năng, không đợi MM-43 mới phát hiện sai tiền. Mỗi đầu việc giữ kiến trúc và thư viện đã có, không tạo hệ thống ví hoặc cơ chế tranh chấp mới.
 
@@ -1546,3 +1546,8 @@ Thứ tự thực hiện chính: dữ liệu → tạo/nhận/chốt → tiến 
 - Phạm vi: ghép các phần đã được kiểm tra, đối chiếu MM-R01–MM-R28, thử khóa/tranh chấp yêu cầu, lịch cũ và tiền cũ, nâng cấp có dữ liệu; kiểm tra biên dịch/lint/giao diện và đường dẫn cũ.
 - Kiểm chứng: các ca đồng thời thực sự qua cơ sở dữ liệu, không dùng đối tượng trong bộ nhớ để thay tính nguyên tử; nâng từ trạng thái trước thay đổi trên bản sao và so sánh tập dữ liệu bảo vệ; lỗi sau từng điểm lưu, chạy lại tác vụ nền.
 - Nghiệm thu: bàn giao kết quả đã chạy, hạn chế thực tế, quy trình phục hồi và các tập dọn được/không được xử lý. Không tự đưa mã lên máy chủ, hợp nhất hoặc ghi hoàn tất các ca chưa chạy.
+
+
+### Ghi nhận triển khai 11/12/2026 — MM-33–MM-42
+
+Đã nối giao diện thật, di trú giữ dữ liệu, tạo/sửa/nhận/chốt/tuyển bổ sung, tiến trình buổi độc lập sân, thu–hoàn–chia–nhận tiền và đối soát. C44/C45 được áp dụng theo câu trả lời người dùng. Bỏ ba bước dữ liệu mẫu kèo/đánh giá giao lưu, giữ giải đấu; chỉ xem trước công cụ dọn dev, không thực hiện xóa. MM-43 có bằng chứng kiểm tra và hướng dẫn tại [báo cáo bàn giao](../../../plans/23_kiem-thu-va-ban-giao.md). Không cộng các lượt kiểm tra có giao nhau. Ô đánh dấu đầu việc giữ theo quy ước tài liệu dành cho người triển khai xác nhận; bảng trạng thái ghi kết quả thực hiện của lượt này.

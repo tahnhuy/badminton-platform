@@ -20,7 +20,8 @@ export type WalletEntryType =
   | 'ADMIN_ADJUSTMENT'
   | 'OWNER_EARNING'
   | 'OWNER_EARNING_REVERSAL'
-  | 'TOURNAMENT_EARNING';
+  | 'TOURNAMENT_EARNING'
+  | 'MATCHMAKING_EARNING';
 
 export type WalletHoldStatus = 'HELD' | 'CAPTURED' | 'RELEASED';
 

@@ -1,6 +1,6 @@
 import { LocationFields } from '@/components/common/location-fields';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/http-client';
 import { bookingService } from '../../booking/services/bookingService';
 
@@ -169,6 +169,7 @@ export function MatchCourtBookingPage() {
   if (!Number.isSafeInteger(matchId) || matchId <= 0) {
     return <StateBlock title="Mã trận không hợp lệ" description="Vui lòng quay lại danh sách trận." />;
   }
+  if (match?.flowVersion === 2 && match.requestId) return <Navigate to={`/matchmaking/requests/${match.requestId}`} replace />;
   if (loading && !match) {
     return <StateBlock title="Đang tải kèo..." description="Vui lòng chờ trong giây lát." />;
   }

@@ -80,6 +80,7 @@ export interface MatchModule {
     executor?: unknown
   ): Promise<{ matchId: number }>;
   linkBooking(input: LinkBookingInput, executor?: unknown): Promise<boolean>;
+  rescheduleRecruitmentMatch(input: { matchId: number; scheduledAt: Date }, executor: unknown): Promise<boolean>;
   transitionStatus(input: TransitionStatusInput, executor?: unknown): Promise<boolean>;
   markPlayerLeft(
     input: { matchId: number; playerId: number },

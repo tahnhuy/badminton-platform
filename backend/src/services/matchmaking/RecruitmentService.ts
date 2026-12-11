@@ -1,3 +1,7 @@
+import type { RecruitmentV2Patch } from '../../contracts/RecruitmentV2';
+import { recruitmentV2EditService } from './RecruitmentV2EditService';
+import { V2_CONTEXT_FIELDS, v2ResponseContext, v2CourtProjection } from './recruitment-v2-projection';
+import { normalizeV2Draft, recruitmentV2CreationService } from './RecruitmentV2CreationService';
 import { currentLocationSchema } from '../../validation/location';
 import { db } from '../../db';
 import { AppError, NotFoundError, ValidationError } from '../../errors/AppError';
@@ -6,6 +10,7 @@ import { recruitmentRepository, RecruitmentFieldUpdate } from '../../repositorie
 import { matchmakingConfig, MatchmakingConfig } from '../../shared/config/matchmaking-config';
 import { findPublishedPostIds, isPostPublished, postContentPort } from '../social/recruitment-post';
 import { addMinutes } from './matchmaking-time.util';
+import { isRecruitmentOpen } from './recruitment-state';
 import type { TransactionContext } from '../../contracts/TransactionContext';
 import { recruitmentLifecycleService } from './RecruitmentLifecycleService';
 import type {
@@ -17,6 +22,7 @@ import type {
   RecruitmentCardProjection,
   RecruitmentPort,
   RecruitmentDraftInput,
+  LegacyRecruitmentDraftInput,
   ValidateDraftOptions,
   RecruitmentFeedFilter,
   RecruitmentMatchType,
@@ -129,6 +135,13 @@ export class RecruitmentService implements RecruitmentPort {
     if (!draft || typeof draft !== 'object' || Array.isArray(draft)) {
       throw new ValidationError('Thông tin tìm kèo không hợp lệ', [{ field: 'recruitment', code: 'invalid_type' }]);
     }
+    if ('modelVersion' in draft) {
+      const normalized = normalizeV2Draft(draft);
+      const start = new Date(normalized.startAt);
+      if (options.checkLeadTime && start.getTime() < addMinutes(now, config.minLeadTimeMinutes).getTime()) throw badRequest('MATCHMAKING_START_TOO_SOON', `Giờ bắt đầu phải sau ít nhất ${config.minLeadTimeMinutes} phút kể từ bây giờ`);
+      await this.assertDraftSkillRange(normalized, reader);
+      return normalized;
+    }
     const matchType = draft.matchType;
     if (matchType !== 'SINGLES' && matchType !== 'DOUBLES' && matchType !== 'GROUP') {
       throw new ValidationError('Loại kèo không hợp lệ', [{ field: 'matchType', code: 'invalid_value' }]);
@@ -175,7 +188,7 @@ export class RecruitmentService implements RecruitmentPort {
     };
   }
 
-  private normalizeRecruitmentCapacity(matchType: NormalizedRecruitmentDraft['matchType'], draft: RecruitmentDraftInput, config: MatchmakingConfig) {
+  private normalizeRecruitmentCapacity(matchType: NormalizedRecruitmentDraft['matchType'], draft: LegacyRecruitmentDraftInput, config: MatchmakingConfig) {
     let capacity: number;
     let minPlayers: number;
     let companionCount: number;
@@ -201,7 +214,7 @@ export class RecruitmentService implements RecruitmentPort {
     return { durationMinutes, companionCount, capacity, minPlayers };
   }
 
-  private normalizeGroupCapacity(draft: RecruitmentDraftInput, config: MatchmakingConfig) {
+  private normalizeGroupCapacity(draft: LegacyRecruitmentDraftInput, config: MatchmakingConfig) {
     const capacity = draft.capacity as number;
     if (!isInt(capacity) || capacity < config.groupMinSlots || capacity > config.groupMaxSlots) {
       throw badRequest('MATCHMAKING_INVALID_CAPACITY', `Kèo giao lưu phải có từ ${config.groupMinSlots} đến ${config.groupMaxSlots} chỗ`);
@@ -221,7 +234,7 @@ export class RecruitmentService implements RecruitmentPort {
     return { capacity, minPlayers, companionCount, durationMinutes };
   }
 
-  private async assertDraftSkillRange(draft: RecruitmentDraftInput, reader: any) {
+  private async assertDraftSkillRange(draft: Pick<RecruitmentDraftInput, 'minSkillLevelId' | 'maxSkillLevelId'>, reader: any) {
     if (!isInt(draft.minSkillLevelId) || !isInt(draft.maxSkillLevelId)) {
       throw badRequest('MATCHMAKING_INVALID_SKILL_RANGE', 'Khoảng trình độ không hợp lệ');
     }
@@ -255,7 +268,9 @@ export class RecruitmentService implements RecruitmentPort {
       throw conflict('MATCHMAKING_REQUEST_FULL', 'Bài tìm kèo phải còn ít nhất một chỗ trống khi công khai');
     }
 
-    const requestId = await recruitmentRepository.insertRecruitment({
+    const requestId = draft.modern
+      ? await recruitmentV2CreationService.create(input.hostId, input.postId, draft.modern, tx)
+      : await recruitmentRepository.insertRecruitment({
       playerId: input.hostId,
       postId: input.postId,
       matchType: draft.matchType,
@@ -314,11 +329,13 @@ export class RecruitmentService implements RecruitmentPort {
         const publishedAt = await postContentPort.markPublished(request.postId, now, tx);
         return { id: request.id, postId: request.postId, publishedAt };
       }
-      this.assertEditable(request, now);
+      if (request.flowVersion === 2) {
+        if (!isRecruitmentOpen(request, now)) throw conflict('MATCHMAKING_REQUEST_NOT_OPEN', 'Hãy mở tuyển bổ sung trước khi công khai buổi đã chốt');
+      } else this.assertEditable(request, now);
       if (request.startAt.getTime() < addMinutes(now, config.minLeadTimeMinutes).getTime()) {
         throw badRequest('MATCHMAKING_START_TOO_SOON', `Giờ bắt đầu phải sau ít nhất ${config.minLeadTimeMinutes} phút kể từ bây giờ`);
       }
-      if (1 + request.companionCount + accepted >= request.capacity) {
+      if (request.flowVersion === 2 ? accepted >= request.recruitmentCount : 1 + request.companionCount + accepted >= request.capacity) {
         throw conflict('MATCHMAKING_REQUEST_FULL', 'Bài tìm kèo phải còn ít nhất một chỗ trống khi công khai');
       }
       const publishedAt = await postContentPort.markPublished(request.postId, now, tx);
@@ -326,10 +343,12 @@ export class RecruitmentService implements RecruitmentPort {
     });
   }
 
-  async edit(actorId: number, requestId: number, patch: RecruitmentPatch) {
+  async edit(actorId: number, requestId: number, patch: RecruitmentPatch | RecruitmentV2Patch) {
+    if ('modelVersion' in patch) return recruitmentV2EditService.edit(actorId, requestId, patch);
     const config = await matchmakingConfig.get();
     return this.withHostAndMembersLocked(requestId, actorId, async (tx, request, accepted) => {
       const now = new Date();
+      if (request.flowVersion === 2) throw conflict('MATCHMAKING_MODEL_VERSION_UNSUPPORTED', 'Vui lòng tải lại biểu mẫu tìm kèo mới');
       this.assertEditable(request, now);
       const startChanged = patch.startAt !== undefined && new Date(patch.startAt).getTime() !== request.startAt.getTime();
       const typeChanged = patch.matchType !== undefined && patch.matchType !== request.matchType;
@@ -435,7 +454,8 @@ export class RecruitmentService implements RecruitmentPort {
       const access = tiers.get(requestId)!;
       const accepted = Number(row.accepted_count);
       const companions = Number(row.companion_count);
-      const capacity = Number(row.capacity);
+      const modern = Number(row.flow_version) === 2;
+      const capacity = modern ? Number(row.recruitment_count) + 1 : Number(row.capacity);
       const filled = 1 + companions + accepted;
       const candidate: Record<string, unknown> = {
         access,
@@ -451,7 +471,7 @@ export class RecruitmentService implements RecruitmentPort {
           startAt: new Date(row.start_at),
           durationMinutes: Number(row.duration_minutes),
           capacity,
-          minPlayers: Number(row.min_players),
+          minPlayers: modern ? 1 : Number(row.min_players),
           companionCount: companions,
           filledSlots: filled,
           hasOpenSlots: Boolean(row.effective_open) && filled < capacity,
@@ -463,7 +483,9 @@ export class RecruitmentService implements RecruitmentPort {
           costNote: row.cost_note ?? null,
         });
       }
+      if (modern && access !== 'NONE') Object.assign(candidate, v2ResponseContext(row, accepted));
       if (access === 'FULL' || access === 'PUBLIC') {
+        if (modern) candidate.court = v2CourtProjection(row);
         Object.assign(candidate, {
           acceptedCount: accepted,
           externalCourt: row.external_court_name
@@ -474,7 +496,10 @@ export class RecruitmentService implements RecruitmentPort {
             .map((m: any) => ({ playerId: m.playerId, displayName: m.displayName ?? null, avatarUrl: m.avatarUrl ?? null })),
         });
       }
-      result.set(Number(row.post_id), pickFields(candidate, RECRUITMENT_PROJECTION_FIELDS[access]) as unknown as RecruitmentCardProjection);
+      const allowed = modern && access !== 'NONE'
+        ? [...RECRUITMENT_PROJECTION_FIELDS[access], ...V2_CONTEXT_FIELDS, ...(access === 'FULL' || access === 'PUBLIC' ? ['court'] : [])]
+        : RECRUITMENT_PROJECTION_FIELDS[access];
+      result.set(Number(row.post_id), pickFields(candidate, allowed) as unknown as RecruitmentCardProjection);
     }
     return result;
   }

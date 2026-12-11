@@ -167,13 +167,14 @@ export const matchmakingService = {
 
   async respondInvitation(
     invitationId: number,
-    decision: 'ACCEPTED' | 'DECLINED'
+    decision: 'ACCEPTED' | 'DECLINED',
+    expectedVersion?: number
   ): Promise<{ invitationId: number; requestId: number; status: string; matchId: number | null }> {
     const response = await httpClient<{
       data: { invitationId: number; requestId: number; status: string; matchId: number | null };
     }>(`/api/v1/matchmaking-invitations/${invitationId}`, {
       method: 'PUT',
-      body: JSON.stringify({ decision }),
+      body: JSON.stringify({ decision, expectedVersion }),
     });
     return response.data;
   },

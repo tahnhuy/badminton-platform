@@ -1,3 +1,5 @@
+import { isRecruitmentOpen, isFull } from './recruitment-state';
+import { assertRecruitmentTermsVersion, recruitmentFeeMembershipService } from './RecruitmentFeeMembershipService';
 import { and, eq, inArray, lte } from 'drizzle-orm';
 import { db, matchmakingInvitations } from '../../db';
 import { AppError, NotFoundError } from '../../errors/AppError';
@@ -18,7 +20,7 @@ const expired = () => conflict('MATCHMAKING_APPLICATION_EXPIRED', 'Đơn xin tha
 const notPending = () => conflict('MATCHMAKING_APPLICATION_NOT_PENDING', 'Đơn xin tham gia đã được xử lý hoặc đã đóng');
 
 export class ApplicationService {
-  async create(playerId: number, requestId: number) {
+  async create(playerId: number, requestId: number, expectedVersion?: number) {
     const config = await matchmakingConfig.get();
     if (!config.enabled) throw conflict('MATCHMAKING_DISABLED', 'Tính năng tìm kèo đang tạm khóa');
     const snapshot = await repository.findRequestById(requestId);
@@ -37,10 +39,11 @@ export class ApplicationService {
         if (await isBlockedEitherWay(playerId, request.playerId, tx)) throw conflict('MATCHMAKING_ACTION_NOT_AVAILABLE', 'Không thể thực hiện thao tác này');
         if (!(await postContentPort.isVisible(request.postId, playerId, tx))) throw requestNotFound();
         const now = new Date();
-        if (request.status === 'MATCHED') throw conflict('MATCHMAKING_REQUEST_FULL', 'Kèo đã chốt danh sách');
-        if (request.status !== 'OPEN' || request.startAt <= now || (request.expiresAt && request.expiresAt <= now)) {
+        if (request.status === 'MATCHED' && !isRecruitmentOpen(request, now)) throw conflict('MATCHMAKING_REQUEST_FULL', 'Kèo đã chốt danh sách');
+        if (!isRecruitmentOpen(request, now)) {
           throw conflict('MATCHMAKING_REQUEST_NOT_OPEN', 'Kèo không còn nhận người chơi');
         }
+        assertRecruitmentTermsVersion(request, expectedVersion);
         const applicant = await repository.findInviteeProfile(playerId, tx);
         if (!applicant || applicant.role !== 'PLAYER' || applicant.deletedAt) throw notFound();
         // Expire only this player's stale row, with explicit ascending rank-40 locks.
@@ -57,12 +60,13 @@ export class ApplicationService {
         if (members.some((member: { playerId: number }) => member.playerId === playerId) || await repository.findPendingInvitation(requestId, playerId, tx)) {
           throw conflict('MATCHMAKING_ALREADY_ACTIVE', 'Bạn đã có lời mời hoặc yêu cầu tham gia còn hiệu lực cho kèo này');
         }
-        if (1 + request.companionCount + members.length >= request.capacity) throw conflict('MATCHMAKING_REQUEST_FULL', 'Kèo đã đủ người');
+        if (isFull(request, members.length)) throw conflict('MATCHMAKING_REQUEST_FULL', 'Kèo đã đủ người');
         if (await repository.hasOverlappingCommitment(playerId, request.startAt, addMinutes(request.startAt, request.durationMinutes), request.id, tx)) {
           throw conflict('MATCHMAKING_SCHEDULE_CONFLICT', 'Bạn đã có lịch chơi trùng với khung giờ này');
         }
         const expiresAt = minInstant(minInstant(addMinutes(now, config.applicationTimeoutMinutes), request.startAt), request.expiresAt ?? request.startAt);
         const inserted = await repository.insertInvitation({ requestId, playerId, createdBy: playerId, kind: 'APPLY', expiresAt }, tx);
+        await recruitmentFeeMembershipService.quote(request, inserted.id, playerId, tx);
         await notify.applicationReceived(tx, requestId, inserted.id, request.playerId);
         return inserted.id;
       });
@@ -107,7 +111,7 @@ export class ApplicationService {
       if (row.status === target) return { id, requestId: row.requestId, status: target, matchId: null };
       this.assertPendingApplication(row);
       const now = new Date();
-      if (row.expiresAt <= now || request.startAt <= now || request.status !== 'OPEN' || (request.expiresAt && request.expiresAt <= now)) {
+      if (row.expiresAt <= now || !isRecruitmentOpen(request, now)) {
         const closed = request.status === 'MATCHED' || request.status === 'CANCELLED';
         await repository.updateInvitationStatus(id, closed ? 'CANCELLED' : 'EXPIRED', null, 'PENDING', tx,
           closed ? { closeReason: 'RECRUITMENT_CLOSED' } : {});
