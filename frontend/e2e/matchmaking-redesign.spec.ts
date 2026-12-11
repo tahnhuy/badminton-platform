@@ -33,9 +33,9 @@ for (const width of [390, 1280]) test(`new composer ${width}: Vietnamese, no cap
   await expect(dialog.getByRole('button', { name: /^Đơn|^Đôi|^Giao lưu/ })).toHaveCount(0);
   await expect(dialog).not.toContainText(/booking|split bill|slot/i);
   await expect(dialog.getByText('Tuyển thêm 3 người')).toBeVisible();
-  await expect(dialog.getByText('Thu tiền: Chủ tự thu trực tiếp', { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel('Hình thức thu')).toContainText('Chủ kèo tự thu trực tiếp');
   await expect(dialog.getByLabel(/Phụ thu|Điều kiện phụ thu/)).toHaveCount(0);
-  await expect(dialog.getByLabel('Hình thức thu')).not.toBeVisible();
+  await expect(dialog.getByLabel('Hình thức thu')).toBeVisible();
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect(dialog.getByRole('alert')).toBeVisible();
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
@@ -354,9 +354,9 @@ test('posting without a known price needs no advance calculation and wallet coll
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => submissions.length).toBe(1);
   expect(submissions[0].recruitment).toMatchObject({ feeModel: 'ACTUAL', baseFee: null, precollect: null, collectionMethod: 'DIRECT', surchargeMax: null, surchargeCondition: null });
-  await dialog.locator('summary').filter({ hasText: /^Thu tiền:/ }).click();
+  await expect(dialog.getByLabel('Hình thức thu')).toBeVisible();
   await chooseSelectOption(dialog.getByLabel('Hình thức thu'), 'WALLET');
-  await expect(dialog.locator('summary')).toHaveText('Thu tiền: Qua ví khi chốt');
+  await expect(dialog.getByLabel('Hình thức thu')).toContainText('Thu qua ví khi chốt');
   await expect(dialog.getByText(/Ví chưa đủ vẫn giữ suất/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => submissions.length).toBe(2);
@@ -580,7 +580,6 @@ test('real API: a displayed and confirmed estimate is charged once after host cl
     await chooseSelectOption(form.getByLabel('Cách tính phí'), 'ACTUAL');
     await form.getByLabel('Tính khoản thu trước (tùy chọn)').check(); await form.getByLabel('Tiền sân dự kiến (đồng)').fill('140000');
     await form.getByLabel('Số người chia, gồm cả chủ').fill('2');
-    await form.locator('summary').filter({ hasText: /^Thu tiền:/ }).click();
     await chooseSelectOption(form.getByLabel('Hình thức thu'), 'WALLET');
     await form.getByRole('button', { name: 'Đăng tìm người' }).click();
     await expect(hostPage).toHaveURL(/\/posts\/\d+$/); const postId = Number(hostPage.url().split('/').at(-1));
