@@ -113,6 +113,7 @@
     "src/features/matchmaking/pages/MatchmakingActivityPage.tsx",
     "src/features/matchmaking/components/MatchDiscoveryFilters.tsx",
     "src/features/matchmaking/components/MatchDiscoveryCard.tsx",
+    "src/features/matchmaking/components/DiscoveryHero.tsx",
     "src/features/matchmaking/components/MatchPostCard.tsx",
     "src/features/matchmaking/components/MatchPostMenu.tsx",
     "src/features/matchmaking/components/RequestListCard.tsx",

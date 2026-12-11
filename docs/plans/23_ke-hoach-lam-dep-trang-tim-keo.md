@@ -111,8 +111,8 @@ Thực hiện tuần tự theo ủy quyền mới. Mỗi giai đoạn kiểm tra
 | Giai đoạn | Trạng thái | Bằng chứng/bản Git |
 |---|---|---|
 | 1 — Đặc tả | DONE | Kiểm kê consumer, đặc tả và review trước sửa; commit tài liệu giai đoạn 1 |
-| 2 — Khung/đầu trang/lọc | IN_PROGRESS | Chưa kiểm chứng |
-| 3 — Thẻ/ảnh | NOT_STARTED | Chưa triển khai |
+| 2 — Khung/đầu trang/lọc | DONE | Build/lint, 14 ca danh sách; API local thật ở 390/768/1280/1440px, đã xem ảnh |
+| 3 — Thẻ/ảnh | IN_PROGRESS | Đang triển khai |
 | 4 — Đa thiết bị/trạng thái/hiệu ứng | NOT_STARTED | Chưa triển khai |
 | 5 — Review/bàn giao | NOT_STARTED | Chưa triển khai |
 

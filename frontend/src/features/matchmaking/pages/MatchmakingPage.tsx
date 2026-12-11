@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, Plus, RefreshCw, RotateCcw, SearchX } from 'lucide-react';
-import { PageContainer, PageHeader } from '@/components/common/page-layout';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { ClipboardList, RefreshCw, RotateCcw, SearchX } from 'lucide-react';
+import { PageContainer } from '@/components/common/page-layout';
 import { EmptyState } from '@/components/common/empty-state';
 import { Pagination } from '@/components/common/pagination';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { PostComposer } from '../../social/components/PostComposer';
 import { Notice } from '../../social/components/SocialUi';
 import { MatchDiscoveryCard } from '../components/MatchDiscoveryCard';
 import { MatchDiscoveryFilters, type DiscoveryFilters } from '../components/MatchDiscoveryFilters';
+import { DiscoveryHero } from '../components/DiscoveryHero';
 
 const FILTER_KEYS = ['date', 'timeFrom', 'timeTo', 'city', 'ward', 'district', 'skillLevelId', 'hasOpenSlots', 'includeEnded', 'sort'];
 const FILTER_DEFAULTS: DiscoveryFilters = { hasOpenSlots: 'true', includeEnded: 'false' };
@@ -68,16 +69,13 @@ function MatchDiscovery() {
   const hasFilters = Object.entries(filters).some(([key, value]) => key !== 'sort' && value && value !== FILTER_DEFAULTS[key]);
   const reloading = feed.loading || feed.refreshing;
 
-  return <PageContainer className="max-w-275">
-    <PageHeader title="Tìm bạn chơi" description="Một lời hẹn hợp lịch, thêm những người bạn cùng đam mê." actions={<>
-      <Button asChild variant="outline" className="h-11"><Link to="/matchmaking/activity">Kèo của tôi</Link></Button>
-      <Button type="button" className="h-11" onClick={() => setComposer(true)}><Plus aria-hidden="true" />Tìm đồng đội</Button>
-    </>} />
-    <div className="flex flex-col gap-4">
-      <section aria-label="Bộ lọc kèo"><MatchDiscoveryFilters value={filters} skills={skills.data?.data ?? []} onApply={apply} /></section>
+  return <PageContainer className="max-w-320 gap-0 pt-5 sm:pt-6">
+    <DiscoveryHero onCreate={() => setComposer(true)} />
+    <div className="relative z-10 -mt-5 flex flex-col gap-5">
+      <section aria-label="Bộ lọc kèo" className="mx-2 sm:mx-5"><MatchDiscoveryFilters value={filters} skills={skills.data?.data ?? []} onApply={apply} /></section>
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2"><p className="text-sm text-muted-foreground" aria-live="polite">{feed.error ? 'Chưa tải được danh sách' : meta ? `${meta.total} ${filters.hasOpenSlots === 'true' ? 'buổi còn tuyển' : 'buổi phù hợp'}` : 'Đang tải kèo…'}</p>
+          <div className="flex flex-wrap items-center gap-2"><p className="text-sm font-semibold text-foreground" aria-live="polite">{feed.error ? 'Chưa tải được danh sách' : meta ? `${meta.total} ${filters.hasOpenSlots === 'true' ? 'buổi còn tuyển' : 'buổi phù hợp'}` : 'Đang tải kèo…'}</p>
             {hasFilters && <Button type="button" variant="ghost" className="min-h-11 text-xs text-muted-foreground" onClick={() => apply({ hasOpenSlots: 'true', sort: filters.sort ?? 'upcoming' })}><RotateCcw aria-hidden="true" />Xóa bộ lọc</Button>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
