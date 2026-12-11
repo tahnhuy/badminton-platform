@@ -12,6 +12,8 @@
 
 ## 1. Trạng thái hiện tại
 
+**Đợt riêng 12/12/2026 — Tìm kèo:** IN_PROGRESS theo [kế hoạch làm đẹp](../../../plans/23_ke-hoach-lam-dep-trang-tim-keo.md), [review trước sửa](reviews/matchmaking-discovery-visual.md). Người dùng cho làm UI trước, thay cơ chế tự thu ví để xử lý sau. Chỉ local, commit từng giai đoạn, chưa push; không thay trạng thái các đợt lịch sử.
+
 Có **29 mục**: **29 DONE** (D24 theo yêu cầu riêng của người dùng 27/11, chưa commit). Đây là số đợt, không phải số màn hình hay tỷ lệ hoàn thiện sản phẩm.
 
 | Đợt | Trạng thái | Nội dung / bước còn lại |

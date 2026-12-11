@@ -1,9 +1,9 @@
 # Kế hoạch làm đẹp trang Tìm kèo từ ảnh tham khảo
 
 - Ngày lập: **12/12/2026**, giờ Việt Nam.
-- Trạng thái: **DRAFT — đã lập kế hoạch, chờ người dùng kiểm thử logic; chưa triển khai giao diện.**
-- Nhánh làm việc hiện tại: `feat/matchmaking-post-simplification`; mốc mã trước đợt này: `936634c`.
-- Yêu cầu mới nhất: trước mắt người dùng kiểm thử chức năng/nghiệp vụ, có thể còn điều chỉnh. Không dùng ủy quyền phát triển ở các đợt trước để tự bắt đầu đợt giao diện này.
+- Trạng thái: **ĐƯỢC NGƯỜI DÙNG CHO TRIỂN KHAI 12/12/2026 — giai đoạn 1 hoàn tất, đang làm giao diện theo từng giai đoạn.**
+- Nhánh làm việc hiện tại: `feat/matchmaking-discovery-ui`; kế thừa mốc kế hoạch `b88bbae`. Đã fetch/pull develop `dae14b0` bằng fast-forward; remote chưa chứa 11 commit local nên nhánh mới giữ cả các sửa đã kiểm thử, không bỏ chúng hoặc sửa lịch sử develop.
+- Yêu cầu mới nhất: **làm giao diện trước** theo kế hoạch này. Người dùng không muốn tự trừ ví; yêu cầu thu tiền được ghi nhận để đặc tả/sửa ở đợt riêng sau, chưa thay code thu phí trong đợt giao diện.
 - Chỉ làm local. Sau khi được cho tiếp tục: thực hiện tuần tự, kiểm tra/review và commit từng giai đoạn; không yêu cầu duyệt lại các bước thường lệ. Hỏi khi phát sinh quyết định mới. Chỉ push khi người dùng đồng ý rõ ràng sau kiểm thử.
 - Ảnh người dùng gửi là **tham khảo thẩm mỹ**, không phải thiết kế bắt buộc. Chữ, số liệu, trạng thái và chức năng trong ảnh không tự trở thành yêu cầu.
 
@@ -14,7 +14,7 @@
 - Giao diện, thành phần dùng chung, màu/chữ/bo góc: [frontend.md](../architecture/frontend.md); công nghệ tại [tech-stack.md](../architecture/tech-stack.md).
 - Kịch bản nghiệp vụ hiện tại: [kiểm thử và bàn giao local](23_kiem-thu-va-ban-giao.md). Giữ nguyên ghi chú riêng `split-bill-manual.md` và tệp kiểm thử riêng của người dùng.
 
-Tài liệu này là kế hoạch công việc và tiêu chí đánh giá. Chưa phải đặc tả giao diện được đánh dấu Ready. Khi người dùng cho triển khai, cập nhật đúng PRD/Tech Design đối với cách trình bày được chốt; thay đổi nghiệp vụ nếu có phải được xác nhận riêng.
+Tài liệu này là kế hoạch công việc và tiêu chí đánh giá. Người dùng đã cho triển khai theo hướng đề xuất; đặc tả trình bày được ghi ở PRD §16.17/Tech Design §25.20. Thay đổi nghiệp vụ phải được xử lý riêng; phần thu ví hiện tại chưa được thay thế bằng quy trình mới.
 
 **Phạm vi chính:** `/matchmaking` — phần đầu trang, bộ lọc, hàng kết quả/sắp xếp/tải lại, thẻ trong danh sách, phân trang và các trạng thái tải/rỗng/lỗi. Đường mở form, chi tiết, quản lý và thao tác menu giữ nguyên.
 
@@ -84,7 +84,7 @@ Thứ tự đọc: **phần đầu trang → bộ lọc → số kết quả/s�
 
 ## 4. Giai đoạn 0 — người dùng kiểm thử logic trước
 
-**Trạng thái hiện tại: CHỜ NGƯỜI DÙNG KIỂM THỬ.** Chưa bắt đầu 5 giai đoạn giao diện bên dưới. Đây là ưu tiên mới nhất của người dùng, không phải một kết luận rằng nghiệp vụ đã hoàn tất nghiệm thu.
+**Cập nhật 12/12/2026:** người dùng cho làm giao diện trước, thu tiền sửa riêng sau. Phần kiểm thử bên dưới vẫn là lộ trình nghiệm thu nghiệp vụ, không chặn đợt giao diện và không được coi là đã đạt toàn bộ.
 
 Ưu tiên kiểm tra theo [bàn giao local](23_kiem-thu-va-ban-giao.md); bảng sau là lộ trình thử gọn, không thay thế quy tắc ở PRD:
 
@@ -106,7 +106,15 @@ Thứ tự đọc: **phần đầu trang → bộ lọc → số kết quả/s�
 
 ## 5. Năm giai đoạn triển khai giao diện dự kiến
 
-Tất cả đang ở trạng thái **CHƯA BẮT ĐẦU**. Mỗi giai đoạn chỉ commit khi phần việc của nó đã kiểm tra và review đạt. Không dùng kết quả 88 ca đã chạy ở đợt sửa điều hướng làm bằng chứng cho giao diện mới chưa được viết.
+Thực hiện tuần tự theo ủy quyền mới. Mỗi giai đoạn kiểm tra/review rồi commit local; không dùng 88 ca lịch sử làm bằng chứng cho mã mới.
+
+| Giai đoạn | Trạng thái | Bằng chứng/bản Git |
+|---|---|---|
+| 1 — Đặc tả | DONE | Kiểm kê consumer, đặc tả và review trước sửa; commit tài liệu giai đoạn 1 |
+| 2 — Khung/đầu trang/lọc | IN_PROGRESS | Chưa kiểm chứng |
+| 3 — Thẻ/ảnh | NOT_STARTED | Chưa triển khai |
+| 4 — Đa thiết bị/trạng thái/hiệu ứng | NOT_STARTED | Chưa triển khai |
+| 5 — Review/bàn giao | NOT_STARTED | Chưa triển khai |
 
 ### Giai đoạn 1 — chốt cấu trúc và đặc tả trình bày
 
@@ -189,6 +197,6 @@ Danh sách trên là dự kiến, không phải quyền sửa mọi tệp dùng 
 
 **Ngay lúc lập tài liệu:** chỉ ghi kế hoạch và mốc tham chiếu; không sửa mã, chạy DB/seed, thêm thư viện hoặc bắt đầu tạo giao diện.
 
-**Tiếp theo trước mắt:** người dùng kiểm thử logic; ghi nhận yêu cầu đổi, giải thích phương án và chỉ sửa nghiệp vụ sau khi được xác nhận. Kết quả thử có thể làm thay đổi kế hoạch này.
+**Đang thực hiện theo yêu cầu mới:** giao diện trước; yêu cầu bỏ tự trừ ví được ghi nhận nhưng chưa triển khai. Không gọi chốt/thu/hoàn trong kiểm tra local chỉ đọc của đợt này.
 
 Những vấn đề phải hỏi nếu phát sinh: đổi quyền/hành động; đổi cách thu/hiển thị nghĩa vụ tiền; thêm tiêu chí lọc hoặc nhóm dữ liệu mới; đổi nhãn chức năng chưa được thống nhất; thay nguồn ảnh hoặc thêm phụ thuộc vượt công cụ hiện có. Các lựa chọn thông thường về căn lề/khoảng cách trong đặc tả đã duyệt được xử lý khi triển khai, không tạo thêm vòng duyệt thường lệ.

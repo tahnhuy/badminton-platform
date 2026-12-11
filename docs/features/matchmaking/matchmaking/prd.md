@@ -699,3 +699,9 @@ Giờ bắt đầu/kết thúc trong form tạo và giờ bắt đầu trong for
 Bỏ ô chọn ba loại sân trong form tạo và Cập nhật sân. Mặc định người đăng chọn khu vực và có một ô Tên sân hoặc địa chỉ (nếu có); để trống vẫn đăng được khi đã có khu vực. Nút Chọn sân đã đặt trên hệ thống mở trực tiếp danh sách tìm kiếm/cuộn tự tải. Đóng danh sách khi chưa chọn không đổi dữ liệu hoặc khóa trường.
 
 Chọn một lịch trong form tạo mới tự điền ngày/giờ/khu vực từ sân và hiện thẻ tên sân, địa chỉ, lịch, khu vực, thao tác Đổi lịch/Bỏ liên kết. Chỉ khi có liên kết mới khóa lịch và dùng khu vực từ sân. Bỏ liên kết không hủy đặt sân, giữ ngày giờ/khu vực đang có và nội dung nhập tay trước đó để chỉnh tiếp. Phí tham gia vẫn riêng. Cập nhật sân giữ quyền/phiên bản, lịch/khu vực hiện hành và các điều kiện của lịch sân; không mở thêm quyền đổi lịch hoặc khu vực. Lịch cũ và thông tin tên/địa chỉ cũ được giữ khi không sửa.
+
+### 16.17. Làm đẹp trang danh sách — người dùng cho triển khai 12/12/2026
+
+Theo kế hoạch làm đẹp từ ảnh tham khảo: phần đầu trang có minh họa cầu lông, giữ Tìm bạn chơi/Tìm đồng đội/Kèo của tôi; bộ lọc và hàng kết quả gọn, giữ cách áp dụng/URL hiện tại. Thẻ danh sách riêng ưu tiên ảnh bài, tên/lịch/địa điểm/trình/số tuyển, giá và hành động theo quyền; máy tính dạng ngang, điện thoại xuống dòng. Không ảnh thì dùng minh họa biểu tượng, không giả ảnh sân; trạng thái tải/rỗng/lỗi và giảm chuyển động được xử lý. Không thêm số liệu, bộ lọc đơn/đôi, gợi ý, tuyển gấp, lịch thống kê hoặc tham gia nhanh từ ảnh mẫu. Trang chi tiết và nghiệp vụ giữ nguyên.
+
+**Yêu cầu thu tiền mới, làm sau:** người dùng không muốn hệ thống tự trừ ví; đã yêu cầu ưu tiên UI rồi mới sửa phần đó. Cơ chế thu hiện hành chưa được thay trong đợt này. Quy trình thay thế và tác động tới các khoản đang chờ cần được đặc tả riêng trước khi triển khai; không coi UI mới là đã bỏ tự thu.
