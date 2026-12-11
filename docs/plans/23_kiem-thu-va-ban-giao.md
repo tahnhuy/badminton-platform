@@ -238,3 +238,20 @@ Thử thủ công: (1) chọn khu vực, để địa điểm trống và đăng
 88/88 ca giao diện, build/lint/check:ui đạt; 4 ca mới có mở trực tiếp, tải lại, lịch sử trình duyệt, chờ/lỗi/thử lại và 390/1280px. Local thật xác nhận bài 143 chọn Tìm đối thủ và bài FREE chọn Cộng đồng ở cả hai kích thước; chỉ đăng nhập/đăng xuất phiên thử riêng, không ghi nội dung hoặc tài chính. Kế hoạch §32, Tech Design §25.19 và frontend.md ghi quy tắc; chưa push.
 
 Thử thủ công: mở `/posts/143` hoặc một bài tuyển người từ danh sách → Tìm đối thủ sáng; tải lại vẫn đúng. Mở bài chia sẻ → Cộng đồng sáng. Dùng Quay lại/Tiến tới trên trình duyệt và thử ở điện thoại; chỉ một tab được đánh dấu sau khi tải xong bài.
+
+## Giao diện danh sách Tìm bạn chơi — 12/12/2026
+
+Nhánh local `feat/matchmaking-discovery-ui`, theo [kế hoạch giao diện](23_ke-hoach-lam-dep-trang-tim-keo.md). Phần đầu trang có minh họa sân/cầu, bộ lọc nổi nhẹ; thẻ V2 ngang trên máy tính và xuống dòng trên điện thoại, có ảnh bài hoặc biểu tượng khi chưa có ảnh. Lịch/địa điểm/trình/số tuyển/phí được phân cấp rõ. Đường xem/quản lý, menu, form và chi tiết giữ nguyên. Khung chờ theo thẻ, tải lại có trạng thái và trả focus bàn phím khi phù hợp; hỗ trợ chữ lớn và giảm chuyển động.
+
+**Phạm vi thu tiền:** yêu cầu không tự trừ ví được ghi nhận nhưng làm sau theo chỉ đạo mới. Giao diện này chưa thay cơ chế chốt/thu/hoàn; không coi việc hoàn tất UI là nghiệm thu quy trình thu tiền mới.
+
+Kiểm thử tay đề nghị:
+
+1. Mở `/matchmaking`, kiểm tra tiêu đề, hai nút chính và bộ lọc ở máy tính/điện thoại. Nếu dữ liệu local chỉ có kèo đã qua giờ, kết quả mặc định rỗng là đúng; trong Ngày giờ bỏ Chỉ kèo còn chỗ và bật Bao gồm kèo đã kết thúc để xem bài cũ. Không cần chạy lại seed.
+2. Chọn khu vực/trình độ, đổi Sắp diễn ra/Mới đăng, tải lại và xóa lọc. Kiểm tra URL, kết quả và trạng thái tải; ngày giờ chỉ áp dụng sau xác nhận, Esc giữ lựa chọn trước đó.
+3. Xem thẻ có/không ảnh, tên dài và ba kiểu phí: cố định, chia thực tế chưa biết tiền, chia thực tế có thu trước. Khoản thu trước phải được ghi riêng, không được hiểu là phí cuối. Số còn tuyển không tính chủ.
+4. Dùng tài khoản chủ và tài khoản khác: nút xem/quản lý phải tới đúng trang; menu sửa/xóa/báo cáo đúng quyền. Mở chi tiết rồi quay lại, tab Tìm đối thủ vẫn đúng. Bài chia sẻ Cộng đồng giữ nguyên giao diện và tab.
+5. Bấm Tìm đồng đội mở form hiện có; thử chọn khu vực hoặc sân đã đặt, kiểm tra tự điền/khóa và bỏ liên kết như trước. Đóng form không gửi bài. Đây là kiểm tra lối vào form, không yêu cầu chốt hoặc thu tiền.
+6. Thử 390/768/1280/1440px, phóng chữ lớn và dùng bàn phím. Không có tràn ngang, nút xem/menu bấm được; thử Tải lại bằng Enter và đóng hộp ngày giờ bằng Esc. Bật giảm chuyển động để kiểm tra giao diện tĩnh.
+
+Kiểm chứng cuối: 99/99 ca giao diện mô phỏng trên bốn tệp đạt; build/lint/check:ui 369 tệp đạt. Bộ UI_ONLY không chạy backend hoặc reset DB. Chưa chạy lại kiểm thử nghiệp vụ backend trong đợt chỉ sửa trình bày này; còn cảnh báo lint/bundle sẵn có ngoài phạm vi. Đã kiểm tra API local thật qua đăng nhập/đọc danh sách/mở rồi đóng form; ở chế độ xem kèo đã kết thúc có một bài thật kèm ảnh. Đã xem ảnh 390/768/1280px và kiểm tra 1440px; không gửi bài, tạo/hủy đặt sân hay ghi giao dịch. Các trạng thái biên dùng API mô phỏng, không seed/reset dữ liệu. Tài liệu riêng của người dùng không bị sửa; log/ảnh nằm ngoài Git.

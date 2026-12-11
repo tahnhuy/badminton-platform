@@ -1240,4 +1240,12 @@ Kiểm chứng: 4 ca điều hướng mới đạt, rồi bộ hồi quy đầy 
 
 Người dùng yêu cầu kế hoạch chi tiết, trước mắt tiếp tục kiểm thử chức năng/nghiệp vụ. Đã ghi [kế hoạch riêng của đợt giao diện](23_ke-hoach-lam-dep-trang-tim-keo.md): mốc kiểm thử logic trước, sau đó 5 giai đoạn dự kiến gồm chốt đặc tả, phần đầu trang/bộ lọc, thẻ gọn/hình ảnh, hiển thị đa thiết bị/hiệu ứng/trạng thái, kiểm tra/bàn giao. Ảnh chỉ định hướng thẩm mỹ, số liệu/chức năng minh họa không phải yêu cầu. Giữ nghiệp vụ hiện có và các trang ngoài danh sách theo phạm vi bảo vệ.
 
-**Trạng thái: đã lập kế hoạch, chưa duyệt triển khai giao diện.** Không đánh dấu Ready hoặc tự bắt đầu theo ủy quyền của đợt cũ. Chưa sửa mã, DB, seed hoặc thêm phụ thuộc trong lượt lập kế hoạch này; chỉ cập nhật tài liệu và commit local, chưa push.
+**Trạng thái tại thời điểm lập kế hoạch: đã lập, chưa duyệt triển khai giao diện.** Xem yêu cầu triển khai mới và kết quả tại §34 bên dưới. Không đánh dấu Ready hoặc tự bắt đầu theo ủy quyền của đợt cũ. Chưa sửa mã, DB, seed hoặc thêm phụ thuộc trong lượt lập kế hoạch này; chỉ cập nhật tài liệu và commit local, chưa push.
+
+## 34. Triển khai giao diện danh sách từ ảnh tham khảo — 12/12/2026
+
+Người dùng cho làm giao diện trước, yêu cầu bỏ tự trừ ví xử lý sau. Đã pull `develop` bằng fast-forward: remote ở `dae14b0`, chưa có 11 commit local tại `b88bbae`. Tạo `feat/matchmaking-discovery-ui` và giữ các commit đó bằng fast-forward từ nhánh cũ, không bỏ mã đã kiểm thử hoặc sửa lịch sử develop. Không có conflict.
+
+Đã làm phần đầu trang xanh nhẹ với đồ họa cầu lông hiện có; bộ lọc cân đối; thẻ discovery V2 riêng có ảnh đầu bài hoặc minh họa biểu tượng, lịch/địa điểm/trình/số tuyển, phí và nút xem/quản lý rõ. Giữ nhãn Tìm bạn chơi/Tìm đồng đội/Kèo của tôi. Bản chi tiết vẫn dùng ModernRecruitmentCard; nhánh legacy, menu và các consumer khác giữ nguyên. Khung chờ theo bố cục thẻ, nội dung dài xuống dòng, chuyển động đầu trang ngắn và tắt khi giảm chuyển động. Nút tải lại trả focus khi người dùng bàn phím chưa chuyển sang điều khiển khác, giữ nguyên khóa nút/request khi đang tải.
+
+Các giai đoạn 1–4 đã commit: `6cb8b31`, `8679f2a`, `a806622`, `04ceb27`. Giai đoạn 5 hoàn tất: 99/99 ca giao diện mô phỏng, build/lint/check:ui 369 tệp đạt; API local thật và bố cục bốn kích thước đã được kiểm tra. Kết quả và nghiệm thu xem [kế hoạch giao diện](23_ke-hoach-lam-dep-trang-tim-keo.md) và [bàn giao](23_kiem-thu-va-ban-giao.md). Đợt này không sửa backend/API/DB, seed, dữ liệu hoặc thêm thư viện. Không thay cơ chế tự thu ví; không được hiểu UI mới là đã bỏ tự trừ. Chưa push hoặc thao tác máy chủ.

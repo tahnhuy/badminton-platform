@@ -1,7 +1,7 @@
 # Kế hoạch làm đẹp trang Tìm kèo từ ảnh tham khảo
 
 - Ngày lập: **12/12/2026**, giờ Việt Nam.
-- Trạng thái: **ĐƯỢC NGƯỜI DÙNG CHO TRIỂN KHAI 12/12/2026 — giai đoạn 1 hoàn tất, đang làm giao diện theo từng giai đoạn.**
+- Trạng thái: **ĐƯỢC NGƯỜI DÙNG CHO TRIỂN KHAI 12/12/2026 — hoàn tất kỹ thuật cả 5 giai đoạn, chờ người dùng kiểm thử local; chưa push.**
 - Nhánh làm việc hiện tại: `feat/matchmaking-discovery-ui`; kế thừa mốc kế hoạch `b88bbae`. Đã fetch/pull develop `dae14b0` bằng fast-forward; remote chưa chứa 11 commit local nên nhánh mới giữ cả các sửa đã kiểm thử, không bỏ chúng hoặc sửa lịch sử develop.
 - Yêu cầu mới nhất: **làm giao diện trước** theo kế hoạch này. Người dùng không muốn tự trừ ví; yêu cầu thu tiền được ghi nhận để đặc tả/sửa ở đợt riêng sau, chưa thay code thu phí trong đợt giao diện.
 - Chỉ làm local. Sau khi được cho tiếp tục: thực hiện tuần tự, kiểm tra/review và commit từng giai đoạn; không yêu cầu duyệt lại các bước thường lệ. Hỏi khi phát sinh quyết định mới. Chỉ push khi người dùng đồng ý rõ ràng sau kiểm thử.
@@ -110,11 +110,11 @@ Thực hiện tuần tự theo ủy quyền mới. Mỗi giai đoạn kiểm tra
 
 | Giai đoạn | Trạng thái | Bằng chứng/bản Git |
 |---|---|---|
-| 1 — Đặc tả | DONE | Kiểm kê consumer, đặc tả và review trước sửa; commit tài liệu giai đoạn 1 |
-| 2 — Khung/đầu trang/lọc | DONE | Build/lint, 14 ca danh sách; API local thật ở 390/768/1280/1440px, đã xem ảnh |
-| 3 — Thẻ/ảnh | DONE | Build/lint đạt; 25 ca hồi quy ban đầu và 4 ca ảnh/phí bổ sung đạt; đã xem thẻ 390/1280px. Giữ nguyên consumer chi tiết/menu |
-| 4 — Đa thiết bị/trạng thái/hiệu ứng | DONE | Build/lint, 25 ca danh sách đạt; 390/768/1280/1440px, chữ lớn, giảm chuyển động, khung chờ/rỗng/lỗi/thử lại, phân trang. API thật có bài cũ và ảnh đã được xem |
-| 5 — Review/bàn giao | IN_PROGRESS | Chạy hồi quy toàn bộ và hoàn thiện bàn giao |
+| 1 — Đặc tả | DONE | `6cb8b31`: kiểm kê consumer, đặc tả và review trước sửa |
+| 2 — Khung/đầu trang/lọc | DONE | `8679f2a`: build/lint, 14 ca danh sách; API local thật ở 390/768/1280/1440px, đã xem ảnh |
+| 3 — Thẻ/ảnh | DONE | `a806622`: build/lint; 25 ca hồi quy ban đầu và 4 ca ảnh/phí bổ sung đạt; đã xem thẻ 390/1280px. Giữ nguyên consumer chi tiết/menu |
+| 4 — Đa thiết bị/trạng thái/hiệu ứng | DONE | `04ceb27`: build/lint, 25 ca danh sách đạt; 390/768/1280/1440px, chữ lớn, giảm chuyển động, khung chờ/rỗng/lỗi/thử lại, phân trang. API thật có bài cũ và ảnh đã được xem |
+| 5 — Review/bàn giao | DONE | 99/99 ca giao diện mô phỏng đạt trên bốn tệp; build/lint/check:ui 369 tệp đạt. Đã review diff, API thật và bàn giao; commit tài liệu cuối đợt |
 
 ### Giai đoạn 1 — chốt cấu trúc và đặc tả trình bày
 
@@ -200,3 +200,9 @@ Danh sách trên là dự kiến, không phải quyền sửa mọi tệp dùng 
 **Đang thực hiện theo yêu cầu mới:** giao diện trước; yêu cầu bỏ tự trừ ví được ghi nhận nhưng chưa triển khai. Không gọi chốt/thu/hoàn trong kiểm tra local chỉ đọc của đợt này.
 
 Những vấn đề phải hỏi nếu phát sinh: đổi quyền/hành động; đổi cách thu/hiển thị nghĩa vụ tiền; thêm tiêu chí lọc hoặc nhóm dữ liệu mới; đổi nhãn chức năng chưa được thống nhất; thay nguồn ảnh hoặc thêm phụ thuộc vượt công cụ hiện có. Các lựa chọn thông thường về căn lề/khoảng cách trong đặc tả đã duyệt được xử lý khi triển khai, không tạo thêm vòng duyệt thường lệ.
+
+## 9. Kết quả bàn giao — 12/12/2026
+
+Hoàn tất năm giai đoạn tại local theo yêu cầu mới. Bộ hồi quy 99/99 ca đạt (bốn tệp Tìm người chơi/Cộng đồng, cấu hình UI_ONLY; không chạy backend/reset DB của bộ e2e). Build/lint/check:ui 369 tệp đạt; còn cảnh báo lint/bundle sẵn có ngoài phạm vi, không có lỗi chặn. API local thật được kiểm tra riêng với tài khoản sẵn có: danh sách mặc định rỗng đúng điều kiện, bật xem đã kết thúc có một bài thật kèm ảnh; lối vào form hoạt động, không ghi nội dung/tài chính. Đã xem bố cục 390/768/1280px, kiểm tra thêm 1440px; biên nội dung/phí/ảnh, nhiều trang và giảm chuyển động dùng API mô phỏng.
+
+Đã review thay đổi từ `b88bbae`: không có mã backend, API, thư viện hoặc DB thay đổi. Giữ consumer chi tiết/Cộng đồng, menu, quyền, form và nguồn dữ liệu. Log/ảnh chỉ ở `/tmp`; không commit kết quả chạy thử hoặc sửa ghi chú riêng. [Kịch bản người dùng kiểm thử](23_kiem-thu-va-ban-giao.md) nằm trong mục Giao diện danh sách Tìm bạn chơi ở cuối tài liệu bàn giao. Chưa push, chưa thao tác máy chủ. Cơ chế tự trừ ví vẫn cần sửa ở đợt nghiệp vụ sau; không phải kết quả đã triển khai của đợt UI này.
