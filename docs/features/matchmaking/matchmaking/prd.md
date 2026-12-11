@@ -1,5 +1,7 @@
 # Product Requirements Document (PRD) - Matchmaking (Ghép trận)
 
+> **Đợt thiết kế lại 10/12/2026 — Draft tại §16:** đã tổng hợp đầu ra giai đoạn 1 trên nhánh `feat/matchmaking-redesign`, theo C1–C43 của [kế hoạch 23](../../../plans/23_thiet-ke-lai-tim-keo.md). D1–D6 và D7a/D7b/D7c đã chốt; phần nghiệp vụ và thiết kế kỹ thuật đã được người dùng duyệt để bắt đầu giai đoạn 4. Giai đoạn 2 đã có bản mẫu tương tác để review tại §16.10; giai đoạn 3 đã có bản nháp tại Tech Design §25, bổ sung quyết định C41–C43 do người dùng chọn. MM-32 đã có mã và áp dụng cấu trúc giữ dữ liệu trên dev; các luồng chức năng mới đang triển khai, chưa dọn dữ liệu hoặc thay máy chủ.
+
 > Cập nhật được người dùng phê duyệt 2026-11-30: địa chỉ mới chọn tỉnh/thành → phường/xã từ danh mục, lưu mã, không nhập quận/huyện mới; quận/huyện cũ giữ tham khảo. Bộ lọc mới dùng mã tỉnh/phường; đề xuất lịch sử còn hiệu lực. Phần mô tả địa chỉ tự do/quận bắt buộc bên dưới được thay thế bởi `docs/features/platform/locations/tech-design.md` và phần Administrative locations của schema toàn cục.
 
 
@@ -413,3 +415,252 @@ No business decision remains open for this extension. The human owner approved i
 ## Ratings host alignment — approved 2026-10-15
 
 Ratings RT-05 composes the shared rating view into existing casual Match Details/History; Matchmaking retains ownership of those pages and casual-only list/detail endpoints. Ratings owns the component, rules and APIs. Do not move casual pages into `features/ratings/` or widen casual endpoints to serve Tournament Matches. Completed retained participants enable rating; cancelled/expired/withdrawn groups never do. After all targets are rated, retain a read-only viewing entry. Ratings-given history is a separate Player route (`/ratings/given`, RT-07). See Ratings PRD §15 and Tech Design §23 for approved behavior.
+
+## 16. Thiết kế lại Tìm kèo — đặc tả nghiệp vụ giai đoạn 1
+
+```text
+Status: Ready — người dùng duyệt ngày 10/12/2026 để triển khai giai đoạn 4 theo C1–C43; chưa dọn/xóa dữ liệu hoặc triển khai máy chủ
+Owner: PM / người dùng dự án
+Fulfills: PROJECT-BRIEF.md §3.2 Matchmaking, §7 Confirmed Business Decisions
+Decision source: docs/plans/23_thiet-ke-lai-tim-keo.md §7, C1–C43
+Stage: 4 — người dùng đã duyệt đặc tả và thiết kế ngày 10/12/2026, bắt đầu triển khai; chưa dọn dữ liệu hoặc triển khai máy chủ
+Branch: feat/matchmaking-redesign
+```
+
+### 16.1. Phạm vi và cách đọc
+
+Đây là nơi mô tả WHAT/WHY của đợt làm lại, không định nghĩa bảng dữ liệu, API, enum hoặc cách giữ tiền. Hướng đã xác nhận được ghi theo C; những đề xuất chưa được chọn phải giữ `[TBD]`. Các mô tả dưới đây không phải kết quả kiểm thử code mới.
+
+Mục tiêu: giúp người chơi tìm buổi chơi phù hợp và giúp chủ kèo tuyển người, tổ chức danh sách, thu phí thuận tiện, giảm đăng ký rồi không đi. Không bảo đảm người chơi sẽ đến, không thêm phạt/vắng/điểm uy tín hoặc trọng tài tranh chấp. Giữ Player/Court Owner/Admin và quyền chủ kèo theo ngữ cảnh, không thêm vai trò hệ thống mới.
+
+Hai nhu cầu cùng dùng mô hình tuyển thêm người, không tạo lại bộ chọn loại kèo bắt buộc:
+
+- **Vãng lai có giá công bố:** chủ có sân hoặc khu vực, lịch và **một mức phí chung/người/buổi**, phụ thu tối đa tùy chọn nếu có; tuyển thêm N người, thu qua ví hoặc trực tiếp. C33 đã bỏ giá nam–nữ; không thêm giới tính hồ sơ hoặc bước chọn mức giá theo giới.
+- **Tìm bạn chơi trước:** có lịch/khu vực, có thể chưa có sân/phí; gom người, thêm sân ở trong hoặc ngoài hệ thống, chia chi phí thực tế; chủ có thể dùng Split Bill để tính khoản thu trước nếu muốn.
+
+Nguồn sân, cách tính phí và hình thức thu là ba lựa chọn độc lập. Sân ngoài không bắt buộc có booking; booking có sẵn không tự quyết định mức phí hay cách thu. Một nhóm đã có sân vẫn có thể chia thực tế, không buộc giá cố định.
+
+**Thanh toán booking và thu người chơi — D7cA/C40:** trong luồng Tìm kèo mới, chủ thanh toán booking theo luồng bình thường của Booking, rồi thu người chơi bằng phí tham gia hoặc Split Bill mới. Không đưa thêm lựa chọn đặt sân và trừ ví đồng loạt cả nhóm của luồng cũ vào UI Tìm kèo mới. Giữ lịch sử chia tiền booking/giao dịch/hoàn cũ; cách chuyển đổi endpoint/consumer ở thiết kế kỹ thuật, không tự xóa dữ liệu hoặc đổi quyền trừ ví. Thanh toán sân ngoài vẫn do nhóm tự thu xếp; không bắt chủ phải đặt sân trên hệ thống để dùng thu phí.
+
+**Định hướng kết nối đã làm rõ ở C38:** người chơi có thể tự thống nhất/đặt sân ngoài và đi chơi dù không cập nhật sân lên web. Chi tiết sân là thông tin hỗ trợ, không phải bằng chứng bắt buộc để chốt, bắt đầu, kết thúc hoặc nhận tiền. Không tự hủy, tự hoàn hoặc giữ kèo chờ chủ xác nhận chỉ vì thiếu trường sân. Khu vực tìm người theo C3/C36 vẫn áp dụng; không bắt buộc người dùng chứng minh việc đi chơi qua booking hoặc ảnh/xác nhận sân.
+
+**Ranh giới:** không sửa trang/dữ liệu Cộng đồng, User, sân hoặc giải đấu để phục vụ đợt làm lại; không thay phong độ/thành tích giải. Chỉ ẩn gửi đánh giá sau trận mới và giữ lịch sử theo C4; việc khóa endpoint Rating chưa được chọn. Giữ đường dẫn cũ tương thích; chưa định nghĩa URL chính mới.
+
+### 16.2. Khái niệm người dùng cần phân biệt
+
+| Khái niệm | Ý nghĩa trong thiết kế mới |
+|---|---|
+| Số người cần tuyển thêm | Số suất tuyển qua bài, không phải số người thi đấu đồng thời hoặc tổng nhóm. Chủ không chiếm một suất tuyển mới |
+| Chờ duyệt/lời mời đang chờ | Chưa giữ suất, chưa được tính đã tham gia hoặc đã trả |
+| Đã được nhận | Giữ một suất; có thể vẫn chưa trả tiền. Chủ quyết định loại người chưa trả, không tự loại vì thiếu ví |
+| Chốt danh sách | Chủ quyết định dừng tuyển/chốt buổi, không buộc đủ N hoặc có tối thiểu một người khác; có thể chưa có sân hoặc còn người chưa trả |
+| Đã thanh toán | Ví đã thu thành công hoặc chủ đã xác nhận nhận tiền ngoài; không suy ra từ chốt hoặc từ booking của chủ đã trả |
+| Phí tham gia | Giá buổi chơi công bố cho mỗi người, có thể gồm sân/cầu, khác khoản đặt sân |
+| Khoản thu trước theo Split Bill | Khoản tính từ chi phí ước tính, không tự là giá cuối cùng hoặc cọc mất khi bỏ buổi |
+| Buổi kết thúc / tiền đã hoàn tất | Hai tiến trình riêng: buổi hết giờ không tự chứng minh mọi người đã trả, đã hoàn hoặc chủ đã nhận tiền |
+
+Các nhãn trên là ngôn ngữ sản phẩm, không tự tạo trạng thái lưu trữ mới. Tuyển thêm N vẫn cần giới hạn nhận người và kiểm tra trùng lịch; C25 bỏ điều kiện tối thiểu để chốt, không bỏ quyền chủ/thời gian hợp lệ/quy tắc bảo toàn tiền.
+
+### 16.3. Luồng A — tuyển vãng lai có giá công bố
+
+```mermaid
+flowchart TD
+    A["Chủ tạo bài: lịch, sân/khu vực, số người tuyển, phí, cách thu"] --> B["Đăng bài / mời người chơi"]
+    B --> C["Xin tham gia / nhận lời mời: chưa giữ suất khi còn chờ"]
+    C --> D["Được nhận: giữ suất, chưa đồng nghĩa đã trả"]
+    D --> E["Chủ chốt, không buộc đủ N hoặc số người tối thiểu"]
+    E --> F{"Hình thức thu"}
+    F -->|"Ví"| G["Thu riêng từng người theo mức phí đã đồng ý"]
+    G -->|"Thành công"| H["Đã trả, hệ thống giữ tiền; khóa tự rút"]
+    G -->|"Thất bại"| I["Báo chủ và người chơi; vẫn giữ suất"]
+    I --> J["Trao đổi / nạp tiền / trả trực tiếp"]
+    F -->|"Trực tiếp"| K["Chủ tự thu, xác nhận đã nhận tiền"]
+    J -->|"Đã trả trực tiếp"| K
+    K --> L["Đã trả ngoài; khóa tự rút, không tạo giao dịch ví"]
+    H --> M["Buổi diễn ra và kết thúc"]
+    L --> M
+    M --> N["Chủ bấm nhận khoản phí ví đủ điều kiện sau buổi"]
+```
+
+Các nhánh thất bại/hủy/loại vẫn tuân bảng quyền §16.5; sơ đồ không buộc phải trả xong mọi người mới được chốt. Một người trả thất bại không hủy kết quả đã thu của người khác. Chốt khi chưa có người được nhận không tự phát sinh thu tiền.
+
+**Tuyển bù sau chốt — đã chọn D1A/C30:** chủ mở tuyển bù trên cùng buổi, giữ hiệu lực danh sách cũ. Người mới được nhận rồi chủ chốt bổ sung; chỉ thu phần của người mới, không chốt lại cả danh sách hoặc thu lại người cũ đã trả. Tiếp tục giữ giới hạn suất, thông báo thất bại và lựa chọn trả trực tiếp theo C18/C21. **C43 đã chọn:** đến giờ chơi mà người mới được nhận chưa được chốt bổ sung thì giữ họ trong buổi đã từng chốt, không tự thu tiền; người chơi chủ động trả sau hoặc chủ xác nhận thu ngoài. Không hủy cả buổi hoặc đưa người cũ về chưa chốt. Buổi chưa từng chốt vẫn hết hạn theo quy tắc hiện có. Không tự tạo buổi khác, mất lịch sử tiền hoặc làm người cũ trở về chưa chốt.
+
+**Giá công bố — đã chọn D3A/C32:** khóa giá cơ bản và hình thức thu của bài từ lần nhận người đầu tiên, phụ thu chỉ theo điều kiện đã công bố. Vẫn cho từng người trả trực tiếp thay ví; không khóa thao tác quyết toán Split Bill thực tế. Không dùng sửa mô tả để thay giá đã cam kết.
+
+Nếu chọn booking đã có, lấy lịch/địa điểm từ booking hợp lệ của chủ. Đặt ngoài thì chủ có thể khai sân hoặc không cập nhật; nếu khai, hiển thị chủ cung cấp/chưa xác minh; nếu không, dùng “Chưa cập nhật sân”, không khẳng định chưa đặt sân thực tế. Không tự lấy tổng booking chia cho số đang tuyển để đặt phí. Khu vực tìm người vẫn bắt tỉnh/thành, phường/xã tùy chọn. **C38 thay hướng cũ “đến giờ chưa có sân thì hủy”**; đây là thay đổi nghiệp vụ cần sửa luồng/worker sau khi được phép triển khai, code hiện tại chưa đổi.
+
+**Thay thông tin — đã chọn D6a/D6b:** khóa ngày, khung giờ và tỉnh từ lần nhận người đầu (C36), vẫn cho bổ sung sân trong tỉnh nếu chủ muốn. Chủ được tăng/giảm số suất trước giờ chơi nhưng không giảm dưới số đang được giữ (C37); không tự đổi phí, thu thêm hoặc tính lại Split Bill. Không tự mở quyền thay một booking/sân đã gắn sang nơi khác.
+
+### 16.4. Luồng B — tìm người, thêm sân và chia chi phí
+
+```mermaid
+flowchart TD
+    A["Đăng tìm người: lịch, khu vực, số người cần thêm; chưa rõ phí"] --> B["Apply/Invite, chủ nhận người và tự quyết định chốt"]
+    B --> C["Tự thống nhất/đặt sân; cập nhật lên web nếu muốn"]
+    C --> D{"Chủ có muốn tính thu trước?"}
+    D -->|"Không"| E["Không bắt nhập chi phí hoặc thu tiền trước"]
+    D -->|"Có"| F["Mở Split Bill, nhập khoản chi và số người chia"]
+    F --> G["Chia đều tổng cho số người chủ khai; công bố khoản ước tính"]
+    G --> H["Thu trước theo cách đã chọn, ghi nhận đúng nguồn"]
+    E --> I["Buổi chơi diễn ra"]
+    H --> I
+    I --> J["Nhập sân, cầu và chi phí thực tế; đối chiếu khoản đã trả"]
+    J --> K["Tính phần còn phải trả hoặc cần hoàn, không thu lại khoản cũ"]
+    K --> L["Thiếu: người chơi chủ động trả thêm; thừa: hoàn theo nguồn đã thu"]
+    L --> M["Sau giờ kết thúc, kèo không hủy, đã quyết toán: chủ bấm nhận khoản đủ điều kiện"]
+```
+
+Split Bill chỉ là công cụ chủ động mở khi cần; không dùng thì không bắt nhập thông số/thu trước. Chia đều theo số người chủ khai, có thể gồm chủ và người ngoài app. Không buộc bạn bên ngoài đăng ký tài khoản chỉ để đếm vào mẫu số; không tự coi người ngoài có ví hoặc quyền chat.
+
+**C44 được người dùng chọn A trong giai đoạn 4:** chủ có thể bật và tính thu trước sau khi đã nhận người. Người đăng ký khi chưa biết mức phí phải chủ động thanh toán; việc chủ bật công cụ không cấp quyền tự trừ ví họ. Giữ mức phí đã đồng ý tại thao tác đăng ký/nhận lời, không để chủ duyệt sau ghi đè báo giá của người chơi.
+
+**C45 được người dùng chọn B:** bài chọn tự thu trực tiếp vẫn cho người chơi chủ động trả bằng ví. Khoản này được giữ và chủ nhận sau buổi theo điều kiện hiện hành; hình thức trực tiếp không tự tạo lệnh trừ ví khi chốt. Xác nhận thu trực tiếp và trả ví cùng dùng số còn phải trả, không thu hai lần.
+
+**C41/C42 đã chọn khi thiết kế kỹ thuật:** chủ là đầu mối tổng hợp chi phí, thu và hoàn từng người; khoản bạn bè ứng hộ tự đối trừ ngoài hệ thống, không thêm tính hoàn ứng nhiều người. Chia theo số đồng nguyên: các người khác chịu phần nguyên bằng nhau, chủ chịu phần lẻ; 100.000đ/3 là 33.333đ, 33.333đ và 33.334đ cho chủ. Bảng chia phải hiện rõ và cộng đúng tổng thực chi; không đổi dữ liệu ví cũ.
+
+**Quyết toán đã chọn D4A/C34:** chủ nhập thực chi, hệ thống tính phần chênh lệch sau đối chiếu khoản đã thu/đã ứng. Thiếu thì người chơi chủ động thanh toán thêm hoặc trả trực tiếp để chủ xác nhận, không tự trừ ví khoản bổ sung. Thừa thì hoàn theo nguồn đã thu: ví qua hệ thống, trực tiếp do chủ hoàn ngoài và ghi nhận. Không chuyển khoản cần hoàn cho chủ hoặc thu lại phần đã trả. Cách biểu diễn nhiều người ứng, phần lẻ và tiến trình hoàn lỗi cần cụ thể hóa ở thiết kế tiếp theo; không tự biến thành chia theo tỷ lệ khác.
+
+**Điều kiện nhận đã chọn D5A/C35:** chỉ mở quyền nhận phí ví sau giờ kết thúc theo lịch, kèo không bị hủy và đã quyết toán nếu dùng Split Bill. Chủ vẫn phải bấm thì mới chuyển, không tự chuyển vì hết giờ; loại phần còn cần hoàn và khoản đã chuyển khỏi số được nhận. Không mở quyền nhận sớm bằng một nút tự khai buổi đã kết thúc. Việc chủ không bấm không tự cho phép hệ thống chuyển thay.
+
+C38 làm rõ không thêm điều kiện phải có booking, phải cập nhật sân ngoài hoặc xác minh địa điểm vào quyền nhận tiền. Không tự đổi kèo thành đã hủy chỉ vì không cập nhật sân rồi chặn nhận/hoàn phí. Các quy tắc tiền đã được người dùng chọn vẫn giữ; việc thiếu địa điểm trên web tự nó không chứng minh buổi không diễn ra.
+
+**Booking bị hủy — đã chọn D7bA/C39:** booking có thật đã gắn với buổi bị hủy thì xử lý hủy/hoàn tiền booking theo chính sách của Booking; buổi/kèo vẫn giữ để chủ tự tìm sân ngoài hoặc booking khác, hoặc chủ tự hủy kèo. Không tự hoàn phí tham gia hay hủy danh sách chỉ vì booking bị hủy. Hiển thị đúng booking đã hủy, không giữ nhãn đặt sân còn hiệu lực hoặc ép chủ cập nhật sân thay thế. Không xóa lịch sử booking/liên kết/tiền cũ để gắn sân mới; quy tắc lịch/tỉnh C36 và tiền C20–C35 vẫn áp dụng.
+
+C40 tách nguồn trả: tiền chủ đã trả cho booking không phải khoản phí thành viên đã nộp cho chủ; hủy/hoàn booking cũng không phải hoàn phí tham gia. Không dùng một khoản làm căn cứ ghi đã thu/đã hoàn cả hai phía, và không thu thêm một lần tiền sân theo cách cũ trên cùng nghĩa vụ đã thu bằng phí/Split Bill mới.
+
+Ví dụ minh họa cách tính, không là giá mặc định: sân 240.000đ + cầu 80.000đ = 320.000đ, chủ khai bốn người chia thì mỗi người chịu 80.000đ. Nếu chủ ứng toàn bộ, ba người còn lại trả chủ tổng 240.000đ; chủ vẫn chịu phần 80.000đ của mình. Nếu mỗi người đã trả 60.000đ tiền sân, chỉ còn 20.000đ/người; không thu lại 80.000đ. Khoản ví cần hoàn không được đồng thời chuyển cho chủ.
+
+### 16.5. Bảng quyền và nghĩa vụ đã xác nhận
+
+Các hành động phải đúng chủ/thành viên và thời gian/trạng thái hợp lệ; không suy ra quyền ngoài kèo từ bảng này.
+
+| Tình huống/hành động | Quyền và kết quả đã chốt | Phần cần hoàn thiện |
+|---|---|---|
+| Player xin vào/chủ mời | Giữ luồng Apply/Invite; đang chờ chưa giữ suất | Điều kiện trình độ/trùng lịch còn theo phạm vi hiện hành nếu chưa có thay đổi riêng |
+| Chủ chốt | Không buộc đủ N/tối thiểu một người; chốt khác trả tiền. Tuyển bù giữ cùng buổi/người cũ, chốt bổ sung và chỉ thu người mới theo C30 | Chi tiết kỹ thuật vòng đời ở giai đoạn 3, không tự quay lại chốt toàn bộ |
+| Thu ví thành công/thất bại | Kết quả từng người; thất bại báo chủ và người chơi, vẫn giữ suất | Thử lại chỉ phần chưa trả, không trừ hai lần; chưa tự chọn lịch tự thu lại |
+| Chủ xác nhận trả trực tiếp | Được xác nhận nhận tiền, kể cả bài ban đầu chọn ví; ghi đúng nguồn ngoài | Sửa/hủy xác nhận và nhận thông báo hoàn ngoài: D2/D7 |
+| Thành viên đã trả ví/đã xác nhận trả ngoài muốn tự rút | Khóa tự rút; xin hủy/hoàn theo quy tắc riêng | Luồng xin hủy chưa được chốt ở D7, không tự phạt hoặc hoàn vô điều kiện |
+| Người đã được nhận chưa trả | Vẫn giữ suất, chủ quyết định loại và tuyển bù; không tự loại do thiếu tiền | Thời hạn tự rút chưa trả kế thừa trước giờ chơi; thay mốc booking cũ phải được thiết kế rõ |
+| Chủ loại người chưa trả | Chủ được quyết định; không phát sinh hoàn khoản chưa từng thu; chủ chọn tuyển bù cùng buổi theo C30 | Giới hạn thao tác sau giờ bắt đầu chưa được mở rộng |
+| Chủ loại người đã trả trước giờ chơi | Loại và trả suất ngay theo C31; phải hoàn đủ phí theo nguồn, theo dõi nghĩa vụ hoàn riêng | Hoàn lỗi/hoàn ngoài còn phải ghi tiến trình; không đánh dấu hoàn xong hoặc chuyển khoản cần hoàn cho chủ |
+| Chủ hủy toàn bộ | Hoàn đủ phí tham gia đã thu; hoàn ví qua hệ thống, hoàn ngoài do chủ thực hiện | Booking xử lý riêng theo chính sách sở hữu; không cộng hai lần khoản hoàn |
+| Chủ nhận tiền | Sau giờ kết thúc theo lịch, kèo không hủy và đã quyết toán nếu dùng Split Bill; chủ bấm mới chuyển, không tự chuyển hoặc chuyển phần cần hoàn/đã chuyển | D5 đã chọn C35; buổi không diễn ra và ngoại lệ ở D7 còn mở |
+| Người rời/được loại | Giữ nguyên lịch sử tiền và các nghĩa vụ hoàn; quyền chat theo thành viên hiện hành | Không xóa tin nhắn cũ/nhóm độc lập; tự thêm lại quyền chat khi quay lại chưa được chọn |
+| Chủ sửa giá/hình thức thu của bài đã có người được nhận | Khóa theo C32; một mức giá chung theo C33, không đổi cam kết cho người cũ | Không chặn trả ngoài thay ví từng người hoặc quyết toán Split Bill; không tự trừ ví phần cần trả thêm theo C34 |
+| Split Bill thực tế khác khoản thu trước | Chủ khai thực chi, hệ thống đối chiếu; thiếu phải chủ động trả thêm, thừa hoàn theo nguồn trước khi chủ nhận phần thuộc diện hoàn | Không coi mọi phần đã thu là tiền chủ được nhận; C41 không mở cơ chế hoàn ứng nhiều người; xử lý khoản ứng hộ bên ngoài |
+| Chủ sửa ngày/giờ/tỉnh sau lần nhận đầu | Khóa theo C36; được bổ sung sân trong tỉnh đã chọn nhưng việc cập nhật là tùy chọn | Không suy ra quyền đổi sân/booking đã gắn; giữ timezone/kiểm tra lịch |
+| Chủ sửa số suất cần tuyển trước giờ chơi | Được tăng/giảm theo C37, không thấp hơn số đang giữ; không tự đổi giá hoặc mẫu số Split Bill | Giữ danh sách/tiền cũ; các giới hạn kỹ thuật trong thiết kế tiếp theo không thay quyền được chọn |
+| Đến giờ hoặc kết thúc mà chưa cập nhật sân | Không tự hủy, tự hoàn, buộc chờ xác nhận hoặc chặn tiến trình chỉ vì thiếu địa điểm theo C38 | Booking gắn rồi hủy cũng giữ kèo theo C39; tiền booking xử lý riêng |
+| Booking đã gắn bị hủy | Giữ kèo, danh sách và phí tham gia theo C39; chủ tự tìm sân khác hoặc tự hủy kèo. Hủy/hoàn tiền booking theo chính sách Booking | Không áp dụng tiếp cascade hủy buổi của code cũ; không thay chính sách booking/giải hoặc xóa lịch sử tiền |
+| Chủ thanh toán booking cho kèo mới | Dùng thanh toán booking bình thường của chủ; thu người qua phí tham gia/Split Bill mới theo C40 | UI kèo mới không thêm lựa chọn chia booking trừ ví đồng loạt; lịch sử chia booking cũ vẫn xem/đối chiếu được |
+
+Tiền trả booking của chủ không tự chứng minh thành viên đã trả phí; hướng mới phải tách hai tín hiệu này. Quy tắc đang chạy chặn cả rút/loại sau booking đã trả không đáp ứng C24, nên không thể chỉ đổi nhãn nút rồi coi hoàn thành.
+
+Loại/trả suất và hoàn là hai tiến trình khác nhau theo D2A/C31. Người đã bị loại không tiếp tục là thành viên chỉ vì đang chờ hoàn; phần tiền còn phải hoàn vẫn được giữ lại và theo dõi đến khi hoàn thành, không biến thành tiền chủ được nhận. Hoàn ngoài do chủ thực hiện và ghi nhận theo đúng nguồn, không tạo hoàn ví cho khoản hệ thống chưa thu.
+
+### 16.6. Yêu cầu trình bày và giao tiếp
+
+- Danh sách/thẻ ưu tiên lịch, khu vực/sân, trình độ, suất còn tuyển và phí có đơn vị; không hiển thị chưa có giá thành miễn phí.
+- Một form chia nhóm, không wizard. Hướng A thể thao hiện đại theo C28/DS01; thiết kế trực quan thuộc giai đoạn 2.
+- Kèo của tôi có Cần xử lý/Đang tuyển/Sắp chơi/Lịch sử theo C6; nhiệm vụ cần xử lý có thể đồng thời xuất hiện trong nhóm tiến trình. Danh sách không nhân đôi cùng một buổi vì có cả bài và trận.
+- Người chơi/chủ phân biệt được: được nhận, đã chốt, chưa trả, đã trả ví, chủ xác nhận trả ngoài, khoản đang hoàn/chưa nhận. Đây là yêu cầu thông tin, không tự định nghĩa enum.
+- Thông báo lỗi thu gửi cả chủ và người liên quan; xác nhận ngoài không giả làm xác nhận của ngân hàng/ứng dụng. Thành công/hoàn/nhận tiền chỉ hiển thị theo kết quả thực tế, không suy đoán từ thao tác bấm.
+- Rời/kick không được xóa tiền đã thu hoặc khiến người bị ảnh hưởng không biết khoản hoàn còn đang xử lý; chi tiết quyền xem giao dịch thuộc thiết kế tiếp theo.
+
+### 16.7. Đối chiếu quyết định và phần thay thế cần thiết kế
+
+| Nhóm | Nguồn quyết định | Thay đổi so với phạm vi cũ |
+|---|---|---|
+| Tuyển người/chốt | C14, C21, C25, C30 | Tuyển thêm N, chủ tự chốt không mức tối thiểu; tuyển bù cùng buổi, giữ hiệu lực người cũ, chốt bổ sung chỉ thu người mới |
+| Lịch/địa điểm/suất | C3, C36–C39 và nhu cầu §12.7 của plan | Khóa lịch/tỉnh từ lần nhận đầu; số suất được thay nhưng không dưới số đang giữ; sân tùy chọn, booking hủy không tự hủy kèo; tiền booking tách riêng |
+| Giá/thu phí | C15–C18, C23, C32–C33 | C33 thay phần nam–nữ bằng một mức chung; ví/trực tiếp, kết quả từng người; khóa giá/cách thu bài từ lần nhận đầu, giữ ngoại lệ trả ngoài từng người |
+| Chia chi phí/đặt sân | C16, C19, C26, C34, C40 | Split Bill mới tùy chọn, chia đều theo số người chủ khai; chủ thanh toán booking bình thường, không thêm cách trừ ví cả nhóm cũ vào UI mới; giữ lịch sử cũ |
+| Rút/loại/hủy/nhận | C20–C24, C27, C31, C35 | Khóa tự rút sau trả ví/ngoài; loại/trả suất ngay kèm hoàn đủ; giữ tiền tới sau lịch kết thúc, kèo không hủy, đã quyết toán nếu dùng Split Bill; chủ bấm mới chuyển |
+| Trải nghiệm/bảo toàn | C2, C4–C13, C28 | Kèo của tôi, ẩn gửi sao mới/giữ lịch sử; UI A; không seed kèo, không đụng Cộng đồng/giải, dev/server nâng cấp tại chỗ |
+
+Trước triển khai cần cập nhật đúng `PROJECT-BRIEF.md` §3.2, business-rules matrix, Matchmaking Tech Design, schema và Tasks; phần thu/giữ/hoàn/chuyển phải đồng bộ với PRD/Tech Design Payments, phần chat với Messaging, phần sân với Booking. Lượt giai đoạn 1 hiện chỉ sửa PRD này và plan, chưa sửa shared Brief/schema, không tự thay phạm vi Ready của module tiền/booking/giải. Chuyển cho chủ trong phạm vi này là nghiệp vụ ví nội bộ cần thiết kế; không tự tạo kênh payout ngân hàng hoặc thay luồng rút tiền Admin hiện hữu.
+
+### 16.8. Trạng thái quyết định và các điểm còn thiếu
+
+| Mã | Cần chốt | Phương án đề xuất để người dùng xem | Ảnh hưởng |
+|---|---|---|---|
+| **D1 — đã chọn A / C30** | Tuyển bù và thu người mới sau chốt | Chủ mở tuyển bù trong cùng buổi; giữ hiệu lực người cũ, chốt bổ sung/chỉ thu người mới; không mở lại toàn danh sách | Cập nhật luồng A/bảng quyền và MM-R15, không hỏi lại |
+| **D2 — đã chọn A / C31** | Loại người đã trả, khi nào trả suất | Loại/trả suất ngay, theo dõi nghĩa vụ hoàn riêng; không chuyển phần còn phải hoàn cho chủ. Hoàn ngoài do chủ thực hiện/ghi nhận, không tự coi đã hoàn vì bấm loại | Cập nhật bảng quyền và MM-R08/MM-R16, không hỏi lại |
+| **D3 — đã chọn A / C32** | Đổi phí công bố/hình thức thu của bài sau nhận người | Khóa từ lần nhận đầu, phụ thu theo điều kiện đã công bố. Vẫn giữ trả trực tiếp thay ví từng người theo C18 và quyết toán Split Bill thực tế | Cập nhật luồng A/bảng quyền và MM-R17, không hỏi lại |
+| **D4 — đã chọn A / C34** | Thu trước và quyết toán Split Bill | Chủ nhập thực chi, hệ thống đối chiếu; thiếu phải chủ động trả/xác nhận trả thêm, không tự trừ ví; thừa hoàn đúng nguồn đã thu, không chuyển phần cần hoàn cho chủ | Không hỏi lại; cơ chế hoàn chênh lệch mới phải đồng bộ tài liệu Payments trước triển khai, không thay chính sách booking/giải |
+| **D5 — đã chọn A / C35** | Thời điểm sớm nhất cho chủ bấm nhận | Sau giờ kết thúc theo lịch, kèo không hủy, đã quyết toán nếu dùng Split Bill; chủ bấm mới chuyển. Không có nhận sớm theo lời khai, không tự chuyển hoặc chuyển phần cần hoàn | Không hỏi lại gate; trường hợp không diễn ra/chủ không bấm vẫn thuộc D7 |
+| **D6 — đã chọn / C33/C36/C37** | Giá chung, lịch/tỉnh và số suất | Một giá chung; khóa lịch/tỉnh từ lần nhận đầu, được bổ sung sân trong tỉnh; tăng/giảm số tuyển trước giờ nhưng không dưới số đang giữ. Không tự đổi phí hoặc chạy lại Split Bill | Không hỏi lại các lựa chọn này; cập nhật bảng quyền và MM-R21/MM-R22 |
+| **D7a — đã chọn hướng riêng / C38** | Thiếu cập nhật sân/đặt ngoài | Sân chi tiết là tùy chọn; không tự hủy, hoàn hoặc buộc xác nhận chỉ vì không cập nhật sân; người dùng có thể tự đặt và chơi bên ngoài | Không chọn A tự hủy hoặc B giữ chờ xác nhận của đề xuất trước; phải bỏ cả hai ràng buộc đó trong thiết kế mới |
+| **D7b — đã chọn A / C39** | Booking thực sự gắn kèo rồi bị hủy | Giữ kèo để chủ tự tìm sân ngoài/booking khác hoặc quyết định hủy kèo; tiền booking xử lý riêng theo chính sách Booking, không tự hủy kèo/hoàn phí tham gia | Cập nhật luồng/bảng quyền/MM-R24; chưa đổi code cancellation/reconciliation |
+| **D7c — đã chọn A / C40** | Luồng đặt sân trừ ví cả nhóm cũ trong Tìm kèo mới | Chủ thanh toán booking bình thường, thu người bằng phí tham gia/Split Bill mới; UI Tìm kèo mới không đưa thêm lựa chọn chia booking trừ ví cả nhóm cũ, lịch sử cũ giữ | MM-R25; endpoint/consumer và tương thích tài chính phải thiết kế ở giai đoạn 3, không xóa dữ liệu hoặc coi code cũ đã đổi |
+| D7 — ranh giới phần còn lại | Xin hủy, xác nhận ngoài và tương thích | Tự rút đã khóa; nếu chủ đồng ý loại thì hoàn theo C24/C31. Chưa có yêu cầu thêm hệ thống duyệt xin hủy/tranh chấp hoặc chức năng sửa lịch sử xác nhận ngoài, không tự đưa vào bản mới. Chuyển đổi code/dữ liệu cũ thuộc giai đoạn 3 và phạm vi dọn phải được duyệt riêng | Nếu thiết kế tiếp theo thực sự cần đổi quyền/logic ngoài các C đã chọn thì hỏi trước; không tự chọn quy tắc mới hoặc dùng reset/dọn để né tương thích |
+
+Đối chiếu `backend/src/db/schema/users.ts` cho thấy hồ sơ hiện không có giới tính. Sau đó người dùng chọn bỏ phân giá theo giới (C33), nên không còn nhu cầu thêm field hoặc chọn giá nam/nữ; đây không còn là câu hỏi chặn giai đoạn 1.
+
+D1–D6 và D7a/D7b/D7c đã có đáp án C30–C40, không còn để các câu đã trả lời như TBD. Bản nháp luồng/quyền/tiêu chí nghiệp vụ chính đã đủ để trình review đầu ra giai đoạn 1 và làm căn cứ thiết kế giao diện tiếp theo. Điều này không đánh dấu Ready hoặc cho phép triển khai từ Draft. C41–C43 đã chốt thêm phạm vi thu/hoàn, phần lẻ chủ chịu và lượt tuyển bù đến giờ; hợp đồng, cấu trúc, khóa giao dịch, tiến trình nền và tương thích mã/dữ liệu là việc giai đoạn 3 đã định trong kế hoạch; nếu phát sinh quyết định nghiệp vụ mới thì tiếp tục hỏi trước.
+
+**Kết quả nhóm vừa hỏi:** D6a chọn A, D6b chọn A; D7a bỏ cập nhật sân bắt buộc; D7b chọn A giữ kèo khi booking hủy; D7c chọn A chủ trả booking bình thường và thu người qua luồng mới. Không hỏi lại đã đến sân/đòi chứng minh sân hoặc lặp các lựa chọn đã được xác nhận.
+
+### 16.9. Tiêu chí nghiệm thu nghiệp vụ dự kiến
+
+Chỉ các quy tắc đã được chọn mới là cơ sở kiểm chứng; các nhánh phụ thuộc D chưa có đáp án không được tự điền kỳ vọng.
+
+| Mã | Tình huống | Kết quả cần đạt | Nguồn |
+|---|---|---|---|
+| MM-R01 | Tạo bài tuyển thêm ba người | Hiển thị ba suất tuyển mới, chủ không chiếm một suất; không bắt chọn đơn/đôi/giao lưu | C14 |
+| MM-R02 | Không có người được nhận hoặc chưa đủ số tuyển | Chủ vẫn chốt được nếu đúng quyền/thời gian/trạng thái, không tự thu khoản của người chưa có | C25 |
+| MM-R03 | Chưa có sân khi đăng | Bắt tỉnh/thành, phường/xã tùy chọn; không bắt booking hay giá cố định khi chia thực tế | C3/C16 |
+| MM-R04 | Chọn booking hợp lệ hoặc khai sân ngoài | Booking cung cấp lịch/địa chỉ; sân ngoài hiển thị chủ khai; không suy ra phí mỗi người từ tổng booking | Nhu cầu §12.7 |
+| MM-R05 | A trả ví thành công, B thiếu tiền khi chốt | A được ghi nhận đã trả, B/chủ được báo lỗi của B; B vẫn giữ suất; không đảo giao dịch A chỉ vì B thất bại | C18/C21 |
+| MM-R06 | B chuyển khoản ngoài và chủ xác nhận | B được ghi nhận đúng nguồn, khóa tự rút; không tạo giao dịch ví hoặc thu lại cùng khoản | C18/C23 |
+| MM-R07 | Đã trả ví hoặc được xác nhận trả ngoài tự rút | Luồng tự rút bị khóa; không mặc định người đó mất tiền hoặc được hoàn ngay | C20/C23 |
+| MM-R08 | Chủ loại người đã trả trước giờ | Loại/trả suất ngay, hoàn đủ theo nguồn là nghĩa vụ riêng; hoàn đang xử lý không hiển thị đã xong, khoản đó không chuyển cho chủ | C24/C31 |
+| MM-R09 | Chủ hủy cả buổi đã thu phí | Hoàn đủ phí tham gia, không trả ví giả cho khoản trả ngoài, không hoàn hai lần hoặc xóa tiền cũ | C20 |
+| MM-R10 | Buổi hết giờ, chủ chưa bấm nhận | Chưa tự chuyển tiền; chỉ mở nhận sau giờ kết thúc, kèo không hủy, đã quyết toán nếu dùng Split Bill; chủ bấm chỉ nhận phần đủ điều kiện | C22/C27/C35 |
+| MM-R11 | Chủ không dùng / dùng Split Bill | Không dùng thì không bắt thu trước; dùng thì chia đều theo mẫu số chủ khai hợp lệ, có thể gồm người ngoài app | C19/C26 |
+| MM-R12 | Bốn người đã trả mỗi người 60k sân, phát sinh 80k cầu chung | Chỉ còn 20k/người; từng người chủ động trả thêm hoặc trả ngoài có xác nhận, không tự trừ ví hoặc thu lại 80k/người | C16/C26/C34 |
+| MM-R13 | Xem khu cá nhân / triển khai lại UI | Đủ bốn phần theo C6; không nhầm được nhận/chốt/đã trả; giữ đường dẫn tương thích, không ảnh hưởng Feed/giải | C2/C6/C10/C12/C28 |
+| MM-R14 | Nâng cấp dữ liệu hoặc bỏ seed kèo | Không reset dev/server; giữ User/sân/Cộng đồng/giải; chưa dọn các phụ thuộc chưa được duyệt | C7–C13 |
+| MM-R15 | Chủ mở tuyển bù và chốt thêm người mới | Giữ cùng buổi và hiệu lực danh sách cũ; chỉ chốt/thu phần bổ sung, không thu lại người đã trả hoặc trả suất vượt giới hạn | C30 |
+| MM-R16 | Đã loại/trả suất nhưng hoàn chưa xong | Nghĩa vụ hoàn và nguồn tiền vẫn còn xem/đối chiếu được; không biến phần phải hoàn thành tiền chủ được nhận, không giữ người đó là thành viên chỉ vì chờ hoàn | C31 |
+| MM-R17 | Đã có người được nhận, chủ sửa giá/cách thu bài | Giá cơ bản/hình thức thu bài bị khóa; vẫn xác nhận được trả trực tiếp thay ví từng người và quyết toán Split Bill theo phạm vi riêng | C32 |
+| MM-R18 | Tạo bài có phí công bố | Một mức chung/người/buổi, phụ thu tùy chọn theo điều kiện; không có hai giá nam/nữ hoặc yêu cầu thêm giới tính vào hồ sơ | C33 |
+| MM-R19 | Thu trước 80k/người, thực tế 75k/người | Ghi phần cần hoàn 5k/người, hoàn đúng nguồn đã thu; không chuyển phần cần hoàn cho chủ hoặc báo đã hoàn khi chưa thực hiện | C34 |
+| MM-R20 | Chủ bấm nhận trước giờ kết thúc hoặc Split Bill chưa quyết toán | Không được nhận; hết giờ/đủ điều kiện vẫn không tự chuyển khi chủ chưa bấm, không mở nhận sớm bằng lời khai | C35 |
+| MM-R21 | Đã nhận người đầu tiên rồi chủ sửa lịch/tỉnh | Khóa ngày/khung giờ/tỉnh; vẫn được bổ sung sân trong tỉnh nếu muốn. Không bắt cập nhật hoặc chứng minh đã đặt sân ngoài | C36/C38 |
+| MM-R22 | Đang có ba người giữ suất, chủ thay số tuyển | Trước giờ chơi được tăng hoặc giảm tới ba; không giảm xuống hai, không tự đổi phí/thu thêm/chạy lại Split Bill | C37 |
+| MM-R23 | Kèo đã chốt, chủ đặt sân ngoài nhưng không cập nhật lên web | Buổi tiếp tục theo lịch, không tự hủy/hoàn hoặc giữ chờ sân; sau buổi vẫn nhận được phần tiền đủ điều kiện C35 khi chủ bấm, không thêm kiểm tra địa điểm | C38/C35 |
+| MM-R24 | Booking có thật đã gắn với kèo bị hủy | Tiền booking hủy/hoàn theo chính sách Booking; kèo/danh sách vẫn giữ, không tự hoàn phí tham gia. Chủ có thể tự tìm sân khác hoặc hủy kèo; lịch sử booking/tiền cũ còn đối chiếu được | C39 |
+| MM-R25 | Chủ đặt sân cho kèo mới hoặc xem lịch sử chia booking cũ | Chủ dùng thanh toán booking bình thường, thành viên trả qua phí/Split Bill mới; không thêm lựa chọn trừ ví cả nhóm cũ vào UI mới hoặc thu trùng tiền sân. Lịch sử booking, người đã trả và hoàn cũ không bị xóa/ghi lại | C40 |
+| MM-R26 | Bạn bè ứng hộ một phần tiền sân/cầu | Chủ tổng hợp chi phí thu/hoàn từng người; nhóm tự đối trừ ứng hộ ngoài hệ thống, không tạo giao dịch hoàn ứng chưa được yêu cầu | C41 |
+| MM-R27 | Tổng 100.000đ chia ba người gồm chủ | Hai người 33.333đ, chủ 33.334đ; hiện phần lẻ chủ chịu và cộng đúng tổng, không đổi số thập phân của lịch sử ví | C42 |
+| MM-R28 | Buổi đã chốt, tuyển bù nhận người nhưng chưa chốt bổ sung khi đến giờ | Buổi vẫn diễn ra và giữ người đã nhận; không tự thu phí lượt mới. Người chơi chủ động trả hoặc chủ xác nhận thu trực tiếp sau đó | C43 |
+| MM-R29 | Chủ bật thu trước sau khi đã nhận người lúc chưa biết phí | Cho tính khoản thu trước; người chơi phải chủ động trả, không tự trừ ví vì chủ vừa nhập chi phí | C44 |
+| MM-R30 | Bài chọn tự thu trực tiếp, người chơi muốn trả ví | Cho người chơi chủ động trả ví, giữ tiền đến khi chủ đủ điều kiện nhận; không tự thu khi chủ chốt và không trùng khoản chủ đã xác nhận trực tiếp | C45 |
+
+**Đầu ra giai đoạn 1 trình review:** hai luồng, bảng quyền, ánh xạ C1–C40 và 25 tình huống nghiệm thu; D1–D6/D7a–D7c đã chọn. Chưa tự đánh dấu Ready; giai đoạn 2 tiếp tục tại §16.10, giai đoạn 3 tiếp tục tại Tech Design §25 và bổ sung MM-R26–MM-R28; giai đoạn 4 đã được người dùng cho phép. Kết quả MM-32 tại kế hoạch §20; chưa có đủ luồng thu/hoàn/nhận mới để tuyên bố toàn bộ tính năng đã chạy. Phạm vi nâng cấp/dọn dữ liệu và quyền sửa đổi khác vẫn theo kế hoạch, không tự được duyệt vì phần nghiệp vụ chính đã tổng hợp xong.
+
+### 16.10. Thiết kế trình bày giai đoạn 2 — Bản nháp
+
+Đã dựng [bản mẫu tương tác desktop/mobile](../../../design/smashpro-matchmaking-v1/README.md) theo yêu cầu tiếp tục ngày 10/12/2026. Mẫu cụ thể hóa hướng A/C28; không thay tiêu chí nghiệp vụ §16.9 hoặc tự đánh dấu Ready. Đây là thiết kế của luồng mới, chưa phải behavior đang chạy. Các thao tác trong mẫu không tạo dữ liệu/giao dịch thật.
+
+| Phần trình bày | Yêu cầu cụ thể | Đối chiếu |
+|---|---|---|
+| Danh sách | Thẻ ưu tiên ngày/khung giờ, suất tuyển thêm, khu vực/sân, trình và phí có đơn vị; khu vực mobile nằm trong hàng tóm tắt, bộ lọc mở dạng sheet. Có tải/rỗng/lỗi/thử lại | C14, C28, §16.6 |
+| Form tạo | Một form chia nhóm, lịch/khu vực và số tuyển trước nội dung; bỏ chọn loại kèo bắt buộc. Chọn booking minh họa tự điền lịch/địa chỉ; sân ngoài/chưa cập nhật sân vẫn có tỉnh và không bắt booking | MM-R01, MM-R21, MM-R23 |
+| Phí trong form | Một mức chung/người/buổi, phụ thu tối đa có điều kiện tùy chọn; chia thực tế có checkbox mở thu trước/Split Bill, số người chia độc lập số tuyển; chọn ví/chủ tự thu | MM-R17–MM-R19, C26 |
+| Chi tiết người xem | Phân biệt xin tham gia/chờ duyệt/được nhận; chờ không giữ suất/thu tiền. Hiển thị hình thức thu và điều kiện phụ thu; thiếu mức phí không trình bày là miễn phí | MM-R03, MM-R18 |
+| Quản lý | Tổng quan trước danh sách người; phân biệt đã nhận/chốt/đã trả và nguồn tiền bằng chữ. Xác nhận thu trực tiếp có hộp thoại; loại người nêu khoản hoàn, trả suất ngay, tuyển bù do chủ mở riêng | MM-R04–MM-R08, MM-R15–MM-R17 |
+| Kèo của tôi | Cần xử lý là nhóm công việc có thể giao với tiến trình; Đang tuyển/Sắp chơi/Lịch sử không nhân đôi bài và buổi; người xem có thể xem yêu cầu đang chờ | C6, §16.6 |
+| Chi phí | Các tổng thu ví/thu ngoài/chưa trả riêng; khoản cần hoàn có nguồn và tiến trình. Trước giờ chỉ ghi phần dự kiến thuộc chủ; hết giờ/đã quyết toán mới mở nhận và vẫn cần chủ bấm | MM-R16, MM-R19–MM-R20 |
+| Split Bill | Hiển thị ước tính, thực chi, số chia, phần mỗi người và chênh lệch sau đối chiếu. Thiếu cần chủ động trả, thừa hoàn đúng nguồn; phần chủ tự chịu và người ngoài không bị giả thành giao dịch ví | MM-R19, C26/C34 |
+
+Trình bày theo DS01: Inter, chữ thông tin tối thiểu 12px, nhãn trang trí 11px; radius/thang chữ hiện có, trạng thái không chỉ dựa vào màu. Hiệu ứng vào thẻ 240ms/lệch 45ms, hover 2px, dialog 180ms, nút 160ms; không lặp và tắt khi giảm chuyển động. Desktop hai cột, mobile một cột; form có nhãn/lỗi/focus/thoát Esc, hành động luôn truy cập được khi cuộn.
+
+**Ngôn ngữ đã được người dùng yêu cầu:** tất cả nội dung hiển thị dùng tiếng Việt. Gọi “lịch đặt sân”, “chia chi phí”, “xem thử”; ngày theo ngày/tháng/năm, giờ 24 giờ, lịch chọn ngày và chọn ảnh có nhãn tiếng Việt. Chỉ đổi ngôn ngữ trình bày, giữ chức năng đã chọn.
+
+Thanh thời điểm và bộ chọn ví dụ/trạng thái là điều khiển **xem thử**, không phải chức năng người dùng tự khai để mở nhận tiền hoặc đổi giá kèo đã khóa. Hash trong mẫu không xác lập route, schema hay API mới. Các khóa/quyền/thu-hoàn/đồng bộ lịch sử và kiểm chứng kết quả thật thuộc giai đoạn 3–4; không dùng logic trong prototype làm nguồn nghiệp vụ backend.
+
+Đã kiểm tra bố cục và tương tác mẫu ở 320/390/1024/1280px, Esc/focus và reduced motion; chi tiết/giới hạn tại README và kế hoạch §18. Chưa kiểm thử production/backend/DB hoặc hoàn/thu tiền thật. Cộng đồng, User, sân và giải đấu chưa thay đổi.
