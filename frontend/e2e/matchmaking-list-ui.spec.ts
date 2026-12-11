@@ -24,6 +24,22 @@ async function openDiscovery(page: Page, handlers: Record<string, (route: Route)
   await page.goto('/matchmaking'); return reads;
 }
 
+for (const width of [390, 768, 1280, 1800]) test(`discovery hero ${width}: illustration loads and filters do not overlap the introduction`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1000 });
+  await openDiscovery(page, { '/api/v1/posts': route => route.fulfill({ json: envelope([modernPost()]) }) });
+  const hero = page.getByRole('region', { name: 'Tìm bạn chơi', exact: true });
+  const picture = hero.locator('img:visible');
+  await expect(picture).toHaveCount(1);
+  await expect.poll(() => picture.evaluate(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
+  const header = (await hero.boundingBox())!;
+  const filters = (await page.getByRole('region', { name: 'Bộ lọc kèo', exact: true }).boundingBox())!;
+  expect(filters.y).toBeGreaterThanOrEqual(header.y + header.height);
+  await expect(hero.getByRole('button', { name: 'Tìm đồng đội' })).toBeVisible();
+  await expect(hero.getByRole('link', { name: 'Kèo của tôi' })).toHaveAttribute('href', '/matchmaking/activity');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `/tmp/mm-hero-correction-${width}.png`, animations: 'disabled' });
+});
+
 for (const width of [390, 1280]) test(`discovery ${width}: cards show recruitment facts without social interactions`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 }); const reads = await openDiscovery(page);
   const card = page.getByRole('article', { name: 'Kèo Kèo đôi tối thứ Ba' });

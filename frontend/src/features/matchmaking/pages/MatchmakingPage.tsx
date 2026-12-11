@@ -70,10 +70,10 @@ function MatchDiscovery() {
   const hasFilters = Object.entries(filters).some(([key, value]) => key !== 'sort' && value && value !== FILTER_DEFAULTS[key]);
   const reloading = feed.loading || feed.refreshing;
 
-  return <PageContainer className="max-w-320 gap-0 pt-5 sm:pt-6">
+  return <>
     <DiscoveryHero onCreate={() => setComposer(true)} />
-    <div className="relative z-10 -mt-5 flex flex-col gap-5">
-      <section aria-label="Bộ lọc kèo" className="mx-2 sm:mx-5"><MatchDiscoveryFilters value={filters} skills={skills.data?.data ?? []} onApply={apply} /></section>
+    <PageContainer className="max-w-360 gap-5 pt-5 sm:pt-6">
+      <section aria-label="Bộ lọc kèo"><MatchDiscoveryFilters value={filters} skills={skills.data?.data ?? []} onApply={apply} /></section>
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2"><p className="text-sm font-semibold text-foreground" aria-live="polite">{feed.error ? 'Chưa tải được danh sách' : meta ? `${meta.total} ${filters.hasOpenSlots === 'true' ? 'buổi còn tuyển' : 'buổi phù hợp'}` : 'Đang tải kèo…'}</p>
@@ -93,11 +93,11 @@ function MatchDiscovery() {
         {feed.error && <Notice error>Không thể tải danh sách kèo. Bấm Tải lại để thử lại.</Notice>}
         {feed.loading && <DiscoveryLoading />}
         {!feed.loading && !feed.error && posts.map(post => <MatchDiscoveryCard key={post.id} post={post} skills={skills.data?.data ?? []} onChanged={feed.reload} onDeleted={feed.reload} />)}
-        {!feed.loading && !feed.error && !posts.length && <EmptyState icon={SearchX} title="Chưa có kèo phù hợp" description="Thử đổi khu vực, ngày chơi hoặc trình độ, hoặc đăng kèo mới để tìm người chơi." action={{ label: 'Đăng kèo', onClick: () => setComposer(true) }} />}
+        {!feed.loading && !feed.error && !posts.length && <EmptyState className="py-7 sm:py-8" icon={SearchX} title="Chưa có kèo phù hợp" description="Thử đổi khu vực, ngày chơi hoặc trình độ, hoặc đăng kèo mới để tìm người chơi." action={{ label: 'Đăng kèo', onClick: () => setComposer(true) }} />}
         {!feed.loading && !feed.error && posts.length > 0 && <p className="flex items-center gap-2 text-xs text-muted-foreground"><ClipboardList aria-hidden="true" className="size-4" />Chỉ hiển thị kèo công khai mà bạn có quyền xem.</p>}
         <Pagination page={page} totalPages={totalPages} disabled={feed.loading} onPageChange={next => { const changed = new URLSearchParams(params); if (next <= 1) changed.delete('page'); else changed.set('page', String(next)); setParams(changed); }} />
       </div>
-    </div>
+    </PageContainer>
     {composer && <PostComposer type="MATCH_FINDING" skills={skills.data?.data ?? []} onClose={() => setComposer(false)} onSaved={post => { setComposer(false); navigate(`/posts/${post.id}`); }} />}
-  </PageContainer>;
+  </>;
 }

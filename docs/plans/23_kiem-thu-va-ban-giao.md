@@ -255,3 +255,11 @@ Kiểm thử tay đề nghị:
 6. Thử 390/768/1280/1440px, phóng chữ lớn và dùng bàn phím. Không có tràn ngang, nút xem/menu bấm được; thử Tải lại bằng Enter và đóng hộp ngày giờ bằng Esc. Bật giảm chuyển động để kiểm tra giao diện tĩnh.
 
 Kiểm chứng cuối: 99/99 ca giao diện mô phỏng trên bốn tệp đạt; build/lint/check:ui 369 tệp đạt. Bộ UI_ONLY không chạy backend hoặc reset DB. Chưa chạy lại kiểm thử nghiệp vụ backend trong đợt chỉ sửa trình bày này; còn cảnh báo lint/bundle sẵn có ngoài phạm vi. Đã kiểm tra API local thật qua đăng nhập/đọc danh sách/mở rồi đóng form; ở chế độ xem kèo đã kết thúc có một bài thật kèm ảnh. Đã xem ảnh 390/768/1280px và kiểm tra 1440px; không gửi bài, tạo/hủy đặt sân hay ghi giao dịch. Các trạng thái biên dùng API mô phỏng, không seed/reset dữ liệu. Tài liệu riêng của người dùng không bị sửa; log/ảnh nằm ngoài Git.
+
+### Sửa theo phản hồi hình minh họa — 12/12/2026
+
+Bỏ hình hai người bị từ chối và biểu tượng quả cầu của bản đầu; ảnh đang dùng là một người chơi minh họa bán hiện thực hòa trong nền xanh/lưới sân, theo ảnh tham khảo mới. Hero toàn chiều ngang, chữ/nút căn với danh sách; bộ lọc nằm riêng bên dưới, không chồng lên hero. Khung rỗng gọn hơn; điện thoại có dải hình bên dưới chữ/nút. Giữ chức năng và dữ liệu hiện hành.
+
+Kiểm thử thêm: xem 390/768/1280/1800px, ảnh tải thành công, đầu/vợt không bị cắt, chữ/nút không bị che và bộ lọc không đè lên hình. Bấm Tìm đồng đội và Kèo của tôi phải đi đúng luồng; lọc/xóa/tải lại/ngày giờ vẫn như trước. Với tài khoản kiểm thử local, API trả 0 bài còn tuyển và một bài ngày 11/12 đã hết hạn khi bật xem lịch sử; không tạo dữ liệu để làm đầy danh sách. Lỗi khác người dùng nhắc chưa có bước tái hiện, đã hỏi làm rõ; không coi đây là đã xác định hoặc sửa mọi lỗi chưa được mô tả.
+
+Kiểm chứng bản sửa: 103/103 ca giao diện mô phỏng, build/lint/check:ui 369 tệp đạt. API local thật, ảnh và form mở/đóng đã kiểm tra; log/ảnh ngoài Git. Chưa push, chưa sửa cơ chế tự trừ ví hoặc DB. Chờ người dùng đánh giá thẩm mỹ bản sửa, không coi số ca đạt là đã được người dùng duyệt thiết kế.

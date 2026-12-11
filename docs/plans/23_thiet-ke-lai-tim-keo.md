@@ -1249,3 +1249,11 @@ Người dùng cho làm giao diện trước, yêu cầu bỏ tự trừ ví x�
 Đã làm phần đầu trang xanh nhẹ với đồ họa cầu lông hiện có; bộ lọc cân đối; thẻ discovery V2 riêng có ảnh đầu bài hoặc minh họa biểu tượng, lịch/địa điểm/trình/số tuyển, phí và nút xem/quản lý rõ. Giữ nhãn Tìm bạn chơi/Tìm đồng đội/Kèo của tôi. Bản chi tiết vẫn dùng ModernRecruitmentCard; nhánh legacy, menu và các consumer khác giữ nguyên. Khung chờ theo bố cục thẻ, nội dung dài xuống dòng, chuyển động đầu trang ngắn và tắt khi giảm chuyển động. Nút tải lại trả focus khi người dùng bàn phím chưa chuyển sang điều khiển khác, giữ nguyên khóa nút/request khi đang tải.
 
 Các giai đoạn 1–4 đã commit: `6cb8b31`, `8679f2a`, `a806622`, `04ceb27`. Giai đoạn 5 hoàn tất: 99/99 ca giao diện mô phỏng, build/lint/check:ui 369 tệp đạt; API local thật và bố cục bốn kích thước đã được kiểm tra. Kết quả và nghiệm thu xem [kế hoạch giao diện](23_ke-hoach-lam-dep-trang-tim-keo.md) và [bàn giao](23_kiem-thu-va-ban-giao.md). Đợt này không sửa backend/API/DB, seed, dữ liệu hoặc thêm thư viện. Không thay cơ chế tự thu ví; không được hiểu UI mới là đã bỏ tự trừ. Chưa push hoặc thao tác máy chủ.
+
+## 35. Sửa giao diện theo ảnh tham khảo cụ thể — 12/12/2026
+
+Người dùng không chấp nhận thẩm mỹ bản đầu và ảnh hai người tạo thử. Đã thay bằng một người chơi minh họa bán hiện thực, tư thế vung vợt, áo xanh trắng, hòa vào nền xanh/lưới sân như hướng ảnh tham khảo mới. Tài sản `frontend/src/assets/matchmaking-hero-v2.webp` tạo bằng imagegen tích hợp, tối ưu 1920×640 khoảng 66KB; prompt nguồn đi kèm, không đưa ảnh bị từ chối vào dự án. Hình trang trí, chữ/nút vẫn HTML và giữ hành động.
+
+Bỏ hero bo khung/nét sân/quả cầu trong vòng tròn, bỏ bộ lọc chồng lấn và thụt lề; nội dung tối đa 1440px. Điện thoại đặt dải hình dưới chữ, màn rộng hình ở bên phải; không ép người chơi vào phía sau chữ ở màn hình nhỏ. Khung rỗng giảm khoảng trống bằng className tùy chọn trên EmptyState, mặc định consumer khác giữ nguyên. Kiểm tra lại phiên bản sửa này theo kế hoạch giao diện §10; không lấy kết quả kỹ thuật trước làm nghiệm thu thẩm mỹ của người dùng.
+
+Bản sửa đã kiểm chứng: 103/103 ca giao diện mô phỏng, build/lint/check:ui đạt; API local thật không có page error hoặc ghi nghiệp vụ, xem 390/768/1280/1800px. Phản hồi thẩm mỹ vẫn do người dùng đánh giá. Chưa push hoặc thay quy trình thu tiền/DB.

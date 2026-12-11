@@ -1,7 +1,7 @@
 # Kế hoạch làm đẹp trang Tìm kèo từ ảnh tham khảo
 
 - Ngày lập: **12/12/2026**, giờ Việt Nam.
-- Trạng thái: **ĐƯỢC NGƯỜI DÙNG CHO TRIỂN KHAI 12/12/2026 — hoàn tất kỹ thuật cả 5 giai đoạn, chờ người dùng kiểm thử local; chưa push.**
+- Trạng thái: **ĐƯỢC NGƯỜI DÙNG CHO TRIỂN KHAI 12/12/2026 — đã áp dụng bản sửa theo ảnh tham khảo mới; kiểm chứng kỹ thuật đạt, chờ người dùng đánh giá thẩm mỹ; chưa push.**
 - Nhánh làm việc hiện tại: `feat/matchmaking-discovery-ui`; kế thừa mốc kế hoạch `b88bbae`. Đã fetch/pull develop `dae14b0` bằng fast-forward; remote chưa chứa 11 commit local nên nhánh mới giữ cả các sửa đã kiểm thử, không bỏ chúng hoặc sửa lịch sử develop.
 - Yêu cầu mới nhất: **làm giao diện trước** theo kế hoạch này. Người dùng không muốn tự trừ ví; yêu cầu thu tiền được ghi nhận để đặc tả/sửa ở đợt riêng sau, chưa thay code thu phí trong đợt giao diện.
 - Chỉ làm local. Sau khi được cho tiếp tục: thực hiện tuần tự, kiểm tra/review và commit từng giai đoạn; không yêu cầu duyệt lại các bước thường lệ. Hỏi khi phát sinh quyết định mới. Chỉ push khi người dùng đồng ý rõ ràng sau kiểm thử.
@@ -206,3 +206,15 @@ Những vấn đề phải hỏi nếu phát sinh: đổi quyền/hành động;
 Hoàn tất năm giai đoạn tại local theo yêu cầu mới. Bộ hồi quy 99/99 ca đạt (bốn tệp Tìm người chơi/Cộng đồng, cấu hình UI_ONLY; không chạy backend/reset DB của bộ e2e). Build/lint/check:ui 369 tệp đạt; còn cảnh báo lint/bundle sẵn có ngoài phạm vi, không có lỗi chặn. API local thật được kiểm tra riêng với tài khoản sẵn có: danh sách mặc định rỗng đúng điều kiện, bật xem đã kết thúc có một bài thật kèm ảnh; lối vào form hoạt động, không ghi nội dung/tài chính. Đã xem bố cục 390/768/1280px, kiểm tra thêm 1440px; biên nội dung/phí/ảnh, nhiều trang và giảm chuyển động dùng API mô phỏng.
 
 Đã review thay đổi từ `b88bbae`: không có mã backend, API, thư viện hoặc DB thay đổi. Giữ consumer chi tiết/Cộng đồng, menu, quyền, form và nguồn dữ liệu. Log/ảnh chỉ ở `/tmp`; không commit kết quả chạy thử hoặc sửa ghi chú riêng. [Kịch bản người dùng kiểm thử](23_kiem-thu-va-ban-giao.md) nằm trong mục Giao diện danh sách Tìm bạn chơi ở cuối tài liệu bàn giao. Chưa push, chưa thao tác máy chủ. Cơ chế tự trừ ví vẫn cần sửa ở đợt nghiệp vụ sau; không phải kết quả đã triển khai của đợt UI này.
+
+## 10. Sửa theo phản hồi giao diện — 12/12/2026
+
+**ĐÃ ÁP DỤNG, CHỜ NGƯỜI DÙNG ĐÁNH GIÁ.** Người dùng phản hồi bản đầu chưa đẹp và yêu cầu hình người đang đánh cầu. Kết quả kiểm thử kỹ thuật ở §9 không thay thế nghiệm thu thẩm mỹ. Giữ các mốc kiểm tra cũ là lịch sử, kiểm tra lại phần sửa này.
+
+Theo ảnh tham khảo mới nhất, thay biểu tượng quả cầu và nét sân bằng một người chơi minh họa bán hiện thực, lấy thân trên ở tư thế vung vợt và hòa vào nền xanh/lưới sân, dùng imagegen tích hợp sẵn; bỏ ảnh hai người đã bị người dùng từ chối; lưu tài sản tối ưu trong dự án và không thêm thư viện. Cân đối nội dung/hình, giữ nhãn và hành động. Đặt bộ lọc thành khối riêng thẳng hàng nội dung, bỏ chồng lấn và thụt lề với phần đầu trang. Cân lại trạng thái rỗng để bớt mảng trắng lớn, dùng shared primitive. Kiểm tra bốn kích thước, ảnh tải thành công, nút/lọc/bàn phím và giảm chuyển động. Lỗi khác người dùng nói chưa có bước tái hiện cụ thể: đã hỏi, tiếp tục kiểm tra API/console và bố cục độc lập; không tự đổi điều kiện để ép có kèo.
+
+Không sửa cơ chế thu tiền, DB/dữ liệu hoặc đẩy mã. Cập nhật bàn giao/kiểm chứng và commit local sau khi sửa.
+
+Kiểm chứng bản sửa: 103/103 ca giao diện mô phỏng trên bốn tệp đạt; sau cân lại hình, 4/4 ca ảnh/bố cục đạt lại; build/lint/check:ui 369 tệp đạt. API local thật, form mở/đóng và bố cục 390/768/1280/1800px được kiểm tra riêng; không có page error hoặc ghi nghiệp vụ. Đã xem ảnh thực tế ở bốn kích thước. API của tài khoản kiểm thử có 0 bài còn tuyển, một bài ngày 11/12 đã hết hạn khi bật xem lịch sử; không đổi bộ lọc/dữ liệu để làm đầy kết quả. Lỗi khác ngoài hình/bố cục vẫn cần bước tái hiện từ người dùng, chưa tự nhận đã sửa một lỗi chưa xác định.
+
+Tài sản sử dụng: `frontend/src/assets/matchmaking-hero-v2.webp` (65.820 byte, 1920×640); prompt đầy đủ và nguồn tạo bằng công cụ imagegen tích hợp tại `frontend/src/assets/matchmaking-hero-v2.prompt.txt`. Giữ ảnh bị từ chối ngoài dự án. Các consumer EmptyState khác giữ nguyên mặc định. Không thay nghiệp vụ, thu tiền, DB, seed hoặc thư viện; kiểm tra/log/ảnh ngoài Git, chỉ commit local.
