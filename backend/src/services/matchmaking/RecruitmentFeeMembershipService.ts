@@ -21,22 +21,20 @@ export class RecruitmentFeeMembershipService {
     if (request.flowVersion !== 2) return;
     const bill = await recruitmentV2Repository.lockBill(request.id, tx);
     if (!bill) throw new AppError('MATCHMAKING_BILL_UNAVAILABLE', 409, 'Không tìm thấy bảng phí của kèo');
-    let precollectConsentAt: Date | null = request.feeModel === 'FIXED' && request.collectionMethod === 'WALLET' ? new Date() : null;
     let quotedAmount = request.feeModel === 'FIXED' ? request.baseFee : null;
     if (request.feeModel === 'ACTUAL') {
       const current = bill.precollectEnabled ? equalFeeParts(parseFeeDong(bill.estimateCourt) + parseFeeDong(bill.estimateShuttle) + parseFeeDong(bill.estimateOther), bill.estimateCount!).memberAmount : null;
       if (acceptedPrecollectAmount != null) {
         if (current === null || parseFeeDong(acceptedPrecollectAmount) !== current) throw new AppError('MATCHMAKING_VERSION_CONFLICT', 409, 'Khoản thu trước đã thay đổi, vui lòng xem và xác nhận lại');
         quotedAmount = current.toString();
-        precollectConsentAt = request.collectionMethod === 'WALLET' ? new Date() : null;
       }
-      // A missing explicit amount is never treated as consent to automatic precollection.
+      // Accepted pricing is a quote, never authorization to debit the wallet.
     }
     const [profile] = await matchmakingRepository.findPlayerProfileSummaries([playerId], tx);
     const label = [...(profile?.displayName || "Người chơi")].slice(0, 120).join('');
     await tx.insert(matchmakingFeeShares).values({
       billId: bill.id, subjectKind: 'MEMBER', subjectKey: `member:${membershipId}`,
-      membershipId, playerId, displayLabel: label, quotedAmount, precollectConsentAt,
+      membershipId, playerId, displayLabel: label, quotedAmount, precollectConsentAt: null,
     }).onConflictDoNothing();
   }
 

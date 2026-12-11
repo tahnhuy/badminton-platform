@@ -265,3 +265,19 @@ Kiểm thử thêm: xem 390/768/1280/1800px, ảnh tải thành công, đầu/v�
 Kiểm chứng bản sửa: 103/103 ca giao diện mô phỏng, build/lint/check:ui 369 tệp đạt. API local thật, ảnh và form mở/đóng đã kiểm tra; log/ảnh ngoài Git. Chưa push, chưa sửa cơ chế tự trừ ví hoặc DB. Chờ người dùng đánh giá thẩm mỹ bản sửa, không coi số ca đạt là đã được người dùng duyệt thiết kế.
 
 **Nối nền theo phản hồi tiếp theo:** nền xanh nhạt chung bao phủ giới thiệu/lọc/kết quả, ảnh hòa dần ở cạnh dưới; không còn ranh giới banner với phần danh sách, đáy trang chuyển nhẹ vào footer. Giữ ảnh và mọi thao tác. 29 ca danh sách + 4 ca hero, build/lint/check:ui và API local thật đạt; đã xem 390/768/1280/1800px, rỗng/có kết quả. Kiểm thử tay: cuộn từ đầu trang xuống danh sách/đáy trang, kiểm tra nền không đứt đoạn, thẻ trắng rõ chữ và các ô lọc vẫn bấm được. Chưa push.
+
+## Kiểm thử cơ chế trả phí chủ động — 12/12/2026
+
+PRD §16.19 thay các bước tự thu khi chốt ở kịch bản lịch sử bên trên. Dùng hai tài khoản chủ/người tham gia:
+
+1. Tạo bài phí cố định, chọn Thu qua ví; người chơi xin và chủ duyệt. Kiểm tra không trừ ví lúc xin/duyệt.
+2. Chủ bấm chốt, đọc hộp xác nhận không trừ ví. Người được nhận nhận thông báo đã chốt; người đang chờ chỉ được báo yêu cầu đã đóng. Số dư và lịch sử thu chưa thay đổi, kể cả sau khi tác vụ nền chạy.
+3. Người chơi mở Xem chi phí → Thanh toán bằng ví. Kiểm tra số tiền ở hộp xác nhận; Hủy không trừ ví. Xác nhận mới trừ đúng số còn phải trả. Tải lại/bấm lặp không thu hai lần.
+4. Thử ví thiếu: báo thất bại, giữ suất, thông báo hai bên. Nạp thêm không tự thu; người chơi tự trả lại hoặc chủ xác nhận đã thu trực tiếp. Chủ không được bấm trả ví thay người khác.
+5. Lặp với chia thực tế có thu trước, bật thu trước muộn, tuyển bổ sung và bài chọn trực tiếp. Không trường hợp nào chốt/đến giờ tự thu. Chưa xác định phí thì chưa có số tiền để trả.
+6. Sau buổi chia thực tế quyết toán; thiếu chủ động trả, thừa hoàn đúng nguồn. Trước giờ thử chủ loại người đã trả để kiểm tra hoàn ví vẫn chạy. Chủ chỉ nhận tiền đủ điều kiện sau buổi như cũ.
+7. Bài cũ: lệnh CHARGE đang chờ ngừng xử lý; giao dịch thành công giữ lịch sử. Đường chia ví cả nhóm cũ báo ngừng hỗ trợ, không giữ sân/trừ tiền; thanh toán đặt sân thông thường vẫn do chính người đặt xác nhận.
+
+Không đổi dữ liệu test local hiện có để chạy hồi quy; dùng DB tách biệt cho giao dịch tự động.
+
+Kết quả: 60/60 ca backend và 111/111 ca trình duyệt đạt; trong đó 2 ca trình duyệt gọi API/DB test thật. Xác minh ví giữ nguyên sau chốt/tác vụ nền, mở hoặc hủy hộp thanh toán không trừ tiền, xác nhận mới trừ đúng một lần. Lệnh thu cũ/hoàn/đối soát được kiểm tra tích hợp. Build hai phía, lint/check:ui 371 tệp và kiểm tra diff đạt; cảnh báo lint/bundle hiện có không chặn build. Tất cả giao dịch thử chạy trên DB tách biệt; không thay bài thử và số dư của người dùng bằng SQL.

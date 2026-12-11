@@ -704,8 +704,16 @@ Chọn một lịch trong form tạo mới tự điền ngày/giờ/khu vực t�
 
 Theo kế hoạch làm đẹp từ ảnh tham khảo và phản hồi sửa 12/12/2026: toàn trang danh sách dùng một nền xanh nhạt liền mạch từ giới thiệu qua bộ lọc đến kết quả, ảnh mờ dần để không có mép cắt banner; các thẻ giữ nền trắng dễ đọc. Phần đầu trang dùng một người chơi minh họa bán hiện thực đang vung vợt, hòa vào nền xanh/lưới sân (bỏ biểu tượng vòng tròn và ảnh hai người bị từ chối); bộ lọc nằm riêng bên dưới, không chồng lên hình, giữ Tìm bạn chơi/Tìm đồng đội/Kèo của tôi; bộ lọc và hàng kết quả gọn, giữ cách áp dụng/URL hiện tại. Thẻ danh sách riêng ưu tiên ảnh bài, tên/lịch/địa điểm/trình/số tuyển, giá và hành động theo quyền; máy tính dạng ngang, điện thoại xuống dòng. Không ảnh thì dùng minh họa biểu tượng, không giả ảnh sân; trạng thái tải/rỗng/lỗi và giảm chuyển động được xử lý. Không thêm số liệu, bộ lọc đơn/đôi, gợi ý, tuyển gấp, lịch thống kê hoặc tham gia nhanh từ ảnh mẫu. Trang chi tiết và nghiệp vụ giữ nguyên.
 
-**Yêu cầu thu tiền mới, làm sau:** người dùng không muốn hệ thống tự trừ ví; đã yêu cầu ưu tiên UI rồi mới sửa phần đó. Cơ chế thu hiện hành chưa được thay trong đợt này. Quy trình thay thế và tác động tới các khoản đang chờ cần được đặc tả riêng trước khi triển khai; không coi UI mới là đã bỏ tự thu.
+**Ghi nhận tại thời điểm làm UI (đã được thay bằng yêu cầu triển khai §16.19):** người dùng không muốn hệ thống tự trừ ví; đã yêu cầu ưu tiên UI rồi mới sửa phần đó. Cơ chế thu hiện hành chưa được thay trong đợt này. Quy trình thay thế và tác động tới các khoản đang chờ cần được đặc tả riêng trước khi triển khai; không coi UI mới là đã bỏ tự thu.
 
 ### 16.18. Hiện sẵn hình thức thu trong form — yêu cầu người dùng 12/12/2026
 
-Trong Chi phí buổi chơi, luôn hiện ô Hình thức thu và phần giải thích đi kèm, không đặt sau mục Thu tiền phải bấm mở. Giữ mặc định tự thu trực tiếp, lựa chọn ví, cách tính phí và các quy tắc hiện hành. Yêu cầu này chỉ đổi trình bày, không thay cơ chế tự thu ví đang chờ xử lý riêng.
+Trong Chi phí buổi chơi, luôn hiện ô Hình thức thu và phần giải thích đi kèm, không đặt sau mục Thu tiền phải bấm mở. Giữ mặc định tự thu trực tiếp, lựa chọn ví, cách tính phí và các quy tắc hiện hành. Yêu cầu tại bước này chỉ đổi trình bày. Cơ chế tự thu sau đó được bỏ theo yêu cầu nghiệp vụ §16.19.
+
+### 16.19. Người chơi chủ động thanh toán — người dùng yêu cầu 12/12/2026
+
+Yêu cầu này thay mọi quyền tự thu ví trong luồng tìm người chơi ở các mục trước. Chốt danh sách, nhận lời, duyệt tham gia, đến giờ chơi và tác vụ nền không được trừ ví người tham gia, kể cả đã xác nhận mức phí khi đăng ký. Chốt danh sách gửi thông báo cho người được nhận để xem trạng thái và chủ động mở Chi phí buổi chơi; người đang chờ chỉ nhận thông báo yêu cầu đã đóng. Không thêm hạn trả tiền, tự loại người hoặc buộc trả mới được đi đánh.
+
+Người chơi bấm Thanh toán bằng ví, xem số tiền và xác nhận thì hệ thống mới trừ ví của chính họ. Giữ kiểm tra quyền, phiên bản, số còn phải trả và chống thanh toán lặp. Áp dụng cả phí cố định, thu trước/chia thực tế, tuyển bổ sung và bài cũ. Thu trực tiếp do chủ ghi nhận như hiện tại; bài thu trực tiếp vẫn cho người chơi chủ động trả ví. Chốt không phải xác nhận thanh toán.
+
+Lệnh thu ví cũ còn chờ bị ngừng xử lý, không được chạy tiếp sau cập nhật. Giao dịch đã hoàn tất và lịch sử được giữ; hoàn phí theo nguồn và chủ nhận tiền sau buổi giữ quy tắc hiện hành. Đường đặt sân chia ví cả nhóm cũ cũng ngừng tạo thanh toán mới; chủ đặt sân bằng tài khoản của mình theo luồng đặt sân thông thường. Không thay thanh toán sân/giải đấu do chính người trả xác nhận.

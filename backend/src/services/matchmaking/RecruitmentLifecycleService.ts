@@ -360,10 +360,16 @@ export class RecruitmentLifecycleService {
       const newlyClosed = request.flowVersion === 2 ? await recruitmentFeeMembershipService.markClosedMemberships(request.id, revision, tx) : [];
       const matchId = ctx.matchId ?? await formMatch(tx, request, memberIds);
       if (request.flowVersion === 2) await recruitmentFeeMembershipService.markClosedShares(request.id, newlyClosed.map(m => m.id), revision, tx);
-      if (request.flowVersion === 2) await recruitmentFeeService.queueClose(tx, ctx, newlyClosed.map(m => m.id), revision);
       await matchmakingRepository.markRecruitmentMatched(request.id, now, tx);
-      await notify.post(tx, request.id, 'MATCHED', [...memberIds, ...closed.map(r => r.playerId)], actorId,
-        'Chủ kèo đã chốt danh sách người chơi', request.flowVersion === 2 ? revision : undefined);
+      if (request.flowVersion === 2) {
+        await notify.post(tx, request.id, 'MATCHED', memberIds, actorId,
+          'Bạn có trong danh sách đã chốt. Mở Chi phí buổi chơi để xem khoản cần trả và chủ động thanh toán bằng ví hoặc trả trực tiếp cho chủ. Hệ thống không tự trừ ví.', revision);
+        await notify.post(tx, request.id, 'MATCHED', closed.map(r => r.playerId), actorId,
+          'Chủ kèo đã chốt danh sách. Yêu cầu đang chờ của bạn đã đóng; bạn chưa được nhận vào buổi chơi.', revision);
+      } else {
+        await notify.post(tx, request.id, 'MATCHED', [...memberIds, ...closed.map(r => r.playerId)], actorId,
+          'Chủ kèo đã chốt danh sách người chơi');
+      }
       return { id: request.id, status: 'MATCHED', matchId, closedEarlyAt: now };
     });
   }

@@ -1257,3 +1257,11 @@ Người dùng không chấp nhận thẩm mỹ bản đầu và ảnh hai ngư�
 Bỏ hero bo khung/nét sân/quả cầu trong vòng tròn, bỏ bộ lọc chồng lấn và thụt lề; nội dung tối đa 1440px. Điện thoại đặt dải hình dưới chữ, màn rộng hình ở bên phải; không ép người chơi vào phía sau chữ ở màn hình nhỏ. Khung rỗng giảm khoảng trống bằng className tùy chọn trên EmptyState, mặc định consumer khác giữ nguyên. Kiểm tra lại phiên bản sửa này theo kế hoạch giao diện §10; không lấy kết quả kỹ thuật trước làm nghiệm thu thẩm mỹ của người dùng.
 
 Bản sửa đã kiểm chứng: 103/103 ca giao diện mô phỏng, build/lint/check:ui đạt; API local thật không có page error hoặc ghi nghiệp vụ, xem 390/768/1280/1800px. Phản hồi thẩm mỹ vẫn do người dùng đánh giá. Chưa push hoặc thay quy trình thu tiền/DB.
+
+## 36. Chốt danh sách tách khỏi thanh toán — 12/12/2026
+
+Người dùng yêu cầu thực hiện bỏ tự trừ ví mọi trường hợp, chốt báo trạng thái cho người chơi. Phạm vi nghiệp vụ được chấp thuận trực tiếp, thay yêu cầu tạm hoãn tại §34–35; đặc tả PRD §16.19, Tech Design §25.22. Không mở rộng sang đánh giá, điểm danh, hạn trả tiền hoặc quy tắc loại/rút.
+
+Công việc: (1) bỏ auto CHARGE khi chốt và ngừng lệnh cũ trong worker, không cản REFUND; (2) báo chốt đúng người/trạng thái, giữ người chơi tự xác nhận payments và chủ ghi nhận receipts; (3) ngừng đặt sân chia ví cả nhóm cũ, giữ lịch sử/hoàn; (4) đổi toàn bộ lời hướng dẫn/kiểm thử đang mô tả tự thu; (5) kiểm thử tiền/tính lặp/hoàn trên DB tách biệt và trình duyệt, review rồi commit local. Không nâng cấu trúc/reset DB người dùng hoặc push.
+
+**Hoàn thành và review local:** 60/60 ca máy chủ (6 bộ) đạt: phí, báo giá/đồng ý điều khoản, vòng đời, hoạt động cá nhân, tương thích chia sân cũ và đối soát tài chính. 111/111 ca trình duyệt đạt, gồm máy chủ thật cho tạo/duyệt/chốt, trả trực tiếp, trả ví chỉ sau xác nhận, dữ liệu lịch sử và 390/1280px. Build backend/frontend, lint/check:ui 371 tệp và git diff --check đạt; còn cảnh báo lint/kích thước gói sẵn có. Giao dịch hồi quy chạy trên PostgreSQL tạm riêng cổng 5543; không reset/seed/migrate DB phát triển. Không thêm bảng/migration hoặc thay cấu hình nghiệp vụ. Kịch bản thử tay tại 23_kiem-thu-va-ban-giao.md; giữ các khoảng trống sau buổi ngoài phạm vi tại review luồng. Chỉ commit local, chưa push/máy chủ.

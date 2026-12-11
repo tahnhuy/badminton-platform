@@ -21,7 +21,7 @@ async function apply(host: number, id: number, amount?: string | null) {
 describe('R01 explicit precollection consent and C46 venue changes', () => {
   beforeEach(async () => { await setConfig('MATCHMAKING_ENABLED', 'true'); await setConfig('SOCIAL_ENABLED', 'true'); });
 
-  it('publishes the estimate without financial rosters and auto-collects only the explicitly accepted amount', async () => {
+  it('publishes the estimate without financial rosters and keeps an accepted quote without authorizing automatic payment', async () => {
     const f = await modernSession(estimate); const reader = await player();
     const detail = await as(reader, 'get', `/api/v1/matchmaking-requests/${f.requestId}`);
     expect(detail.body.data.fees).toMatchObject({ model: 'ACTUAL', precollectAmount: '70000' });
@@ -29,9 +29,10 @@ describe('R01 explicit precollection consent and C46 venue changes', () => {
     expect((await as(reader, 'get', `/api/v1/matchmaking-requests/${f.requestId}/fees`)).status).toBe(404);
     const guest = await apply(f.host, f.requestId, '70000');
     const [share] = (await db.select().from(matchmakingFeeShares)).filter(s => s.subjectKind === 'MEMBER');
-    expect(share.precollectConsentAt).toBeInstanceOf(Date); expect(share.quotedAmount).toBe('70000.00');
+    expect(share.precollectConsentAt).toBeNull(); expect(share.quotedAmount).toBe('70000.00');
     await walletService.credit({ userId: guest, amount: '100000', entryType: 'TOP_UP' }); await close(f.host, f.requestId); await recruitmentFeeService.processPending();
-    expect((await walletService.getWallet(guest)).balance).toBe('30000.00');
+    expect((await walletService.getWallet(guest)).balance).toBe('100000.00');
+    expect(await db.select().from(matchmakingFeeOperations)).toHaveLength(0);
   });
 
   it('allows registration without explicit consent but requires a later active payment', async () => {
@@ -73,7 +74,7 @@ describe('R01 explicit precollection consent and C46 venue changes', () => {
     const response = await as(guest, 'put', `/api/v1/matchmaking-invitations/${invite.body.data.id}`).send({ decision: 'ACCEPTED', expectedVersion: 1, acceptedPrecollectAmount: amount });
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     await walletService.credit({ userId: guest, amount: '100000', entryType: 'TOP_UP' }); await close(f.host, f.requestId); await recruitmentFeeService.processPending();
-    expect((await walletService.getWallet(guest)).balance).toBe(amount ? '30000.00' : '100000.00');
+    expect((await walletService.getWallet(guest)).balance).toBe('100000.00');
   });
 
   it.each([false, true])('does not debit an old inferred quote without consent, including queued work: %s', async queued => {
@@ -83,6 +84,7 @@ describe('R01 explicit precollection consent and C46 venue changes', () => {
     const [share] = (await db.select().from(matchmakingFeeShares)).filter(s => s.subjectKind === 'MEMBER');
     await db.update(matchmakingFeeShares).set({ precollectConsentAt: null }).where(eq(matchmakingFeeShares.id, share.id));
     if (!queued) await close(f.host, f.requestId);
+    if (queued) await db.insert(matchmakingFeeOperations).values({ billId: share.billId, shareId: share.id, operationKind: 'CHARGE', source: 'WALLET', amount: '70000', businessKey: `mm:auto:${share.id}:1`, requestHash: 'legacy', createdBy: f.host });
     await recruitmentFeeService.processPending();
     expect((await walletService.getWallet(guest)).balance).toBe('100000.00');
     if (queued) expect((await db.select().from(matchmakingFeeOperations))[0].status).toBe('CANCELLED');

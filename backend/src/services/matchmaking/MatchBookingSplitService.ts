@@ -2,20 +2,13 @@ import { AppError, NotFoundError } from '../../errors/AppError';
 import { bookingService } from '../booking/booking.service';
 import { bookingRepository } from '../../repositories/booking/BookingRepository';
 import { matchmakingRepository } from '../../repositories/matchmaking/MatchmakingRepository';
-import { paymentRepository } from '../../repositories/payment/PaymentRepository';
 import { walletService } from '../payments/WalletService';
-import { ownerEarningService } from '../finance/OwnerEarningService';
 import { matchModule } from '../match/match.module';
-import { matchmakingNotifications } from './matchmaking-notifications';
-import { runLocked, type LockedRecruitment } from './RecruitmentLifecycleService';
 import {
   MATCHMAKING_TIMEZONE,
   addMinutes,
   timeToMinutes,
-  todayInAppTimezone,
 } from './matchmaking-time.util';
-import { bookingEvents, type BookingDomainEventType } from '../booking/booking-events';
-import { logger } from '../../shared/logging/logger';
 import type { TransactionContext } from '../../contracts/TransactionContext';
 
 const matchNotFound = () => new NotFoundError('Không tìm thấy trận đấu', 'MATCH_NOT_FOUND');
@@ -257,7 +250,7 @@ export class MatchBookingSplitService {
       shareAmount: equalShare(totalAmount.toFixed(2), members.length),
       members: previewMembers,
       blockedMembers,
-      canBook: blockedMembers.length === 0,
+      canBook: false,
     };
   }
 
@@ -287,239 +280,18 @@ export class MatchBookingSplitService {
     };
   }
 
-  async placeBooking(actorId: number, matchId: number, courtId: number) {
-    const initial = await this.loadContext(matchId);
-    this.assertHost(actorId, initial);
-    if (initial.match.status === 'CONFIRMED' && initial.request.bookingId) {
-      return this.replayResult(initial);
-    }
-    this.assertReady(initial);
-
-    const preview = await this.buildPreview(actorId, initial, courtId, undefined);
-    if (!preview.canBook) {
-      throw conflict(
-        'MATCH_SPLIT_INSUFFICIENT_WALLET',
-        'Một số thành viên chưa đủ số dư ví để chia tiền sân',
-        preview.blockedMembers,
-      );
-    }
-
-    const window = requestWindow(initial.request);
-    const hold = await bookingService.createMatchHold({
-      ownerPlayerId: initial.request.playerId,
-      courtId,
-      bookingDate: window.bookingDate,
-      startTime: window.startTime,
-      endTime: window.endTime,
-    });
-
-    const facilityOwnerId = await bookingRepository.findBookingFacilityOwner(hold.bookingId);
-    let outcome: {
-      result: any;
-      event: BookingDomainEventType | null;
-    };
-    try {
-      outcome = await runLocked(initial.request.id, facilityOwnerId === null ? [] : [facilityOwnerId], async (tx, locked: LockedRecruitment) => {
-        const request = locked.request;
-        if (request.playerId !== actorId) throw matchNotFound();
-        if (request.status !== 'MATCHED' || !locked.matchId) {
-          throw conflict('MATCH_SPLIT_NOT_READY', 'Kèo chưa sẵn sàng để đặt sân');
-        }
-        if (request.bookingId) throw conflict('MATCH_SPLIT_ALREADY_BOOKED', 'Kèo đã có booking sân');
-        if (request.startAt.getTime() <= Date.now()) {
-          throw conflict('MATCH_SPLIT_DEADLINE_PASSED', 'Đã quá giờ chơi, không thể đặt sân');
-        }
-
-        const match = await matchModule.lockMatch(locked.matchId, tx);
-        if (!match || match.status !== 'PENDING_COURT' || match.bookingId) {
-          throw conflict('MATCH_NOT_PENDING_COURT', 'Trận không ở trạng thái chờ sân');
-        }
-
-        const booking = await bookingRepository.lockBookingById(hold.bookingId, tx);
-        if (!booking) throw matchNotFound();
-        if (booking.playerId !== actorId) throw matchNotFound();
-        if (booking.status !== 'PENDING_PAYMENT' || !booking.expiresAt || booking.expiresAt.getTime() <= Date.now()) {
-          throw conflict('MATCH_SPLIT_BOOKING_EXPIRED', 'Thời gian giữ sân đã hết, vui lòng thử lại');
-        }
-
-        const hostId = Number(request.playerId);
-        const memberIds = [...new Set([hostId, ...locked.accepted.map(row => Number(row.playerId))])].sort((a, b) => a - b);
-        const profiles = await matchmakingRepository.findPlayerProfileSummaries(memberIds, tx);
-        const names = new Map<number, string | null>(
-          (profiles as { playerId: number; displayName: string | null }[]).map(row => [Number(row.playerId), row.displayName]),
-        );
-        const members: SplitMember[] = memberIds.map(playerId => ({
-          playerId,
-          displayName: names.get(playerId) ?? `Người chơi #${playerId}`,
-          isHost: playerId === hostId,
-        }));
-        const amounts = splitAmounts(booking.totalAmount, members);
-
-        const blocked: { playerId: number; displayName: string; isHost: boolean; amount: number; shortfall: number }[] = [];
-        for (const member of members) {
-          const wallet = await walletService.getWallet(member.playerId, tx);
-          const share = amounts.get(member.playerId)!;
-          const availableCents = toCents(wallet.available);
-          if (availableCents < share.cents) {
-            blocked.push({
-              playerId: member.playerId,
-              displayName: member.displayName,
-              isHost: member.isHost,
-              amount: Number(share.amount),
-              shortfall: Number(formatCents(share.cents - availableCents)),
-            });
-          }
-        }
-        if (blocked.length > 0) {
-          throw conflict(
-            'MATCH_SPLIT_INSUFFICIENT_WALLET',
-            'Một số thành viên chưa đủ số dư ví để chia tiền sân',
-            blocked,
-          );
-        }
-
-        for (const member of members) {
-          const share = amounts.get(member.playerId)!;
-          await walletService.debit({
-            userId: member.playerId,
-            amount: share.amount,
-            entryType: 'PAYMENT',
-            referenceType: 'BOOKING',
-            referenceId: booking.id,
-            idempotencyKey: `match-booking-share:${booking.id}:${member.playerId}`,
-            description: `Tiền sân kèo #${request.id}`.slice(0, 200),
-          }, tx);
-        }
-
-        const payment = await paymentRepository.create({
-          bookingId: booking.id,
-          amount: booking.totalAmount,
-          provider: 'WALLET_SPLIT',
-          paymentMethod: 'WALLET',
-          status: 'SUCCESS',
-          transactionId: `SPLIT-${booking.id}`,
-          paidAt: new Date(),
-        }, tx);
-
-        await bookingRepository.insertCostShares(
-          members.map(member => ({
-            bookingId: booking.id,
-            paymentId: payment.id,
-            playerId: member.playerId,
-            amount: amounts.get(member.playerId)!.amount,
-            isHost: member.isHost,
-            status: 'PAID' as const,
-            paidAt: new Date(),
-          })),
-          tx,
-        );
-
-        const confirmation = await bookingService.confirmBookingInTransaction(
-          { bookingId: booking.id, paymentId: payment.id },
-          tx,
-        );
-        if (confirmation.refundSignal) {
-          throw conflict('MATCH_SPLIT_BOOKING_EXPIRED', 'Thời gian giữ sân đã hết, vui lòng thử lại');
-        }
-        await ownerEarningService.settleBooking(booking.id, tx);
-
-        const linked = await matchModule.linkBooking({
-          matchId: locked.matchId,
-          bookingId: booking.id,
-          courtId: booking.courtId,
-          scheduledAt: request.startAt,
-        }, tx);
-        if (!linked) throw conflict('MATCH_NOT_PENDING_COURT', 'Trận không còn ở trạng thái chờ sân');
-
-        await matchmakingRepository.linkRecruitmentBooking(request.id, booking.id, actorId, tx);
-        await matchmakingNotifications.courtUpdated(
-          tx,
-          request.id,
-          booking.id,
-          locked.accepted.map(row => Number(row.playerId)),
-          hostId,
-        );
-        await matchmakingNotifications.splitCostShared(
-          tx,
-          request.id,
-          booking.id,
-          members.map(member => ({ playerId: member.playerId, amount: amounts.get(member.playerId)!.amount })),
-          hostId,
-        );
-
-        return {
-          result: {
-            matchId: locked.matchId,
-            bookingId: booking.id,
-            status: 'CONFIRMED',
-            courtId: booking.courtId,
-            scheduledAt: request.startAt,
-            totalAmount: Number(booking.totalAmount),
-            shareAmount: equalShare(booking.totalAmount, members.length),
-            shares: members.map(member => ({
-              playerId: member.playerId,
-              amount: Number(amounts.get(member.playerId)!.amount),
-              isHost: member.isHost,
-            })),
-          },
-          event: confirmation.event as BookingDomainEventType | null,
-        };
-      });
-    } catch (error) {
-      await bookingService.releaseMatchHold({
-        bookingId: hold.bookingId,
-        reason: 'Không thể hoàn tất chia tiền sân',
-        notify: false,
-      }).catch(releaseError => {
-        logger.error('Failed to release split booking hold', {
-          bookingId: hold.bookingId,
-          error: releaseError instanceof Error ? releaseError.message : String(releaseError),
-        });
-      });
-      throw error;
-    }
-
-    if (outcome.event) {
-      bookingEvents.publish({ type: outcome.event, bookingId: outcome.result.bookingId });
-    }
-    return outcome.result;
+  async placeBooking(actorId: number, matchId: number, _courtId: number) {
+    const ctx = await this.loadContext(matchId);
+    this.assertHost(actorId, ctx);
+    if (ctx.match.status === 'CONFIRMED' && ctx.request.bookingId) return this.replayResult(ctx);
+    throw conflict('MATCHMAKING_LEGACY_SPLIT_UNAVAILABLE',
+      'Không còn hỗ trợ trừ ví cả nhóm. Hãy đặt sân bằng tài khoản của bạn và tự thỏa thuận thu tiền với nhóm.');
   }
 
-  async remindTopup(actorId: number, matchId: number, courtId: number, playerIds?: number[]) {
-    return runLocked(
-      (await this.loadContext(matchId)).request.id,
-      [],
-      async (tx, locked: LockedRecruitment) => {
-        if (locked.request.playerId !== actorId) throw matchNotFound();
-        if (locked.request.status !== 'MATCHED' || !locked.matchId) {
-          throw conflict('MATCH_SPLIT_NOT_READY', 'Kèo chưa sẵn sàng để đặt sân');
-        }
-        const ctx: SplitContext = {
-          request: locked.request,
-          accepted: locked.accepted,
-          matchId: locked.matchId,
-          match: await matchModule.getMatchRow(locked.matchId, tx),
-        };
-        if (!ctx.match || ctx.match.status !== 'PENDING_COURT' || ctx.match.bookingId) {
-          throw conflict('MATCH_SPLIT_NOT_READY', 'Trận không còn ở trạng thái chờ sân');
-        }
-        const preview = await this.buildPreview(actorId, ctx, courtId, tx);
-        const wanted = playerIds && playerIds.length > 0 ? new Set(playerIds.map(Number)) : null;
-        const recipients = preview.blockedMembers
-          .filter(member => !wanted || wanted.has(member.playerId))
-          .map(member => ({ playerId: member.playerId, shortfall: member.shortfall }));
-        if (recipients.length === 0) {
-          return { sent: 0, skipped: 0, recipients: [] };
-        }
-        const emitted = await matchmakingNotifications.splitTopupRequired(
-          tx,
-          locked.request.id,
-          recipients,
-          todayInAppTimezone(),
-        );
-        return { sent: emitted.insertedIds.length, skipped: emitted.duplicateCount, recipients };
-      },
-    );
+  async remindTopup(actorId: number, matchId: number, _courtId: number, _playerIds?: number[]): Promise<never> {
+    const ctx = await this.loadContext(matchId);
+    this.assertHost(actorId, ctx);
+    throw conflict('MATCHMAKING_LEGACY_SPLIT_UNAVAILABLE', 'Không còn thu ví cả nhóm. Hãy đặt sân và tự thỏa thuận thu tiền với nhóm.');
   }
 }
 

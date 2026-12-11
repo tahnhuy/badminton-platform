@@ -356,8 +356,8 @@ test('posting without a known price needs no advance calculation and wallet coll
   expect(submissions[0].recruitment).toMatchObject({ feeModel: 'ACTUAL', baseFee: null, precollect: null, collectionMethod: 'DIRECT', surchargeMax: null, surchargeCondition: null });
   await expect(dialog.getByLabel('Hình thức thu')).toBeVisible();
   await chooseSelectOption(dialog.getByLabel('Hình thức thu'), 'WALLET');
-  await expect(dialog.getByLabel('Hình thức thu')).toContainText('Thu qua ví khi chốt');
-  await expect(dialog.getByText(/Ví chưa đủ vẫn giữ suất/)).toBeVisible();
+  await expect(dialog.getByLabel('Hình thức thu')).toContainText('Thu qua ví (người chơi tự thanh toán)');
+  await expect(dialog.getByText(/Người chơi tự mở bảng phí/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => submissions.length).toBe(2);
   expect(submissions[1].recruitment).toMatchObject({ feeModel: 'ACTUAL', collectionMethod: 'WALLET', precollect: null });
@@ -502,7 +502,7 @@ test('old fixed-price posts retain the collection method and financial history w
   await expect(fees).toContainText('Trực tiếp · 75.000đ');
   await page.getByRole('button', { name: 'Sửa thông tin buổi', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sửa buổi tìm người chơi' });
-  await expect(dialog.getByLabel('Hình thức thu')).toContainText('Thu qua ví khi chốt');
+  await expect(dialog.getByLabel('Hình thức thu')).toContainText('Thu qua ví (người chơi tự thanh toán)');
   await expect(dialog.getByLabel(/Phụ thu|Điều kiện phụ thu/)).toHaveCount(0);
   await dialog.getByLabel('Số người cần tuyển thêm').fill('4');
   await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
@@ -537,7 +537,7 @@ test('actual precollection is visible and an application sends only the amount e
   await expect(page.getByText('Thu trước dự kiến 70.000đ / người, quyết toán sau buổi', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xin tham gia', exact: true }).click();
   const confirm = page.getByRole('dialog', { name: 'Xác nhận khoản thu trước' });
-  await expect(confirm).toContainText('70.000đ'); await expect(confirm).toContainText('Thu qua ví khi chủ chốt'); expect(writes).toHaveLength(0);
+  await expect(confirm).toContainText('70.000đ'); await expect(confirm).toContainText('chủ động xác nhận thanh toán bằng ví'); expect(writes).toHaveLength(0);
   await confirm.getByRole('button', { name: 'Đồng ý và gửi yêu cầu' }).click();
   await expect.poll(() => writes).toEqual([{ path: '/applications', body: { expectedVersion: 1, acceptedPrecollectAmount: '70000' } }]);
 });
@@ -568,7 +568,42 @@ test('edit rejects impossible days without a request and accepts a valid leap da
   await expect.poll(() => writes[0]?.body.startAt).toBe('2032-02-29T12:37:00.000Z'); await expect(dialog).toHaveCount(0);
 });
 
-test('real API: a displayed and confirmed estimate is charged once after host close', async ({ browser }) => {
+test('host closing confirms notification only and never calls a participant payment endpoint', async ({ page }) => {
+  const writes: string[] = [];
+  await mockReview(page, reviewDetail({ access: 'HOST', actions: { canClose: true, canViewFees: false } }), () => {});
+  page.on('request', request => { if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/api/v1/matchmaking-requests/')) writes.push(new URL(request.url()).pathname); });
+  await page.route('**/api/v1/matchmaking-requests/20/close', route => route.fulfill({ json: { data: { id: 20, status: 'MATCHED', matchId: 90 } } }));
+  await page.goto('/matchmaking/requests/20');
+  await page.getByRole('button', { name: 'Chốt buổi chơi', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Chốt danh sách người chơi?' });
+  await expect(dialog).toContainText('không trừ ví'); await expect(dialog).toContainText('thông báo');
+  expect(writes).toHaveLength(0);
+  await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await expect.poll(() => writes).toEqual(['/api/v1/matchmaking-requests/20/close']);
+});
+
+for (const width of [390, 1280]) test(`participant wallet payment ${width}: opening and cancelling never pays; only confirmation submits`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 }); const writes: any[] = [];
+  const feeView = { requestId: 20, version: 3, isOwner: false, model: 'FIXED', collectionMethod: 'WALLET', baseFee: '70000',
+    canEditBill: false, canFinalize: false, precollectEnabled: false, finalizedAt: null, estimate: null, actual: null, earnings: null,
+    shares: [{ id: 4, playerId: 2, kind: 'MEMBER', label: 'Bạn', amount: '70000', paid: '0', remaining: '70000', refundPending: '0', excluded: false, canPay: true, canRecordReceipt: false, operations: [] }] };
+  await mockReview(page, reviewDetail({ access: 'MEMBER', status: 'MATCHED', recruitmentOpen: false, actions: { canViewFees: true } }), () => {}, feeView);
+  await page.route('**/api/v1/matchmaking-requests/20/fees/4/payments', route => {
+    writes.push(route.request().postDataJSON()); feeView.shares[0].canPay = false; feeView.shares[0].paid = '70000'; feeView.shares[0].remaining = '0';
+    return route.fulfill({ json: { data: { id: 10, status: 'SUCCEEDED' } } });
+  });
+  await page.goto('/matchmaking/requests/20'); await page.getByRole('button', { name: 'Xem chi phí', exact: true }).click();
+  const pay = page.getByRole('button', { name: 'Thanh toán bằng ví', exact: true }); await pay.click();
+  const dialog = page.getByRole('dialog', { name: 'Thanh toán phí tham gia?' });
+  await expect(dialog).toContainText('Trừ 70.000đ từ ví của bạn'); expect(writes).toHaveLength(0);
+  await dialog.getByRole('button', { name: 'Quay lại', exact: true }).click(); expect(writes).toHaveLength(0);
+  await pay.click(); await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]).toMatchObject({ amount: '70000', expectedVersion: 3, clientRequestId: expect.any(String) });
+  await expect(page.getByText('Đã đủ phí', { exact: true })).toBeVisible();
+});
+
+test('real API: closing only notifies; the participant confirms wallet payment explicitly', async ({ browser }) => {
   await resetDatabase(); await resetSystemConfigs();
   const host = await browser.newContext(); const guest = await browser.newContext();
   try {
@@ -597,10 +632,20 @@ test('real API: a displayed and confirmed estimate is charged once after host cl
     await hostPage.goto(`/matchmaking/requests/${id}`); await hostPage.getByRole('button', { name: 'Chốt buổi chơi', exact: true }).click();
     await hostPage.getByRole('dialog', { name: 'Chốt danh sách người chơi?' }).getByRole('button', { name: 'Xác nhận', exact: true }).click();
     await apiRequest(host, 'POST', '/test/run-jobs'); await apiRequest(host, 'POST', '/test/run-jobs');
-    expect((await apiRequest(guest, 'GET', '/wallet')).data.balance).toBe('30000.00');
-    const ownFee = await apiRequest(guest, 'GET', `/matchmaking-requests/${id}/fees`);
-    expect(ownFee.data.shares[0]).toMatchObject({ quotedAmount: '70000.00', paid: '70000', remaining: '0' });
+    expect((await apiRequest(guest, 'GET', '/wallet')).data.balance).toBe('100000.00');
+    let ownFee = await apiRequest(guest, 'GET', `/matchmaking-requests/${id}/fees`);
+    expect(ownFee.data.shares[0]).toMatchObject({ quotedAmount: '70000.00', paid: '0', remaining: '70000' });
     await guestPage.reload(); await guestPage.getByRole('button', { name: 'Xem chi phí', exact: true }).click();
+    await guestPage.getByRole('button', { name: 'Thanh toán bằng ví', exact: true }).click();
+    const paymentConfirm = guestPage.getByRole('dialog', { name: 'Thanh toán phí tham gia?' });
+    await expect(paymentConfirm).toContainText('70.000đ');
+    expect((await apiRequest(guest, 'GET', '/wallet')).data.balance).toBe('100000.00');
+    await paymentConfirm.getByRole('button', { name: 'Xác nhận', exact: true }).click();
     await expect(guestPage.getByText('Đã đủ phí', { exact: true })).toBeVisible();
+    await apiRequest(host, 'POST', '/test/run-jobs');
+    expect((await apiRequest(guest, 'GET', '/wallet')).data.balance).toBe('30000.00');
+    ownFee = await apiRequest(guest, 'GET', `/matchmaking-requests/${id}/fees`);
+    expect(ownFee.data.shares[0]).toMatchObject({ paid: '70000', remaining: '0' });
+    expect(ownFee.data.shares[0].operations).toHaveLength(1);
   } finally { await host.close(); await guest.close(); }
 });

@@ -163,3 +163,7 @@ truncated and stripped of email/phone patterns before persistence.
 ### Bổ sung phí buổi chơi — 11/12/2026
 
 Các thông báo `MM_FEE_*`, gồm thông báo khoản phải trả thêm khi quyết toán, trỏ `MATCHMAKING_FEE`, dùng khóa chống lặp theo giao dịch/lượt quyết toán và người nhận. Thất bại thu ví báo riêng chủ và người trả, không loại người hoặc tự thu lại khi nạp tiền. Thông báo quyết toán thiếu tiền dẫn tới bảng phí để người chơi chủ động trả; hoàn/nhận giữ cùng quyền đọc tại thời điểm mở. Nội dung không chứa dữ liệu ví của người khác.
+
+### Chốt danh sách không tự thu — 12/12/2026
+
+Theo Matchmaking PRD §16.19: MM_POST_CLOSED v2 vẫn trỏ MATCHMAKING_REQUEST và chống trùng theo mã buổi/lượt chốt/người nhận. Người đã được nhận được báo đã chốt và mở Chi phí buổi chơi để chủ động thanh toán nếu có phí; người đang chờ được báo yêu cầu đã đóng/chưa được nhận, không bị nhắc trả tiền. Không thêm loại thông báo hoặc tự suy ra đã thanh toán. MM_FEE_* chỉ báo kết quả giao dịch thực sự/thay đổi bảng chi phí; chốt không tạo thông báo thu thành công hoặc trừ ví.

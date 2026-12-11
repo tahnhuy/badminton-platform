@@ -1,6 +1,6 @@
 # Rà soát luồng tuyển người chơi đến sau buổi — 12/12/2026
 
-Đối chiếu mã hiện tại trên local, không sửa nghiệp vụ trong lượt này. Dữ liệu thử được tạo bằng SQL theo yêu cầu người dùng; lựa chọn A tiếp theo giữ nguyên giới hạn 3 kèo hoạt động. Không chạy seed, dọn dữ liệu, nâng cấu trúc hoặc thao tác máy chủ.
+Bản review ban đầu chỉ đối chiếu mã. Cập nhật sau đó theo yêu cầu 12/12/2026: bỏ hoàn toàn tự thu ví, tham chiếu PRD §16.19 và Tech Design §25.22. Dữ liệu thử được tạo bằng SQL theo yêu cầu người dùng; lựa chọn A tiếp theo giữ nguyên giới hạn 3 kèo hoạt động. Không chạy seed, dọn dữ liệu, nâng cấu trúc hoặc thao tác máy chủ.
 
 ## 1. Luồng đang hoạt động
 
@@ -19,14 +19,14 @@
 
 Nguồn chính: [vòng đời](../../backend/src/services/matchmaking/RecruitmentLifecycleService.ts), [tác vụ nền](../../backend/src/services/matchmaking/MatchmakingExpiryService.ts), [quyền thao tác](../../backend/src/services/matchmaking/MatchmakingRequestService.ts).
 
-## 2. Thu tiền hiện tại — chưa bỏ tự trừ ví
+## 2. Thu tiền hiện tại — người chơi chủ động trả
 
 | Lựa chọn | Cách xử lý |
 |---|---|
 | Chủ tự thu trực tiếp | Chốt không tự trừ ví. Chủ nhận tiền mặt/chuyển khoản bên ngoài rồi xác nhận đã thu. Người chơi vẫn có thể chủ động trả ví và xác nhận số tiền trên web. |
-| Thu qua ví, có mức đã được đồng ý | Khi chủ chốt, hệ thống tạo lệnh tự thu; tác vụ nền xử lý từng người. Đăng ký/nhận lời không phải lúc trừ tiền. |
+| Thu qua ví, có mức đã được đồng ý | Chốt chỉ báo danh sách; người chơi mở bảng phí, bấm trả ví và xác nhận số tiền mới trừ tiền. Đăng ký/nhận lời không cấp quyền tự thu. |
 | Chia thực tế chưa biết tiền, không thu trước | Chưa có số tiền để thu. Sau buổi chủ lập bảng thực chi, quyết toán rồi người chơi chủ động trả hoặc chủ xác nhận thu trực tiếp. |
-| Chia thực tế có thu trước | Khoản dự kiến được chia theo số người khai độc lập với số tuyển. Tự thu lúc chốt chỉ áp dụng khi đã có xác nhận hợp lệ và chọn ví. Bật khoản thu sau khi người chơi đã đăng ký lúc chưa biết giá không cấp quyền tự trừ ví họ. |
+| Chia thực tế có thu trước | Khoản dự kiến được chia theo số người khai độc lập với số tuyển. Người chơi tự xác nhận trả khoản dự kiến; không tự thu khi chốt, cả với người đã xem mức phí từ đầu. |
 
 Ví không đủ tiền: vẫn giữ suất, thông báo để trả lại chủ động hoặc thu trực tiếp; nạp tiền không tự thu lại. Thanh toán thành công khóa tự rút. Chọn trực tiếp không có nghĩa là hệ thống thực hiện chuyển khoản ngân hàng hộ chủ.
 
@@ -40,14 +40,14 @@ Nguồn: [thu/hoàn/nhận](../../backend/src/services/matchmaking/RecruitmentFe
 
 | Mức | Phát hiện | Hệ quả / hướng cần xem xét |
 |---|---|---|
-| Cao | Vẫn tự thu ví khi chốt với khoản hợp lệ | Chưa đáp ứng yêu cầu mới không tự trừ ví. Cần chốt quy trình thay thế rồi sửa cả lệnh đang chờ, xử lý nền và lời giải thích; không chỉ đổi chữ trên form. |
+| Đã sửa | Tự thu ví khi chốt | Đã bỏ tạo/xử lý thu tự động, ngừng lệnh cũ và đổi thông báo/lời hướng dẫn theo PRD §16.19. Thanh toán ví luôn do chính người chơi xác nhận. |
 | Cao | Đường sau trận/đánh giá chưa nối đủ | ModernRecruitmentActions có nút Xem thông tin trận; MatchDetailPage lại chuyển trận V2 về trang yêu cầu. Nhấn nút quay về màn vừa xem. RatingModal và useRatingPending hiện không có consumer trong frontend; trang Đánh giá đã gửi là lịch sử. Backend có API đánh giá trận hoàn thành, nhưng chưa thể mô tả UI này là luồng gửi đánh giá hoàn chỉnh. |
 | Vừa | Thiếu xử lý người đăng ký nhưng không tới | Không có điểm danh. Sau giờ bắt đầu, rút/loại đều bị chặn. Bảng chia thực tế yêu cầu số người chia ít nhất bằng chủ + mọi người đã nhận còn trong buổi. Nếu có người vắng thì chưa có cách rõ ràng loại họ khỏi phần chia sau giờ; cần người dùng chốt cách xử lý trước khi sửa. |
 | Vừa | Trạng thái cuối chưa rõ trên trang kèo mới | Trận có thể đã hoàn thành nhưng badge trang kèo vẫn là Đã chốt danh sách. Nên hiển thị giai đoạn buổi chơi và việc tiền còn cần làm riêng, tránh người dùng tưởng chốt là xong. |
 
 Nguồn đường đi vòng: [nút xem trận](../../frontend/src/features/matchmaking/components/ModernRecruitmentActions.tsx), [chuyển hướng trận V2](../../frontend/src/features/matchmaking/pages/MatchDetailPage.tsx). Quyền đánh giá backend: [RatingService](../../backend/src/services/ratings/RatingService.ts). Không suy rằng chỉ cần hết giờ là đã xác thực người tham gia thực tế.
 
-Đây là kết quả rà soát, chưa phải thay đổi nghiệp vụ đã triển khai. Ưu tiên đề xuất: bỏ tự thu ví theo quy trình được chốt; hoàn thiện đường sau buổi/đánh giá; tiếp đó quyết định cách xử lý người vắng. Không tự thêm quy tắc phạt, giữ tiền hoặc điểm danh.
+Mục tự thu ví đã được người dùng yêu cầu sửa và triển khai riêng. Các điểm còn lại là kết quả rà soát, chưa được triển khai; cần quyết định riêng trước khi sửa. Không tự thêm quy tắc phạt, giữ tiền hoặc điểm danh.
 
 ## 4. Dữ liệu local và cách thử
 
@@ -64,9 +64,15 @@ Thử với cửa sổ chủ dùng tài khoản của bạn và cửa sổ ngư�
 
 1. Mở bài 144, kiểm tra nhãn Chia thực tế/Chưa xác định số tiền, số tuyển 3 và không bị ép khai sân. Trước khi nhận ai có thể sửa lịch/phí để thử biến thể khác.
 2. Người chơi xin tham gia; chủ kiểm tra mục Yêu cầu, duyệt. Chờ duyệt chưa giữ suất; đã nhận mới giảm số còn tuyển.
-3. Chủ chốt bằng hộp xác nhận; với bài 144 mặc định DIRECT sẽ không tự thu. Thử mở bảng phí, chỉ có nghĩa vụ tiền khi đã xác định được số tiền.
+3. Chủ chốt bằng hộp xác nhận; mọi hình thức thu đều không tự trừ ví. Thử mở bảng phí, chỉ có nghĩa vụ tiền khi đã xác định được số tiền.
 4. Trước giờ có thể thử rút, loại, tuyển bổ sung; đã trả cần chủ loại/hoàn. Không thực hiện thanh toán chỉ để kiểm tra giao diện nếu không muốn phát sinh giao dịch thử.
 5. Khi tới/hết giờ, backend đang chạy mới tự chuyển trạng thái. Sau buổi vào Xem chi phí, nhập/lưu bảng thực chi, kiểm tra phần lẻ rồi quyết toán. Kiểm tra khoản thiếu/thừa và nguồn hoàn; tiền ví cần chủ bấm nhận.
 6. Đánh giá sau trận hiện là khoảng trống UI đã nêu, chưa dùng làm tiêu chí đạt cho bản này.
 
 **Giới hạn kiểm chứng:** đã đối chiếu mã, SELECT xác minh dữ liệu và GET API/feed/chi tiết từ tài khoản thử khác; kiểm tra lối Xin tham gia mà không gửi. Không chốt hộ, tạo thành viên, chạy tác vụ thu tiền, đổi số dư, ép thời gian/trạng thái để giả hoàn thành hoặc kiểm thử giao dịch trên DB local của người dùng. Không sửa mã ứng dụng trong lượt review này.
+
+## 5. Thay đổi thu tiền theo yêu cầu mới — 12/12/2026
+
+Đã bỏ tạo và thực hiện lệnh thu ví tự động; CHARGE cũ còn chờ chuyển ngừng xử lý bởi worker, giữ hoàn/nhận/lịch sử. Thông báo chốt phân biệt người đã được nhận và người đang chờ bị đóng yêu cầu, chống trùng theo lượt. Không thêm nút nhắc thu riêng, thời hạn trả, tự loại hoặc thay chính sách rút. Đường đặt sân chia ví nhóm cũ ngừng tạo giao dịch; giữ đọc/phát lại lịch sử. Không chạy SQL đổi số dư hoặc các bài 52/143/144 trên DB của người dùng. Các khoảng trống đánh giá/điểm danh/nhãn sau buổi ở mục 3 vẫn nằm ngoài thay đổi này.
+
+Kiểm chứng thay đổi: 60 ca backend/111 ca trình duyệt đạt (có 2 ca API thật trên DB thử tách biệt); build hai phía và lint/check:ui đạt. Không cần di trú mới. Kịch bản thử tay tại [bàn giao](23_kiem-thu-va-ban-giao.md#kiểm-thử-cơ-chế-trả-phí-chủ-động--12122026).
