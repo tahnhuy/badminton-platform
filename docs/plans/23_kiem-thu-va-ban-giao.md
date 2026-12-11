@@ -119,6 +119,8 @@ Frontend còn cảnh báo lint có sẵn và cảnh báo đồng bộ ảnh/ch�
 
 ## Dọn kèo cũ và cách chạy về sau
 
+Quy trình máy chủ đầy đủ theo cấu trúc CI/CD hiện có: [Dọn dữ liệu tìm kèo trên máy chủ](../guides/don-du-lieu-tim-keo-may-chu.md). Có lệnh dừng dịch vụ, sao lưu/thử phục hồi, quyền đọc tệp, xem trước, thực hiện và kiểm tra sau dọn. Các lệnh bên dưới là mẫu rút gọn, không thay bước sao lưu/kiểm chứng.
+
 **Đã thực hiện xóa tập được phép trên local, chưa thao tác máy chủ.** Sau yêu cầu “dọn đi”, 30 kèo đủ điều kiện đã xóa; 46 kèo có phụ thuộc giữ lại. Mốc cắt 11/12/2026 00:00 +07. Có tiền, đặt sân, nhóm chat, đánh giá/kết quả, ảnh/tệp, báo cáo hoặc liên kết chưa rõ thì chặn; không tự gỡ phụ thuộc cho xóa hết. Muốn xử lý 46 kèo này cần phân tích/duyệt phạm vi riêng, không tự xóa lịch sử tiền hoặc nhóm.
 
 Ở local, từ thư mục gốc, lệnh dưới **chỉ xem trước**; chọn tên tệp mới nếu tệp đã tồn tại:
