@@ -4,7 +4,7 @@ Ngày: 11/12/2026, giờ Việt Nam. Nhánh: `feat/matchmaking-redesign`.
 
 **Cập nhật sau review bổ sung:** R01–R03 đã sửa và kiểm chứng local theo C46, kết quả tại [rà soát logic §5](23_ra-soat-logic-sau-ban-giao.md#5-kết-quả-sửa-theo-người-dùng-đồng-ý). Các lượt kiểm tra cũ dưới đây giữ đúng phạm vi lịch sử; bằng chứng mới ở cuối tài liệu.
 
-Phạm vi được duyệt: phát triển, kiểm tra, rà soát và ghi bản Git tại local. Chưa đẩy nhánh, chưa triển khai máy chủ, chưa thực hiện dọn dữ liệu dev/máy chủ. Người dùng kiểm thử và đồng ý rồi mới đẩy mã. Nghiệp vụ tại [PRD §16](../features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), kỹ thuật tại [Tech Design §25](../features/matchmaking/matchmaking/tech-design.md#25-thiết-kế-lại-tìm-kèo--thiết-kế-được-duyệt-10122026), tiến độ tại [kế hoạch 23](23_thiet-ke-lai-tim-keo.md).
+Phạm vi được duyệt: phát triển, kiểm tra, rà soát và ghi bản Git tại local. Người dùng đã yêu cầu dọn local ngày 11/12/2026: đã xóa 30 kèo đủ điều kiện, giữ 46 kèo có phụ thuộc; kết quả ở cuối tài liệu. Chưa đẩy nhánh hoặc triển khai/dọn máy chủ. Người dùng kiểm thử và đồng ý rồi mới đẩy mã. Nghiệp vụ tại [PRD §16](../features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), kỹ thuật tại [Tech Design §25](../features/matchmaking/matchmaking/tech-design.md#25-thiết-kế-lại-tìm-kèo--thiết-kế-được-duyệt-10122026), tiến độ tại [kế hoạch 23](23_thiet-ke-lai-tim-keo.md).
 
 ## Các giai đoạn và bản Git local
 
@@ -16,7 +16,7 @@ Phạm vi được duyệt: phát triển, kiểm tra, rà soát và ghi bản G
 | 4 — Chức năng thật | Giao diện, dịch vụ, di trú, kiểm thử và công cụ dọn | `70b5258` |
 | 5 — Rà soát/bàn giao | Bằng chứng, kịch bản và hướng dẫn vận hành trong bản tài liệu hiện tại | Bản Git bàn giao kế tiếp |
 
-Các hạng mục phát triển local đã được triển khai; ba phát hiện của review bổ sung đã được sửa, chờ người dùng kiểm tra. Nghiệm thu của người dùng, đẩy nhánh/hợp nhất, triển khai và thực hiện dọn dữ liệu chưa diễn ra; không dùng trạng thái này để tự thực hiện các bước đó.
+Các hạng mục phát triển local đã được triển khai; ba phát hiện của review bổ sung đã được sửa, chờ người dùng kiểm tra. Nghiệm thu của người dùng, đẩy nhánh/hợp nhất và triển khai chưa diễn ra; tập dọn local đã được thực hiện theo yêu cầu riêng; không dùng trạng thái này để tự thực hiện các bước đó.
 
 ## Những gì đã thay đổi
 
@@ -119,7 +119,7 @@ Frontend còn cảnh báo lint có sẵn và cảnh báo đồng bộ ảnh/ch�
 
 ## Dọn kèo cũ và cách chạy về sau
 
-**Chưa thực hiện xóa trên dev hoặc máy chủ.** Xem trước dev với mốc 11/12/2026 00:00 +07 cho 30 kèo đủ điều kiện và 46 kèo bị chặn. Có tiền, đặt sân, nhóm chat, đánh giá/kết quả, ảnh/tệp, báo cáo hoặc liên kết chưa rõ thì chặn; không tự gỡ phụ thuộc cho xóa hết. Muốn xử lý 46 kèo này cần phân tích/duyệt phạm vi riêng, không tự xóa lịch sử tiền hoặc nhóm.
+**Đã thực hiện xóa tập được phép trên local, chưa thao tác máy chủ.** Sau yêu cầu “dọn đi”, 30 kèo đủ điều kiện đã xóa; 46 kèo có phụ thuộc giữ lại. Mốc cắt 11/12/2026 00:00 +07. Có tiền, đặt sân, nhóm chat, đánh giá/kết quả, ảnh/tệp, báo cáo hoặc liên kết chưa rõ thì chặn; không tự gỡ phụ thuộc cho xóa hết. Muốn xử lý 46 kèo này cần phân tích/duyệt phạm vi riêng, không tự xóa lịch sử tiền hoặc nhóm.
 
 Ở local, từ thư mục gốc, lệnh dưới **chỉ xem trước**; chọn tên tệp mới nếu tệp đã tồn tại:
 
@@ -163,3 +163,12 @@ Thay các giá trị mẫu bằng môi trường thật; không dùng tệp xem 
 Bằng chứng mới: lượt chức năng cuối 4 tệp/35 ca đạt, hồi quy 7 tệp/55 ca đạt; 56 ca trình duyệt đạt, thêm 1 ca API thật kiểm tra khoản ước tính, xác nhận và trừ đúng một lần qua hai lượt xử lý. Các lượt có giao nhau, không cộng thành tổng độc lập. Di trú 0050 đã áp dụng local/test sau sao lưu/phục hồi và đối chiếu dữ liệu cũ 85 bảng; bản mẫu ban đầu không thay thế bằng chứng này.
 
 **Thay đổi DB bổ sung:** một cột nullable `matchmaking_fee_shares.precollect_consent_at`, không thêm bảng. Bản ghi v2 cũ chưa có dấu này phải chủ động thanh toán; không suy ra quyền tự thu từ giá ước tính từng lưu. Chưa dọn dữ liệu hoặc triển khai máy chủ. Khi được duyệt đẩy/hợp nhất về sau, 0050 chạy qua runner nâng cấu trúc hiện có; không chạy seed/reset.
+
+
+## Kết quả dọn local đã thực hiện
+
+Ngày 11/12/2026, sau khi người dùng yêu cầu “dọn đi”, đã sao lưu và thử phục hồi/dọn trên DB tạm rồi áp dụng đúng tập 30 kèo vào `badminton_db`. Đã xóa 30 bài tìm người/yêu cầu tuyển, 33 lời mời/đơn tham gia, 9 liên kết trận, 9 trận và 24 dòng người chơi thuộc tập đó. Không chạy seed/reset và không xóa tệp trên đĩa.
+
+So sánh dữ liệu ngoài tập dọn của 86 bảng trong cùng giao dịch: không đổi. Giữ 48 tài khoản, 61 bài Cộng đồng, 59 cơ sở sân, 23 giải, 735 bút toán; giữ lịch sân, tin nhắn, đánh giá và các dữ liệu ngoài tập. Bản sao lưu ngoài Git: `.local-artifacts/db-backups/mm-before-cleanup-20261211.dump` (629.343 byte), đã phục hồi kiểm tra. Chạy lại tập dọn trả 0; xem trước sau dọn có 0 đủ điều kiện và 46 bị chặn.
+
+46 kèo còn lại: 41 có đánh giá; 3 có nhóm trò chuyện (23, 54, 74); 2 có lịch sân/tiền sân (26, 76). Chưa tự xóa/gỡ các phụ thuộc này, chưa thao tác máy chủ hoặc push. Trạng thái chưa dọn ở các phần ghi nhận lịch sử phía trên chỉ áp dụng trước yêu cầu dọn local mới.

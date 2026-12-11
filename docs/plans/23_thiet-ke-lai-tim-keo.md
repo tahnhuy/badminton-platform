@@ -1,11 +1,11 @@
 # Kế hoạch 23 — Phân tích và thiết kế lại Tìm kèo cùng các trang liên quan
 
 - Ngày lập: **10/12/2026**, giờ Việt Nam.
-- Trạng thái: **Đã sửa R01–R03 tại local theo C46, kiểm thử bổ sung đạt; chờ người dùng kiểm tra**, nhánh `feat/matchmaking-redesign`. C1–C46 đã được người dùng xác nhận. Chưa dọn dữ liệu hoặc thao tác máy chủ.
+- Trạng thái: **Đã sửa R01–R03 tại local theo C46, kiểm thử bổ sung đạt; chờ người dùng kiểm tra**, nhánh `feat/matchmaking-redesign`. C1–C46 đã được người dùng xác nhận. Người dùng đã cho dọn local: xóa 30 kèo đủ điều kiện, giữ 46 kèo có phụ thuộc; chưa thao tác máy chủ.
 - Giai đoạn 1–3: nghiệp vụ, bản mẫu tiếng Việt và thiết kế kỹ thuật đã được người dùng duyệt. Phần ghi nhận ban đầu “chưa sửa code” bên dưới là lịch sử phân tích, được thay bởi ủy quyền triển khai giai đoạn 4.
 - Giao diện mới đã được nối vào ứng dụng: form lịch/khu vực/số tuyển/phí, thẻ buổi chơi, quản lý, bốn nhóm Kèo của tôi và bảng chi phí. Đã chạy kiểm tra tích hợp và rà soát các phát hiện; báo cáo/kịch bản tại [bàn giao local](23_kiem-thu-va-ban-giao.md).
 - Mục đích: dùng làm tài liệu làm việc xuyên suốt các lượt trao đổi tiếp theo. Chỉ các quyết định ghi rõ đã xác nhận tại §7 được duyệt về định hướng; các đề xuất còn lại tiếp tục chờ trao đổi.
-- Phạm vi hiện tại: **chỉ làm local**, MM-32–MM-42 đã triển khai/kiểm chứng; MM-43 đã bàn giao báo cáo và kịch bản kiểm thử local. Đã áp dụng di trú 0049 và bổ sung 0050 giữ dữ liệu trên dev; chỉ xem trước công cụ dọn, chưa thực hiện xóa. Chưa đẩy mã.
+- Phạm vi hiện tại: **chỉ làm local**, MM-32–MM-42 đã triển khai/kiểm chứng; MM-43 đã bàn giao báo cáo và kịch bản kiểm thử local. Đã áp dụng di trú 0049 và bổ sung 0050 giữ dữ liệu trên dev; đã thực hiện tập dọn local được cho phép tại §24. Chưa đẩy mã.
 - Ủy quyền thực hiện tiếp: người dùng xác nhận làm hết kế hoạch **chỉ ở local**, ưu tiên trải nghiệm tìm/đăng bài tìm người chơi. Mỗi giai đoạn hoàn thành phải kiểm tra, tự rà soát, cập nhật tài liệu rồi ghi một bản Git riêng; cuối đợt gửi báo cáo và kịch bản kiểm thử cho người dùng. **Chỉ đẩy nhánh lên GitHub sau khi người dùng kiểm thử và đồng ý rõ ràng.** Không chạy thao tác dọn dữ liệu hiện có chỉ vì được phép phát triển/ghi bản Git.
 - Nguyên tắc người dùng yêu cầu: có vướng mắc logic hoặc cần quyết định mới thì nêu phương án và đề xuất để người dùng chọn; **không tự ý quyết định, không coi im lặng là đồng ý**.
 - Cách bàn giao lên máy chủ được người dùng làm rõ: mã lên GitHub rồi triển khai qua quy trình tự động của dự án. **Không trực tiếp truy cập/thao tác máy chủ.** Đã đọc `.github/workflows/ci.yml`: yêu cầu hợp nhất chỉ kiểm tra; cập nhật `main` hoặc chạy tay trên `main` sẽ triển khai sau khi kiểm tra hai phía đạt, gửi gói và gọi `/srv/smashpro/deploy.sh`. Theo hướng dẫn CD hiện có, tệp này sao lưu rồi chạy nâng cấp cấu trúc bằng `node dist/db/migrate.js`, chuyển phiên bản và khởi động lại; chưa truy cập để xác minh tệp thực tế trên máy chủ. Không mặc định yêu cầu người dùng chạy lại bước đã tự động. Trợ lý chuẩn bị tệp nâng cấp/công cụ và gửi lệnh cho phần cần chạy thủ công, đặc biệt dọn kèo cũ; không gắn công cụ dọn vào quy trình tự động. Việc ghi bản Git/đẩy mã vẫn theo yêu cầu riêng.
@@ -1144,3 +1144,14 @@ Theo yêu cầu người dùng rà soát lại mã và kiểm tra gán cứng: [
 - R03: tạo/sửa dùng cùng phép kiểm tra ngày thực; UI chặn 31/02, 29/02 năm không nhuận, 31/04, nhận đúng 29/02 năm nhuận. Giữ logic giờ qua ngày.
 - Kiểm tra: lượt chức năng đầu 5 tệp/40 ca; lượt cuối thu tiền/nhận người/sửa 4 tệp/35 ca; hồi quy 7 tệp/55 ca; trình duyệt 56 ca và một ca API thật bổ sung xác nhận → chốt → trừ đúng một lần. Các lượt có giao nhau, không cộng thành tổng độc lập. Biên dịch/lint/kiểm tra di trú được ghi trong bàn giao.
 - Không thay cấu hình 60 phút/3 buổi; không dọn/seed lại dev, không truy cập máy chủ, không đẩy nhánh. Còn giới hạn chọn 100 lịch sân đầu là việc cải thiện riêng, không được coi là đã sửa trong R01–R03.
+
+
+## 24. Dọn dữ liệu local theo yêu cầu “dọn đi” — 11/12/2026
+
+Đã thực hiện trên đúng `localhost:5433/badminton_db`, mốc cắt `11/12/2026 00:00 +07`, chỉ kèo v1 trong tập xem trước. Sao lưu `.local-artifacts/db-backups/mm-before-cleanup-20261211.dump` (629.343 byte), phục hồi vào DB tạm và thử dọn thành công trước khi áp dụng local.
+
+Kết quả xóa: 30 yêu cầu tuyển và 30 bài `MATCH_FINDING`, 33 lời mời/yêu cầu tham gia, 9 liên kết trận, 9 trận giao lưu không có phụ thuộc được bảo vệ, 24 dòng người chơi. Không xóa bình luận/cảm xúc trong tập này vì không có dòng nào. Không xóa tệp tải lên hoặc đặt lại số ID.
+
+Dữ liệu ngoài tập đã duyệt của 86 bảng được so sánh trong cùng giao dịch, không có khác biệt. Giữ 48 tài khoản, 61 bài chia sẻ Cộng đồng, 59 cơ sở sân, 23 giải, 735 bút toán; giữ nguyên tin nhắn, đặt sân, đánh giá và mọi kèo ngoài tập dọn. Kiểm tra chạy lại trả 0; xem trước sau dọn không còn kèo đủ điều kiện.
+
+**Còn 46 kèo cũ được giữ có lý do:** 41 có đánh giá; 3 liên kết nhóm trò chuyện (ID 23, 54, 74); 2 có đặt sân/tiền sân (ID 26, 76). Không tự gỡ phụ thuộc hoặc đánh dấu đã dọn hết 76 kèo. Xử lý tiếp 46 kèo này cần lựa chọn riêng về lịch sử liên quan; chưa thay đổi luồng Cộng đồng/giải/tài chính. Chưa truy cập máy chủ, chạy seed/reset hoặc đẩy nhánh. Các dòng “chưa dọn” ở phần ghi nhận trước đó là lịch sử trước yêu cầu mới của người dùng.

@@ -1557,3 +1557,5 @@ MM-43 hoàn tất phần kiểm chứng và bàn giao local ngày 11/12/2026. Ng
 Review bổ sung ngày 11/12/2026 theo yêu cầu người dùng phát hiện R01–R03, chi tiết tại [báo cáo logic](../../../plans/23_ra-soat-logic-sau-ban-giao.md). MM-43 chưa chốt nghiệm thu khi các phát hiện còn mở; các dấu đạt trước đây không bao phủ các ca mới. Chưa sửa mã chức năng trong lượt review này.
 
 R01–R03 đã sửa theo phê duyệt người dùng, C46 cho đổi sân trước giờ trong cùng tỉnh/thành. Bằng chứng mới: 35 ca chức năng cuối, 55 ca hồi quy, 56 ca trình duyệt và 1 ca API thật bổ sung; không cộng lượt có giao nhau. 0050 áp dụng test/dev giữ dữ liệu, không dọn hoặc đẩy mã. Chi tiết tại báo cáo review §5 và bàn giao phần bổ sung.
+
+Dọn local ngày 11/12/2026 theo yêu cầu người dùng: đã thử trên bản phục hồi rồi xóa 30 kèo v1 đủ điều kiện. Dữ liệu ngoài tập của 86 bảng giữ nguyên; còn 46 kèo bị chặn (41 đánh giá, 3 chat, 2 đặt sân/tiền sân). Không gỡ phụ thuộc hoặc xóa lịch sử để dọn hết. Xem kế hoạch §24 và bàn giao phần kết quả dọn local. Chưa thao tác máy chủ/push.
