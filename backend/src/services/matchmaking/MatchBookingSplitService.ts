@@ -159,6 +159,7 @@ export class MatchBookingSplitService {
     if (!link) throw matchNotFound();
     const request = await matchmakingRepository.findRequestById(link.requestId);
     if (!request) throw matchNotFound();
+    if (request.flowVersion === 2) throw conflict('MATCHMAKING_LEGACY_SPLIT_UNAVAILABLE', 'Hãy đặt sân bằng tài khoản của bạn rồi dùng bảng chi phí của buổi chơi');
     const accepted = await matchmakingRepository.findAcceptedInvitees(link.requestId);
     const match = await matchModule.getMatchRow(matchId);
     if (!match) throw matchNotFound();

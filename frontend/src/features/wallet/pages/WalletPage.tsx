@@ -46,13 +46,16 @@ const ENTRY_LABELS: Record<WalletLedgerEntry['entryType'], string> = {
   OWNER_EARNING: 'Doanh thu sân',
   OWNER_EARNING_REVERSAL: 'Thu hồi doanh thu',
   TOURNAMENT_EARNING: 'Lệ phí giải (Organizer)',
+  MATCHMAKING_EARNING: 'Thu nhập từ kèo',
 };
 
 
 function entryReference(entry: WalletLedgerEntry): string | null {
   if (!entry.referenceType) return null;
   const type = entry.referenceType === 'BOOKING'
-    ? 'Booking'
+    ? 'Lịch đặt sân'
+    : entry.referenceType === 'MATCHMAKING_FEE'
+      ? 'Phí tham gia kèo'
     : entry.referenceType === 'WITHDRAWAL' || entry.referenceType === 'OWNER_PAYOUT'
       ? 'Yêu cầu'
       : entry.referenceType;

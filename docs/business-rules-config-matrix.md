@@ -1,5 +1,24 @@
 # Business Rules & Configuration Matrix
 
+## Quy tắc đích của Tìm kèo mới — xác nhận 10/12/2026
+
+Thiết kế đã được người dùng duyệt để triển khai ngày 10/12/2026; MM-32 đã nâng cấu trúc test/dev giữ dữ liệu cũ. Chưa hoàn thành các luồng nghiệp vụ/giao diện mới. Quy tắc chi tiết sở hữu tại [PRD §16](features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), quyết định C1–C43 của kế hoạch 23. Các quy tắc cũ về đủ người/thiếu sân/hủy theo đặt sân/khóa mọi thành viên theo tiền sân và chia tiền sân trừ ví cả nhóm bên dưới không được áp lại cho phiên bản mới.
+
+| Nhóm | Quy tắc đã xác nhận cho đích mới |
+|---|---|
+| Tuyển/chốt | Tuyển thêm N, không tính chủ; không bắt loại đơn/đôi/giao lưu hoặc số người tối thiểu để chốt; chờ duyệt/mời không giữ suất; giữ giới hạn số tuyển và kiểm tra trùng lịch |
+| Sửa | Khóa lịch/tỉnh/giá chung/cách thu bài từ lần nhận đầu, không mở lại chỉ vì người đó rời; số tuyển đổi trước giờ nhưng không dưới số giữ, không tự sửa mẫu số chia |
+| Sân | Tỉnh bắt buộc/phường tùy chọn; chi tiết sân cập nhật tùy chọn, không tự hủy hoặc chặn bắt đầu/kết thúc/nhận. Lịch đã đặt bị hủy vẫn giữ kèo và lịch sử, tiền sân xử lý riêng |
+| Thu | Một mức phí chung hoặc chia thực tế; ví/trực tiếp độc lập nguồn sân. Ví thu riêng từng người khi chốt, lỗi báo hai bên, không tự loại hoặc tự trừ lại khi nạp ví; chủ có thể xác nhận thu trực tiếp |
+| Rút/loại | Trả phí ví hoặc được chủ xác nhận thu ngoài khóa tự rút; chủ được loại trước giờ kèm hoàn đủ đúng nguồn. Trả suất ngay và theo dõi hoàn riêng, không tự mở tuyển bù |
+| Tuyển bù | Cùng buổi, người cũ giữ mốc chốt và tiền cũ. Người mới chưa chốt bổ sung khi đến giờ vẫn ở trong buổi, không tự thu; người chơi chủ động trả hoặc chủ xác nhận thu ngoài |
+| Chia thực tế | Chủ tổng hợp sân/cầu/khoản khác và số người do chủ khai, có thể gồm chủ/người ngoài; thu trước tùy chọn. Ứng hộ giữa bạn bè tự đối trừ bên ngoài; không thêm tính hoàn ứng nhiều người |
+| Chia lẻ | Đồng nguyên: các người khác chịu phần nguyên bằng nhau, chủ chịu phần dư. Ví dụ 100.000đ/3: hai người 33.333đ, chủ 33.334đ. Không đổi sổ ví cũ |
+| Quyết toán/nhận | Thiếu phải chủ động trả thêm, thừa hoàn đúng nguồn. Sau giờ kết thúc, buổi không hủy, đã quyết toán nếu dùng chia thực tế; chủ bấm mới nhận, loại phần phải hoàn/đã chuyển; không buộc có sân |
+
+Không thêm tham số cấu hình hoặc giá trị trần mới trong lần thiết kế này. Các giới hạn kỹ thuật/khóa/ràng buộc dự kiến tại Matchmaking Tech Design §25 và schema §14 phải được xem xét trước triển khai; không âm thầm dùng minimum/sức chứa nhóm cũ để đổi ý nghĩa số tuyển mới. Tài liệu dùng chung vẫn cần thành viên còn lại xem xét trước hợp nhất.
+
+
 ## Chốt kèo, thanh toán và thành viên chat — 2026-11-08
 
 Quyết định người dùng xác nhận ngày 2026-11-08:
@@ -1687,3 +1706,5 @@ document edits await teammate PR review before merge.
 ## Phase 1 readiness review — 2026-10-31
 
 Status: Ready for the Phase 1 business changes in §1.2, §3.12–§3.14, §6, §7 and §8.8–§8.9. The human owner explicitly approved readiness after review and confirmed the final three resolutions: companions only in casual groups; author deletion cancels the active post through its cancellation flow while Admin hiding preserves the post/Match, booking and member management access; the group-chat grace period starts at Match completion or post cancellation/expiry, never recruitment closure. These extensions take precedence over conflicting earlier business requirements. The earlier rules describe the implemented baseline only. This approval does not approve technical design, schema, API, new statuses or technology, and shared documents still require teammate PR review before merge.
+
+Bổ sung C46 (11/12/2026, người dùng đồng ý hướng sửa A): buổi v2 cho chủ đổi sân trước giờ, trong tỉnh/thành đã chọn, giữ lịch/phí đã khóa, thông báo thành viên đã được nhận. Giữ lịch sử liên kết sân cũ; không tự hủy booking cũ. R01: khoản thu trước phải được hiển thị và xác nhận đúng mức/phiên bản tại lúc xin hoặc nhận lời; thiếu xác nhận thì không tự trừ ví. Không đổi giá trị cấu hình 60 phút/3 buổi trong đợt sửa này.

@@ -33,6 +33,7 @@ import { BookingPendingPage } from '../features/booking/pages/BookingPendingPage
 import { BookingDetailPage } from '../features/booking/pages/BookingDetailPage';
 import { MatchmakingRequestDetailPage } from '../features/matchmaking/pages/MatchmakingRequestDetailPage';
 import { MatchmakingActivityPage } from '../features/matchmaking/pages/MatchmakingActivityPage';
+import { RecruitmentFeesPage } from '../features/matchmaking/pages/RecruitmentFeesPage';
 import { MatchDetailPage } from '../features/matchmaking/pages/MatchDetailPage';
 import { MatchCourtBookingPage } from '../features/matchmaking/pages/MatchCourtBookingPage';
 import { MyMatchesPage } from '../features/matchmaking/pages/MyMatchesPage';
@@ -164,6 +165,7 @@ export const router = createBrowserRouter([
           },
           { path: 'matchmaking/activity', element: <MatchmakingActivityPage /> },
           { path: 'matchmaking/requests/:requestId', element: <MatchmakingRequestDetailPage /> },
+          { path: 'matchmaking/requests/:requestId/fees', element: <RecruitmentFeesPage /> },
           { path: 'matchmaking/invitations', element: <MatchmakingInvitationsRedirect /> },
           { path: 'matchmaking/matches', element: <MyMatchesPage /> },
           { path: 'matchmaking/matches/:matchId', element: <MatchDetailPage /> },

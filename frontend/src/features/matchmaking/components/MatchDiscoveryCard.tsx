@@ -7,11 +7,13 @@ import { dateTime, matchTypeLabels, playTime, recruitmentStatusLabels } from '..
 import type { PostCard } from '../../social/types';
 import type { SkillLevel } from '../types/matchmaking';
 import { MatchPostMenu } from './MatchPostMenu';
+import { ModernRecruitmentCard } from './ModernRecruitmentCard';
 
 /** Compact public recruitment card used by discovery; no reactions or comment counts. */
 export function MatchDiscoveryCard({ post, skills, onChanged, onDeleted }: { post: PostCard; skills: SkillLevel[]; onChanged: (post: PostCard) => void; onDeleted: (id: number) => void }) {
   const recruitment = post.recruitment;
   if (!recruitment) return null;
+  if (recruitment.flowVersion === 2) return <ModernRecruitmentCard post={post} skills={skills} onChanged={onChanged} onDeleted={onDeleted} />;
   const title = post.title || `${matchTypeLabels[recruitment.matchType]} · ${dateTime(recruitment.startAt)}`;
   return <article className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm wrap-anywhere sm:p-6" aria-label={`Kèo ${title}`}>
     <div className="flex flex-wrap items-center justify-between gap-3">

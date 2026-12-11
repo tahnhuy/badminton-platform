@@ -37,7 +37,9 @@ export interface RequestMember {
   isOwner: boolean;
 }
 
-export interface MatchmakingRequestSummary {
+export interface MatchmakingRequestSummary extends Partial<import('./recruitment-v2').ModernRecruitmentContext> {
+  canViewFees?: boolean;
+  viewerMembership?: { id: number; kind: 'APPLY' | 'INVITE'; status: InvitationStatus };
   hostName?: string | null;
   startAt?: string | null;
   durationMinutes?: number | null;
@@ -89,6 +91,7 @@ export interface Invitation {
     skill: SkillInfo | null;
   };
   request: {
+    flowVersion?: 2;
     hostName?: string | null;
     startAt?: string | null;
     durationMinutes?: number | null;
@@ -172,6 +175,8 @@ export interface MatchCostSharing {
 }
 
 export interface MatchDetail extends MatchSummary {
+  flowVersion?: 2;
+  requestId?: number;
   scheduledEndAt: string | null;
   cancellationReason: string | null;
   price: number | null;

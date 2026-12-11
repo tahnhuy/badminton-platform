@@ -75,6 +75,7 @@ notification content is still returned. Unknown resource types never produce a l
 | `POST` | `/posts/:postId` | Social `canView` (`postVisibility`); PLAYER only |
 | `COMMENT` | `/posts/:postId#comment-:commentId` | comment not deleted/hidden + Social `canView` of its post |
 | `MATCHMAKING_REQUEST` | `/matchmaking/requests/:requestId` | Matchmaking `getRequestDetail` (owner/member/public tier) |
+| `MATCHMAKING_FEE` | `/matchmaking/requests/:requestId/fees` | Matchmaking `RecruitmentFeeService.read`: chủ hoặc phần tiền của chính người được nhận/đã trả, kể cả đã bị loại còn lịch sử hoàn; không lấy quyền xem bài công khai thay quyền xem tiền |
 | `MATCH` | `/matchmaking/matches/:matchId` | Matchmaking `getMatchDetail` (participant only) |
 | `CONVERSATION` | `/messages/:conversationId` | Messaging `getConversationAccess` (ACTIVE member); no producer yet |
 | `BOOKING` | `/bookings/:bookingId` | Booking `getBookingDetail` (booking owner only); producer belongs to BK-10 |
@@ -158,3 +159,7 @@ payout/earning/review paths lock the Owner before wallet/resource work).
 
 Owner payout notifications never include `adminNote`; free-text reasons are
 truncated and stripped of email/phone patterns before persistence.
+
+### Bổ sung phí buổi chơi — 11/12/2026
+
+Các thông báo `MM_FEE_*`, gồm thông báo khoản phải trả thêm khi quyết toán, trỏ `MATCHMAKING_FEE`, dùng khóa chống lặp theo giao dịch/lượt quyết toán và người nhận. Thất bại thu ví báo riêng chủ và người trả, không loại người hoặc tự thu lại khi nạp tiền. Thông báo quyết toán thiếu tiền dẫn tới bảng phí để người chơi chủ động trả; hoàn/nhận giữ cùng quyền đọc tại thời điểm mở. Nội dung không chứa dữ liệu ví của người khác.

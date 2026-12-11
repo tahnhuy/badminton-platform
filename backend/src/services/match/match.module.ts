@@ -1,5 +1,5 @@
 import { db, matches, matchPlayers, matchGames } from '../../db';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import {
   type CreateMatchInput,
   type CreateMatchWithPlayersInput,
@@ -51,6 +51,14 @@ export class MatchCoreService implements MatchModule {
     }
 
     return { matchId: row.id };
+  }
+
+  async rescheduleRecruitmentMatch(input: { matchId: number; scheduledAt: Date }, executor: Executor): Promise<boolean> {
+    if (!executor || executor === db) throw new Error('Recruitment rescheduling requires the caller transaction');
+    const rows = await executor.update(matches).set({ scheduledAt: input.scheduledAt, bookingDeadlineAt: null, updatedAt: new Date() })
+      .where(and(eq(matches.id, input.matchId), eq(matches.matchType, 'GROUP'), inArray(matches.status, ['CONFIRMED', 'PENDING_COURT'])))
+      .returning({ id: matches.id });
+    return rows.length > 0;
   }
 
   async createMatch(input: CreateMatchInput, executor: Executor = db): Promise<{ matchId: number }> {

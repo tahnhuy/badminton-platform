@@ -1,9 +1,9 @@
+import { RecruitmentDateField } from './RecruitmentDateField';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import type { SkillLevel } from '../types/matchmaking';
@@ -50,9 +50,6 @@ export function MatchDiscoveryFilters({ value, skills, onApply }: { value: Disco
   const formId = `${id}-form`;
   const [error, setError] = useState('');
   const change = (key: string, text: string) => setDraft(current => ({ ...current, [key]: key === 'hasOpenSlots' ? (text ? 'true' : 'false') : text }));
-  const select = (key: string, label: string, options: { value: string; label: string }[]) => <Field id={`${id}-${key}`} label={label}>
-    <Select className="h-10 border-0 bg-transparent shadow-none" id={`${id}-${key}`} value={draft[key] ?? ''} onChange={value => change(key, value)} options={[{ value: '', label: 'Tất cả' }, ...options]} />
-  </Field>;
   const check = (key: string, label: string) => <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm font-medium">
     <input type="checkbox" className="size-4.5 shrink-0 accent-primary" checked={draft[key] === 'true'} onChange={event => change(key, event.target.checked ? 'true' : '')} />{label}
   </label>;
@@ -62,6 +59,7 @@ export function MatchDiscoveryFilters({ value, skills, onApply }: { value: Disco
   };
   return <form id={formId} className="flex min-w-0 flex-col gap-3" onSubmit={event => {
     event.preventDefault();
+    if (draft.date && !/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) { setError('Nhập ngày theo dạng dd/mm/yyyy.'); return; }
     if (draft.timeFrom && draft.timeTo && draft.timeFrom >= draft.timeTo) { setError('Giờ kết thúc phải sau giờ bắt đầu.'); return; }
     setError('');
     setExpanded(false);
@@ -75,13 +73,12 @@ export function MatchDiscoveryFilters({ value, skills, onApply }: { value: Disco
         <DialogTrigger asChild><button type="button" className="flex min-w-0 flex-col min-h-16 justify-center gap-1 rounded-lg bg-soft px-5 py-1.5 text-left outline-none hover:bg-soft focus-visible:ring-2 focus-visible:ring-ring min-[861px]:rounded-full min-[861px]:bg-transparent"><span className="text-xs font-semibold text-muted-foreground">Ngày giờ & bộ lọc khác</span><span className="flex items-center gap-2 text-sm font-semibold"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-primary" /><span className="min-w-0 flex-1">{value.date ? value.date.split('-').reverse().join('/') : 'Tất cả ngày'}</span><ChevronDown aria-hidden="true" className="size-4 shrink-0" /></span></button></DialogTrigger>
         <DialogContent variant={desktop ? 'center' : 'sheet'} aria-describedby={`${id}-description`}>
           <DialogTitle>Ngày giờ và bộ lọc kèo</DialogTitle>
-          <DialogDescription id={`${id}-description`}>Chọn lịch chơi và loại kèo phù hợp với bạn.</DialogDescription>
+          <DialogDescription id={`${id}-description`}>Chọn ngày giờ phù hợp với lịch của bạn.</DialogDescription>
           <div className="mt-5 grid gap-4">
-            <Field id={`${id}-date`} label="Ngày chơi"><Input form={formId} id={`${id}-date`} type="date" value={draft.date ?? ''} onChange={event => change('date', event.target.value)} /></Field>
-      {select('matchType', 'Loại kèo', [{ value: 'SINGLES', label: 'Đơn' }, { value: 'DOUBLES', label: 'Đôi' }, { value: 'GROUP', label: 'Giao lưu' }])}
+            <Field id={`${id}-date`} label="Ngày chơi"><RecruitmentDateField id={`${id}-date`} value={draft.date?.split('-').reverse().join('/') ?? ''} onChange={text => change('date', /^\d{2}\/\d{2}\/\d{4}$/.test(text) ? text.split('/').reverse().join('-') : text)} /></Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field id={`${id}-from`} label="Từ giờ"><Input id={`${id}-from`} type="time" form={formId} className="h-11" value={draft.timeFrom ?? ''} onChange={event => change('timeFrom', event.target.value)} /></Field>
-        <Field id={`${id}-to`} label="Đến giờ"><Input id={`${id}-to`} type="time" form={formId} className="h-11" min={draft.timeFrom} value={draft.timeTo ?? ''} onChange={event => change('timeTo', event.target.value)} /></Field>
+        <Field id={`${id}-from`} label="Từ giờ"><Input id={`${id}-from`} type="text" placeholder="19:00" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" form={formId} className="h-11" value={draft.timeFrom ?? ''} onChange={event => change('timeFrom', event.target.value)} /></Field>
+        <Field id={`${id}-to`} label="Đến giờ"><Input id={`${id}-to`} type="text" placeholder="19:00" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" form={formId} className="h-11" min={draft.timeFrom} value={draft.timeTo ?? ''} onChange={event => change('timeTo', event.target.value)} /></Field>
       </div>
       <div className="flex flex-col gap-1">{check('hasOpenSlots', 'Chỉ kèo còn chỗ')}{check('includeEnded', 'Bao gồm kèo đã kết thúc')}</div>
           </div>

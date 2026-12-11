@@ -4,7 +4,9 @@ import { AppError, NotFoundError } from '../../errors/AppError';
 import { matchmakingRepository } from '../../repositories/matchmaking/MatchmakingRepository';
 import { matchmakingConfig } from '../../shared/config/matchmaking-config';
 import { insertLegacyRecruitmentPost, isPostPublished, postContentPort } from '../social/recruitment-post';
-import { recruitmentAccess } from './RecruitmentService';
+import { V2_CONTEXT_FIELDS } from './recruitment-v2-projection';
+import { isRecruitmentOpen } from './recruitment-state';
+import { recruitmentAccess, recruitmentPort } from './RecruitmentService';
 import { recruitmentLifecycleService } from './RecruitmentLifecycleService';
 import type { BookingAction } from '../../contracts/RecruitmentPort';
 import {
@@ -153,9 +155,10 @@ export class MatchmakingRequestService {
     }
   }
 
-  async listRequests(playerId: number, filter: { status?: string; role?: 'host' | 'member'; page: number; limit: number }) {
+  async listRequests(playerId: number, filter: { group?: 'action_required' | 'recruiting' | 'upcoming' | 'history'; status?: string; role?: 'host' | 'member'; page: number; limit: number }) {
     const { items, total } = await matchmakingRepository.findRequestsForPlayer(playerId, filter);
-    const mapped = await Promise.all(items.map((row: any) => this.toSummary(row, playerId)));
+    const projections = await recruitmentPort.getCardProjection(items.filter((row: any) => row.flowVersion === 2).map((row: any) => row.postId), playerId);
+    const mapped = await Promise.all(items.map((row: any) => this.toSummary(row, playerId, projections.get(row.postId))));
     return {
       items: mapped,
       meta: {
@@ -172,6 +175,7 @@ export class MatchmakingRequestService {
     if (!request) throw new NotFoundError('Không tìm thấy yêu cầu ghép trận', 'MATCHMAKING_REQUEST_NOT_FOUND');
 
     const accepted = await matchmakingRepository.findAcceptedInvitees(requestId);
+    const extra = request.flowVersion === 2 ? await this.modernDetailFields(request, actorId, accepted) : {};
     const isOwner = request.playerId === actorId;
     // Existing rule (matchmaking.test.ts "revokes partial-group access"): an ACCEPTED row
     // gives member access while the request is OPEN; afterwards only Match participants keep
@@ -181,7 +185,7 @@ export class MatchmakingRequestService {
     const isAcceptedMember = (effective === 'OPEN' || (effective === 'MATCHED' && request.status === 'OPEN'))
       && accepted.some((row: any) => row.playerId === actorId);
     const link = await matchmakingRepository.findMatchLinkByRequestId(requestId);
-    const isMatchParticipant = link && (await matchmakingRepository.findMatchPlayers(link.matchId)).some((p: any) => p.playerId === actorId);
+    const isMatchParticipant = link && (await matchmakingRepository.findMatchPlayers(link.matchId)).some((p: any) => p.playerId === actorId && (request.flowVersion !== 2 || p.status === 'ACTIVE'));
     const now = new Date();
     if (!isOwner && !isAcceptedMember && !isMatchParticipant) {
       // MM-23 detail tiers (Tech Design §24.9): pending invitee → response context;
@@ -189,10 +193,11 @@ export class MatchmakingRequestService {
       // Same tier decision as the Social projection (RecruitmentService.recruitmentAccess).
       const { isPendingInvitee, limited, pending } = await this.publicRequestContext(requestId, actorId, request, now, effective, accepted);
       // Response context only: no roster for a pending invitee of an unpublished post.
-      if (isPendingInvitee) return { ...limited, invitationId: pending!.id };
+      if (isPendingInvitee) return { ...limited, ...extra, invitationId: pending!.id };
       const publicMembers = await matchmakingRepository.findPlayerProfileSummaries(accepted.map((row: any) => row.playerId));
       return {
         ...limited,
+        ...extra,
         ...(pending ? { invitationId: pending.id } : {}),
         members: publicMembers.map((m: any) => ({ playerId: m.playerId, displayName: m.displayName })),
         // Same PUBLIC field set as the Social projection: the declared court, never verified.
@@ -209,7 +214,7 @@ export class MatchmakingRequestService {
       ...accepted.map((row: any) => row.playerId),
     ]);
     const required = requiredPlayers(request.matchType);
-    const pendingPeople = isOwner && effective === 'OPEN' && request.startAt > now
+    const pendingPeople = isOwner && isRecruitmentOpen(request, now)
       ? await matchmakingRepository.countPendingPeople(requestId)
       : { applications: 0, invitations: 0 };
 
@@ -246,12 +251,37 @@ export class MatchmakingRequestService {
       conversationId: chat?.conversationId ?? null,
       isOwner,
       invitationId: isAcceptedMember ? accepted.find((row: any) => row.playerId === actorId)?.id ?? null : null,
+      ...extra,
       members: members.map((member: any) => ({
         playerId: member.playerId,
         displayName: member.displayName,
         skill: toSkill(member),
         isOwner: member.playerId === request.playerId,
       })),
+    };
+  }
+
+  private async modernDetailFields(request: any, actorId: number, accepted: { id: number; playerId: number }[]) {
+    const projection = (await recruitmentPort.getCardProjection([request.postId], actorId)).get(request.postId);
+    if (!projection || projection.access === 'NONE') return {};
+    const context = Object.fromEntries([...V2_CONTEXT_FIELDS, 'court'].filter(key => key in projection).map(key => [key, (projection as unknown as Record<string, unknown>)[key]]));
+    const { recruitmentFeeRepository } = await import('../../repositories/matchmaking/RecruitmentFeeRepository');
+    const feeSnapshot = await recruitmentFeeRepository.snapshot(request.id);
+    const owner = request.playerId === actorId;
+    const member = accepted.find(row => row.playerId === actorId);
+    const ownShare = feeSnapshot?.shares.find(s => member && s.membershipId === member.id);
+    const beforeStart = request.startAt > new Date();
+    const active = ['OPEN', 'MATCHED'].includes(request.status) && beforeStart;
+    const open = isRecruitmentOpen(request);
+    return { ...context, area: projection.playArea ? [projection.playArea.provinceName, projection.playArea.wardName].filter(Boolean).join(' · ') : null,
+      ...(owner ? { bookingId: request.bookingId } : {}),
+      actions: { canEdit: owner && active, canCancel: owner && active, canClose: owner && open,
+        canReopen: owner && active && request.status === 'MATCHED' && !request.recruitmentOpen,
+        canInvite: owner && open && accepted.length < request.recruitmentCount,
+        canApply: !owner && !member && open && accepted.length < request.recruitmentCount,
+        canWithdraw: !!member && active && !ownShare?.firstPaidAt,
+        withdrawReason: ownShare?.firstPaidAt ? 'Đã thanh toán; hãy liên hệ chủ kèo để được loại và hoàn tiền.' : null,
+        canViewFees: owner || !!feeSnapshot?.shares.some(s => s.playerId === actorId && (s.firstPaidAt || accepted.some(m => m.id === s.membershipId))) },
     };
   }
 
@@ -305,7 +335,7 @@ export class MatchmakingRequestService {
     return { id: result.id, status: result.status };
   }
 
-  private async toSummary(request: any, playerId: number) {
+  private async toSummary(request: any, playerId: number, projection?: any) {
     const accepted = await matchmakingRepository.findAcceptedInvitees(request.id);
     const link = await matchmakingRepository.findMatchLinkByRequestId(request.id);
     const required = requiredPlayers(request.matchType);
@@ -315,6 +345,7 @@ export class MatchmakingRequestService {
       startAt: request.startAt ?? null,
       durationMinutes: request.durationMinutes ?? null,
       isOwner: request.playerId === playerId,
+      ...(request.viewerMembership ? { viewerMembership: request.viewerMembership } : {}),
       matchType: request.matchType,
       status: (await matchmakingRepository.findEffectiveStatus(request.id)) ?? request.status,
       ...requestScheduleFields(request),
@@ -326,6 +357,7 @@ export class MatchmakingRequestService {
       acceptedCount: accepted.length,
       remainingCount: Math.max(0, required - accepted.length - 1),
       matchId: link?.matchId ?? null,
+      ...(request.flowVersion === 2 ? { flowVersion: 2, canViewFees: request.canViewFees === true, ...(projection && projection.access !== 'NONE' ? Object.fromEntries([...V2_CONTEXT_FIELDS, 'court'].filter(key => key in projection).map(key => [key, projection[key]])) : {}) } : {}),
     };
   }
 }

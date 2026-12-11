@@ -37,7 +37,7 @@ export type RecruitmentFieldUpdate = Partial<Omit<NewRecruitmentRow, 'playerId' 
 
 /** Effective-OPEN predicate (lazy expiry, Tech Design §24.4 "Effective status on read"). */
 const effectiveOpenSql = (alias: string) =>
-  sql.raw(`(${alias}.status = 'OPEN' AND (${alias}.expires_at IS NULL OR ${alias}.expires_at > now()))`);
+  sql.raw(`(CASE WHEN ${alias}.flow_version = 2 THEN (${alias}.status IN ('OPEN', 'MATCHED') AND ${alias}.recruitment_open AND ${alias}.start_at > now()) ELSE (${alias}.status = 'OPEN' AND (${alias}.expires_at IS NULL OR ${alias}.expires_at > now())) END)`);
 
 const acceptedCountSql = (alias: string) =>
   sql.raw(`(SELECT count(*)::int FROM matchmaking_invitations mi WHERE mi.request_id = ${alias}.id AND mi.status = 'ACCEPTED')`);
@@ -104,7 +104,7 @@ export class RecruitmentRepository {
     return Boolean(row);
   }
 
-  async findSkillLevels(ids: number[], executor: Executor = db) {
+  async findSkillLevels(ids: number[], executor: Executor = db): Promise<{ id: number; name: string; rank: number }[]> {
     if (ids.length === 0) return [];
     return executor
       .select({ id: skillLevels.id, name: skillLevels.name, rank: skillLevels.rank })
@@ -119,6 +119,10 @@ export class RecruitmentRepository {
     const result = await executor.execute(sql`
       SELECT r.id, r.post_id, r.player_id, r.match_type, r.status, r.expires_at, r.start_at,
         r.duration_minutes, r.capacity, r.min_players, r.companion_count, r.cost_note,
+        r.flow_version, r.version, r.terms_locked_at, r.recruitment_count, r.recruitment_open, r.province_code, r.ward_code,
+        r.fee_model, r.collection_method, r.base_fee, r.surcharge_max, r.surcharge_condition, r.venue_source,
+        fb.precollect_enabled, fb.estimate_court, fb.estimate_shuttle, fb.estimate_other, fb.estimate_count,
+        vb.status AS booking_status, vc.name AS booking_court_name, vf.name AS booking_facility_name, vf.address AS booking_address,
         r.external_court_ward, r.external_court_province_code, r.external_court_ward_code, r.external_court_name, r.external_court_city, r.external_court_district, r.external_court_address,
         r.min_skill_level_id, smin.name AS min_skill_name, r.max_skill_level_id, smax.name AS max_skill_name,
         ${acceptedCountSql('r')} AS accepted_count,
@@ -126,6 +130,10 @@ export class RecruitmentRepository {
         ${effectiveOpenSql('r')} AS effective_open,
         ${this.ended('r')} AS ended
       FROM matchmaking_requests r
+      LEFT JOIN matchmaking_bills fb ON fb.request_id = r.id
+      LEFT JOIN bookings vb ON vb.id = r.booking_id
+      LEFT JOIN courts vc ON vc.id = vb.court_id
+      LEFT JOIN facilities vf ON vf.id = vc.facility_id
       LEFT JOIN skill_levels smin ON smin.id = r.min_skill_level_id
       LEFT JOIN skill_levels smax ON smax.id = r.max_skill_level_id
       WHERE r.post_id IN (${ids})
@@ -187,13 +195,13 @@ export class RecruitmentRepository {
   /** EXISTS condition over `postId` for the feed (Social Tech Design §7.6). */
   feedFilter(postId: AnyColumn | SQL, filter: RecruitmentFeedFilter): SQL {
     // A sealed roster leaves the feed. Reopening the recruitment restores it naturally.
-    const conditions: SQL[] = [sql`fr.post_id = ${postId}`, sql`fr.status <> 'MATCHED'`];
+    const conditions: SQL[] = [sql`fr.post_id = ${postId}`, sql`(fr.status <> 'MATCHED' OR (fr.flow_version = 2 AND fr.recruitment_open))`];
     if (filter.matchType) conditions.push(sql`fr.match_type = ${filter.matchType}`);
     if (filter.date) conditions.push(sql`(fr.start_at AT TIME ZONE ${TZ})::date = ${filter.date}::date`);
     if (filter.timeFrom) conditions.push(sql`(fr.start_at AT TIME ZONE ${TZ})::time >= ${filter.timeFrom}::time`);
     if (filter.timeTo) conditions.push(sql`(fr.start_at AT TIME ZONE ${TZ})::time <= ${filter.timeTo}::time`);
-    if (filter.city) conditions.push(sql`fr.external_court_province_code = ${filter.city}`);
-    if (filter.ward) conditions.push(sql`fr.external_court_ward_code = ${filter.ward}`);
+    if (filter.city) conditions.push(sql`(CASE WHEN fr.flow_version = 2 THEN fr.province_code ELSE fr.external_court_province_code END) = ${filter.city}`);
+    if (filter.ward) conditions.push(sql`(CASE WHEN fr.flow_version = 2 THEN fr.ward_code ELSE fr.external_court_ward_code END) = ${filter.ward}`);
     if (filter.district) conditions.push(accentInsensitiveLike(sql`fr.external_court_district`, filter.district.replace(/[\\%_]/g, c => "\\" + c)));
     if (filter.skillLevelId !== undefined) {
       conditions.push(sql`EXISTS (
@@ -202,7 +210,7 @@ export class RecruitmentRepository {
           AND target.rank BETWEEN smin.rank AND smax.rank)`);
     }
     if (filter.hasOpenSlots) {
-      conditions.push(sql`${effectiveOpenSql('fr')} AND 1 + fr.companion_count + ${acceptedCountSql('fr')} < fr.capacity`);
+      conditions.push(sql`${effectiveOpenSql('fr')} AND (CASE WHEN fr.flow_version = 2 THEN ${acceptedCountSql('fr')} < fr.recruitment_count ELSE 1 + fr.companion_count + ${acceptedCountSql('fr')} < fr.capacity END)`);
     }
     if (!filter.includeEnded) conditions.push(sql`NOT ${this.ended('fr')}`);
     return sql`EXISTS (SELECT 1 FROM matchmaking_requests fr WHERE ${sql.join(conditions, sql` AND `)})`;

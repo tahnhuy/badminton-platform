@@ -68,42 +68,44 @@ test('owner searches candidates, sends an invitation and cancels a pending one',
   expect(writes).toEqual(['POST /api/v1/matchmaking-requests/20/invitations', 'POST /api/v1/matchmaking-invitations/31/cancel']);
 });
 
-for (const decision of ['ACCEPTED', 'DECLINED'] as const) test(`invitation inbox submits ${decision} and refreshes`, async ({ page }) => {
+for (const decision of ['ACCEPTED', 'DECLINED'] as const) test(`activity entry submits ${decision} from session detail and refreshes`, async ({ page }) => {
   let status = 'PENDING'; let reads = 0;
   await mock(page, {
-    '/api/v1/matchmaking-invitations': route => { reads++; return route.fulfill({ json: envelope([invitation(9, { status })]) }); },
+    '/api/v1/matchmaking-requests': route => route.fulfill({ json: envelope([{ ...request, viewerMembership: { id: 9, kind: 'INVITE', status } }]) }),
+    '/api/v1/matchmaking-requests/20': route => { reads++; return route.fulfill({ json: { data: { ...detail, access: status === 'ACCEPTED' ? 'MEMBER' : 'PUBLIC', invitationId: status === 'PENDING' ? 9 : null } } }); },
     '/api/v1/matchmaking-invitations/9': route => { expect(route.request().method()).toBe('PUT'); expect(route.request().postDataJSON()).toEqual({ decision }); status = decision; return route.fulfill({ json: { data: { invitationId: 9, requestId: 20, status: decision, matchId: null } } }); },
   });
-  await page.goto('/matchmaking/invitations'); const card = page.getByRole('article', { name: /Lời mời Chủ kèo/ });
-  await expect(card).toContainText('Chờ phản hồi'); const before = reads;
-  await card.getByRole('button', { name: decision === 'ACCEPTED' ? 'Chấp nhận' : 'Từ chối', exact: true }).click();
-  await expect.poll(() => reads).toBeGreaterThan(before); await expect(card).toContainText(decision === 'ACCEPTED' ? 'Đã chấp nhận' : 'Đã từ chối');
-  await expect(card.getByRole('button', { name: 'Chấp nhận', exact: true })).toHaveCount(0);
-  if (decision === 'ACCEPTED') await expect(card.getByRole('link', { name: 'Xem nhóm' })).toHaveAttribute('href', '/matchmaking/requests/20');
+  await page.goto('/matchmaking/invitations'); await expect(page.getByText('Lời mời cần phản hồi')).toBeVisible();
+  await page.getByRole('link', { name: 'Xem buổi chơi' }).click(); const before = reads;
+  await page.getByRole('button', { name: decision === 'ACCEPTED' ? 'Chấp nhận lời mời' : 'Từ chối lời mời', exact: true }).click();
+  await expect.poll(() => reads).toBeGreaterThan(before);
+  await expect(page.getByRole('button', { name: 'Chấp nhận lời mời', exact: true })).toHaveCount(0);
+  if (decision === 'ACCEPTED') await expect(page.getByRole('button', { name: 'Rút khỏi kèo' })).toBeVisible();
 });
 
-test('accepted invitee can withdraw from an open group in the inbox', async ({ page }) => {
+test('accepted invitee opens session from activity and withdraws with confirmation', async ({ page }) => {
   const writes = await mock(page, {
-    '/api/v1/matchmaking-invitations': route => route.fulfill({ json: envelope(new URL(route.request().url()).searchParams.get('direction') === 'SENT' ? [] : [invitation(9, { status: 'ACCEPTED' })]) }),
-    '/api/v1/matchmaking-invitations/9/withdraw': route => route.fulfill({ json: { data: { id: 9, status: 'WITHDRAWN' } } }),
+    '/api/v1/matchmaking-requests': route => route.fulfill({ json: envelope([request]) }),
+    '/api/v1/matchmaking-requests/20': route => route.fulfill({ json: { data: { ...detail, access: 'MEMBER' } } }),
+    '/api/v1/matchmaking-requests/20/withdraw': route => route.fulfill({ json: { data: {} } }),
   });
-  await page.goto('/matchmaking/invitations'); await page.getByRole('button', { name: 'Rút khỏi nhóm' }).click();
-  await expect.poll(() => writes).toEqual(['POST /api/v1/matchmaking-invitations/9/withdraw']);
-  await page.goto('/matchmaking/activity?section=created');
-  await expect(page.getByRole('heading', { name: 'Bạn chưa gửi lời mời nào' })).toBeVisible();
+  await page.goto('/matchmaking/invitations'); await page.getByRole('link', { name: 'Xem buổi chơi' }).click();
+  await page.getByRole('button', { name: 'Rút khỏi kèo', exact: true }).click(); expect(writes).toEqual([]);
+  await page.getByRole('dialog', { name: 'Rút khỏi kèo?' }).getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await expect.poll(() => writes).toEqual(['POST /api/v1/matchmaking-requests/20/withdraw']);
 });
 
-test('members and invitation counterparts open public profiles without mutations', async ({ page }) => {
+test('members and sent invitation counterparts open public profiles without mutations', async ({ page }) => {
   const writes = await mock(page, {
     '/api/v1/players/5': route => route.fulfill({ json: { data: { userId: 5, fullName: 'Trần Thị Thành Viên', avatarUrl: null, skillLevel: { code: 'GOOD', name: 'Khá', rank: 2, description: null }, ratings: null, stats: null } } }),
     '/api/v1/players/3': route => route.fulfill({ status: 404, json: { error: { code: 'PLAYER_NOT_FOUND' } } }),
-    '/api/v1/matchmaking-invitations': route => route.fulfill({ json: envelope([invitation(9)]) }),
+    '/api/v1/matchmaking-invitations': route => route.fulfill({ json: envelope([invitation(9, { direction: 'SENT' })]) }),
   });
   await page.goto('/matchmaking/requests/20'); await page.getByRole('button', { name: 'Xem hồ sơ Trần Thị Thành Viên', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Trần Thị Thành Viên', exact: true })).toBeVisible(); await page.keyboard.press('Escape');
-  await page.goto('/matchmaking/invitations'); await page.getByRole('button', { name: 'Xem hồ sơ Lan', exact: true }).click();
+  await page.getByRole('tab', { name: /^Lời mời đã gửi/ }).click(); await page.getByRole('button', { name: 'Xem hồ sơ Lan', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('Hồ sơ không khả dụng'); await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Chấp nhận', exact: true })).toBeEnabled(); expect(writes).toEqual([]);
+  await expect(page.getByRole('button', { name: 'Hủy lời mời', exact: true })).toBeEnabled(); expect(writes).toEqual([]);
 });
 
 test('member removal and court declaration keep their payloads and focus', async ({ page }) => {

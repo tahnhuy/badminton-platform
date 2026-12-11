@@ -1,3 +1,4 @@
+import { createHistoricalRecruitment } from './historical-recruitment-fixture';
 import request from 'supertest';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { and, eq } from 'drizzle-orm';
@@ -28,7 +29,7 @@ async function player(): Promise<number> {
 const as = (id: number, method: 'get' | 'post' | 'put', url: string) => request(app)[method](url).set('x-user-id', String(id));
 
 async function newRequest(owner: number, overrides: Record<string, unknown> = {}): Promise<number> {
-  const res = await as(owner, 'post', '/api/v1/matchmaking-requests').send({
+  const res = await createHistoricalRecruitment(owner, {
     matchType: 'SINGLES', preferredDate: PLAY_DATE, preferredStartTime: '10:00', preferredEndTime: '12:00',
     minSkillLevelId: 1, maxSkillLevelId: 6, area: 'Q7', ...overrides,
   });
@@ -251,7 +252,7 @@ describe('Schedule conflicts on post intervals (MM-26)', () => {
     await newRequest(p, { matchType: 'DOUBLES' });
     // Window 10:00–12:00 with a 90-minute snapshot occupies 10:00–11:30 only.
     await newRequest(hostA, { matchType: 'SINGLES', preferredStartTime: '11:30', preferredEndTime: '13:30' });
-    const clash = await as(hostA, 'post', '/api/v1/matchmaking-requests').send({
+    const clash = await createHistoricalRecruitment(hostA, {
       matchType: 'SINGLES', preferredDate: PLAY_DATE, preferredStartTime: '11:00', preferredEndTime: '13:00', minSkillLevelId: 1, maxSkillLevelId: 6, area: 'Q7',
     });
     expect(clash.status).toBe(409);

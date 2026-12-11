@@ -751,6 +751,7 @@ export class BookingService {
       tx,
       matchBefore && !matchBefore.isTournament ? matchBefore.id : null,
       [bookingOwnerId, facilityOwnerId].filter((id): id is number => id !== null),
+      bookingId,
     );
     if (matchBefore && !matchBefore.isTournament) {
       await matchModule.lockMatch(matchBefore.id, tx);
@@ -763,6 +764,8 @@ export class BookingService {
     if ((matchAfter?.id ?? null) !== (matchBefore?.id ?? null)) {
       throw new TransactionRetryError();
     }
+    const modernAfter = await matchmakingRepository.findModernRequestByBookingId(bookingId, tx);
+    if ((modernAfter?.id ?? null) !== (linkedRecruitment?.flowVersion === 2 ? linkedRecruitment.requestId : null)) throw new TransactionRetryError();
 
     await this.assertCancellationActor(options, row, bookingId, tx);
 
@@ -793,7 +796,10 @@ export class BookingService {
 
     await this.notifyPlayerCancellationOwner(options, facilityOwnerId, row, tx);
 
-    if (options.cancelLinkedMatch && matchAfter && !matchAfter.isTournament) {
+    if (linkedRecruitment?.flowVersion === 2) {
+      await matchmakingRepository.detachCancelledModernBooking(linkedRecruitment.requestId, bookingId, tx);
+      await matchmakingNotifications.venueBookingCancelled(tx, linkedRecruitment.requestId, bookingId, linkedRecruitment.recipients);
+    } else if (options.cancelLinkedMatch && matchAfter && !matchAfter.isTournament) {
       await this.cancelLinkedMatchInTransaction(
         tx,
         matchAfter.id,
@@ -894,12 +900,9 @@ export class BookingService {
     }
   }
 
-  private async lockLinkedMatchContext(tx: TransactionContext, matchId: number | null, extraUserIds: number[] = []) {
-    if (matchId === null) {
-      await matchmakingRepository.lockUsersAscending(extraUserIds, tx);
-      return null;
-    }
-    const link = await matchmakingRepository.findMatchLinkByMatchId(matchId, tx);
+  private async lockLinkedMatchContext(tx: TransactionContext, matchId: number | null, extraUserIds: number[] = [], bookingId?: number) {
+    const modern = bookingId ? await matchmakingRepository.findModernRequestByBookingId(bookingId, tx) : null;
+    const link = modern ? { requestId: modern.id } : matchId !== null ? await matchmakingRepository.findMatchLinkByMatchId(matchId, tx) : null;
     if (!link) {
       await matchmakingRepository.lockUsersAscending(extraUserIds, tx);
       return null;
@@ -921,6 +924,7 @@ export class BookingService {
     }
     return {
       requestId: link.requestId,
+      flowVersion: request.flowVersion,
       hostId: request.playerId,
       recipients: [...new Set([request.playerId, ...members.map((member: { playerId: number }) => member.playerId)])],
     };

@@ -4,6 +4,7 @@ import {
   matchmakingRequests,
   matchmakingInvitations,
   matchmakingMatches,
+  matchmakingBookingLinks,
   matches,
   matchPlayers,
   matchBookingCancellationJobs,
@@ -66,6 +67,7 @@ export interface CandidateFilter {
 }
 
 export interface RequestListFilter {
+  group?: 'action_required' | 'recruiting' | 'upcoming' | 'history';
   status?: string;
   /** Narrows the legacy "host or accepted member" scope to one role, server-side. */
   role?: 'host' | 'member';
@@ -74,6 +76,7 @@ export interface RequestListFilter {
 }
 
 export interface InvitationListFilter {
+  requestId?: number;
   direction: 'RECEIVED' | 'SENT';
   status?: string;
   page: number;
@@ -90,6 +93,20 @@ export interface MatchListFilter {
 const requestColumns = {
   id: matchmakingRequests.id,
   playerId: matchmakingRequests.playerId,
+  flowVersion: matchmakingRequests.flowVersion,
+  recruitmentCount: matchmakingRequests.recruitmentCount,
+  recruitmentOpen: matchmakingRequests.recruitmentOpen,
+  closureRevision: matchmakingRequests.closureRevision,
+  termsLockedAt: matchmakingRequests.termsLockedAt,
+  provinceCode: matchmakingRequests.provinceCode,
+  wardCode: matchmakingRequests.wardCode,
+  feeModel: matchmakingRequests.feeModel,
+  collectionMethod: matchmakingRequests.collectionMethod,
+  baseFee: matchmakingRequests.baseFee,
+  surchargeMax: matchmakingRequests.surchargeMax,
+  surchargeCondition: matchmakingRequests.surchargeCondition,
+  venueSource: matchmakingRequests.venueSource,
+  version: matchmakingRequests.version,
   matchType: matchmakingRequests.matchType,
   minSkillLevelId: matchmakingRequests.minSkillLevelId,
   maxSkillLevelId: matchmakingRequests.maxSkillLevelId,
@@ -178,7 +195,7 @@ function recruitmentMatchStatusBranches(m: string): string {
   const end = `sx_r.start_at + make_interval(mins => sx_r.duration_minutes)`;
   return `
     WHEN ${own} AND ${m}.status IN ('PENDING_COURT', 'CONFIRMED') AND ${linkedRecruitment(m, `sx_r.status IN ('OPEN', 'EXPIRED') AND sx_r.start_at <= now()`)} THEN 'CANCELLED'
-    WHEN ${own} AND ${m}.status IN ('CONFIRMED', 'IN_PROGRESS') AND ${linkedRecruitment(m, `EXISTS (
+    WHEN ${own} AND ${m}.status IN ('CONFIRMED', 'IN_PROGRESS') AND ${linkedRecruitment(m, `sx_r.flow_version = 1 AND EXISTS (
       SELECT 1 FROM bookings sx_rb WHERE sx_rb.id = sx_r.booking_id AND sx_rb.status IN ('CANCELLED', 'EXPIRED'))`)} THEN 'CANCELLED'
     WHEN ${own} AND ${m}.status = 'CONFIRMED' AND ${linkedRecruitment(m, `sx_r.start_at <= now() AND NOT ${rosterSufficientSql('sx_r')}`)} THEN 'CANCELLED'
     WHEN ${own} AND ${m}.status IN ('CONFIRMED', 'IN_PROGRESS') AND ${linkedRecruitment(m, `${end} <= now()`)} THEN 'COMPLETED'
@@ -186,6 +203,19 @@ function recruitmentMatchStatusBranches(m: string): string {
 }
 
 export class MatchmakingRepository {
+  async findModernRequestByBookingId(bookingId: number, executor: Executor = db) {
+    const [row] = await executor.select(requestColumns).from(matchmakingRequests)
+      .where(and(eq(matchmakingRequests.bookingId, bookingId), eq(matchmakingRequests.flowVersion, 2))).limit(1);
+    return row ?? null;
+  }
+
+  async detachCancelledModernBooking(requestId: number, bookingId: number, executor: Executor) {
+    await executor.update(matchmakingRequests).set({ bookingId: null, venueSource: 'NONE', version: sql`${matchmakingRequests.version} + 1`, updatedAt: new Date() })
+      .where(and(eq(matchmakingRequests.id, requestId), eq(matchmakingRequests.flowVersion, 2), eq(matchmakingRequests.bookingId, bookingId)));
+    await executor.update(matchmakingBookingLinks).set({ bookingCancelledAt: new Date() })
+      .where(and(eq(matchmakingBookingLinks.requestId, requestId), eq(matchmakingBookingLinks.bookingId, bookingId), sql`${matchmakingBookingLinks.bookingCancelledAt} IS NULL`));
+  }
+
   // ----------------------------- Requests -----------------------------
 
   async insertRequest(data: NewRequestData, executor: Executor = db) {
@@ -230,10 +260,31 @@ export class MatchmakingRepository {
       WHERE my_membership.request_id = ${matchmakingRequests.id}
         AND my_membership.player_id = ${playerId} AND my_membership.status = 'ACCEPTED'
     )`;
+    const invited = sql`EXISTS (SELECT 1 FROM matchmaking_invitations ai WHERE ai.request_id = ${matchmakingRequests.id} AND ai.player_id = ${playerId} AND ai.status = 'PENDING' AND ai.expires_at > now())`;
+    const formerMember = sql`EXISTS (SELECT 1 FROM matchmaking_invitations hi WHERE hi.request_id = ${matchmakingRequests.id} AND hi.player_id = ${playerId} AND (hi.status IN ('WITHDRAWN', 'DECLINED', 'CANCELLED', 'EXPIRED') OR (hi.status='PENDING' AND hi.expires_at <= now())))`;
+    const memberScope = filter.group === 'action_required' || filter.group === 'recruiting' ? sql`(${memberCondition} OR ${invited})` : filter.group === 'history' ? sql`(${memberCondition} OR ${formerMember})` : memberCondition;
     const conditions: any[] = [
-      filter.role === 'host' ? hostCondition : filter.role === 'member' ? memberCondition
-        : sql`(${hostCondition} OR ${memberCondition})`,
+      filter.role === 'host' ? hostCondition : filter.role === 'member' ? (filter.group === 'action_required' ? sql`(${memberScope} OR ${formerMember})` : memberScope)
+        : sql`(${hostCondition} OR ${memberScope} ${filter.group === 'action_required' ? sql`OR ${formerMember}` : sql``})`,
     ];
+    const ended = sql`${matchmakingRequests.startAt} + make_interval(mins => ${matchmakingRequests.durationMinutes}) <= now()`;
+    if (filter.group === 'recruiting') conditions.push(sql`${matchmakingRequests.startAt} > now() AND ((${matchmakingRequests.flowVersion} = 2 AND ${matchmakingRequests.recruitmentOpen} AND ${matchmakingRequests.status} IN ('OPEN', 'MATCHED')) OR (${matchmakingRequests.flowVersion} = 1 AND ${effectiveRequestStatusSql()} = 'OPEN'))`);
+    if (filter.group === 'upcoming') conditions.push(sql`${matchmakingRequests.status} = 'MATCHED' AND NOT (${ended}) AND NOT (${matchmakingRequests.flowVersion} = 2 AND ${matchmakingRequests.recruitmentOpen} AND ${matchmakingRequests.startAt} > now())`);
+    if (filter.group === 'history') conditions.push(sql`(${effectiveRequestStatusSql()} IN ('CANCELLED', 'EXPIRED') OR ${ended} OR (${formerMember} AND NOT ${memberCondition} AND NOT ${invited} AND NOT ${hostCondition}))`);
+    if (filter.group === 'action_required') conditions.push(sql`(
+      (${invited} AND ${matchmakingRequests.startAt} > now() AND ${matchmakingRequests.status} IN ('OPEN', 'MATCHED'))
+      OR (${hostCondition} AND ${matchmakingRequests.startAt} > now() AND (${matchmakingRequests.status} = 'OPEN' OR (${matchmakingRequests.flowVersion} = 2 AND ${matchmakingRequests.status} = 'MATCHED' AND ${matchmakingRequests.recruitmentOpen})))
+      OR EXISTS (SELECT 1 FROM matchmaking_bills ab JOIN matchmaking_fee_shares fs ON fs.bill_id = ab.id
+        WHERE ab.request_id = ${matchmakingRequests.id} AND (
+          (${hostCondition} AND ${matchmakingRequests.status} = 'MATCHED' AND ${ended} AND ${matchmakingRequests.feeModel} = 'ACTUAL' AND ab.finalized_at IS NULL)
+          OR ((${hostCondition} OR fs.player_id = ${playerId}) AND EXISTS (SELECT 1 FROM matchmaking_fee_operations fo WHERE fo.share_id = fs.id AND fo.status IN ('PENDING', 'FAILED') AND (fo.operation_kind = 'REFUND' OR fo.status = 'FAILED')))
+          OR ((${hostCondition} OR fs.player_id = ${playerId}) AND fs.subject_kind = 'MEMBER' AND fs.excluded_at IS NULL AND EXISTS (SELECT 1 FROM matchmaking_invitations ui WHERE ui.id=fs.membership_id AND ui.status='ACCEPTED') AND ${matchmakingRequests.status} = 'MATCHED'
+            AND COALESCE(fs.final_amount, CASE WHEN ${matchmakingRequests.feeModel} = 'FIXED' THEN ${matchmakingRequests.baseFee} WHEN ab.precollect_enabled THEN trunc((ab.estimate_court + ab.estimate_shuttle + ab.estimate_other) / ab.estimate_count) END, 0)
+              > COALESCE((SELECT sum(CASE WHEN po.operation_kind = 'CHARGE' THEN po.amount ELSE -po.amount END) FROM matchmaking_fee_operations po WHERE po.share_id = fs.id AND po.status = 'SUCCEEDED' AND po.operation_kind IN ('CHARGE', 'REFUND')), 0))
+        ))
+      OR (${hostCondition} AND ${matchmakingRequests.status} = 'MATCHED' AND ${ended} AND EXISTS (SELECT 1 FROM matchmaking_bills eb WHERE eb.request_id = ${matchmakingRequests.id} AND (${matchmakingRequests.feeModel} = 'FIXED' OR eb.finalized_at IS NOT NULL)
+        AND COALESCE((SELECT sum(CASE WHEN eo.operation_kind = 'CHARGE' AND eo.status = 'SUCCEEDED' THEN eo.amount WHEN eo.operation_kind IN ('REFUND', 'PAYOUT') AND eo.status IN ('SUCCEEDED', 'PENDING', 'FAILED') THEN -eo.amount ELSE 0 END) FROM matchmaking_fee_operations eo WHERE eo.bill_id = eb.id AND eo.source = 'WALLET'), 0) > 0))
+    )`);
     if (filter.status) {
       conditions.push(sql`${effectiveRequestStatusSql()} = ${filter.status}`);
     }
@@ -245,11 +296,13 @@ export class MatchmakingRepository {
     const total = Number(countRow?.total || 0);
 
     const rows = await db
-      .select({ ...requestColumns, hostName: requestHost.fullName })
+      .select({ ...requestColumns, hostName: requestHost.fullName,
+        viewerMembership: sql<unknown>`(SELECT json_build_object('id', vm.id, 'kind', vm.kind, 'status', CASE WHEN vm.status='PENDING' AND vm.expires_at <= now() THEN 'EXPIRED' ELSE vm.status END) FROM matchmaking_invitations vm WHERE vm.request_id=${matchmakingRequests.id} AND vm.player_id=${playerId} ORDER BY vm.id DESC LIMIT 1)`,
+        canViewFees: sql<boolean>`(${matchmakingRequests.playerId} = ${playerId} OR EXISTS (SELECT 1 FROM matchmaking_bills vb JOIN matchmaking_fee_shares vs ON vs.bill_id=vb.id LEFT JOIN matchmaking_invitations vi ON vi.id=vs.membership_id WHERE vb.request_id=${matchmakingRequests.id} AND vs.player_id=${playerId} AND (vs.first_paid_at IS NOT NULL OR vi.status='ACCEPTED')))` })
       .from(matchmakingRequests)
       .leftJoin(requestHost, eq(matchmakingRequests.playerId, requestHost.userId))
       .where(and(...conditions))
-      .orderBy(desc(matchmakingRequests.createdAt))
+      .orderBy(...(filter.group === 'upcoming' || filter.group === 'recruiting' ? [asc(matchmakingRequests.startAt), asc(matchmakingRequests.id)] : filter.group === 'history' ? [sql`${matchmakingRequests.startAt} DESC NULLS LAST`, desc(matchmakingRequests.id)] : [desc(matchmakingRequests.createdAt), desc(matchmakingRequests.id)]))
       .limit(filter.limit)
       .offset((filter.page - 1) * filter.limit);
 
@@ -525,6 +578,7 @@ export class MatchmakingRepository {
         : eq(matchmakingInvitations.createdBy, playerId);
 
     const conditions: any[] = [scope, eq(matchmakingInvitations.kind, 'INVITE')];
+    if (filter.requestId) conditions.push(eq(matchmakingInvitations.requestId, filter.requestId));
     if (filter.status) {
       conditions.push(sql`${effectiveInvitationStatusSql()} = ${filter.status}`);
     }
@@ -553,6 +607,7 @@ export class MatchmakingRepository {
         counterpartSkillName: skillLevels.name,
         requestHostName: requestHost.fullName,
         requestMatchType: matchmakingRequests.matchType,
+        requestFlowVersion: matchmakingRequests.flowVersion,
         requestPreferredDate: matchmakingRequests.preferredDate,
         requestStartAt: matchmakingRequests.startAt,
         requestDurationMinutes: matchmakingRequests.durationMinutes,
@@ -669,10 +724,18 @@ export class MatchmakingRepository {
       .where(eq(matchmakingRequests.id, id));
   }
 
+  async reopenV2Recruitment(id: number, executor: Executor): Promise<void> {
+    await executor.update(matchmakingRequests).set({ recruitmentOpen: true, version: sql`${matchmakingRequests.version} + 1`, updatedAt: new Date() })
+      .where(and(eq(matchmakingRequests.id, id), eq(matchmakingRequests.flowVersion, 2), eq(matchmakingRequests.status, 'MATCHED')));
+  }
+
   async markRecruitmentMatched(id: number, closedEarlyAt: Date | null, executor: Executor): Promise<void> {
     await executor
       .update(matchmakingRequests)
-      .set({ status: 'MATCHED', updatedAt: new Date(), ...(closedEarlyAt ? { closedEarlyAt } : {}) })
+      .set({ status: 'MATCHED',
+      recruitmentOpen: sql`CASE WHEN flow_version = 2 THEN false ELSE recruitment_open END`,
+      closureRevision: sql`CASE WHEN flow_version = 2 THEN closure_revision + 1 ELSE closure_revision END`,
+      version: sql`CASE WHEN flow_version = 2 THEN version + 1 ELSE version END`, updatedAt: new Date(), ...(closedEarlyAt ? { closedEarlyAt } : {}) })
       .where(eq(matchmakingRequests.id, id));
   }
 
@@ -753,7 +816,7 @@ export class MatchmakingRepository {
         AND (r.status = 'OPEN' OR (r.status = 'MATCHED' AND EXISTS (
           SELECT 1 FROM ${matchmakingMatches} mm JOIN ${matches} m ON m.id = mm.match_id
           WHERE mm.matchmaking_request_id = r.id AND mm.status = 'MATCHED'
-            AND m.booking_id IS NULL AND m.status IN ('PENDING_COURT', 'CONFIRMED'))))
+            AND (r.flow_version = 2 OR m.booking_id IS NULL) AND m.status IN ('PENDING_COURT', 'CONFIRMED'))))
       ORDER BY r.start_at, r.id
       LIMIT ${limit}
       FOR UPDATE OF r SKIP LOCKED
@@ -775,7 +838,7 @@ export class MatchmakingRepository {
         FROM ${matches} m
         JOIN ${matchmakingMatches} mm ON mm.match_id = m.id AND mm.status = 'MATCHED'
         JOIN ${matchmakingRequests} r ON r.id = mm.matchmaking_request_id
-        WHERE m.status = 'IN_PROGRESS' AND m.booking_id IS NULL
+        WHERE m.status = 'IN_PROGRESS' AND (r.flow_version = 2 OR m.booking_id IS NULL)
           AND r.start_at + make_interval(mins => r.duration_minutes) <= now()
         ORDER BY m.id
         LIMIT ${limit}
@@ -1072,7 +1135,7 @@ export class MatchmakingRepository {
 
   // ------------------------- Cancellation jobs ------------------------
 
-  async insertCancellationJob(matchId: number, bookingId: number, executor: Executor = db) {
+  async insertCancellationJob(matchId: number | null, bookingId: number, executor: Executor = db) {
     await executor
       .insert(matchBookingCancellationJobs)
       .values({ matchId, bookingId, status: 'PENDING', attempts: 0, nextAttemptAt: new Date() })
@@ -1135,6 +1198,7 @@ export class MatchmakingRepository {
       WHERE id IN (
         SELECT m.id FROM ${matches} m
         INNER JOIN ${matchmakingMatches} mm ON mm.match_id = m.id
+        INNER JOIN ${matchmakingRequests} r ON r.id = mm.matchmaking_request_id AND r.flow_version = 1
         WHERE m.status = 'PENDING_COURT'
           AND m.booking_deadline_at IS NOT NULL
           AND m.booking_deadline_at <= now()
@@ -1153,6 +1217,7 @@ export class MatchmakingRepository {
       WHERE id IN (
         SELECT m.id FROM ${matches} m
         INNER JOIN ${matchmakingMatches} mm ON mm.match_id = m.id
+        INNER JOIN ${matchmakingRequests} r ON r.id = mm.matchmaking_request_id AND r.flow_version = 1
         INNER JOIN ${bookings} b ON b.id = m.booking_id
         WHERE m.status IN ('CONFIRMED', 'IN_PROGRESS') AND b.status IN ('CANCELLED', 'EXPIRED')
         ORDER BY m.id FOR UPDATE OF m SKIP LOCKED LIMIT ${limit}
@@ -1168,6 +1233,7 @@ export class MatchmakingRepository {
       WHERE id IN (
         SELECT m.id FROM ${matches} m
         INNER JOIN ${matchmakingMatches} mm ON mm.match_id = m.id
+        INNER JOIN ${matchmakingRequests} r ON r.id = mm.matchmaking_request_id AND r.flow_version = 1
         WHERE m.status = 'CONFIRMED'
           AND m.scheduled_at <= now()
           AND EXISTS (SELECT 1 FROM ${bookings} b WHERE b.id = m.booking_id AND b.status IN ('CONFIRMED', 'IN_PROGRESS', 'COMPLETED'))
@@ -1192,6 +1258,7 @@ export class MatchmakingRepository {
       WHERE id IN (
         SELECT m.id FROM ${matches} m
         INNER JOIN ${matchmakingMatches} mm ON mm.match_id = m.id
+        INNER JOIN ${matchmakingRequests} r ON r.id = mm.matchmaking_request_id AND r.flow_version = 1
         INNER JOIN ${bookings} b ON b.id = m.booking_id
         WHERE m.status = 'IN_PROGRESS'
           AND m.booking_id IS NOT NULL

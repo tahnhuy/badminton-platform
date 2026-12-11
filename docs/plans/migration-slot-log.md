@@ -42,7 +42,9 @@ Quy ước:
 | 0046 | `0046_administrative_locations.sql` | Applied in dev + test DB (2026-11-30) | Current province/ward catalog, reference codes, exact province backfill; original address preserved |
 | 0047 | `0047_booking_slot_step.sql` | Có trong develop (PR #53) | Seed `BOOKING_SLOT_STEP_MINUTES` (ghi bổ sung 2026-12-03) |
 | 0048 | `0048_facility_images_amenities.sql` | Applied in test DB (2026-12-03), nhánh `refactor/ui-wave-2` | Plan 20 F1: `facility_images`, `facilities.amenities`/`rules`, review kind `IMAGE_CHANGE`; additive |
-| 0049 | Chưa dùng — số kế tiếp | — | Task tiếp theo phải đăng ký tại đây trước khi merge |
+| 0049 | `0049_matchmaking_redesign_foundation.sql` | Đã áp dụng test + dev, `feat/matchmaking-redesign`, MM-32 | Bốn bảng phí/lịch sử sân và dữ liệu kèo phiên bản 2; người dùng duyệt ngày 10/12/2026; đã sao lưu, thử trên bản sao và giữ dữ liệu cũ |
+| 0050 | `0050_matchmaking_precollect_consent.sql` | Đã áp dụng test + dev, R01 | Cột xác nhận tự thu nullable; backup/phục hồi/bản sao và 85 bảng cũ đối chiếu giữ nguyên |
+| 0051 | Chưa dùng — số kế tiếp | — | Kiểm tra lại trước khi đăng ký |
 
 ## Lịch sử cấp số
 
@@ -75,3 +77,9 @@ Ghi chú lịch sử từ INF-00: DB dev từng có checksum `0011` khác file s
 Kiểm chứng hiện tại (2026-11-25): runner đã đối chiếu thành công toàn bộ checksum 0000–0034 và áp dụng 0035 trên `badminton_db` sau khi sao lưu; không cần reset DB dev cho lần cập nhật này.
 
 2026-11-30: Codex giữ số 0046 cho danh mục địa phương theo yêu cầu người dùng; journal và snapshot 0046 được tạo bằng Drizzle, migration kiểm tra khớp schema. Backup dev đã kiểm tra: `.local-artifacts/db-backups/badminton-before-locations-20261130.dump`. Audit dev: 59 facilities + 25 external courts cần xác nhận ward, không có province chưa đối chiếu. Shared docs/schema cần teammate PR review trước merge.
+
+2026-12-11: giữ số 0050 cho sửa R01 — thêm `matchmaking_fee_shares.precollect_consent_at` nullable, không backfill sự đồng ý từ báo giá cũ. Chưa áp dụng tại lúc đăng ký số; sẽ ghi kết quả sau kiểm chứng.
+
+0050 đã kiểm chứng ngày 11/12/2026: sao lưu `.local-artifacts/db-backups/mm-before-0050-20261211.dump` (629.198 byte), phục hồi `mm0050_rehearsal_20261211_1240`, áp dụng/chạy lại cả bản sao và dev. 85 bảng cũ khớp dữ liệu; cột mới NULL không được backfill thành quyền thu. 51 di trú không lệch schema. Chưa thao tác máy chủ.
+
+2026-12-11: Merge develop vào `fix/admin-owner-wallet-review`: giữ migration 0049–0053 của nhánh hiện tại, đổi hai migration matchmaking từ develop thành `0054_matchmaking_redesign_foundation.sql` và `0055_matchmaking_precollect_consent.sql`. Snapshot 0054–0055 kết hợp schema hai nhánh; `verify:migrations` PASS, 56 migrations, không lệch schema. Đây là thay đổi metadata/file trong Git; chưa chạy migration trên DB. Các ghi chú áp dụng 0049/0050 matchmaking phía trên là lịch sử trên develop trước khi đổi số. Số kế tiếp trên nhánh hợp nhất là 0056.

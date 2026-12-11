@@ -3,6 +3,7 @@ import { socialRepository } from '../../repositories/social/SocialRepository';
 import { postVisibility, type SocialViewer } from '../social/post-visibility';
 import { matchmakingRequestService } from '../matchmaking/MatchmakingRequestService';
 import { matchService } from '../matchmaking/MatchService';
+import { recruitmentFeeService } from '../matchmaking/RecruitmentFeeService';
 import { messagingService } from '../messaging/MessagingService';
 import { bookingService } from '../booking/booking.service';
 import { reportRepository } from '../../repositories/reports/ReportRepository';
@@ -39,6 +40,11 @@ function asPlayer(viewer: NotificationViewer): SocialViewer | null {
 }
 
 const resolvers: Readonly<Record<string, Resolver>> = {
+  MATCHMAKING_FEE: async (viewer, requestId) => {
+    if (!asPlayer(viewer)) return null;
+    await recruitmentFeeService.read(viewer.id, requestId);
+    return `/matchmaking/requests/${requestId}/fees`;
+  },
   POST: async (viewer, postId) => {
     const player = asPlayer(viewer);
     if (!player) return null;

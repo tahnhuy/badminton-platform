@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi-VN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Tìm kèo — SmashPro · Bản mẫu thiết kế</title>
+  <link rel="icon" href="../smashpro-auth-v1/assets/favicon.svg">
+  <link rel="stylesheet" href="../smashpro-auth-v1/assets/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Đến nội dung</a>
+  <aside class="review-bar" aria-label="Điều khiển bản mẫu">
+    <span><span class="review-dot"></span> BẢN MẪU THIẾT KẾ <b>· Dữ liệu minh họa, không giao dịch thật</b></span>
+    <div><label>Thời điểm <select id="demo-time"><option value="before">Trước buổi</option><option value="after">Sau buổi</option></select></label><button id="reset-demo" type="button">Đặt lại mẫu</button></div>
+  </aside>
+  <header class="site-header"><div class="header-inner">
+    <a class="logo" href="#kham-pha" aria-label="SmashPro, về tìm kèo"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="../smashpro-auth-v1/assets/icons.svg#Shuttlecock"></use></svg></span>SmashPro<span class="logo-stop">.</span></a>
+    <nav class="main-nav" aria-label="Điều hướng"><a class="active" href="#kham-pha">Tìm kèo</a><a href="#keo-cua-toi">Kèo của tôi</a></nav>
+    <div class="header-person"><span class="avatar">AN</span><span><strong>Ngọc An</strong><small>Người chơi · Trung bình</small></span></div>
+  </div></header>
+  <main id="main" tabindex="-1"></main>
+  <nav class="mobile-nav" aria-label="Điều hướng trên điện thoại"><a href="#kham-pha" data-mobile="kham-pha"><svg class="icon" aria-hidden="true"><use href="icons.svg#Compass"></use></svg>Khám phá</a><button type="button" data-action="create"><svg class="icon" aria-hidden="true"><use href="icons.svg#Plus"></use></svg>Đăng kèo</button><a href="#keo-cua-toi" data-mobile="keo-cua-toi"><svg class="icon" aria-hidden="true"><use href="icons.svg#CalendarDays"></use></svg>Kèo của tôi</a></nav>
+  <dialog id="overlay" aria-labelledby="dialog-title"><div id="dialog-body"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

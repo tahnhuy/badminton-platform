@@ -272,7 +272,14 @@
     "src/features/booking/hooks/useQuickBook.ts",
     "src/features/booking/utils/quickBook.ts",
     "src/features/booking/utils/courtDayStatus.ts",
-    "src/features/booking/components/facility/FacilityGallery.tsx"
+    "src/features/booking/components/facility/FacilityGallery.tsx",
+    "src/features/matchmaking/components/RecruitmentComposer.tsx",
+    "src/features/matchmaking/components/RecruitmentDateField.tsx",
+    "src/features/matchmaking/components/ModernRecruitmentCard.tsx",
+    "src/features/matchmaking/components/ModernRecruitmentActions.tsx",
+    "src/features/matchmaking/components/ModernRecruitmentEdit.tsx",
+    "src/features/matchmaking/components/RecruitmentFees.tsx",
+    "src/features/matchmaking/pages/RecruitmentFeesPage.tsx"
   ],
   "legacyStylesheets": [
     "src/index.css"

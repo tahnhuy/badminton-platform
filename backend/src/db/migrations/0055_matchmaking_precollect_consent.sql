@@ -1,0 +1,1 @@
+ALTER TABLE "matchmaking_fee_shares" ADD COLUMN "precollect_consent_at" timestamp with time zone;

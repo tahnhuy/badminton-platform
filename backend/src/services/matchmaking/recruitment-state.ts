@@ -5,6 +5,9 @@ import { sql, type SQL } from 'drizzle-orm';
 // tick and a read never disagree.
 
 export interface RosterShape {
+  flowVersion?: number;
+  recruitmentCount?: number | null;
+  recruitmentOpen?: boolean | null;
   matchType: string;
   capacity: number;
   minPlayers: number;
@@ -17,11 +20,11 @@ export type StartOutcome = 'EXPIRE' | 'START' | 'COURT_NOT_BOOKED' | 'INSUFFICIE
 export const COURT_BOOKING_STATUSES = ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'] as const;
 
 export function filledSlots(request: RosterShape, accepted: number): number {
-  return 1 + request.companionCount + accepted;
+  return request.flowVersion === 2 ? accepted : 1 + request.companionCount + accepted;
 }
 
 export function isFull(request: RosterShape, accepted: number): boolean {
-  return filledSlots(request, accepted) >= request.capacity;
+  return filledSlots(request, accepted) >= (request.flowVersion === 2 ? request.recruitmentCount! : request.capacity);
 }
 
 /**
@@ -29,8 +32,14 @@ export function isFull(request: RosterShape, accepted: number): boolean {
  * minimum (host + companions + accepted) and at least 1 accepted registered member.
  */
 export function rosterSufficient(request: RosterShape, accepted: number): boolean {
+  if (request.flowVersion === 2) return true;
   if (request.matchType !== 'GROUP') return isFull(request, accepted);
   return filledSlots(request, accepted) >= request.minPlayers && accepted >= 1;
+}
+
+export function isRecruitmentOpen(request: { flowVersion?: number; status: string; recruitmentOpen?: boolean | null; expiresAt: Date | null; startAt: Date }, now = new Date()): boolean {
+  if (request.flowVersion === 2) return ['OPEN', 'MATCHED'].includes(request.status) && request.recruitmentOpen === true && request.startAt > now;
+  return request.status === 'OPEN' && (!request.expiresAt || request.expiresAt > now) && request.startAt > now;
 }
 
 // ------------------------------------------------------------------- SQL forms
@@ -41,7 +50,7 @@ const acceptedSql = (alias: string) =>
 /** SQL form of rosterSufficient over a matchmaking_requests alias. */
 export function rosterSufficientSql(alias: string): string {
   const accepted = acceptedSql(alias);
-  return `(CASE WHEN ${alias}.match_type = 'GROUP'
+  return `(CASE WHEN ${alias}.flow_version = 2 THEN true WHEN ${alias}.match_type = 'GROUP'
       THEN 1 + ${alias}.companion_count + ${accepted} >= ${alias}.min_players AND ${accepted} >= 1
       ELSE 1 + ${alias}.companion_count + ${accepted} >= ${alias}.capacity END)`;
 }

@@ -51,14 +51,17 @@ export class ReconciliationService {
 
   async run(query: { range?: any; startDate?: string; endDate?: string }) {
     const bounds: FinanceBounds = resolveFinanceRange(query);
-    const [pairs, wallets, unmatched, recoveries] = await Promise.all([
+    const [pairs, wallets, unmatched, recoveries, matchmaking] = await Promise.all([
       financeReportRepository.reconciliationPairs(bounds),
       financeReportRepository.reconciliationWallets(),
       financeReportRepository.reconciliationUnmatched(),
       financeReportRepository.outstandingOwnerReversals(),
+      financeReportRepository.matchmakingReconciliation(),
     ]);
 
     const discrepancies: ReconciliationDiscrepancy[] = [];
+    for (const item of matchmaking) discrepancies.push({ key: `${item.type}:${item.id}`, type: item.type, entityType: 'MATCHMAKING_FEE', entityId: item.id,
+      expected: 'Giao dịch thu, hoàn và nhận khớp sổ ví', actual: 'Không khớp', delta: '0', message: 'Khoản tiền buổi chơi không khớp bút toán hoặc vượt tiền đang giữ.' });
     addPair(discrepancies, 'TOP_UP_TOTAL', 'TOP_UP', 'range', pairs.topUp, 'Top-up SUCCESS total differs from TOP_UP ledger total');
     addPair(discrepancies, 'PAYMENT_TOTAL', 'PAYMENT', 'range', pairs.payment, 'Payment SUCCESS total differs from PAYMENT ledger total');
     addPair(discrepancies, 'REFUND_TOTAL', 'REFUND', 'range', pairs.refund, 'Refunded total differs from REFUND ledger total');
