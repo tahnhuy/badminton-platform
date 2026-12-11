@@ -40,6 +40,7 @@ import { MyMatchesPage } from '../features/matchmaking/pages/MyMatchesPage';
 import { MatchmakingPage } from '../features/matchmaking/pages/MatchmakingPage';
 import { RatingsGivenPage } from '../features/ratings/pages/RatingsGivenPage';
 import { FeedPage } from '../features/social/pages/FeedPage';
+import { MyPostsPage } from '../features/social/pages/MyPostsPage';
 import { WalletPage } from '../features/wallet/pages/WalletPage';
 import { PostDetailPage } from '../features/social/pages/PostDetailPage';
 import { MessagingWorkspacePage } from '../features/messaging/pages/MessagingWorkspacePage';
@@ -121,6 +122,7 @@ export const router = createBrowserRouter([
         ),
         children: [
           { path: 'feed', element: <FeedPage /> },
+          { path: 'posts/mine', element: <MyPostsPage /> },
           { path: 'posts/:postId', element: <PostDetailPage /> },
           { path: 'profile/contact', element: <PlayerContactPage /> },
           { path: 'wallet', element: <WalletPage /> },

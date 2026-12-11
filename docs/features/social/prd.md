@@ -281,6 +281,62 @@ The combined behavior when several gates are off is defined once, in the Matchma
 
 No open business question. Final technical decisions approved on 2026-10-31 are tracked in [tech-design.md](tech-design.md) §21.
 
+## 15. Trang Bài viết của tôi (Personal Wall) — 2026-12-12
+
+> **Trạng thái:** `Ready` — Đã được người dùng xác nhận và yêu cầu triển khai ngày 2026-12-12.
+
+### 15.1 Vấn đề & Mục tiêu
+
+- **Vấn đề:** Người chơi hiện chỉ thấy bài viết của mình trôi lẫn trong Bảng tin Cộng đồng chung. Khi muốn xem lại các khoảnh khắc, bài chia sẻ hoặc thành tích giải đấu mình đã đăng (hoặc tìm lại để chỉnh sửa/xóa), người chơi không có một trang tổng hợp riêng theo phong cách tường cá nhân.
+- **Mục tiêu:** Cung cấp một trang riêng **"Bài viết của tôi"** cho Player — nơi tập trung toàn bộ bài viết cộng đồng do chính mình đăng, kèm thông tin cá nhân tóm tắt và ô đăng bài nhanh ngay đầu trang, mang lại trải nghiệm tương tự tường cá nhân trên Facebook nhưng gọn nhẹ, đúng phạm vi MVP của hệ sinh thái cầu lông.
+
+### 15.2 Phạm vi
+
+#### Trong phạm vi (In Scope)
+- **Trang riêng độc lập** cho Player xem toàn bộ bài viết cộng đồng của chính mình; giữ nguyên trang Hồ sơ cá nhân hiện tại (không gộp/xáo trộn luồng chỉnh sửa hồ sơ).
+- **Lối vào (Entry points):**
+  - Lối tắt từ cột trái trang Cộng đồng (cạnh mục Xem hồ sơ).
+  - Lối tắt từ menu tài khoản của Player.
+- **Loại bài viết hiển thị:** Chỉ các bài thuộc không gian Cộng đồng gồm **Bài chia sẻ tự do (`FREE`)** và **Bài vinh danh kết quả giải đấu (`TOURNAMENT_RESULT`)**. Không trộn bài Tìm kèo (`MATCH_FINDING`) vào trang này.
+- **Bộ lọc loại bài:** `Tất cả` (mặc định: `FREE` + `TOURNAMENT_RESULT`) | `Bài chia sẻ` (`FREE`) | `Kết quả giải` (`TOURNAMENT_RESULT`).
+- **Các khối nội dung trên trang:**
+  1. **Khối thông tin cá nhân & thống kê nhanh:** ảnh đại diện, họ tên, bậc trình độ (kèm nhãn tạm thời nếu có), tổng số bài viết cộng đồng đang hiển thị và liên kết nhanh sang Hồ sơ cá nhân.
+  2. **Ô đăng bài mới ngay đầu trang:** cho phép tạo bài chia sẻ mới (văn bản/ảnh hoặc bài viết có nền màu) ngay từ trang cá nhân; đăng xong bài mới xuất hiện ngay đầu danh sách.
+  3. **Danh sách bài viết của tôi:** sắp xếp mới nhất trước theo thời gian đăng (`published_at` giảm dần; chỉnh sửa không làm thay đổi vị trí), tải thêm khi cuộn, đầy đủ tương tác như trên Bảng tin Cộng đồng (cảm xúc, bình luận, chỉnh sửa bài viết, xóa bài viết).
+- **Quy tắc hiển thị & quyền riêng tư:**
+  - Chỉ hiển thị bài viết đang công khai (chưa bị xóa mềm và chưa bị Quản trị viên ẩn). Giữ nguyên quy tắc ẩn tuyệt đối đối với bài bị xóa hoặc bị Quản trị viên ẩn.
+  - Chuẩn bị sẵn khả năng lọc theo tác giả ở tầng thiết kế để giai đoạn sau có thể mở rộng sang xem tường bài viết của người chơi khác (có tôn trọng chặn hai chiều), nhưng giao diện đợt này chỉ phục vụ xem bài của chính mình.
+
+#### Ngoài phạm vi đợt này (Out of Scope)
+- Xem tường bài viết của người chơi khác (để ở giai đoạn sau).
+- Hiển thị hoặc quản lý bài Tìm kèo (`MATCH_FINDING`) trên trang này.
+- Tìm kiếm bài viết theo từ khóa hoặc lọc theo khoảng thời gian.
+- Ghim bài viết lên đầu tường.
+- Tab "Ảnh" tổng hợp toàn bộ ảnh đã đăng.
+- Hiển thị lại bài viết đã bị Quản trị viên ẩn kèm nhãn lý do.
+- Thay đổi cấu trúc trang Hồ sơ cá nhân (`/profile`) hiện tại.
+
+### 15.3 Hành trình người dùng chính
+
+1. **Xem và quản lý bài viết cá nhân:** Player mở trang Cộng đồng hoặc menu tài khoản → chọn **Bài viết của tôi** → xem thông tin tóm tắt & danh sách bài đã đăng → chuyển bộ lọc `Tất cả` / `Bài chia sẻ` / `Kết quả giải` → xem cảm xúc/bình luận, chỉnh sửa hoặc xóa bài viết trực tiếp.
+2. **Đăng bài mới từ tường cá nhân:** Player bấm vào ô đăng bài ở đầu trang (chọn đăng thường/ảnh hoặc bài viết có nền) → hoàn tất đăng → bài mới xuất hiện ngay đầu danh sách và số lượng bài viết được cập nhật.
+
+### 15.4 Các trạng thái giao diện bắt buộc
+
+- **Đang tải (Loading):** khung chờ cho thông tin cá nhân và thẻ bài viết; trạng thái đang tải thêm khi cuộn.
+- **Trống (Empty):**
+  - Chưa có bài viết nào ở `Tất cả` hoặc `Bài chia sẻ`: thông điệp thân thiện + nút kêu gọi hành động **"Viết bài đầu tiên"** mở ngay trình soạn bài.
+  - Chưa có bài ở `Kết quả giải`: thông điệp giải thích bài kết quả được chia sẻ sau khi hoàn tất giải đấu.
+- **Lỗi & thử lại (Error):** thông báo lỗi thân thiện kèm nút **Thử lại** cho cả lần tải đầu và tải thêm.
+- **Tắt tính năng (`SOCIAL_FEED_ENABLED = false`):** giữ nguyên §8.10 — vẫn cho đọc danh sách bài của mình và xóa bài, nhưng ẩn/vô hiệu hóa thao tác đăng bài mới, chỉnh sửa, thả cảm xúc và bình luận kèm thông báo trung tính.
+
+### 15.5 Quy tắc nghiệp vụ & Ràng buộc
+
+- Chỉ vai trò **Player** đã đăng nhập mới được truy cập (Court Owner, Admin và khách chưa đăng nhập không có quyền).
+- Mọi quy tắc về nội dung, giới hạn ảnh, hạn mức chống spam (`SOCIAL_FREE_POSTS_PER_DAY`, `SOCIAL_COMMENTS_PER_MINUTE`), chỉnh sửa bài `FREE` và `TOURNAMENT_RESULT`, xóa mềm và thông báo giữ nguyên theo §8.
+
+---
+
 ## Decision Log
 
 | Decision | Source | Date |
@@ -295,6 +351,7 @@ No open business question. Final technical decisions approved on 2026-10-31 are 
 | Admin hiding of posts/comments is owned by Social; Report Management links to it | Human owner, Phase 2 batch 1 (T8c) | 2026-10-31 |
 | Optional match-finding title, trimmed, ≤ 120 characters; generated card title when empty | Human owner, Phase 2 batch 2 (Q2) | 2026-10-31 |
 | Feature-gate behavior; disabling Social never blocks completing existing recruitment | Human owner, Phase 2 batch 2 (Q4) | 2026-10-31 |
+| Trang Bài viết của tôi (Draft §15): trang riêng độc lập giữ nguyên `/profile`, chỉ hiển thị `FREE` + `TOURNAMENT_RESULT`, giữ quy tắc ẩn bài xóa/ẩn của Admin, gồm khối thông tin cá nhân + thống kê nhanh + ô đăng bài; thiết kế nền sẵn lọc theo tác giả cho giai đoạn mở rộng sau | Human owner answers (6 decisions), pending final PRD approval | 2026-12-12 |
 
 ## Output Rules
 

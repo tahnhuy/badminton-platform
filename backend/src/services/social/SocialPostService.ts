@@ -144,8 +144,25 @@ export class SocialPostService {
       asOf,
     });
     const blockedAuthors = await blockedCounterpartIds(viewer.id);
+    if (query.authorId !== undefined && query.authorId !== viewer.id && blockedAuthors.has(query.authorId)) {
+      return {
+        items: [],
+        meta: {
+          page: query.page,
+          limit: query.limit,
+          total: 0,
+          totalPages: 0,
+          asOf: asOf.toISOString(),
+        },
+      };
+    }
     const { rows, total } = await socialRepository.findFeedPage({
-      asOf, type: query.type, recruitmentCondition, recruitmentFilterActive,
+      asOf,
+      authorId: query.authorId,
+      excludeMatchFinding: query.authorId !== undefined,
+      type: query.type,
+      recruitmentCondition,
+      recruitmentFilterActive,
       excludeAuthorIds: [...blockedAuthors],
       // "Sắp diễn ra" is a Matchmaking discovery order; omitting `sort` keeps the
       // published_at DESC order for existing clients.

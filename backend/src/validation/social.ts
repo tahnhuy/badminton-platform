@@ -57,6 +57,7 @@ export const feedQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   asOf: z.string().datetime({ offset: true }).optional(),
+  authorId: id.optional(),
   type: z.enum(['FREE', 'MATCH_FINDING', 'TOURNAMENT_RESULT']).optional(),
   matchType: z.enum(['SINGLES', 'DOUBLES', 'GROUP']).optional(),
   date: z.string().refine(isCalendarDate, 'Ngày không hợp lệ, phải là ngày có thật theo định dạng YYYY-MM-DD').optional(),
@@ -69,7 +70,22 @@ export const feedQuerySchema = z.object({
   hasOpenSlots: boolQuery.optional(),
   includeEnded: boolQuery.optional(),
   sort: z.enum(['newest', 'upcoming']).optional(),
-}).strict().superRefine(checkLocationFilter);
+}).strict().superRefine((value, ctx) => {
+  checkLocationFilter(value, ctx);
+  if (value.authorId !== undefined) {
+    if (value.type === 'MATCH_FINDING') {
+      ctx.addIssue({ code: 'custom', path: ['type'], message: 'Không hỗ trợ lọc bài tìm kèo theo tác giả trên tường cộng đồng' });
+    }
+    const hasMatchmakingFilter = Boolean(
+      value.matchType || value.date || value.timeFrom || value.timeTo || value.city || value.ward
+      || value.district || value.skillLevelId !== undefined || value.hasOpenSlots !== undefined
+      || value.includeEnded !== undefined || value.sort === 'upcoming'
+    );
+    if (hasMatchmakingFilter) {
+      ctx.addIssue({ code: 'custom', path: ['authorId'], message: 'Bộ lọc tìm kèo không áp dụng khi xem bài viết theo tác giả' });
+    }
+  }
+});
 export type FeedQuery = z.infer<typeof feedQuerySchema>;
 
 export const commentsQuerySchema = z.object({

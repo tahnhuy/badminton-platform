@@ -54,6 +54,8 @@ export type CommentRow = {
 
 export interface FeedPageQuery {
   asOf: Date;
+  authorId?: number;
+  excludeMatchFinding?: boolean;
   type?: 'FREE' | 'MATCH_FINDING' | 'TOURNAMENT_RESULT';
   /** Condition restricting match-finding posts (RecruitmentPort.feedFilterSql). */
   recruitmentCondition: SQL;
@@ -193,14 +195,17 @@ export class SocialRepository {
 
   /** Published, not deleted/hidden, published_at ≤ asOf; published_at DESC, id DESC. */
   async findFeedPage(query: FeedPageQuery): Promise<{ rows: PostRow[]; total: number }> {
-    const typeCondition = query.recruitmentFilterActive
-      ? sql`${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}`
-      : sql`(${posts.type} IN ('FREE', 'TOURNAMENT_RESULT') OR (${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}))`;
+    const typeCondition = query.excludeMatchFinding
+      ? sql`${posts.type} IN ('FREE', 'TOURNAMENT_RESULT')`
+      : query.recruitmentFilterActive
+        ? sql`${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}`
+        : sql`(${posts.type} IN ('FREE', 'TOURNAMENT_RESULT') OR (${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}))`;
     const where = and(
       sql`${posts.publishedAt} IS NOT NULL`,
       lte(posts.publishedAt, query.asOf),
       isNull(posts.deletedAt),
       isNull(posts.hiddenAt),
+      query.authorId !== undefined ? eq(posts.authorId, query.authorId) : undefined,
       query.type ? eq(posts.type, query.type) : undefined,
       typeCondition,
       query.excludeAuthorIds && query.excludeAuthorIds.length > 0
