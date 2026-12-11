@@ -230,3 +230,11 @@ Bỏ chọn nguồn sân ở form tạo/Cập nhật sân. Mặc định khu v�
 84/84 ca giao diện mô phỏng, 2/2 ca kiểm tra bổ sung bỏ liên kết, build/lint/check:ui đạt. API lịch cá nhân thật tại local trả 200; đã xem form 390/1280px. Ảnh thẻ liên kết sử dụng bản dữ liệu trình duyệt mô phỏng, không ghi DB; không gửi bài, tạo/hủy sân hoặc thu tiền. Hai dịch vụ local ban đầu tắt, môi trường kiểm tra tạm không khởi động job nền và đã đóng sau thử. PRD §16.16, Tech Design §25.18, kế hoạch §31; chưa push.
 
 Thử thủ công: (1) chọn khu vực, để địa điểm trống và đăng → chỉ khai khu vực; (2) thêm tên/địa chỉ → hiển thị địa điểm; (3) chọn trực tiếp lịch đã trả → tự điền/khóa lịch, hiện địa chỉ đúng; (4) Đổi lịch vẫn tìm/gõ/cuộn được; (5) Bỏ liên kết → giữ thông tin hiện tại, chỉnh tay được, không hủy sân; (6) mở Cập nhật sân ở bài cũ và lưu không sửa → giữ tên/địa chỉ cũ. Phí không tự đổi ở các bước này.
+
+## Chi tiết kèo chọn đúng tab — 12/12/2026
+
+Đã bỏ gán cứng mọi `/posts/` vào Cộng đồng. Header/thanh điện thoại lấy cùng tab từ loại bài đã tải: MATCH_FINDING thuộc Tìm đối thủ, các loại khác giữ Cộng đồng; chờ/lỗi không đoán loại, đổi trang không giữ ngữ cảnh cũ. Giữ URL, quyền, request và thao tác tham gia hiện hành.
+
+88/88 ca giao diện, build/lint/check:ui đạt; 4 ca mới có mở trực tiếp, tải lại, lịch sử trình duyệt, chờ/lỗi/thử lại và 390/1280px. Local thật xác nhận bài 143 chọn Tìm đối thủ và bài FREE chọn Cộng đồng ở cả hai kích thước; chỉ đăng nhập/đăng xuất phiên thử riêng, không ghi nội dung hoặc tài chính. Kế hoạch §32, Tech Design §25.19 và frontend.md ghi quy tắc; chưa push.
+
+Thử thủ công: mở `/posts/143` hoặc một bài tuyển người từ danh sách → Tìm đối thủ sáng; tải lại vẫn đúng. Mở bài chia sẻ → Cộng đồng sáng. Dùng Quay lại/Tiến tới trên trình duyệt và thử ở điện thoại; chỉ một tab được đánh dấu sau khi tải xong bài.

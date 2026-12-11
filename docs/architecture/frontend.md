@@ -867,6 +867,8 @@ Status: Draft. Governing documents: Social and Messaging PRD/Tech Design, Matchm
 
 Shared needs: an authorized media component (images inline, files as downloads) in `components/common/`; a polling hook in `shared/hooks/` only if the matchmaking hook is generalized for a polling consumer (no duplicate per feature; Messaging uses WebSocket, not polling). The two Social routes in the table are approved; other route approvals retain their own status.
 
+**Post navigation correction — requested 2026-12-12:** `/posts/:postId` remains the canonical shared URL. Desktop/mobile active navigation follows the loaded post type: `MATCH_FINDING` selects Matchmaking; other recognized post types keep Community. Pending/unavailable posts do not guess an active section. PostDetail publishes its existing response type through the Player outlet context, scoped to the current pathname; the shell computes one active tab for both navigation components. No second post request, URL change, persisted navigation state or change to access/data rules. See Matchmaking Tech Design §25.19.
+
 Messaging is standalone (2026-11-01): Social/Matchmaking screens never create, sync or lock a group conversation as a side effect of recruitment. A "create group" shortcut that calls `POST /api/v1/conversations/group` is optional (`PROJECT-BRIEF.md` §3.4) and is deferred from SOC-08/MM-29 by human approval on 2026-11-01. Players create groups explicitly in Messaging.
 
 
