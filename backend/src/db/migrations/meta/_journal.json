@@ -351,6 +351,13 @@
       "when": 1796917130370,
       "tag": "0049_matchmaking_redesign_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796967191764,
+      "tag": "0050_matchmaking_precollect_consent",
+      "breakpoints": true
     }
   ]
 }

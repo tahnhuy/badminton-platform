@@ -490,7 +490,7 @@ Các nhánh thất bại/hủy/loại vẫn tuân bảng quyền §16.5; sơ đ�
 
 Nếu chọn booking đã có, lấy lịch/địa điểm từ booking hợp lệ của chủ. Đặt ngoài thì chủ có thể khai sân hoặc không cập nhật; nếu khai, hiển thị chủ cung cấp/chưa xác minh; nếu không, dùng “Chưa cập nhật sân”, không khẳng định chưa đặt sân thực tế. Không tự lấy tổng booking chia cho số đang tuyển để đặt phí. Khu vực tìm người vẫn bắt tỉnh/thành, phường/xã tùy chọn. **C38 thay hướng cũ “đến giờ chưa có sân thì hủy”**; đây là thay đổi nghiệp vụ cần sửa luồng/worker sau khi được phép triển khai, code hiện tại chưa đổi.
 
-**Thay thông tin — đã chọn D6a/D6b:** khóa ngày, khung giờ và tỉnh từ lần nhận người đầu (C36), vẫn cho bổ sung sân trong tỉnh nếu chủ muốn. Chủ được tăng/giảm số suất trước giờ chơi nhưng không giảm dưới số đang được giữ (C37); không tự đổi phí, thu thêm hoặc tính lại Split Bill. Không tự mở quyền thay một booking/sân đã gắn sang nơi khác.
+**Thay thông tin — đã chọn D6a/D6b:** khóa ngày, khung giờ và tỉnh từ lần nhận người đầu (C36), vẫn cho bổ sung sân trong tỉnh nếu chủ muốn. Chủ được tăng/giảm số suất trước giờ chơi nhưng không giảm dưới số đang được giữ (C37); không tự đổi phí, thu thêm hoặc tính lại Split Bill. C46 cho chủ đổi sân trước giờ trong cùng tỉnh/thành, giữ lịch/phí đã khóa và thông báo người đã được nhận.
 
 ### 16.4. Luồng B — tìm người, thêm sân và chia chi phí
 
@@ -550,7 +550,7 @@ Các hành động phải đúng chủ/thành viên và thời gian/trạng thá
 | Người rời/được loại | Giữ nguyên lịch sử tiền và các nghĩa vụ hoàn; quyền chat theo thành viên hiện hành | Không xóa tin nhắn cũ/nhóm độc lập; tự thêm lại quyền chat khi quay lại chưa được chọn |
 | Chủ sửa giá/hình thức thu của bài đã có người được nhận | Khóa theo C32; một mức giá chung theo C33, không đổi cam kết cho người cũ | Không chặn trả ngoài thay ví từng người hoặc quyết toán Split Bill; không tự trừ ví phần cần trả thêm theo C34 |
 | Split Bill thực tế khác khoản thu trước | Chủ khai thực chi, hệ thống đối chiếu; thiếu phải chủ động trả thêm, thừa hoàn theo nguồn trước khi chủ nhận phần thuộc diện hoàn | Không coi mọi phần đã thu là tiền chủ được nhận; C41 không mở cơ chế hoàn ứng nhiều người; xử lý khoản ứng hộ bên ngoài |
-| Chủ sửa ngày/giờ/tỉnh sau lần nhận đầu | Khóa theo C36; được bổ sung sân trong tỉnh đã chọn nhưng việc cập nhật là tùy chọn | Không suy ra quyền đổi sân/booking đã gắn; giữ timezone/kiểm tra lịch |
+| Chủ sửa ngày/giờ/tỉnh sau lần nhận đầu | Khóa theo C36; được bổ sung sân trong tỉnh đã chọn nhưng việc cập nhật là tùy chọn | Đổi sân trước giờ theo C46; giữ timezone/kiểm tra lịch và lịch sử liên kết sân cũ |
 | Chủ sửa số suất cần tuyển trước giờ chơi | Được tăng/giảm theo C37, không thấp hơn số đang giữ; không tự đổi giá hoặc mẫu số Split Bill | Giữ danh sách/tiền cũ; các giới hạn kỹ thuật trong thiết kế tiếp theo không thay quyền được chọn |
 | Đến giờ hoặc kết thúc mà chưa cập nhật sân | Không tự hủy, tự hoàn, buộc chờ xác nhận hoặc chặn tiến trình chỉ vì thiếu địa điểm theo C38 | Booking gắn rồi hủy cũng giữ kèo theo C39; tiền booking xử lý riêng |
 | Booking đã gắn bị hủy | Giữ kèo, danh sách và phí tham gia theo C39; chủ tự tìm sân khác hoặc tự hủy kèo. Hủy/hoàn tiền booking theo chính sách Booking | Không áp dụng tiếp cascade hủy buổi của code cũ; không thay chính sách booking/giải hoặc xóa lịch sử tiền |
@@ -664,3 +664,9 @@ Trình bày theo DS01: Inter, chữ thông tin tối thiểu 12px, nhãn trang t
 Thanh thời điểm và bộ chọn ví dụ/trạng thái là điều khiển **xem thử**, không phải chức năng người dùng tự khai để mở nhận tiền hoặc đổi giá kèo đã khóa. Hash trong mẫu không xác lập route, schema hay API mới. Các khóa/quyền/thu-hoàn/đồng bộ lịch sử và kiểm chứng kết quả thật thuộc giai đoạn 3–4; không dùng logic trong prototype làm nguồn nghiệp vụ backend.
 
 Đã kiểm tra bố cục và tương tác mẫu ở 320/390/1024/1280px, Esc/focus và reduced motion; chi tiết/giới hạn tại README và kế hoạch §18. Chưa kiểm thử production/backend/DB hoặc hoàn/thu tiền thật. Cộng đồng, User, sân và giải đấu chưa thay đổi.
+
+### 16.11. Sửa lỗi sau review — đã được người dùng đồng ý 11/12/2026
+
+C46 thay phần hạn chế đổi sân của C36 đối với buổi v2: cho chủ đổi sân trước giờ chơi, trong cùng tỉnh/thành, giữ lịch và phí đã khóa, báo cho người đã được nhận. Sân mới ngoài hệ thống không cần chứng minh đặt sân; lịch trên hệ thống vẫn phải đúng chủ/đã trả/khớp lịch và tỉnh. Giữ lịch sử liên kết sân cũ, không tự hủy lịch đó.
+
+R01: người đăng ký hoặc nhận lời phải thấy khoản thu trước dự kiến mỗi người và đồng ý đúng mức/phiên bản trước khi được xem là cho phép tự thu khi chốt. Người chưa xác nhận khoản thu trước vẫn đăng ký được, nhưng phải chủ động thanh toán sau; chủ duyệt không được ghi đè báo giá đã chụp tại lúc xin. R03: cả tạo và sửa phải từ chối ngày không tồn tại, không chuẩn hóa thành ngày khác.

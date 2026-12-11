@@ -48,7 +48,7 @@ export interface RecruitmentV2CardContext {
   version: number;
   termsLocked: boolean;
   playArea: { provinceCode: string; provinceName: string | null; wardCode: string | null; wardName: string | null };
-  fees: { model: string; collectionMethod: string; baseFee: string | null; surchargeMax: string | null; surchargeCondition: string | null };
+  fees: { precollectAmount: string | null; model: string; collectionMethod: string; baseFee: string | null; surchargeMax: string | null; surchargeCondition: string | null };
 }
 
 export type RecruitmentV2Patch = Partial<Omit<RecruitmentV2Draft, 'modelVersion' | 'court'>> & {

@@ -2,7 +2,7 @@
 
 Ngày: 11/12/2026, giờ Việt Nam. Nhánh: `feat/matchmaking-redesign`.
 
-**Cập nhật sau review bổ sung:** ba phát hiện R01–R03 tại [rà soát logic](23_ra-soat-logic-sau-ban-giao.md) cần sửa trước nghiệm thu. Kết quả đạt dưới đây là bằng chứng cho các ca đã chạy ở bản bàn giao, không có nghĩa đã bao phủ hết hoặc các phát hiện mới đã sửa.
+**Cập nhật sau review bổ sung:** R01–R03 đã sửa và kiểm chứng local theo C46, kết quả tại [rà soát logic §5](23_ra-soat-logic-sau-ban-giao.md#5-kết-quả-sửa-theo-người-dùng-đồng-ý). Các lượt kiểm tra cũ dưới đây giữ đúng phạm vi lịch sử; bằng chứng mới ở cuối tài liệu.
 
 Phạm vi được duyệt: phát triển, kiểm tra, rà soát và ghi bản Git tại local. Chưa đẩy nhánh, chưa triển khai máy chủ, chưa thực hiện dọn dữ liệu dev/máy chủ. Người dùng kiểm thử và đồng ý rồi mới đẩy mã. Nghiệp vụ tại [PRD §16](../features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), kỹ thuật tại [Tech Design §25](../features/matchmaking/matchmaking/tech-design.md#25-thiết-kế-lại-tìm-kèo--thiết-kế-được-duyệt-10122026), tiến độ tại [kế hoạch 23](23_thiet-ke-lai-tim-keo.md).
 
@@ -16,7 +16,7 @@ Phạm vi được duyệt: phát triển, kiểm tra, rà soát và ghi bản G
 | 4 — Chức năng thật | Giao diện, dịch vụ, di trú, kiểm thử và công cụ dọn | `70b5258` |
 | 5 — Rà soát/bàn giao | Bằng chứng, kịch bản và hướng dẫn vận hành trong bản tài liệu hiện tại | Bản Git bàn giao kế tiếp |
 
-Các hạng mục phát triển local đã được triển khai; review bổ sung phát hiện lỗi cần khắc phục trước khi chốt nghiệm thu. Nghiệm thu của người dùng, đẩy nhánh/hợp nhất, triển khai và thực hiện dọn dữ liệu chưa diễn ra; không dùng trạng thái này để tự thực hiện các bước đó.
+Các hạng mục phát triển local đã được triển khai; ba phát hiện của review bổ sung đã được sửa, chờ người dùng kiểm tra. Nghiệm thu của người dùng, đẩy nhánh/hợp nhất, triển khai và thực hiện dọn dữ liệu chưa diễn ra; không dùng trạng thái này để tự thực hiện các bước đó.
 
 ## Những gì đã thay đổi
 
@@ -101,7 +101,7 @@ Chạy lại nhóm kiểm tra tính năng từ thư mục gốc:
 npm test --prefix backend -- matchmaking-v2 matchmaking-redesign-schema matchmaking-cleanup matchmaking-fee-money
 ```
 
-Dừng các tiến trình phát triển đang chiếm cổng 3000/5173 trước khi chạy trình duyệt. Trong terminal tại thư mục `frontend`, chạy:
+Bộ trình duyệt tìm người hiện chạy riêng tại 3195/5195, tái sử dụng cấu hình proxy kiểm thử có sẵn, không dừng hoặc dùng máy chủ phát triển ở 3000/5173. Không chạy cùng lúc với bộ core cũng dùng cặp cổng kiểm thử này. Trong terminal tại thư mục `frontend`, chạy:
 
 ```bash
 npx playwright test --config playwright.matchmaking.config.ts
@@ -150,3 +150,16 @@ node dist/scripts/matchmaking-cleanup.js --apply /duong-dan/matchmaking-cleanup-
 ```
 
 Thay các giá trị mẫu bằng môi trường thật; không dùng tệp xem trước local cho máy chủ. Di trú cấu trúc là `node dist/db/migrate.js`, đã nằm trong hướng dẫn quy trình triển khai hiện có; kiểm tra nhật ký triển khai trước khi cân nhắc chạy tay. Không chạy seed/reset khi nâng cấp. Trợ lý chưa truy cập hoặc chạy bất kỳ lệnh nào trên máy chủ, và không gắn công cụ dọn vào quy trình tự động.
+
+
+## Bổ sung sau sửa R01–R03
+
+| Mã | Thao tác | Kết quả cần thấy |
+|---|---|---|
+| T22 | Tạo chia thực tế, thu trước 140.000đ/2 người; B xin hoặc nhận lời | Trước khi đồng ý hiện 70.000đ/người và cách thu. B xác nhận đúng mức; chủ chốt mới thu một lần. Nếu B đăng ký khi chưa xác nhận khoản đó hoặc điều khoản thay đổi trước duyệt thì phải chủ động trả |
+| T23 | Form sửa gõ 31/02, 29/02 năm không nhuận, 31/04; sau đó 29/02/2032 | Ngày sai báo lỗi và không gửi yêu cầu; ngày nhuận hợp lệ lưu đúng ngày, không cuộn sang tháng khác |
+| T24 | Sau nhận B, chủ đổi sân trong cùng tỉnh trước giờ; thử đổi bằng tài khoản khác hoặc sau giờ | Chủ đổi được, B được thông báo, lịch/phí giữ nguyên; lịch đặt sân cũ không tự hủy. Người khác/sau giờ bị chặn; gắn lịch sân ngoài tỉnh hoặc sai giờ bị chặn |
+
+Bằng chứng mới: lượt chức năng cuối 4 tệp/35 ca đạt, hồi quy 7 tệp/55 ca đạt; 56 ca trình duyệt đạt, thêm 1 ca API thật kiểm tra khoản ước tính, xác nhận và trừ đúng một lần qua hai lượt xử lý. Các lượt có giao nhau, không cộng thành tổng độc lập. Di trú 0050 đã áp dụng local/test sau sao lưu/phục hồi và đối chiếu dữ liệu cũ 85 bảng; bản mẫu ban đầu không thay thế bằng chứng này.
+
+**Thay đổi DB bổ sung:** một cột nullable `matchmaking_fee_shares.precollect_consent_at`, không thêm bảng. Bản ghi v2 cũ chưa có dấu này phải chủ động thanh toán; không suy ra quyền tự thu từ giá ước tính từng lưu. Chưa dọn dữ liệu hoặc triển khai máy chủ. Khi được duyệt đẩy/hợp nhất về sau, 0050 chạy qua runner nâng cấu trúc hiện có; không chạy seed/reset.

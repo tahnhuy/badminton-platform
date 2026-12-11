@@ -14,6 +14,7 @@ import { Notice } from '../../social/components/SocialUi';
 import { dateTime, socialError } from '../../social/utils';
 import { activityLabel } from '../../../shared/utils/activity-label';
 import { applicationApi } from '../services/application-api';
+import { dong } from '../utils/recruitment-presentation';
 import type { Application, ApplicationStatus } from '../types/application';
 import type { Paginated } from '../types/matchmaking';
 
@@ -23,19 +24,20 @@ const labels: Record<ApplicationStatus, string> = { PENDING: 'Chờ duyệt', AC
 type Command = { id: number; decision: 'ACCEPTED' | 'DECLINED' | 'CANCELLED' };
 
 /** One composition for host applicants, viewer pending state and the Player's history. */
-export function ApplicationPanel({ requestId, host = false, canApply = false, canDecide = false, expectedVersion, onChanged }: {
-  requestId?: number; host?: boolean; canApply?: boolean; canDecide?: boolean; expectedVersion?: number; onChanged?: () => void;
+export function ApplicationPanel({ requestId, host = false, canApply = false, canDecide = false, expectedVersion, precollectAmount, collectionMethod, onChanged }: {
+  requestId?: number; host?: boolean; canApply?: boolean; canDecide?: boolean; expectedVersion?: number; precollectAmount?: string | null; collectionMethod?: 'WALLET' | 'DIRECT'; onChanged?: () => void;
 }) {
   const [status, setStatus] = useState(host || requestId ? 'PENDING' : '');
   const [page, setPage] = useState(1);
   const query = new URLSearchParams({ page: String(page), limit: '10', ...(status ? { status } : {}), ...(!host && requestId ? { requestId: String(requestId) } : {}) });
   const path = host ? `/api/v1/matchmaking-requests/${requestId}/applications?${query}` : `/api/v1/matchmaking-applications?${query}`;
   const resource = useApiResource<Paginated<Application>>(path); useVisibilityRefresh(resource.reload);
+  const [confirmApplication, setConfirmApplication] = useState(false);
   const [busy, setBusy] = useState(false); const pending = useRef(false);
   const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [confirmation, setConfirmation] = useState<Command | null>(null);
   const act = async (command: () => Promise<unknown>, message: string) => {
     if (pending.current) return; pending.current = true; setBusy(true); setError(''); setNotice('');
-    try { await command(); setConfirmation(null); resource.reload(); onChanged?.(); setNotice(message); }
+    try { await command(); setConfirmation(null); setConfirmApplication(false); resource.reload(); onChanged?.(); setNotice(message); }
     catch (reason) { setError(reason instanceof ApiError && reason.statusCode >= 500 ? 'Chưa thể xử lý yêu cầu tham gia. Vui lòng thử lại sau.' : socialError(reason)); resource.reload(); onChanged?.(); }
     finally { pending.current = false; setBusy(false); }
   };
@@ -66,13 +68,14 @@ export function ApplicationPanel({ requestId, host = false, canApply = false, ca
       </> : <Button type="button" variant="caution-soft" className="h-11" disabled={busy} onClick={() => { setError(''); setConfirmation({ id: row.id, decision: 'CANCELLED' }); }}>Hủy yêu cầu tham gia</Button>}</div>}
     </li>)}</ul>}
     {!resource.loading && !resource.error && !rows.length && <p className="rounded-lg bg-muted/60 p-4 text-sm text-muted-foreground">{host ? 'Chưa có yêu cầu tham gia phù hợp.' : 'Chưa có yêu cầu tham gia phù hợp.'}</p>}
-    {!host && requestId && canApply && !viewerPending && <Button type="button" className="h-11 self-start" disabled={busy || resource.loading || !!resource.error || !resource.data} onClick={() => void act(() => applicationApi.create(requestId, expectedVersion), 'Đã gửi yêu cầu. Bạn chưa giữ chỗ cho đến khi chủ kèo duyệt.')}>{busy ? 'Đang gửi…' : 'Xin tham gia'}</Button>}
+    {!host && requestId && canApply && !viewerPending && <Button type="button" className="h-11 self-start" disabled={busy || resource.loading || !!resource.error || !resource.data} onClick={() => precollectAmount != null ? setConfirmApplication(true) : void act(() => applicationApi.create(requestId, expectedVersion, precollectAmount), 'Đã gửi yêu cầu. Bạn chưa giữ chỗ cho đến khi chủ kèo duyệt.')}>{busy ? 'Đang gửi…' : 'Xin tham gia'}</Button>}
     {resource.data && resource.data.meta.totalPages > 1 && <div className="flex flex-wrap items-center justify-center gap-3">
       <Button type="button" variant="outline" className="h-11" disabled={resource.loading || page <= 1} onClick={() => setPage(value => value - 1)}><ChevronLeft aria-hidden="true" />Trang yêu cầu trước</Button>
       <span className="text-sm text-muted-foreground">Trang {page}/{resource.data.meta.totalPages}</span>
       <Button type="button" variant="outline" className="h-11" disabled={resource.loading || page >= resource.data.meta.totalPages} onClick={() => setPage(value => value + 1)}>Trang yêu cầu sau<ChevronRight aria-hidden="true" /></Button>
     </div>}
-    {notice && <Notice>{notice}</Notice>}{error && !confirmation && <Notice error>{error}</Notice>}
+    {notice && <Notice>{notice}</Notice>}{error && !confirmation && !confirmApplication && <Notice error>{error}</Notice>}
+    {confirmApplication && <ConfirmDialog className="z-140" overlayClassName="z-130" title="Xác nhận khoản thu trước" description={`Thu trước dự kiến ${dong(precollectAmount)} / người, quyết toán theo thực chi sau buổi. ${collectionMethod === 'WALLET' ? 'Thu qua ví khi chủ chốt.' : 'Chủ tự thu trực tiếp; không tự trừ ví khi chốt.'} Yêu cầu đang chờ chưa giữ suất.`} busy={busy} error={error} confirmLabel="Đồng ý và gửi yêu cầu" onCancel={() => setConfirmApplication(false)} onConfirm={() => void act(() => applicationApi.create(requestId!, expectedVersion, precollectAmount), 'Đã gửi yêu cầu. Bạn chưa giữ chỗ cho đến khi chủ kèo duyệt.')} />}
     {confirmation && <ApplicationConfirmation
   confirmation={confirmation}
   error={error}

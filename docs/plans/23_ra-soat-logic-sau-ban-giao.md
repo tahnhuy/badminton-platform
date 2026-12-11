@@ -2,7 +2,9 @@
 
 Ngày rà soát: 11/12/2026, giờ Việt Nam. Mã được xem: `9f7ce07` trên nhánh `feat/matchmaking-redesign`. Lượt này đọc mã, đối chiếu C1–C45, đọc cấu hình local và kiểm chứng các tình huống riêng trên DB kiểm thử; chưa sửa mã chức năng hoặc thay cấu hình nghiệp vụ.
 
-## Kết luận về mức hoàn thành
+**Cập nhật sau khi người dùng đồng ý sửa:** R01–R03 đã được khắc phục/kiểm chứng local tại §5. Các mô tả ở §1–§4 là bằng chứng tại mã trước sửa, không phải trạng thái lỗi còn mở hiện tại.
+
+## Kết luận tại bản trước sửa
 
 Các hạng mục phát triển đã được triển khai và có các lượt kiểm tra đã ghi tại [bàn giao](23_kiem-thu-va-ban-giao.md). **Chưa thể coi tính năng đã hoàn thiện để nghiệm thu:** lượt review bổ sung tìm ra ba lỗi/điểm lệch cần sửa. Lượt 53 ca trình duyệt và các nhóm backend trước đây không bao phủ hết các tình huống bên dưới; kết quả đạt trước đó không bị thay thành bằng chứng cho các ca chưa chạy.
 
@@ -98,3 +100,13 @@ Các giá trị “local hiện có” dưới đây đọc trực tiếp từ b
 - Mã và cấu hình nghiệp vụ giữ nguyên. Hai câu hỏi về mốc tạo/công khai và số buổi đang chờ người dùng chọn; chưa coi phương án đề xuất hoặc im lặng là đồng ý.
 
 Ưu tiên sửa R01 trước, tiếp đến R02/R03, rồi kiểm tra hồi quy các ca mới. Danh sách 100 lịch và nhãn cấu hình cũ cần được ghi nhận để hoàn thiện trải nghiệm. Chưa cần tự đặt thêm bảng dữ liệu hoặc xóa dữ liệu để giải quyết ba phát hiện chính.
+
+
+## 5. Kết quả sửa theo người dùng đồng ý
+
+- **R01 đã sửa:** thông tin công khai có `fees.precollectAmount`, hiện khoản ước tính và hình thức thu; thao tác xin/nhận lời xác nhận đúng số tiền/phiên bản. Thêm `precollect_consent_at` nullable để phân biệt sự đồng ý tự thu còn hiệu lực với giá suy ra bởi mã cũ. Thu trực tiếp không cấp quyền tự trừ ví; đổi lịch/điều khoản trước duyệt thu hồi quyền tự thu cũ, giữ báo giá. Người thiếu xác nhận vẫn đăng ký và chủ động trả được. Bản ghi/ý định đang chờ không có dấu xác nhận không được tự thu; không sửa lịch sử tiền đã ghi.
+- **R02 đã xử lý theo phương án A/C46 được duyệt:** cho chủ đổi sân trước giờ trong tỉnh/thành hiện tại; lịch/phí giữ nguyên, không tự hủy lịch cũ; giữ lịch sử liên kết và báo người đã nhận rõ sân mới hoặc chưa cập nhật. Có kiểm tra chủ/phiên bản/trước giờ, lịch đặt sân mới phải đúng chủ/đã thanh toán/khớp tỉnh và lịch.
+- **R03 đã sửa:** cùng phép kiểm tra ngày thực cho tạo/sửa; ca UI gõ 31/02/2030, 29/02/2030, 31/04/2030 không gửi yêu cầu; 29/02/2032 lưu đúng ngày và múi giờ.
+- **Dữ liệu:** di trú 0050 chỉ thêm một cột nullable. Đã sao lưu/phục hồi, nâng cấp/chạy lại bản sao rồi dev; dữ liệu cũ 85 bảng khớp. Số kiểm kê dev: 48 tài khoản, 138 bài, 59 cơ sở sân, 23 giải, 735 bút toán; không chạy seed hoặc dọn dữ liệu.
+- **Kiểm chứng mới:** 5 tệp/40 ca lượt đầu; 4 tệp/35 ca ở lượt cuối sau review điều khoản thu; 7 tệp/55 ca hồi quy; 56 ca trình duyệt gồm các ca giả lập và API thật; 1 ca API thật bổ sung khoản thu trước thấy → xác nhận → chủ chốt → chạy xử lý hai lượt vẫn chỉ trừ 70.000đ một lần. Không cộng lượt có phần giao nhau.
+- Giữ hai cấu hình 60 phút/3 buổi; chưa có lựa chọn đổi riêng. Giới hạn 100 lịch sân đầu và mô tả cấu hình cũ còn là điểm cải thiện riêng, không nằm trong ba sửa chữa được duyệt. Chưa push hoặc thao tác máy chủ.

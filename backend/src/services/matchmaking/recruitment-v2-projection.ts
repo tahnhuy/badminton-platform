@@ -1,3 +1,4 @@
+import { equalFeeParts, parseFeeDong } from './fee-money';
 import { findProvince, findWard } from '../../shared/locations/catalog';
 
 export const V2_CONTEXT_FIELDS = [
@@ -17,6 +18,8 @@ export interface RecruitmentV2ProjectionRow {
   base_fee: string | null;
   surcharge_max: string | null;
   surcharge_condition: string | null;
+  precollect_enabled: boolean | null;
+  estimate_court: string | null; estimate_shuttle: string | null; estimate_other: string | null; estimate_count: number | null;
   venue_source: string;
   external_court_name: string | null;
   external_court_address: string | null;
@@ -27,6 +30,8 @@ export interface RecruitmentV2ProjectionRow {
 }
 
 export function v2ResponseContext(row: RecruitmentV2ProjectionRow, accepted: number) {
+  const precollectAmount = row.fee_model === 'ACTUAL' && row.precollect_enabled && row.estimate_count
+    ? equalFeeParts(parseFeeDong(row.estimate_court) + parseFeeDong(row.estimate_shuttle) + parseFeeDong(row.estimate_other), row.estimate_count).memberAmount.toString() : null;
   return {
     flowVersion: 2 as const,
     recruitmentCount: Number(row.recruitment_count), recruitmentOpen: Boolean(row.effective_open), version: row.version, termsLocked: row.terms_locked_at !== null,
@@ -35,7 +40,7 @@ export function v2ResponseContext(row: RecruitmentV2ProjectionRow, accepted: num
       provinceCode: row.province_code, provinceName: findProvince(row.province_code)?.name ?? null,
       wardCode: row.ward_code, wardName: row.ward_code ? findWard(row.ward_code, row.province_code)?.name ?? null : null,
     },
-    fees: { model: row.fee_model, collectionMethod: row.collection_method, baseFee: row.base_fee,
+    fees: { precollectAmount, model: row.fee_model, collectionMethod: row.collection_method, baseFee: row.base_fee,
       surchargeMax: row.surcharge_max, surchargeCondition: row.surcharge_condition },
   };
 }

@@ -29,6 +29,10 @@ function forEach(requestId: number, recipients: number[], type: string, title: s
 }
 
 export const matchmakingNotifications = {
+  venueUpdated(tx: TransactionContext, requestId: number, version: number, members: number[], hostId: number, location: string) {
+    return emit(tx, forEach(requestId, unique(members, [hostId]), 'MM_COURT_UPDATED', 'Thông tin sân của buổi chơi đã thay đổi',
+      `${location}. Lịch chơi và điều khoản phí giữ nguyên.`, id => `mm-venue:${requestId}:${version}:${id}`));
+  },
   venueBookingCancelled(tx: TransactionContext, requestId: number, bookingId: number, recipients: number[]) {
     return emit(tx, forEach(requestId, unique(recipients), 'MM_COURT_UPDATED', 'Lịch đặt sân đã bị hủy, buổi chơi vẫn giữ nguyên',
       'Chủ kèo có thể cập nhật sân khác hoặc trao đổi địa điểm với nhóm. Lịch chơi và phí tham gia không tự thay đổi.',

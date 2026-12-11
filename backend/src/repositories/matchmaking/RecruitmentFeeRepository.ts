@@ -38,6 +38,9 @@ export class RecruitmentFeeRepository {
   async updateBill(id: number, patch: Partial<typeof matchmakingBills.$inferInsert>, tx: TransactionContext) {
     await tx.update(matchmakingBills).set({ ...patch, version: sql`${matchmakingBills.version} + 1`, updatedAt: new Date() }).where(eq(matchmakingBills.id, id));
   }
+  async revokeAutomaticConsent(billId: number, tx: TransactionContext) {
+    await tx.update(matchmakingFeeShares).set({ precollectConsentAt: null, updatedAt: new Date() }).where(eq(matchmakingFeeShares.billId, billId));
+  }
   async cancelCharges(shareIds: number[], tx: TransactionContext) {
     if (!shareIds.length) return;
     await tx.update(matchmakingFeeOperations).set({ status: 'CANCELLED', claimToken: null, claimedUntil: null, updatedAt: new Date() })

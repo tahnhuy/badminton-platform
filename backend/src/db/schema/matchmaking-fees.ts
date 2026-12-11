@@ -54,6 +54,7 @@ export const matchmakingFeeShares = pgTable('matchmaking_fee_shares', {
   playerId: bigint('player_id', { mode: 'number' }).references(() => users.id),
   displayLabel: varchar('display_label', { length: 120 }).notNull(),
   quotedAmount: amount('quoted_amount'),
+  precollectConsentAt: instant('precollect_consent_at'),
   finalAmount: amount('final_amount'),
   closedRevision: integer('closed_revision'),
   excludedAt: instant('excluded_at'),

@@ -23,7 +23,8 @@ export class RecruitmentVenueService {
         externalCourtDistrict: null, version: r.version + 1, updatedAt: new Date() }).where(eq(matchmakingRequests.id, r.id));
       await tx.update(matchmakingBookingLinks).set({ unlinkedAt: new Date() }).where(and(eq(matchmakingBookingLinks.requestId, r.id), isNull(matchmakingBookingLinks.unlinkedAt), isNull(matchmakingBookingLinks.bookingCancelledAt)));
       if (input.court.kind === 'BOOKING') await tx.insert(matchmakingBookingLinks).values({ requestId: r.id, bookingId: input.court.bookingId, linkedBy: actorId });
-      await matchmakingNotifications.courtUpdated(tx, r.id, r.version + 1, ctx.accepted.map(m => m.playerId), actorId);
+      const location = input.court.kind === 'NONE' ? 'Chủ chưa cập nhật sân, hãy trao đổi địa điểm trong nhóm' : external ? [external.name, external.address].filter(Boolean).join(' · ') || 'Chủ đã cập nhật thông tin sân ngoài' : 'Chủ đã cập nhật lịch đặt sân trên hệ thống';
+      await matchmakingNotifications.venueUpdated(tx, r.id, r.version + 1, ctx.accepted.map(m => m.playerId), actorId, location);
       return { id: r.id, version: r.version + 1 };
     });
   }

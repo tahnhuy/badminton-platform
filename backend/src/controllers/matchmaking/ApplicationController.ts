@@ -10,7 +10,7 @@ function actor(req: Request) {
 const id = (req: Request) => (req.params as unknown as { id: number }).id;
 export const applicationController = {
   async create(req: Request, res: Response, next: NextFunction) {
-    try { res.status(201).json({ data: await applicationService.create(actor(req), id(req), req.body?.expectedVersion) }); } catch (error) { next(error); }
+    try { res.status(201).json({ data: await applicationService.create(actor(req), id(req), req.body?.expectedVersion, req.body?.acceptedPrecollectAmount) }); } catch (error) { next(error); }
   },
   async listForHost(req: Request, res: Response, next: NextFunction) {
     try { const result = await applicationService.listForHost(actor(req), id(req), req.query as unknown as ApplicationsQuery); res.json({ data: result.items, meta: result.meta }); } catch (error) { next(error); }

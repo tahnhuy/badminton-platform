@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { feeAmountSchema } from './matchmaking-fees';
 import { recruitmentV2PatchSchema, recruitmentV2CourtSchema } from './matchmaking-redesign';
 
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -85,6 +86,7 @@ export const listInvitationsQuerySchema = z.object({
 });
 
 export const respondInvitationBodySchema = z.object({
+  acceptedPrecollectAmount: feeAmountSchema.nullable().optional(),
   expectedVersion: z.number().int().positive().optional(),
   decision: z.enum(['ACCEPTED', 'DECLINED']),
 });
@@ -159,7 +161,7 @@ export const hostApplicationsQuerySchema = applicationsQuerySchema.omit({ reques
 export type ApplicationsQuery = z.infer<typeof applicationsQuerySchema>;
 export const applicationIdParamSchema = z.object({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) });
 export const applicationDecisionSchema = z.object({ decision: z.enum(['ACCEPTED', 'DECLINED']) }).strict();
-export const createApplicationBodySchema = z.object({ expectedVersion: z.number().int().positive().optional() }).strict().optional();
+export const createApplicationBodySchema = z.object({ expectedVersion: z.number().int().positive().optional(), acceptedPrecollectAmount: feeAmountSchema.nullable().optional() }).strict().optional();
 
 export const removeRecruitmentMemberParamSchema = z.object({
   id: z.coerce.number().int().positive(),

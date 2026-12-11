@@ -89,7 +89,7 @@ export class RecruitmentFeeService {
     const fees = await repo.lock(ctx.request.id, tx); if (!fees) throw hidden();
     for (const share of fees.shares.filter(s => s.membershipId && membershipIds.includes(s.membershipId))) {
       const due = dueForShare(ctx.request, fees.bill, share);
-      if (ctx.request.collectionMethod !== 'WALLET' || due === null || due <= 0n || share.quotedAmount === null || parseFeeDong(share.quotedAmount) !== due) continue;
+      if (!share.precollectConsentAt || ctx.request.collectionMethod !== 'WALLET' || due === null || due <= 0n || share.quotedAmount === null || parseFeeDong(share.quotedAmount) !== due) continue;
       const outstanding = due - netPaid(fees.operations, share.id); if (outstanding <= 0n) continue;
       await repo.insertOperation({ billId: fees.bill.id, shareId: share.id, operationKind: 'CHARGE', source: 'WALLET', amount: outstanding.toString(),
         closedRevision: revision, businessKey: `mm:auto:${share.id}:${revision}`, requestHash: hash(['AUTO', share.id, revision, outstanding.toString()]), createdBy: ctx.request.playerId }, tx);
@@ -229,7 +229,7 @@ export class RecruitmentFeeService {
           const share = fees.shares.find(s => s.id === op.shareId); if (!share) throw hidden();
           if (op.operationKind === 'REFUND') { await this.executeRefund(tx, ctx, fees, share, op); return; }
           const due = dueForShare(ctx.request, fees.bill, share);
-          if (ctx.request.status !== 'MATCHED' || !this.active(ctx, share) || due === null || due - netPaid(fees.operations, share.id) !== parseFeeDong(op.amount) || share.quotedAmount === null || parseFeeDong(share.quotedAmount) !== due) {
+          if (!share.precollectConsentAt || ctx.request.status !== 'MATCHED' || !this.active(ctx, share) || due === null || due - netPaid(fees.operations, share.id) !== parseFeeDong(op.amount) || share.quotedAmount === null || parseFeeDong(share.quotedAmount) !== due) {
             await repo.updateOperation(op.id, { status: 'CANCELLED', claimToken: null, claimedUntil: null }, tx); return;
           }
           await this.executeCharge(tx, ctx, fees, share, op);

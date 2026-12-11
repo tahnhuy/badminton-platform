@@ -20,7 +20,7 @@ const expired = () => conflict('MATCHMAKING_APPLICATION_EXPIRED', 'Đơn xin tha
 const notPending = () => conflict('MATCHMAKING_APPLICATION_NOT_PENDING', 'Đơn xin tham gia đã được xử lý hoặc đã đóng');
 
 export class ApplicationService {
-  async create(playerId: number, requestId: number, expectedVersion?: number) {
+  async create(playerId: number, requestId: number, expectedVersion?: number, acceptedPrecollectAmount?: string | null) {
     const config = await matchmakingConfig.get();
     if (!config.enabled) throw conflict('MATCHMAKING_DISABLED', 'Tính năng tìm kèo đang tạm khóa');
     const snapshot = await repository.findRequestById(requestId);
@@ -66,7 +66,7 @@ export class ApplicationService {
         }
         const expiresAt = minInstant(minInstant(addMinutes(now, config.applicationTimeoutMinutes), request.startAt), request.expiresAt ?? request.startAt);
         const inserted = await repository.insertInvitation({ requestId, playerId, createdBy: playerId, kind: 'APPLY', expiresAt }, tx);
-        await recruitmentFeeMembershipService.quote(request, inserted.id, playerId, tx);
+        await recruitmentFeeMembershipService.quote(request, inserted.id, playerId, tx, acceptedPrecollectAmount);
         await notify.applicationReceived(tx, requestId, inserted.id, request.playerId);
         return inserted.id;
       });

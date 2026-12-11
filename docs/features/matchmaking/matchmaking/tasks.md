@@ -1453,7 +1453,7 @@ Nguồn: [PRD §16](prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp
 | MM-40 | Giao diện khám phá/tạo/chi tiết/Kèo của tôi/quản lý | Đã triển khai/kiểm chứng local | MM-33–MM-35, bản mẫu được chấp thuận |
 | MM-41 | Giao diện phí/thu/hoàn/chia/nhận | Đã triển khai/kiểm chứng local | MM-36–MM-39 |
 | MM-42 | Bỏ tạo kèo trong dữ liệu mẫu, công cụ dọn có chọn lọc | Đã triển khai/kiểm chứng local | MM-32–MM-39, kiểm kê và phạm vi dọn được duyệt |
-| MM-43 | Kiểm tra tích hợp, nâng cấp dữ liệu và bàn giao | Đã bàn giao; review bổ sung còn R01–R03 cần sửa | Các phần liên quan hoàn thành; kiểm thử từng phần trước đó |
+| MM-43 | Kiểm tra tích hợp, nâng cấp dữ liệu và bàn giao | Đã sửa/kiểm chứng R01–R03 local; chờ người dùng kiểm tra | Các phần liên quan hoàn thành; kiểm thử từng phần trước đó |
 
 Thứ tự thực hiện chính: dữ liệu → tạo/nhận/chốt → tiến trình sân → thu → hoàn → quyết toán → nhận tiền; giao diện nối từng phần đã chạy thật. Các kiểm tra nằm ngay ở đầu việc chức năng, không đợi MM-43 mới phát hiện sai tiền. Mỗi đầu việc giữ kiến trúc và thư viện đã có, không tạo hệ thống ví hoặc cơ chế tranh chấp mới.
 
@@ -1555,3 +1555,5 @@ Thứ tự thực hiện chính: dữ liệu → tạo/nhận/chốt → tiến 
 MM-43 hoàn tất phần kiểm chứng và bàn giao local ngày 11/12/2026. Người dùng có 21 kịch bản T01–T21; chưa nghiệm thu, chưa đẩy mã hoặc thực hiện dọn dữ liệu.
 
 Review bổ sung ngày 11/12/2026 theo yêu cầu người dùng phát hiện R01–R03, chi tiết tại [báo cáo logic](../../../plans/23_ra-soat-logic-sau-ban-giao.md). MM-43 chưa chốt nghiệm thu khi các phát hiện còn mở; các dấu đạt trước đây không bao phủ các ca mới. Chưa sửa mã chức năng trong lượt review này.
+
+R01–R03 đã sửa theo phê duyệt người dùng, C46 cho đổi sân trước giờ trong cùng tỉnh/thành. Bằng chứng mới: 35 ca chức năng cuối, 55 ca hồi quy, 56 ca trình duyệt và 1 ca API thật bổ sung; không cộng lượt có giao nhau. 0050 áp dụng test/dev giữ dữ liệu, không dọn hoặc đẩy mã. Chi tiết tại báo cáo review §5 và bàn giao phần bổ sung.

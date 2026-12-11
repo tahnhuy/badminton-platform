@@ -12,6 +12,7 @@ import { socialError } from '@/features/social/utils';
 import type { RecruitmentDetail } from '../types/recruitment';
 import type { SkillLevel } from '../types/matchmaking';
 import { recruitmentApi } from '../services/recruitment-api';
+import { recruitmentDateToIso } from '../utils/recruitment-date';
 import { RecruitmentDateField } from './RecruitmentDateField';
 
 export function ModernRecruitmentEdit({ detail, skills, onClose, onSaved }: { detail: RecruitmentDetail; skills: SkillLevel[]; onClose: () => void; onSaved: () => void }) {
@@ -36,8 +37,9 @@ export function ModernRecruitmentEdit({ detail, skills, onClose, onSaved }: { de
     const changes: Record<string, unknown> = { recruitmentCount: Number(data.count), minSkillLevelId: Number(data.min), maxSkillLevelId: Number(data.max), wardCode: data.ward || null };
     if (!detail.termsLocked) {
       if (!/^\d{2}\/\d{2}\/\d{4}$/.test(data.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(data.time)) { setError('Nhập ngày dd/mm/yyyy và giờ 24 tiếng.'); return; }
-      const [d, m, y] = data.date.split('/'); const date = new Date(`${y}-${m}-${d}T${data.time}:00+07:00`);
-      if (!Number.isFinite(date.getTime())) { setError('Ngày chơi không hợp lệ.'); return; }
+      const isoDate = recruitmentDateToIso(data.date);
+      if (!isoDate) { setError('Ngày chơi không hợp lệ.'); return; }
+      const date = new Date(`${isoDate}T${data.time}:00+07:00`);
       Object.assign(changes, { startAt: date.toISOString(), durationMinutes: Number(data.duration), provinceCode: data.province, collectionMethod: data.collection,
         feeModel: data.model, baseFee: data.model === 'FIXED' ? data.fee : null, surchargeMax: data.model === 'FIXED' && data.surcharge ? data.surcharge : null, surchargeCondition: data.model === 'FIXED' && data.surcharge ? data.condition.trim() || null : null });
     }

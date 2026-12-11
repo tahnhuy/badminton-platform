@@ -1,3 +1,4 @@
+import { recruitmentFeeRepository } from '../../repositories/matchmaking/RecruitmentFeeRepository';
 import { AppError } from '../../errors/AppError';
 import type { matchmakingRequests, matchmakingBills } from '../../db';
 import type { RecruitmentV2Patch, NormalizedRecruitmentV2 } from '../../contracts/RecruitmentV2';
@@ -57,6 +58,12 @@ export class RecruitmentV2EditService {
       if (calendarChanged && ctx.matchId) {
         await matchModule.lockMatch(ctx.matchId, tx);
         if (!await matchModule.rescheduleRecruitmentMatch({ matchId: ctx.matchId, scheduledAt: new Date(next.startAt) }, tx)) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Buổi chơi không còn cho phép đổi lịch');
+      }
+      if (lockedTerms(before) !== lockedTerms(next) || estimateChanged) {
+        // Revoke automatic collection for prior terms; keep the original quoted price.
+        // The optional court, headcount and skill edits do not change fee consent.
+        await recruitmentFeeRepository.lock(requestId, tx);
+        await recruitmentFeeRepository.revokeAutomaticConsent(bill.id, tx);
       }
       await recruitmentV2Repository.updateTerms(requestId, next, request.version, tx);
       if (JSON.stringify(before.precollect) !== JSON.stringify(next.precollect) || before.feeModel !== next.feeModel) {

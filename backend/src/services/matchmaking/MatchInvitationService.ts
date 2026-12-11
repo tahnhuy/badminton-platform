@@ -238,14 +238,14 @@ export class MatchInvitationService {
     }
   }
 
-  async respond(inviteeId: number, invitationId: number, decision: 'ACCEPTED' | 'DECLINED', expectedVersion?: number): Promise<RespondResult> {
+  async respond(inviteeId: number, invitationId: number, decision: 'ACCEPTED' | 'DECLINED', expectedVersion?: number, acceptedPrecollectAmount?: string | null): Promise<RespondResult> {
     if (decision === 'ACCEPTED') {
       const snapshot = await matchmakingRepository.findInvitationById(invitationId);
       if (!snapshot || snapshot.kind !== 'INVITE') {
         throw new NotFoundError('Không tìm thấy lời mời', 'MATCHMAKING_INVITATION_NOT_FOUND');
       }
       // MM-22: shared acceptance transaction (§24.5).
-      const accepted = await membershipService.acceptMembership(invitationId, inviteeId, expectedVersion);
+      const accepted = await membershipService.acceptMembership(invitationId, inviteeId, expectedVersion, acceptedPrecollectAmount);
       return { invitationId, requestId: accepted.requestId, status: 'ACCEPTED', matchId: accepted.matchId };
     }
     const result = await this.withInvitationGroup(invitationId, async (tx, request, invitation): Promise<RespondResult | AppError> => {

@@ -23,6 +23,7 @@ import type { MyBookingsResponse } from '@/features/booking/types/booking';
 import type { ModernRecruitmentDraft } from '../types/recruitment-v2';
 import type { SkillLevel } from '../types/matchmaking';
 import { RecruitmentDateField } from './RecruitmentDateField';
+import { recruitmentDateToIso } from '../utils/recruitment-date';
 import { dong } from '../utils/recruitment-presentation';
 
 const integer = z.string().regex(/^\d{1,12}$/, 'Nhập số nguyên không âm');
@@ -38,8 +39,7 @@ const schema = z.object({
 }).superRefine((v, ctx) => {
   const add = (path: keyof typeof v, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
   if (Number(v.count) < 1 || Number(v.count) > 2147483647) add('count', 'Nhập số người cần tuyển thêm lớn hơn 0');
-  const [d, m, y] = v.date.split('/'); const date = new Date(`${y}-${m}-${d}T${v.start}:00+07:00`);
-  if (!Number.isFinite(date.getTime()) || new Date(date.getTime() + 7 * 3600000).toISOString().slice(0, 10) !== `${y}-${m}-${d}`) add('date', 'Ngày chơi không hợp lệ');
+  if (!recruitmentDateToIso(v.date)) add('date', 'Ngày chơi không hợp lệ');
   if (v.start === v.end) add('end', 'Giờ kết thúc phải khác giờ bắt đầu');
   if (v.model === 'FIXED' && !/^\d{1,12}$/.test(v.fee)) add('fee', 'Nhập mức phí chung, bằng 0 nếu miễn phí');
   if (v.model === 'FIXED' && v.surcharge && !/^\d{1,12}$/.test(v.surcharge)) add('surcharge', 'Nhập mức phụ thu tối đa hợp lệ');

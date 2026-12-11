@@ -12,7 +12,7 @@ import { recruitmentFeeRepository } from '../repositories/matchmaking/Recruitmen
 
 async function join(host: number, requestId: number) {
   const guest = await player(); const detail = await as(guest, 'get', `/api/v1/matchmaking-requests/${requestId}`);
-  const app = await as(guest, 'post', `/api/v1/matchmaking-requests/${requestId}/applications`).send({ expectedVersion: detail.body.data.version });
+  const app = await as(guest, 'post', `/api/v1/matchmaking-requests/${requestId}/applications`).send({ expectedVersion: detail.body.data.version, acceptedPrecollectAmount: detail.body.data.fees?.precollectAmount });
   expect(app.status, JSON.stringify(app.body)).toBe(201);
   expect((await as(host, 'put', `/api/v1/matchmaking-applications/${app.body.data.id}`).send({ decision: 'ACCEPTED' })).status).toBe(200);
   const [share] = await db.select().from(matchmakingFeeShares).where(eq(matchmakingFeeShares.membershipId, app.body.data.id));

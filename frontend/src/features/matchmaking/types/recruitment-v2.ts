@@ -10,7 +10,7 @@ export interface ModernRecruitmentContext {
   flowVersion: 2; version: number; termsLocked: boolean; recruitmentCount: number; recruitmentOpen: boolean;
   occupiedCount: number; remainingSlots: number;
   playArea: { provinceCode: string; provinceName: string | null; wardCode: string | null; wardName: string | null };
-  fees: { model: 'FIXED' | 'ACTUAL'; collectionMethod: 'WALLET' | 'DIRECT'; baseFee: string | null; surchargeMax: string | null; surchargeCondition: string | null };
+  fees: { precollectAmount?: string | null; model: 'FIXED' | 'ACTUAL'; collectionMethod: 'WALLET' | 'DIRECT'; baseFee: string | null; surchargeMax: string | null; surchargeCondition: string | null };
   court?: { kind: 'NONE' | 'EXTERNAL' | 'BOOKING'; name: string | null; address: string | null };
 }
 export interface FeeOperation {

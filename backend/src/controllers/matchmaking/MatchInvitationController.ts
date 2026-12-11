@@ -53,7 +53,7 @@ export class MatchInvitationController {
     try {
       const { id } = req.params as unknown as { id: number };
       const body = req.body as RespondInvitationBody;
-      const result = await this.service.respond(this.actorId(req), id, body.decision, body.expectedVersion);
+      const result = await this.service.respond(this.actorId(req), id, body.decision, body.expectedVersion, body.acceptedPrecollectAmount);
       res.status(200).json({ data: result });
     } catch (err) {
       next(err);

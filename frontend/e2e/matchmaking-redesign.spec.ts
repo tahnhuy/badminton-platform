@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { account, mockAuthApi } from './auth-ui-mocks';
 import { chooseLocation } from './location-helpers';
-import { chooseSelectOption, registerAccount, apiRequest, resetDatabase, resetSystemConfigs } from './e2e-helpers';
+import { chooseSelectOption, registerAccount, apiRequest, resetDatabase, resetSystemConfigs, topUpWallet } from './e2e-helpers';
 import { multipartParts } from './multipart-helpers';
 
 const skills = [{ id: 1, code: 'BEGINNER', name: 'Mới chơi', rank: 1 }, { id: 2, code: 'AVERAGE', name: 'Trung bình', rank: 2 }];
@@ -118,5 +118,100 @@ test('real API: create from UI, accept one player, close, record external paymen
     await expect(guestPage.getByText('Chờ hoàn 70.000đ')).toBeVisible();
     await page.goto('/matchmaking/activity');
     for (const label of ['Cần xử lý', 'Đang tuyển', 'Sắp chơi', 'Lịch sử']) await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
+  } finally { await host.close(); await guest.close(); }
+});
+
+function reviewDetail(extra: Record<string, unknown> = {}) {
+  return { id: 20, postId: 10, flowVersion: 2, version: 1, termsLocked: false, access: 'PUBLIC', status: 'OPEN', matchType: 'GROUP',
+    startAt: '2030-01-01T12:00:00.000Z', durationMinutes: 120, minSkillLevelId: 1, maxSkillLevelId: 2,
+    recruitmentCount: 3, recruitmentOpen: true, occupiedCount: 0, remainingSlots: 3, capacity: null, minPlayers: null, companionCount: 0,
+    playArea: { provinceCode: '79', provinceName: 'Hồ Chí Minh', wardCode: null, wardName: null }, court: { kind: 'NONE', name: null, address: null },
+    fees: { model: 'ACTUAL', collectionMethod: 'WALLET', baseFee: null, surchargeMax: null, surchargeCondition: null, precollectAmount: '70000' },
+    members: [], invitationId: null, matchId: null, conversationId: null,
+    actions: { canEdit: false, canCancel: false, canClose: false, canReopen: false, canInvite: false, canApply: true, canWithdraw: false, withdrawReason: null, canViewFees: false }, ...extra };
+}
+
+async function mockReview(page: Page, detail: ReturnType<typeof reviewDetail>, onWrite: (path: string, body: any) => void) {
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/matchmaking-requests/20': route => {
+      if (route.request().method() === 'PATCH') onWrite('/requests/20', route.request().postDataJSON());
+      return route.fulfill({ json: { data: detail } });
+    },
+    '/api/v1/matchmaking-applications': route => route.fulfill({ json: empty }),
+    '/api/v1/matchmaking-requests/20/applications': route => {
+      onWrite('/applications', route.request().postDataJSON()); return route.fulfill({ status: 201, json: { data: { id: 99 } } });
+    },
+    '/api/v1/matchmaking-invitations/9': route => {
+      onWrite('/invitations/9', route.request().postDataJSON()); return route.fulfill({ json: { data: { invitationId: 9, requestId: 20, status: 'ACCEPTED' } } });
+    },
+  } });
+}
+
+test('actual precollection is visible and an application sends only the amount explicitly confirmed', async ({ page }) => {
+  const writes: any[] = []; await mockReview(page, reviewDetail(), (path, body) => writes.push({ path, body }));
+  await page.goto('/matchmaking/requests/20');
+  await expect(page.getByText('Thu trước dự kiến 70.000đ / người, quyết toán sau buổi', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Xin tham gia', exact: true }).click();
+  const confirm = page.getByRole('dialog', { name: 'Xác nhận khoản thu trước' });
+  await expect(confirm).toContainText('70.000đ'); await expect(confirm).toContainText('Thu qua ví khi chủ chốt'); expect(writes).toHaveLength(0);
+  await confirm.getByRole('button', { name: 'Đồng ý và gửi yêu cầu' }).click();
+  await expect.poll(() => writes).toEqual([{ path: '/applications', body: { expectedVersion: 1, acceptedPrecollectAmount: '70000' } }]);
+});
+
+test('an invited player sees and confirms the current precollection amount before accepting', async ({ page }) => {
+  const writes: any[] = []; await mockReview(page, reviewDetail({ access: 'INVITEE', invitationId: 9 }), (path, body) => writes.push({ path, body }));
+  await page.goto('/matchmaking/requests/20'); await page.getByRole('button', { name: 'Nhận lời', exact: true }).click();
+  const confirm = page.getByRole('dialog', { name: 'Nhận lời tham gia?' });
+  await expect(confirm).toContainText('70.000đ'); expect(writes).toHaveLength(0);
+  await confirm.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await expect.poll(() => writes).toEqual([{ path: '/invitations/9', body: { decision: 'ACCEPTED', expectedVersion: 1, acceptedPrecollectAmount: '70000' } }]);
+});
+
+test('edit rejects impossible days without a request and accepts a valid leap day', async ({ page }) => {
+  const writes: any[] = [];
+  await mockReview(page, reviewDetail({ access: 'HOST', fees: { model: 'FIXED', collectionMethod: 'DIRECT', baseFee: '70000', surchargeMax: null, surchargeCondition: null, precollectAmount: null },
+    actions: { canEdit: true, canCancel: true, canClose: true, canInvite: true, canApply: false, canWithdraw: false, canViewFees: false } }), (path, body) => writes.push({ path, body }));
+  await page.goto('/matchmaking/requests/20'); await page.getByRole('button', { name: 'Sửa thông tin buổi', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sửa buổi tìm người chơi' });
+  for (const invalid of ['31/02/2030', '29/02/2030', '31/04/2030']) {
+    await dialog.getByLabel('Ngày chơi', { exact: true }).fill(invalid); await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('Ngày chơi không hợp lệ'); expect(writes).toHaveLength(0);
+  }
+  await dialog.getByLabel('Ngày chơi', { exact: true }).fill('29/02/2032'); await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect.poll(() => writes[0]?.body.startAt).toBe('2032-02-29T12:00:00.000Z'); await expect(dialog).toHaveCount(0);
+});
+
+test('real API: a displayed and confirmed estimate is charged once after host close', async ({ browser }) => {
+  await resetDatabase(); await resetSystemConfigs();
+  const host = await browser.newContext(); const guest = await browser.newContext();
+  try {
+    await registerAccount(host, { email: `consent-host-${Date.now()}@example.test`, fullName: 'Chủ buổi thu trước' });
+    await registerAccount(guest, { email: `consent-guest-${Date.now()}@example.test`, fullName: 'Người xác nhận phí' });
+    await topUpWallet(guest, 100000);
+    const hostPage = await host.newPage(); await hostPage.goto('/matchmaking');
+    await hostPage.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click(); const form = await fillSession(hostPage);
+    await chooseSelectOption(form.getByLabel('Cách tính phí'), 'ACTUAL');
+    await form.getByLabel('Tính khoản thu trước (tùy chọn)').check(); await form.getByLabel('Tiền sân dự kiến (đồng)').fill('140000');
+    await form.getByLabel('Số người chia, gồm cả chủ').fill('2'); await form.getByRole('button', { name: 'Đăng tìm người' }).click();
+    await expect(hostPage).toHaveURL(/\/posts\/\d+$/); const postId = Number(hostPage.url().split('/').at(-1));
+    const post = await apiRequest(host, 'GET', `/posts/${postId}`); const id = post.data.recruitment.requestId;
+    expect(post.data.recruitment.fees.precollectAmount).toBe('70000');
+    const guestPage = await guest.newPage(); await guestPage.goto(`/posts/${postId}`);
+    await expect(guestPage.getByRole('complementary', { name: 'Tóm tắt buổi chơi' })).toContainText('Thu trước dự kiến 70.000đ');
+    await guestPage.getByRole('button', { name: 'Xin tham gia', exact: true }).click();
+    const confirm = guestPage.getByRole('dialog', { name: 'Xác nhận khoản thu trước' }); await expect(confirm).toContainText('70.000đ');
+    const response = guestPage.waitForResponse(r => r.request().method() === 'POST' && r.url().includes(`/matchmaking-requests/${id}/applications`));
+    await confirm.getByRole('button', { name: 'Đồng ý và gửi yêu cầu' }).click(); const applied = await response; expect(applied.status()).toBe(201);
+    const application = await applied.json();
+    await apiRequest(host, 'PUT', `/matchmaking-applications/${application.data.id}`, { decision: 'ACCEPTED' });
+    expect((await apiRequest(guest, 'GET', '/wallet')).data.balance).toBe('100000.00');
+    await hostPage.goto(`/matchmaking/requests/${id}`); await hostPage.getByRole('button', { name: 'Chốt buổi chơi', exact: true }).click();
+    await hostPage.getByRole('dialog', { name: 'Chốt danh sách người chơi?' }).getByRole('button', { name: 'Xác nhận', exact: true }).click();
+    await apiRequest(host, 'POST', '/test/run-jobs'); await apiRequest(host, 'POST', '/test/run-jobs');
+    expect((await apiRequest(guest, 'GET', '/wallet')).data.balance).toBe('30000.00');
+    const ownFee = await apiRequest(guest, 'GET', `/matchmaking-requests/${id}/fees`);
+    expect(ownFee.data.shares[0]).toMatchObject({ quotedAmount: '70000.00', paid: '70000', remaining: '0' });
+    await guestPage.reload(); await expect(guestPage.getByText('Đã đủ phí', { exact: true })).toBeVisible();
   } finally { await host.close(); await guest.close(); }
 });
