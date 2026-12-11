@@ -1,7 +1,8 @@
 # Kế hoạch 23 — Phân tích và thiết kế lại Tìm kèo cùng các trang liên quan
 
 - Ngày lập: **10/12/2026**, giờ Việt Nam.
-- Trạng thái: **Đã sửa R01–R03 tại local theo C46, kiểm thử bổ sung đạt; chờ người dùng kiểm tra**, nhánh `feat/matchmaking-redesign`. C1–C46 đã được người dùng xác nhận. Người dùng đã cho dọn local: xóa 30 kèo đủ điều kiện, giữ 46 kèo có phụ thuộc; chưa thao tác máy chủ.
+- Đợt tiếp theo ngày **12/12/2026**: đã lập [kế hoạch làm đẹp trang Tìm kèo](23_ke-hoach-lam-dep-trang-tim-keo.md) từ ảnh tham khảo. **Chưa triển khai giao diện; trước mắt chờ người dùng kiểm thử logic theo yêu cầu mới nhất.** Các sửa chức năng/local đã hoàn thành được ghi tại §25–§32; hướng làm đẹp tiếp theo tại §33.
+- Trạng thái hiện tại: **Đã tinh gọn đăng/tìm người, bỏ phụ thu cố định và kiểm chứng local theo người dùng duyệt 11/12/2026**, nhánh `feat/matchmaking-post-simplification`; phạm vi/kiểm chứng tại §25. Đợt thiết kế lại trước đã hợp nhất vào develop; các ghi nhận commit/di trú/dọn ở phần dưới là lịch sử.
 - Giai đoạn 1–3: nghiệp vụ, bản mẫu tiếng Việt và thiết kế kỹ thuật đã được người dùng duyệt. Phần ghi nhận ban đầu “chưa sửa code” bên dưới là lịch sử phân tích, được thay bởi ủy quyền triển khai giai đoạn 4.
 - Giao diện mới đã được nối vào ứng dụng: form lịch/khu vực/số tuyển/phí, thẻ buổi chơi, quản lý, bốn nhóm Kèo của tôi và bảng chi phí. Đã chạy kiểm tra tích hợp và rà soát các phát hiện; báo cáo/kịch bản tại [bàn giao local](23_kiem-thu-va-ban-giao.md).
 - Mục đích: dùng làm tài liệu làm việc xuyên suốt các lượt trao đổi tiếp theo. Chỉ các quyết định ghi rõ đã xác nhận tại §7 được duyệt về định hướng; các đề xuất còn lại tiếp tục chờ trao đổi.
@@ -16,6 +17,8 @@
 **Cách đọc sau review:** §7 là bảng quyết định đã xác nhận; §13 tổng hợp hướng hiện hành và các câu hỏi còn mở. §3–§4 và phần kiểm tra code trong §11–§12 mô tả hiện trạng/chứng cứ, không phải mọi quy tắc đích. Các phương án cũ đã được chọn hoặc thay thế được ghi rõ; không dùng chúng để phủ định C18–C23. Các phần phân tích lịch sử giữ nguyên để đối chiếu; phần nghiệp vụ và thiết kế đã được người dùng duyệt tại §19.4. Triển khai theo Brief/PRD/Tech Design và ủy quyền local ghi ở đầu tài liệu.
 
 ## 1. Cơ sở và giới hạn phân tích
+
+> Đợt tinh gọn tiếp theo được duyệt ngày 11/12/2026 ở §25; mục này và các phần cũ giữ vai trò phân tích lịch sử.
 
 Đã đọc tài liệu nghiệp vụ và mã nguồn, xem giao diện bằng hai tài khoản Player có dữ liệu hiện hữu, gồm vai trò chủ kèo và thành viên. Đợt rà soát tập trung có **23 lượt xem trang/hộp thoại**, ở desktop 1280 px và điện thoại 390 px; không ghi nhận tràn ngang toàn trang trong các lượt đó.
 
@@ -257,6 +260,9 @@ Các quyết định dưới đây được tích lũy qua nhiều vòng trao đ
 | C44 — giai đoạn 4, người dùng chọn A | Bật thu trước sau khi đã nhận người | **Cho chủ bật và tính khoản thu trước; người đăng ký lúc chưa biết mức phí phải chủ động thanh toán, không tự trừ ví họ** | Giữ báo giá người chơi đã đồng ý tại lúc đăng ký/nhận lời; chủ duyệt không ghi đè. Việc tính khoản mới không tự là quyền thu ví |
 | C45 — giai đoạn 4, người dùng chọn B | Trả ví ở bài chọn tự thu trực tiếp | **Người chơi vẫn được chủ động thanh toán bằng ví**; khoản ví được giữ và chủ nhận sau buổi theo điều kiện hiện hành | Bài chọn trực tiếp không tự tạo lượt trừ ví khi chốt. Thu trực tiếp và thu ví vẫn tuần tự hóa để không thu hai lần |
 | C46 — sau review, người dùng đồng ý hướng sửa A | Đổi sân linh hoạt trước giờ | **Chủ được đổi sân trước giờ chơi trong cùng tỉnh/thành**, giữ lịch/điều khoản phí đã khóa và thông báo người đã được nhận | Thay giới hạn đổi sân đã gắn ở C36 cho v2; giữ lịch sử liên kết sân cũ, không tự hủy lịch đặt sân cũ. Hai cấu hình 60 phút/3 buổi chưa thay |
+| C47 — người dùng duyệt 11/12 | Đăng và tìm người đơn giản | **Ưu tiên lịch/sân/trình/suất/giá, form tạo mặc định tự thu trực tiếp**, công cụ thu trước và quản lý tiền mở theo nhu cầu | Giữ chọn ví chủ động, điều kiện đồng ý mức phí, các bộ lọc và toàn bộ luồng tham gia/thu/hoàn; chưa thêm lọc giá |
+| C48 — người dùng chọn B 11/12 | Bỏ phụ thu cố định | **Bỏ tạo/sửa/xác nhận thêm phụ thu ở cả bài mới và cũ; giữ lịch sử đã phát sinh** | Không xóa/tính lại số cuối, giao dịch, phần còn phải trả/hoàn cũ. Chia thực tế vẫn quyết toán thiếu/thừa |
+| C49 — người dùng chọn A 11/12 | Bộ lọc gọn và phản hồi rõ | **Tự áp dụng khu vực/trình độ; ngày giờ Áp dụng trong hộp chọn; bỏ Tìm kèo, khung chip và hướng dẫn dài** | Một nút xóa khi khác mặc định, giữ sắp xếp; tải lại cùng truy vấn có trạng thái chờ. Không đổi điều kiện lọc/DB |
 
 Với C4, trước triển khai cần liệt kê các điểm gửi mới trong danh sách trận, chi tiết trận, dialog và điều hướng liên quan. Cách xem lịch sử trong hồ sơ phải giữ quyền riêng tư hiện hành. Chưa chốt có khóa endpoint gửi đánh giá ở backend hay chỉ gỡ thao tác gửi khỏi UI; không tự sửa API theo lựa chọn ẩn giao diện.
 
@@ -1155,3 +1161,107 @@ Kết quả xóa: 30 yêu cầu tuyển và 30 bài `MATCH_FINDING`, 33 lời m�
 Dữ liệu ngoài tập đã duyệt của 86 bảng được so sánh trong cùng giao dịch, không có khác biệt. Giữ 48 tài khoản, 61 bài chia sẻ Cộng đồng, 59 cơ sở sân, 23 giải, 735 bút toán; giữ nguyên tin nhắn, đặt sân, đánh giá và mọi kèo ngoài tập dọn. Kiểm tra chạy lại trả 0; xem trước sau dọn không còn kèo đủ điều kiện.
 
 **Còn 46 kèo cũ được giữ có lý do:** 41 có đánh giá; 3 liên kết nhóm trò chuyện (ID 23, 54, 74); 2 có đặt sân/tiền sân (ID 26, 76). Không tự gỡ phụ thuộc hoặc đánh dấu đã dọn hết 76 kèo. Xử lý tiếp 46 kèo này cần lựa chọn riêng về lịch sử liên quan; chưa thay đổi luồng Cộng đồng/giải/tài chính. Chưa truy cập máy chủ, chạy seed/reset hoặc đẩy nhánh. Các dòng “chưa dọn” ở phần ghi nhận trước đó là lịch sử trước yêu cầu mới của người dùng.
+
+
+## 25. Tinh gọn đăng/tìm người, bỏ phụ thu cố định — 11/12/2026
+
+**Trạng thái: DONE.** Người dùng duyệt hướng tinh gọn, đổi mặc định tự thu trực tiếp và chọn B cho phụ thu. Nghiệp vụ tại PRD §16.12, kỹ thuật tại Tech Design §25.13; thay phần phụ thu cố định còn hoạt động trong các quyết định cũ. Nhánh `feat/matchmaking-post-simplification`, chỉ local, không đẩy mã hoặc thao tác máy chủ.
+
+**Rà soát trước sửa:** form mặc định thu qua ví, hiện cả lựa chọn thu và trường phụ thu cho nhu cầu chỉ đăng tin; thẻ phân tán lịch/sân/phí, trang chi tiết mở toàn bộ quản lý tiền ngay. Mục tiêu là người đăng nhập lịch/khu vực/trình/số tuyển/phí nhanh, người xem nhận biết đúng buổi trước khi thao tác tiền.
+
+**Phạm vi:** form có hai cách diễn đạt chi phí dễ hiểu, DIRECT mặc định, khai thu trước theo lựa chọn; thẻ ưu tiên lịch/sân/trình/suất/giá; khu chi phí có nút mở riêng và vẫn có trang phí trực tiếp. Giữ việc tải dữ liệu, đồng ý giá trước đăng ký, khóa phiên bản/mã chống trùng, quyền xem và lịch sử. Gỡ ô/nút phụ thu, chặn tạo/sửa/xác nhận thêm ở API; giữ quyết toán cũ và phần còn thiếu/hoàn. Chưa thêm lọc giá, bảng/cột, di trú hoặc phụ thuộc.
+
+**Kiểm chứng cuối:** 4 tệp/40 ca backend đạt trên PostgreSQL tạm độc lập tại cổng 5543; bản mã thử sao chép từ workspace, chỉ đổi địa chỉ DB ở bộ chạy test, không sửa hạ tầng duy trì hoặc dùng DB local/test cũ. Bộ trình duyệt cuối 68/68 đạt, gồm mock, API thật và 390/1280px (tạo → tham gia → chốt → thu trực tiếp → loại/hoàn; xác nhận thu trước → thu ví một lần). Hai phía build, frontend lint/check:ui đạt. Hai kỳ vọng định dạng giờ mới đã chỉnh theo formatter hiện có rồi chạy lại toàn bộ, không đổi giờ của sản phẩm để khớp test. Đã xem ảnh form/thẻ điện thoại, rút gọn hàng giờ và giữ hai nút cuối cùng một hàng. Log/ảnh dưới `/tmp/mm-simple-*`, ngoài Git.
+
+**Review:** tạo mới gửi phụ thu null; API chặn khai mới hoặc sửa điều khoản phụ thu, kể cả gọi trực tiếp. FIXED chưa quyết toán không tạo thêm nghĩa vụ; FIXED đã chốt giữ nguyên số cuối, phát lại không đổi lịch sử và vẫn thanh toán phần còn thiếu được. ACTUAL giữ nguyên công thức, mẫu số, đồng ý mức thu và thiếu/thừa. Form sửa giữ cách thu hiện có và không gửi null ghi đè điều khoản lịch sử FIXED. Khu phí vẫn tải theo quyền như trước, chỉ đổi cách mở phần trình bày; trang phí trực tiếp còn nguyên.
+
+**DB local:** chỉ đọc đối chiếu sau thử: 49 tài khoản (gồm tài khoản thử được người dùng yêu cầu tạo ở lượt trước), 61 bài Cộng đồng, 59 cơ sở sân, 23 giải, 47 yêu cầu tuyển, 735 bút toán giữ nguyên. Di trú local cuối vẫn `0050_matchmaking_precollect_consent.sql`; không áp dụng nâng cấu trúc, seed/reset hoặc dọn dữ liệu. Hai ghi chú riêng `split-bill-manual.md` và tệp khóa không được sửa/đưa vào bản Git của đợt này. Chỉ commit local, chưa push.
+
+
+## 26. Đồng bộ DB local sau hợp nhất develop — người dùng duyệt 11/12/2026
+
+Đã hoàn thành theo yêu cầu chạy migration sau lỗi 500 tạo lịch sân: DB thiếu ba cột do 0049_owner_created_bookings chưa áp dụng, còn hai migration Tìm kèo đã đổi tên từ 0049/0050 sang 0054/0055. Đối chiếu hash xác nhận nội dung không đổi, sửa tên ghi nhận lịch sử dưới khóa; không chạy lại cấu trúc Tìm kèo hoặc sửa hash.
+
+Đã phục hồi bản sao, áp dụng 5 migration 0049–0053 còn thiếu, đối chiếu toàn bộ cột cũ/85 bảng và chạy lại không phát sinh thay đổi. Trên bản sao, tạo và thanh toán ví đúng lịch sân trong ảnh 160.000đ thành công. Sau đó tạm dừng backend local, sao lưu mới nhất, áp dụng và đối chiếu tương tự trên dev rồi cho backend tiếp tục; không tạo lịch/thu tiền thử trên DB dev.
+
+DB local đủ 56 migration, cuối 0055; giữ 49 tài khoản, 61 bài Cộng đồng, 59 cơ sở sân, 23 giải, 306 lịch đặt và 735 bút toán; ví người dùng trong ảnh giữ 1.700.000đ. API lịch Sân 02 ngày 12/12 trả 200. Bản sao lưu cuối `.local-artifacts/db-backups/before-develop-upgrade-local-20261211202228.dump` (625.435 byte, 0600); nhật ký `/tmp/local-db-upgrade-*`, ngoài Git. Không seed/reset, dọn dữ liệu, nâng DB test cũ, push hoặc thao tác máy chủ. Các ghi nhận “chưa áp dụng DB local” ở §25 và bàn giao trước đó là lịch sử trước ủy quyền mới này.
+
+
+## 27. Thu gọn bộ lọc theo phản hồi — 11/12/2026
+
+**Trạng thái: DONE.** Người dùng chọn A, nghiệp vụ ở PRD §16.13 và kỹ thuật §25.14. Rà soát: Tìm kèo dư khi khu vực/trình độ tự áp dụng; Xóa về mặc định nhưng vẫn render chip còn chỗ; tải lại gửi request nhưng hook không báo trạng thái chờ khi đã có dữ liệu. Bố cục có hai nút xóa, nhiều hàng thông tin lặp.
+
+Phạm vi: một thanh lọc (điện thoại hai cột), một hàng số kết quả/sắp xếp/tải lại; bỏ dòng hướng dẫn, chip và Tìm kèo. Chỉ hiện một nút xóa cạnh số kết quả khi có điều kiện tùy chọn, giữ cách sắp xếp. Tách nháp lịch để Esc/Hủy không rò sang lần tự lọc tiếp theo. Hook tài nguyên dùng chung chỉ thêm cờ theo dõi tải lại, không đổi request/cache/abort/polling/ý nghĩa loading hiện tại. Không sửa backend, DB hoặc cách tính phí.
+
+Đã kiểm chứng 70 ca trình duyệt mô phỏng qua các lượt (bộ chính 69/70 đạt; ca tải lại mới được sửa cách dựng độ trễ ban đầu cho StrictMode, đồng thời gỡ nút tải lại trùng ở banner lỗi, rồi kiểm tra lại thành công). Lượt cuối 3/3 ca chọn/xóa ở 390/1280px và tải lại thành công/lỗi lặp đạt; ca lịch nháp/Áp dụng/Esc cũng đạt. Build và lint/check:ui đạt. Đã xem ảnh hai kích thước, giảm padding ở màn hình hẹp và nhãn trình độ còn Tất cả.
+
+Kiểm tra API thật tại local bằng tài khoản thử: đăng nhập qua giao diện, chọn tỉnh tự lọc trả 200, xóa về mặc định trả 200, tải lại cùng truy vấn trả 200 và giữ URL; đăng xuất sau thử. Không tạo bài, đặt sân, thu tiền hoặc reset/seed DB. Bộ mô phỏng chạy UI-only, không khởi động backend kiểm thử hay nâng DB test. Log `/tmp/mm-filter-*`, ảnh ngoài Git. Rà soát giữ nguyên điều kiện lọc/quyền/phân trang và hành vi loading cũ của hook; chỉ thêm cờ cho tải lại tường minh. Chỉ commit local, chưa push.
+
+
+## 28. Sửa không tải được lịch sân đã đặt — 11/12/2026
+
+**Trạng thái: DONE.** Form tạo và hộp cập nhật sân gửi limit=100, API Booking chỉ nhận tối đa 50 nên trả 400 trước khi đọc DB. Sửa cả hai nơi bằng hook tính năng dùng chung, limit 50/trang, tải thêm theo meta, nối không trùng, giữ lựa chọn và thử lại đúng trang thất bại. Lịch đang gắn có nhãn dù nằm ngoài trang đầu. Giữ bộ lọc lịch đã xác nhận/sắp tới và kiểm tra backend; không nâng DB hoặc nới giới hạn API. Kỹ thuật tại §25.15 của Tech Design.
+
+Kiểm chứng: 13/13 ca trình duyệt mô phỏng đạt, gồm 390/1280px, kiểm tra giới hạn truy vấn, tự điền lịch/khu vực, trang sau, lỗi/thử lại đúng trang và hộp cập nhật sân. Build và lint/check:ui đạt (359 tệp). API local thật từ phiên đăng nhập tài khoản thử trả 400 với limit=100 và 200 với limit=50; form tải thành công và hiện trạng thái chưa có lịch đúng dữ liệu tài khoản đó. Không tạo lịch, thu tiền hoặc sửa DB. Rà soát giữ kiểm tra quyền/điều kiện lịch phía backend, dùng lại lớp HTTP hiện có và hủy yêu cầu khi đóng/đổi nguồn. Nhật ký `/tmp/mm-bookings-*`, ngoài Git; chỉ commit local, chưa push.
+
+## 29. Tìm và chọn lịch sân bằng cuộn tự tải — 11/12/2026
+
+**Trạng thái: DONE.** Người dùng yêu cầu bỏ nút tải thêm trong ô chọn, thay bằng cuộn tự tải và nhập chữ tìm kiếm. Làm chung cho tạo/cập nhật sân; tải khi mở, 20 lịch/đợt, gõ tìm toàn bộ lịch đủ điều kiện qua API sau 300ms, hủy yêu cầu cũ, giữ lựa chọn. Bổ sung `q` tùy chọn ở API lịch cá nhân; không đổi quyền/điều kiện lịch hoặc DB. PRD §16.14, Tech Design §25.16 và Booking §9.4 thay cách tải bằng nút ở §28.
+
+Kiểm chứng cuối: 16/16 ca trình duyệt mô phỏng đạt, gồm nhiều trang cuộn tự tải, tìm lịch chưa tải, lỗi/thử lại đúng trang, không hiển thị kết quả cũ đến muộn, không lẫn dữ liệu khi truy vấn mới lỗi, bàn phím và 390/1280px. Giữ lựa chọn cả khi đổi nguồn rồi quay lại; giữ tự điền và phí độc lập. 18/18 ca API đặt sân đạt trên PostgreSQL tạm độc lập cổng 5543, gồm tìm không dấu/hoa thường, mã/ngày/giờ/địa chỉ, lọc trước phân trang, quyền sở hữu, trạng thái/thời gian và giới hạn đầu vào. Bản mã kiểm thử sao chép từ workspace, chỉ đổi địa chỉ DB của bộ chạy thử; không nâng/reset DB dev hoặc DB test cũ.
+
+Build hai phía và lint/check:ui đạt (361 tệp). Đăng nhập giao diện bằng tài khoản thử có sẵn, mở ô chọn và nhập từ khóa với API local thật trả 200, trạng thái rỗng đúng dữ liệu tài khoản đó; không tạo lịch hoặc thu tiền. SQL tham số hóa, ký tự đại diện được tìm như văn bản; thứ tự có ID phụ để ổn định khi thời điểm tạo trùng. Không thêm phụ thuộc, migration, bảng/cột hoặc thao tác máy chủ. Nhật ký `/tmp/mm-lazy-*`, ngoài Git; chỉ commit local, chưa push.
+
+## 30. Chọn giờ và tự định dạng khi nhập — 11/12/2026
+
+**Trạng thái: DONE.** Người dùng yêu cầu tránh sai do gõ giờ dạng text: thêm bộ chọn, vẫn cho nhập và tự định dạng. Dùng chung TimeField cho bắt đầu/kết thúc ở form tạo và bắt đầu ở form sửa; HH:mm/24 tiếng, mọi phút, kết thúc 24:00 như trước. Hộp chọn có bản nháp/Chọn giờ/Esc; nhập 1900 tự thành 19:00, sai/thiếu không tự sửa thành giờ khác. Giữ khóa lịch, qua ngày, thời lượng form sửa, phí và API. PRD §16.15, Tech Design §25.17; chỉ local, chưa push.
+
+Kiểm chứng: 19/19 ca trình duyệt chính đạt; sau bổ sung ref/onBlur của form và khoảng cách hộp chọn với mép màn hình, chạy lại 5/5 ca giờ/qua ngày/tự điền/sửa đạt. Có gõ liên tiếp, dán, sửa giữa chuỗi, xóa giờ không thành 00:00, lỗi chặn gửi và trả focus đúng ô, phút lẻ, 24:00, Esc giữ giá trị, khóa lịch và 390/1280px. Một ca thêm dựng selection trước khi focus đã sửa cách kiểm thử rồi đạt, không đổi sản phẩm để khớp kỳ vọng sai. Build/lint/check:ui đạt (362 tệp). Đăng nhập bằng tài khoản thử có sẵn trên local thật, thử gõ và bộ chọn phút lẻ ở hai kích thước; đã xem ảnh, không gửi bài/thu tiền. Giữ quyền/validation/backend/DB, không thêm thư viện; log và ảnh `/tmp/mm-time-*`, ngoài Git.
+
+**Tinh chỉnh nhãn theo yêu cầu 11/12/2026:** nút mở form tại trang Tìm người chơi đổi từ “Hẹn một buổi chơi” thành “Tìm đồng đội”. Cập nhật các selector kiểm thử tương ứng, giữ hành động và tiêu đề form. Hai ca mở/tạo form 390/1280px và lint/check:ui đạt; chỉ commit local, chưa push.
+
+**Sửa nút tải khu vực theo phản hồi 11/12/2026:** form tạo luôn truyền thao tác thử lại nên hiện Tải lại danh mục cả khi tải thành công. Chỉ truyền khi danh mục lỗi, thống nhất LocationFields hiện hành; giữ yêu cầu refetch, dữ liệu và lựa chọn. Hai ca form 390/1280px và lint/check:ui đạt. Không đổi nghiệp vụ/API/DB; chỉ commit local, chưa push.
+
+## 31. Địa điểm chơi gọn, chọn sân đã đặt trực tiếp — 12/12/2026
+
+**Trạng thái: DONE.** Người dùng duyệt bỏ chọn ba nguồn sân: mặc định khu vực + một địa điểm tùy chọn, hoặc chọn trực tiếp lịch trên hệ thống. Chỉ khóa lịch sau khi chọn, hiển thị thẻ/Đổi lịch/Bỏ liên kết, giữ các bản nháp khi bỏ. Áp dụng cả tạo và Cập nhật sân nhưng không đổi quyền/lịch/khu vực tại endpoint cập nhật. Giữ dữ liệu lịch sử khi không sửa. PRD §16.16, Tech Design §25.18; không thêm bảng/migration hoặc đổi phí. Chỉ commit local, chưa push.
+
+Kiểm chứng: 84/84 ca trình duyệt mô phỏng đạt trên bốn tệp Tìm người chơi/Cộng đồng; lượt bổ sung 2/2 ca bỏ liên kết đạt sau chỉnh cách quan sát request đặt sân. Có ba payload suy ra, đóng ô chọn không khóa hoặc đổi dữ liệu, tự điền/khóa/bỏ/chọn lại, bản nháp nhập tay, phút/giờ/phí giữ nguyên, phường chính thức đúng tỉnh, danh mục về chậm, tìm/cuộn/thử lại, lịch sử tên/địa chỉ tổng dài hơn 200 ký tự và 390/1280px. Build/lint/check:ui đạt (364 tệp). Gỡ trạng thái và ô nhập nguồn/tên sân cũ, dùng chung component địa điểm; không sửa shared combobox, API hoặc backend.
+
+Đã đăng nhập tài khoản thử có sẵn và kiểm tra API lịch cá nhân local trả 200; form mặc định/đóng bộ chọn giữ nhập tay và không khóa lịch. Local ban đầu tắt, nên dùng API tạm có kiểm tra đích DB local và không khởi động các job nền, cùng Vite tạm; đã đóng sau thử. Ảnh thẻ liên kết dùng bản dữ liệu mô phỏng rõ ràng trong trình duyệt, không gửi lên backend; đã xem bố cục 390/1280px. Không gửi bài, tạo/hủy lịch, thu tiền, seed/reset/migration hoặc dọn dữ liệu. Log/ảnh `/tmp/mm-venue-*`, ngoài Git; ghi chú riêng của người dùng giữ nguyên.
+
+## 32. Chi tiết kèo giữ tab Tìm đối thủ — 12/12/2026
+
+**Trạng thái: DONE.** Header gán cứng mọi `/posts/` vào Cộng đồng dù response là MATCH_FINDING. Sửa ngữ cảnh điều hướng dùng dữ liệu bài đã tải, có khóa pathname và cleanup; header/thanh điện thoại dùng chung tab. Giữ URL, request, quyền, nhãn và các tab khác; không tạo thêm truy vấn bài. Đặc tả sửa lỗi theo yêu cầu trực tiếp tại Tech Design §25.19 và frontend.md. Chỉ commit local, chưa push.
+
+Kiểm chứng: 4 ca điều hướng mới đạt, rồi bộ hồi quy đầy đủ 88/88 ca giao diện Tìm người chơi/Cộng đồng đạt. Bao gồm 390/1280px, link trực tiếp/tải lại/điều hướng trong ứng dụng/lịch sử trình duyệt, chờ/lỗi/thử lại không giữ tab cũ, FREE và TOURNAMENT_RESULT vẫn thuộc Cộng đồng. Build/lint/check:ui đạt (364 tệp). Kiểm tra local thật bằng tài khoản seed đã đặt lại mật khẩu ở lượt trước: đúng bài `/posts/143` trả MATCH_FINDING và chọn Tìm đối thủ cả khi mở trực tiếp/tải lại ở hai kích thước; một bài FREE thật chọn Cộng đồng. Đăng xuất phiên thử riêng sau kiểm tra; không gửi bài, đặt sân, thu tiền, reset/seed/migration hoặc đổi dữ liệu nghiệp vụ. Giữ nguyên hai dịch vụ local đang chạy của người dùng. Log `/tmp/mm-nav-*`, ngoài Git.
+
+## 33. Lập kế hoạch làm đẹp từ ảnh tham khảo — 12/12/2026
+
+Người dùng yêu cầu kế hoạch chi tiết, trước mắt tiếp tục kiểm thử chức năng/nghiệp vụ. Đã ghi [kế hoạch riêng của đợt giao diện](23_ke-hoach-lam-dep-trang-tim-keo.md): mốc kiểm thử logic trước, sau đó 5 giai đoạn dự kiến gồm chốt đặc tả, phần đầu trang/bộ lọc, thẻ gọn/hình ảnh, hiển thị đa thiết bị/hiệu ứng/trạng thái, kiểm tra/bàn giao. Ảnh chỉ định hướng thẩm mỹ, số liệu/chức năng minh họa không phải yêu cầu. Giữ nghiệp vụ hiện có và các trang ngoài danh sách theo phạm vi bảo vệ.
+
+**Trạng thái tại thời điểm lập kế hoạch: đã lập, chưa duyệt triển khai giao diện.** Xem yêu cầu triển khai mới và kết quả tại §34 bên dưới. Không đánh dấu Ready hoặc tự bắt đầu theo ủy quyền của đợt cũ. Chưa sửa mã, DB, seed hoặc thêm phụ thuộc trong lượt lập kế hoạch này; chỉ cập nhật tài liệu và commit local, chưa push.
+
+## 34. Triển khai giao diện danh sách từ ảnh tham khảo — 12/12/2026
+
+Người dùng cho làm giao diện trước, yêu cầu bỏ tự trừ ví xử lý sau. Đã pull `develop` bằng fast-forward: remote ở `dae14b0`, chưa có 11 commit local tại `b88bbae`. Tạo `feat/matchmaking-discovery-ui` và giữ các commit đó bằng fast-forward từ nhánh cũ, không bỏ mã đã kiểm thử hoặc sửa lịch sử develop. Không có conflict.
+
+Đã làm phần đầu trang xanh nhẹ với đồ họa cầu lông hiện có; bộ lọc cân đối; thẻ discovery V2 riêng có ảnh đầu bài hoặc minh họa biểu tượng, lịch/địa điểm/trình/số tuyển, phí và nút xem/quản lý rõ. Giữ nhãn Tìm bạn chơi/Tìm đồng đội/Kèo của tôi. Bản chi tiết vẫn dùng ModernRecruitmentCard; nhánh legacy, menu và các consumer khác giữ nguyên. Khung chờ theo bố cục thẻ, nội dung dài xuống dòng, chuyển động đầu trang ngắn và tắt khi giảm chuyển động. Nút tải lại trả focus khi người dùng bàn phím chưa chuyển sang điều khiển khác, giữ nguyên khóa nút/request khi đang tải.
+
+Các giai đoạn 1–4 đã commit: `6cb8b31`, `8679f2a`, `a806622`, `04ceb27`. Giai đoạn 5 hoàn tất: 99/99 ca giao diện mô phỏng, build/lint/check:ui 369 tệp đạt; API local thật và bố cục bốn kích thước đã được kiểm tra. Kết quả và nghiệm thu xem [kế hoạch giao diện](23_ke-hoach-lam-dep-trang-tim-keo.md) và [bàn giao](23_kiem-thu-va-ban-giao.md). Đợt này không sửa backend/API/DB, seed, dữ liệu hoặc thêm thư viện. Không thay cơ chế tự thu ví; không được hiểu UI mới là đã bỏ tự trừ. Chưa push hoặc thao tác máy chủ.
+
+## 35. Sửa giao diện theo ảnh tham khảo cụ thể — 12/12/2026
+
+Người dùng không chấp nhận thẩm mỹ bản đầu và ảnh hai người tạo thử. Đã thay bằng một người chơi minh họa bán hiện thực, tư thế vung vợt, áo xanh trắng, hòa vào nền xanh/lưới sân như hướng ảnh tham khảo mới. Tài sản `frontend/src/assets/matchmaking-hero-v2.webp` tạo bằng imagegen tích hợp, tối ưu 1920×640 khoảng 66KB; prompt nguồn đi kèm, không đưa ảnh bị từ chối vào dự án. Hình trang trí, chữ/nút vẫn HTML và giữ hành động.
+
+Bỏ hero bo khung/nét sân/quả cầu trong vòng tròn, bỏ bộ lọc chồng lấn và thụt lề; nội dung tối đa 1440px. Điện thoại đặt dải hình dưới chữ, màn rộng hình ở bên phải; không ép người chơi vào phía sau chữ ở màn hình nhỏ. Khung rỗng giảm khoảng trống bằng className tùy chọn trên EmptyState, mặc định consumer khác giữ nguyên. Kiểm tra lại phiên bản sửa này theo kế hoạch giao diện §10; không lấy kết quả kỹ thuật trước làm nghiệm thu thẩm mỹ của người dùng.
+
+Bản sửa đã kiểm chứng: 103/103 ca giao diện mô phỏng, build/lint/check:ui đạt; API local thật không có page error hoặc ghi nghiệp vụ, xem 390/768/1280/1800px. Phản hồi thẩm mỹ vẫn do người dùng đánh giá. Chưa push hoặc thay quy trình thu tiền/DB.
+
+## 36. Chốt danh sách tách khỏi thanh toán — 12/12/2026
+
+Người dùng yêu cầu thực hiện bỏ tự trừ ví mọi trường hợp, chốt báo trạng thái cho người chơi. Phạm vi nghiệp vụ được chấp thuận trực tiếp, thay yêu cầu tạm hoãn tại §34–35; đặc tả PRD §16.19, Tech Design §25.22. Không mở rộng sang đánh giá, điểm danh, hạn trả tiền hoặc quy tắc loại/rút.
+
+Công việc: (1) bỏ auto CHARGE khi chốt và ngừng lệnh cũ trong worker, không cản REFUND; (2) báo chốt đúng người/trạng thái, giữ người chơi tự xác nhận payments và chủ ghi nhận receipts; (3) ngừng đặt sân chia ví cả nhóm cũ, giữ lịch sử/hoàn; (4) đổi toàn bộ lời hướng dẫn/kiểm thử đang mô tả tự thu; (5) kiểm thử tiền/tính lặp/hoàn trên DB tách biệt và trình duyệt, review rồi commit local. Không nâng cấu trúc/reset DB người dùng hoặc push.
+
+**Hoàn thành và review local:** 60/60 ca máy chủ (6 bộ) đạt: phí, báo giá/đồng ý điều khoản, vòng đời, hoạt động cá nhân, tương thích chia sân cũ và đối soát tài chính. 111/111 ca trình duyệt đạt, gồm máy chủ thật cho tạo/duyệt/chốt, trả trực tiếp, trả ví chỉ sau xác nhận, dữ liệu lịch sử và 390/1280px. Build backend/frontend, lint/check:ui 371 tệp và git diff --check đạt; còn cảnh báo lint/kích thước gói sẵn có. Giao dịch hồi quy chạy trên PostgreSQL tạm riêng cổng 5543; không reset/seed/migrate DB phát triển. Không thêm bảng/migration hoặc thay cấu hình nghiệp vụ. Kịch bản thử tay tại 23_kiem-thu-va-ban-giao.md; giữ các khoảng trống sau buổi ngoài phạm vi tại review luồng. Chỉ commit local, chưa push/máy chủ.

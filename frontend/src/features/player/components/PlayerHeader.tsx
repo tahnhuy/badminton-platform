@@ -1,12 +1,12 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Ban, CalendarDays, KeyRound, Star, UserRound, Wallet } from 'lucide-react';
 import { BrandLogo } from '@/components/common/brand-logo';
 import { AccountMenu } from '@/features/auth/account-menu';
 import { getRoleHomePath } from '@/app/role-home';
 import { cn } from '@/shared/utils/cn';
 import { ProfileContext } from '../profile/profile-context';
-import { PLAYER_NAV_TABS, isPlayerTabActive } from '../nav-tabs';
+import { PLAYER_NAV_TABS } from '../nav-tabs';
 import { UnreadBadge } from './UnreadBadge';
 import { HeaderWalletBalance } from '@/features/wallet/components/HeaderWalletBalance';
 import { NotificationsMenu } from '../../notifications/components/NotificationsMenu';
@@ -21,8 +21,7 @@ const ACCOUNT_LINKS = [
 ];
 
 /** Player shell header: brand, primary navigation (≥ 1024 px) and the account menu. */
-export function PlayerHeader({ unreadMessages }: { unreadMessages: number }) {
-  const { pathname } = useLocation();
+export function PlayerHeader({ unreadMessages, activeTab }: { unreadMessages: number; activeTab?: string }) {
   const profile = useContext(ProfileContext)?.profile;
   const name = profile?.fullName ?? 'Người chơi';
   return <header data-app-header className="sticky top-0 z-40 shrink-0 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
@@ -32,7 +31,7 @@ export function PlayerHeader({ unreadMessages }: { unreadMessages: number }) {
           <BrandLogo size="sm" compactOnMobile />
         </Link>
       </div>
-      <MainNav pathname={pathname} unreadMessages={unreadMessages} />
+      <MainNav activeKey={activeTab} unreadMessages={unreadMessages} />
       <div className="ml-auto flex min-w-0 items-center justify-end gap-1 lg:ml-0">
         <HeaderWalletBalance />
         <NotificationsMenu />
@@ -47,10 +46,9 @@ export function PlayerHeader({ unreadMessages }: { unreadMessages: number }) {
  * Desktop main navigation. The active background is one indicator that slides to the selected tab
  * (measured, CSS transition, still under reduced motion); links press in slightly when clicked.
  */
-function MainNav({ pathname, unreadMessages }: { pathname: string; unreadMessages: number }) {
+function MainNav({ activeKey, unreadMessages }: { activeKey?: string; unreadMessages: number }) {
   const navRef = useRef<HTMLElement>(null);
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
-  const activeKey = PLAYER_NAV_TABS.find(tab => isPlayerTabActive(pathname, tab))?.key;
   useLayoutEffect(() => {
     const nav = navRef.current;
     if (!nav) return;

@@ -197,6 +197,38 @@ describe('Player booking write-path (BK-05, BK-07, BK-08)', () => {
     expect(byStatus.body.meta.total).toBe(1);
   });
 
+  it('searches all owned bookings before paging, with Vietnamese accents and literal text', async () => {
+    const first = await asPlayer('post', '/api/v1/bookings').send({ courtId, bookingDate: BOOKING_DATE, startTime: '10:00', durationMinutes: 60 });
+    const second = await asPlayer('post', '/api/v1/bookings').send({ courtId, bookingDate: BOOKING_DATE, startTime: '12:00', durationMinutes: 60 });
+    const outsider = await asPlayer('post', '/api/v1/bookings', otherPlayerId).send({ courtId, bookingDate: BOOKING_DATE, startTime: '14:00', durationMinutes: 60 });
+    expect([first.status, second.status, outsider.status]).toEqual([201, 201, 201]);
+    const read = (q: string, page = 1) => asPlayer('get', '/api/v1/bookings/my-bookings').query({ q, page, limit: 1, timeScope: 'UPCOMING' });
+    const pageOne = await read('  PHUC THINH  '); const pageTwo = await read('phúc thịnh', 2);
+    expect(pageOne.status).toBe(200); expect(pageTwo.status).toBe(200);
+    expect(pageOne.body.meta).toMatchObject({ total: 2, totalPages: 2, limit: 1 });
+    expect(new Set([pageOne.body.data[0].id, pageTwo.body.data[0].id])).toEqual(new Set([first.body.data.id, second.body.data.id]));
+    const code = await read(first.body.data.bookingCode);
+    expect(code.body.meta.total).toBe(1); expect(code.body.data[0].id).toBe(first.body.data.id);
+    for (const q of ['tan thuan dong', BOOKING_DATE.split('-').reverse().join('/'), 'huynh tan phat']) {
+      expect((await read(q)).body.meta.total).toBe(2);
+    }
+    expect((await read('12:00')).body.data[0].id).toBe(second.body.data.id);
+    for (const q of ['%', '_', "' OR 1=1 --", 'khong co san nay']) expect((await read(q)).body.meta.total).toBe(0);
+    expect((await read('  ')).body.meta.total).toBe(2);
+    const past = await asPlayer('get', '/api/v1/bookings/my-bookings').query({ q: 'phuc thinh', timeScope: 'PAST' });
+    const confirmed = await asPlayer('get', '/api/v1/bookings/my-bookings').query({ q: 'phuc thinh', status: 'CONFIRMED' });
+    expect(past.body.meta.total).toBe(0); expect(confirmed.body.meta.total).toBe(0);
+    const other = await asPlayer('get', '/api/v1/bookings/my-bookings', otherPlayerId).query({ q: 'phuc thinh' });
+    expect(other.body.data.map((row: { id: number }) => row.id)).toEqual([outsider.body.data.id]);
+  });
+
+  it('validates booking search length and keeps the existing page limit', async () => {
+    for (const query of [{ q: 'x'.repeat(121) }, { limit: 100 }]) {
+      const response = await asPlayer('get', '/api/v1/bookings/my-bookings').query(query);
+      expect(response.status).toBe(400); expect(response.body.error.code).toBe('VALIDATION_FAILED');
+    }
+  });
+
   it('enforces owner-only detail access', async () => {
     const created = await asPlayer('post', '/api/v1/bookings').send({
       courtId,

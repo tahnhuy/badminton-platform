@@ -183,7 +183,7 @@ policy rejected cancellation.
 
 **Người dùng duyệt thiết kế ngày 10/12/2026; nền cấu trúc MM-32 đã triển khai, các dịch vụ thu/hoàn/nhận mới chưa hoàn thành.** Áp dụng duy nhất cho kèo phiên bản 2 tại [Matchmaking §25](../../matchmaking/matchmaking/tech-design.md#25-thiết-kế-lại-tìm-kèo--giai-đoạn-3-bản-nháp-10122026); cấu trúc sở hữu tại [schema §14](../../../architecture/database-schema.md#14-thay-đổi-dự-kiến-cho-tìm-kèo--bản-nháp-10122026). Quyết định người dùng C17–C43 thay rào thanh toán đặt sân đối với phí tham gia mới, không đổi chính sách tiền đặt sân/giải hoặc nguồn nạp/rút.
 
-- Thu khi chủ chốt là thu độc lập từng người. Mỗi lần trừ ví và ghi thành công cùng giao dịch dữ liệu; người thiếu ví được báo cùng chủ, vẫn giữ suất. Một người lỗi không hoàn tác người khác, không tự trừ lại khi vừa nạp ví.
+- **Yêu cầu người dùng 12/12/2026, thay quy tắc tự thu trước đây:** chốt chỉ gửi thông báo, không tạo thu ví. Người chơi tự xác nhận endpoint payments với số tiền/phiên bản và mã chống lặp; chỉ chính họ có quyền trừ ví của mình. Worker ngừng CHARGE cũ còn chờ, chỉ thực hiện hoàn. Mỗi lần trừ ví và ghi thành công cùng giao dịch dữ liệu; ví thiếu báo cả hai bên, giữ suất, không tự thu lại khi nạp. Xem Matchmaking PRD §16.19 / Tech Design §25.22.
 - `WalletService.debit` dùng `PAYMENT`, hoàn dùng `REFUND`, tham chiếu `MATCHMAKING_FEE` và mã thao tác tiền. Khóa chống lặp bút toán lấy từ thao tác nghiệp vụ, không chỉ từ mã do trình duyệt gửi. Số tiền mới là đồng nguyên; giữ phần thập phân của dữ liệu cũ.
 - Khoản đã trừ chưa cộng vào ví chủ. Không chỉ giữ số dư người trả rồi báo đã trừ; không tạo ví phụ, cũng không cộng chủ trước rồi dùng khoản giữ để giả chưa nhận. Số đang giữ được đối chiếu từ thu, hoàn và chuyển thu nhập, không là tài khoản được chi tiêu riêng.
 - Chủ bấm nhận sau giờ kết thúc, buổi không hủy và đã quyết toán nếu dùng chia thực tế mới cộng phần đủ điều kiện bằng `MATCHMAKING_EARNING` dự kiến bổ sung. Không tự chuyển, không chuyển phần phải hoàn hoặc đã nhận. Đây là thu nhập vào ví, không đi qua quy trình duyệt rút tiền ngân hàng.
@@ -195,3 +195,5 @@ policy rejected cancellation.
 - Bổ sung kiểm tra thứ tự khóa và các phép thử đồng thời thu/xác nhận ngoài, loại/hủy, hoàn/nhận; tái sử dụng giao dịch và khóa tài khoản của Ví. Chưa chứng minh an toàn chỉ bằng tài liệu hoặc kết quả bản mẫu.
 
 Không có thao tác tiền thật trong lần cập nhật này. Các phần nghiệp vụ trước đây ghi không bao gồm chia chi phí không loại bỏ phạm vi mới đã được người dùng xác nhận; phần mới được đánh dấu riêng và phải đồng bộ với mã khi triển khai.
+
+Đường đặt sân WALLET_SPLIT cũ ngừng tạo giữ sân/thanh toán và ngừng nhắc nạp ví từ 12/12/2026 theo yêu cầu không tự thu ví người chơi. Giữ đọc/phát lại giao dịch hoàn tất và hoàn đúng nguồn cũ; không sửa chính sách thanh toán sân thông thường hoặc giải đấu.

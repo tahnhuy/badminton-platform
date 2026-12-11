@@ -10,7 +10,13 @@
 
 - Gallery trang chi tiết cơ sở: **DONE**, áp dụng mẫu đã được người dùng duyệt; nền trắng, ảnh trái/thông tin phải và khung 16:10 nhỏ. Giữ nghiệp vụ và data layer; lint/build PASS, 37 E2E PASS và backend thật 390/1280 px đã kiểm tra. Xem [phạm vi và kiểm chứng](reviews/facility-gallery-layout.md). Không thuộc ủy quyền commit các đợt lịch sử; chưa commit.
 
+**Đợt riêng 12/12/2026 — Nền và banner trang sân:** DONE kỹ thuật (chờ đánh giá thẩm mỹ); người dùng yêu cầu nền xanh nhẹ như Tìm bạn chơi. Dùng chung DiscoverySurface và banner minh họa sân/lưới/ánh đèn riêng theo yêu cầu bổ sung, giữ chức năng. 38 ca tìm sân + 29 ca tìm bạn chơi, build/lint/check:ui 371 tệp đạt; API local thật ở bốn kích thước đã xem. Chỉ local, chưa push. [Review/phạm vi](reviews/courts-discovery-background.md).
+
 ## 1. Trạng thái hiện tại
+
+**Đợt nghiệp vụ riêng 12/12/2026 — người chơi chủ động trả phí: DONE.** 60 ca backend, 111 ca trình duyệt (gồm 2 ca API thật trên DB tách biệt), build/lint/check:ui 371 tệp đạt. Người dùng đã yêu cầu sửa cơ chế, không thuộc ủy quyền UI-only lịch sử. Bỏ tự thu ở close/worker và đường trừ ví nhóm cũ; đổi lời hướng dẫn, thông báo và nhãn Chờ thanh toán; giữ xác nhận trả ví có số tiền. Xóa callback/client/types cũ không còn consumer, không thêm CSS/thư viện/schema. Phạm vi, kiểm chứng và bàn giao tại [kế hoạch 23 §36](../../../plans/23_thiet-ke-lai-tim-keo.md#36-chốt-danh-sách-tách-khỏi-thanh-toán--12122026) và [review luồng](../../../plans/23_review-luong-tuyen-nguoi-choi.md). Không thay trạng thái các đợt UI cũ; chỉ local, chưa push.
+
+**Đợt riêng 12/12/2026 — Tìm kèo:** DONE kỹ thuật sau sửa theo ảnh tham khảo mới (chờ người dùng đánh giá thẩm mỹ) theo [kế hoạch làm đẹp](../../../plans/23_ke-hoach-lam-dep-trang-tim-keo.md), [review trước sửa](reviews/matchmaking-discovery-visual.md). Đã làm phần đầu trang/bộ lọc/thẻ riêng/ảnh/khung chờ; sau phản hồi thay minh họa một người chơi bán hiện thực, bỏ bộ lọc chồng lấn và cân lại khung rỗng. 103/103 ca giao diện mô phỏng, build/lint/check:ui 369 tệp đạt; API thật chỉ đọc, xem 390/768/1280/1800px. Không lấy kết quả kỹ thuật làm sự chấp nhận thiết kế của người dùng. Phản hồi tiếp theo đã nối nền xanh nhạt xuyên suốt, làm mềm mép ảnh và chuyển tiếp footer; 29 ca danh sách + 4 ca hero, build/lint và API local thật đạt. Theo yêu cầu tiếp theo, Hình thức thu trong form đã hiện trực tiếp thay mục bấm mở; 3 ca tạo/chọn phí, build/lint và API local thật 390/1280px đạt. Cơ chế tự thu được xử lý trong đợt nghiệp vụ được yêu cầu riêng bên dưới. Chỉ local, commit từng giai đoạn, chưa push; không thay trạng thái các đợt lịch sử.
 
 Có **29 mục**: **29 DONE** (D24 theo yêu cầu riêng của người dùng 27/11, chưa commit). Đây là số đợt, không phải số màn hình hay tỷ lệ hoàn thiện sản phẩm.
 
@@ -47,6 +53,10 @@ Có **29 mục**: **29 DONE** (D24 theo yêu cầu riêng của người dùng 2
 | D24 | DONE | Bố cục lại khu Chủ sân: chọn cơ sở ở header, tab/drawer, lịch có toolbar; E2E mô phỏng khu Owner PASS + dev chỉ đọc; chưa commit; [bàn giao](reviews/D24-owner-layout.md) |
 
 Trạng thái hiện tại: `NOT_STARTED` → `UX_REVIEW` → `IN_PROGRESS` → `DONE` sau kiểm chứng/tài liệu/commit. `AWAITING_DIRECTION`/`BLOCKED` chỉ khi có quyết định hoặc blocker cần người dùng. `DONE` trong chế độ thực hiện tuần tự là hoàn tất kỹ thuật theo ủy quyền; không giả nhận đã có review thủ công từng đợt. Người dùng review tổng hợp cuối cùng.
+
+Đợt tinh gọn Tìm kèo ngày 11/12/2026 đã kiểm chứng local: 40 ca backend, 68 ca trình duyệt, build/lint đạt; được người dùng duyệt riêng cả UI và nghiệp vụ (mặc định thu trực tiếp, ngừng phụ thu); phạm vi, rà soát và bằng chứng ở [kế hoạch 23 §25](../../../plans/23_thiet-ke-lai-tim-keo.md#25-tinh-gọn-đăngtìm-người-bỏ-phụ-thu-cố-định--11122026). Không coi các thay đổi nghiệp vụ này là chỉnh giao diện thuần túy của D10/D11.
+
+Bộ lọc Tìm bạn chơi được người dùng chọn A ngày 11/12: bỏ khung chip/nút tìm trùng, tự áp dụng khu vực/trình độ, một nút xóa điều kiện tùy chọn và tải lại có phản hồi. Đã kiểm chứng 390/1280px, 70 ca mô phỏng qua các lượt, API local thật và build/lint; phạm vi và giới hạn ở [kế hoạch 23 §27](../../../plans/23_thiet-ke-lai-tim-keo.md#27-thu-gọn-bộ-lọc-theo-phản-hồi--11122026).
 
 ## 2. Cách thực hiện — chốt 19/11/2026
 

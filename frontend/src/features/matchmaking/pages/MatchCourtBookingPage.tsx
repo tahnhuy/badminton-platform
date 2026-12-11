@@ -8,7 +8,7 @@ import { formatCurrency, formatDisplayDate, formatDuration, formatTimeRange } fr
 import { StateBlock } from '../../matchmaking/components/StateBlocks';
 import { usePollingResource } from '../hooks/usePollingResource';
 import { matchmakingService } from '../services/matchmakingService';
-import type { MatchBookingPreview, MatchDetail } from '../types/matchmaking';
+import type { MatchDetail } from '../types/matchmaking';
 import { MatchSplitBookingConfirm } from '../components/match-detail/MatchSplitBookingConfirm';
 
 interface CourtOption {
@@ -85,81 +85,8 @@ export function MatchCourtBookingPage() {
   const { courts, meta, status: courtStatus, error: courtError, reload } = useCourts(match, city, ward, page);
 
   const [selected, setSelected] = useState<CourtOption | null>(null);
-  const [preview, setPreview] = useState<MatchBookingPreview | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [reminding, setReminding] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const previewRequestRef = useRef(0);
-
   const bookingWindow = match?.bookingWindow ?? null;
   const canBook = Boolean(match && match.status === 'PENDING_COURT' && match.isOwner && bookingWindow);
-
-  const openPreview = useCallback(async (court: CourtOption) => {
-    const requestId = ++previewRequestRef.current;
-    setSelected(court);
-    setPreview(null);
-    setPreviewError(null);
-    setNotice(null);
-    setPreviewLoading(true);
-    try {
-      const data = await matchmakingService.getBookingPreview(matchId, court.id);
-      if (previewRequestRef.current !== requestId) return;
-      setPreview(data);
-    } catch (err) {
-      if (previewRequestRef.current !== requestId) return;
-      setPreviewError(err instanceof ApiError ? err.message : 'Không thể kiểm tra khung giờ.');
-    } finally {
-      if (previewRequestRef.current === requestId) setPreviewLoading(false);
-    }
-  }, [matchId]);
-
-  const confirmBooking = async () => {
-    if (!selected || !preview || submitting) return;
-    setSubmitting(true);
-    setPreviewError(null);
-    setNotice(null);
-    try {
-      await matchmakingService.createSplitBooking(matchId, selected.id);
-      navigate(`/matchmaking/matches/${matchId}`, { replace: true });
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setPreviewError(err.message);
-        if (err.code === 'MATCH_SPLIT_INSUFFICIENT_WALLET') {
-          // Re-read the authoritative wallet state so the blocked list is fresh.
-          try {
-            setPreview(await matchmakingService.getBookingPreview(matchId, selected.id));
-          } catch {
-            // Keep the original error visible.
-          }
-        }
-      } else {
-        setPreviewError('Không thể đặt sân. Vui lòng thử lại.');
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const remind = async (playerIds?: number[]) => {
-    if (!selected || reminding) return;
-    setReminding(true);
-    setNotice(null);
-    setPreviewError(null);
-    try {
-      const result = await matchmakingService.remindTopup(matchId, selected.id, playerIds);
-      setNotice(result.sent > 0
-        ? `Đã gửi nhắc nạp ví cho ${result.sent} thành viên.`
-        : result.skipped > 0
-          ? 'Các thành viên này đã được nhắc nạp ví hôm nay.'
-          : 'Không có thành viên phù hợp để gửi nhắc.');
-    } catch (err) {
-      setPreviewError(err instanceof ApiError ? err.message : 'Không thể gửi nhắc nạp ví.');
-    } finally {
-      setReminding(false);
-    }
-  };
 
   const summaryWindow = useMemo(() => {
     if (!bookingWindow) return null;
@@ -226,7 +153,7 @@ export function MatchCourtBookingPage() {
           <p className="match-muted text-xs leading-5 text-muted-foreground">{court.name}</p>
           <p className="match-muted text-xs leading-5 text-muted-foreground mt-1.5" >{[court.facility.address, court.facility.ward, court.facility.district, court.facility.city].filter(Boolean).join(', ')}</p>
           <p className="mt-2 font-bold">{court.priceFrom === null ? 'Chưa có giá' : `${formatCurrency(court.priceFrom)} /giờ`}</p>
-          <button className="match-button inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 py-3 text-center text-sm font-semibold disabled:opacity-50 match-button-primary border-primary bg-primary text-primary-foreground hover:bg-primary/90 w-full mt-3.5"  onClick={() => void openPreview(court)}>Chọn sân này</button>
+          <button className="match-button inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 py-3 text-center text-sm font-semibold disabled:opacity-50 match-button-primary border-primary bg-primary text-primary-foreground hover:bg-primary/90 w-full mt-3.5"  onClick={() => setSelected(court)}>Chọn sân này</button>
         </article>)}
       </div>}
       {meta && meta.totalPages > 1 && <div className="flex gap-2.5 justify-center mt-4">
@@ -236,20 +163,9 @@ export function MatchCourtBookingPage() {
       </div>}
     </section>
 
-    {notice && <div className="match-note my-4 rounded-lg bg-muted p-3.5 text-xs leading-5 text-muted-foreground" role="status">{notice}</div>}
-
     {selected && <MatchSplitBookingConfirm
-      matchId={matchId}
       courtName={`${selected.facility.name} · ${selected.name}`}
-      preview={preview}
-      loading={previewLoading}
-      error={previewError}
-      submitting={submitting}
-      reminding={reminding}
-      onClose={() => { if (!submitting) setSelected(null); }}
-      onConfirm={() => void confirmBooking()}
-      onRemind={(playerIds) => void remind(playerIds)}
-      onRefresh={() => void openPreview(selected)}
+      onClose={() => setSelected(null)}
     />}
   </section>;
 }

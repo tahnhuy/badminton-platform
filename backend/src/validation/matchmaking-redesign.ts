@@ -50,8 +50,15 @@ export const recruitmentV2DraftSchema = z.object({
 });
 
 export function parseRecruitmentV2(value: unknown): NormalizedRecruitmentV2 {
-  return recruitmentV2DraftSchema.parse(value);
+  return recruitmentV2CreateSchema.parse(value);
 }
+
+/** The shared draft still validates historical surcharge terms when editing old rows. */
+export const recruitmentV2CreateSchema = recruitmentV2DraftSchema.superRefine((value, ctx) => {
+  if (BigInt(value.surchargeMax ?? '0') > 0n || value.surchargeCondition) {
+    ctx.addIssue({ code: 'custom', path: ['surchargeMax'], message: 'Phí cố định chỉ dùng mức chung đã công bố, không hỗ trợ phụ thu' });
+  }
+});
 
 export const recruitmentV2PatchSchema = z.object({
   modelVersion: z.literal(2), expectedVersion: z.number().int().positive(),

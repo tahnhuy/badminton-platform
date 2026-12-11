@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 process.env.E2E_API_ORIGIN = 'http://localhost:3195';
 process.env.E2E_WEB_ORIGIN = 'http://localhost:5195';
 export default defineConfig({
-  testDir: './e2e', testMatch: ['matchmaking-redesign.spec.ts', 'matchmaking-list-ui.spec.ts', 'matchmaking-detail-ui.spec.ts', 'social.spec.ts'], workers: 1, fullyParallel: false,
+  testDir: './e2e', testMatch: ['matchmaking-redesign.spec.ts', 'matchmaking-list-ui.spec.ts', 'matchmaking-detail-ui.spec.ts', 'matchmaking-split-booking.spec.ts', 'social.spec.ts'], workers: 1, fullyParallel: false,
   timeout: 60000, reporter: 'list', outputDir: '../.local-artifacts/playwright-matchmaking',
   use: { baseURL: 'http://localhost:5195', ...devices['Desktop Chrome'], channel: 'chrome', trace: 'retain-on-failure' },
   webServer: [

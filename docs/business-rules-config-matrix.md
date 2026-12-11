@@ -2,6 +2,8 @@
 
 ## Quy tắc đích của Tìm kèo mới — xác nhận 10/12/2026
 
+**Bổ sung người dùng duyệt 11/12/2026 — [PRD §16.12](features/matchmaking/matchmaking/prd.md#1612-tinh-gọn-đăng-và-tìm-người--người-dùng-duyệt-11122026):** form tạo mặc định tự thu trực tiếp, vẫn cho chủ động chọn ví. Bỏ tạo/sửa/xác nhận phụ thu cố định ở cả bài mới và cũ; giữ điều khoản lịch sử, số cuối và giao dịch đã phát sinh, không tính lại hoặc xóa. Chia thực tế vẫn quyết toán thiếu/thừa. Quy tắc này thay phần phụ thu cố định được công bố/xác nhận thêm ở các mục lịch sử bên dưới.
+
 Thiết kế đã được người dùng duyệt để triển khai ngày 10/12/2026; MM-32 đã nâng cấu trúc test/dev giữ dữ liệu cũ. Chưa hoàn thành các luồng nghiệp vụ/giao diện mới. Quy tắc chi tiết sở hữu tại [PRD §16](features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), quyết định C1–C43 của kế hoạch 23. Các quy tắc cũ về đủ người/thiếu sân/hủy theo đặt sân/khóa mọi thành viên theo tiền sân và chia tiền sân trừ ví cả nhóm bên dưới không được áp lại cho phiên bản mới.
 
 | Nhóm | Quy tắc đã xác nhận cho đích mới |
@@ -9,7 +11,7 @@ Thiết kế đã được người dùng duyệt để triển khai ngày 10/12
 | Tuyển/chốt | Tuyển thêm N, không tính chủ; không bắt loại đơn/đôi/giao lưu hoặc số người tối thiểu để chốt; chờ duyệt/mời không giữ suất; giữ giới hạn số tuyển và kiểm tra trùng lịch |
 | Sửa | Khóa lịch/tỉnh/giá chung/cách thu bài từ lần nhận đầu, không mở lại chỉ vì người đó rời; số tuyển đổi trước giờ nhưng không dưới số giữ, không tự sửa mẫu số chia |
 | Sân | Tỉnh bắt buộc/phường tùy chọn; chi tiết sân cập nhật tùy chọn, không tự hủy hoặc chặn bắt đầu/kết thúc/nhận. Lịch đã đặt bị hủy vẫn giữ kèo và lịch sử, tiền sân xử lý riêng |
-| Thu | Một mức phí chung hoặc chia thực tế; ví/trực tiếp độc lập nguồn sân. Ví thu riêng từng người khi chốt, lỗi báo hai bên, không tự loại hoặc tự trừ lại khi nạp ví; chủ có thể xác nhận thu trực tiếp |
+| Thu | Một mức phí chung hoặc chia thực tế; ví/trực tiếp độc lập nguồn sân. Chốt chỉ báo danh sách; người chơi tự xác nhận trả ví, không tự thu trong bất kỳ trường hợp nào (PRD §16.19, yêu cầu 12/12/2026). Lỗi báo hai bên, không tự loại hoặc thu lại khi nạp ví; chủ có thể xác nhận thu trực tiếp |
 | Rút/loại | Trả phí ví hoặc được chủ xác nhận thu ngoài khóa tự rút; chủ được loại trước giờ kèm hoàn đủ đúng nguồn. Trả suất ngay và theo dõi hoàn riêng, không tự mở tuyển bù |
 | Tuyển bù | Cùng buổi, người cũ giữ mốc chốt và tiền cũ. Người mới chưa chốt bổ sung khi đến giờ vẫn ở trong buổi, không tự thu; người chơi chủ động trả hoặc chủ xác nhận thu ngoài |
 | Chia thực tế | Chủ tổng hợp sân/cầu/khoản khác và số người do chủ khai, có thể gồm chủ/người ngoài; thu trước tùy chọn. Ứng hộ giữa bạn bè tự đối trừ bên ngoài; không thêm tính hoàn ứng nhiều người |

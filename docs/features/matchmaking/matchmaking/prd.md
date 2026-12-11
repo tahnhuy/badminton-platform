@@ -670,3 +670,50 @@ Thanh thời điểm và bộ chọn ví dụ/trạng thái là điều khiển 
 C46 thay phần hạn chế đổi sân của C36 đối với buổi v2: cho chủ đổi sân trước giờ chơi, trong cùng tỉnh/thành, giữ lịch và phí đã khóa, báo cho người đã được nhận. Sân mới ngoài hệ thống không cần chứng minh đặt sân; lịch trên hệ thống vẫn phải đúng chủ/đã trả/khớp lịch và tỉnh. Giữ lịch sử liên kết sân cũ, không tự hủy lịch đó.
 
 R01: người đăng ký hoặc nhận lời phải thấy khoản thu trước dự kiến mỗi người và đồng ý đúng mức/phiên bản trước khi được xem là cho phép tự thu khi chốt. Người chưa xác nhận khoản thu trước vẫn đăng ký được, nhưng phải chủ động thanh toán sau; chủ duyệt không được ghi đè báo giá đã chụp tại lúc xin. R03: cả tạo và sửa phải từ chối ngày không tồn tại, không chuẩn hóa thành ngày khác.
+
+### 16.12. Tinh gọn đăng và tìm người — người dùng duyệt 11/12/2026
+
+Mục tiêu chính là thay bài tuyển bằng văn bản bằng thông tin có cấu trúc để tìm đúng lịch, khu vực, trình độ, số người và chi phí. Form ưu tiên các thông tin này; lời nhắn/ảnh tùy chọn. Chi phí hỏi bằng hai lựa chọn dễ hiểu: đã có mức phí mỗi người, hoặc chia thực tế sau buổi; khoản thu trước chỉ mở khi chủ chọn dùng. Form tạo mới mặc định chủ tự thu trực tiếp; chủ có thể chủ động chọn thu qua ví. Không đổi cách thu của bài đã có, quyền tự trả ví hoặc quy tắc xác nhận trước khi tự thu.
+
+Người dùng chọn **B: bỏ chức năng phụ thu ở cả bài mới và bài cũ, giữ lịch sử đã phát sinh**. Phí cố định chỉ có mức chung đã công bố; không tạo/sửa điều khoản phụ thu hoặc xác nhận thêm phụ thu qua ứng dụng. Chi phí phát sinh khác do nhóm tự thỏa thuận bên ngoài. Không xóa điều khoản lịch sử, phần cuối đã quyết toán, giao dịch hoặc nghĩa vụ hoàn cũ; các khoản đã xác lập vẫn được thanh toán/hoàn theo lịch sử. Chia thực tế vẫn có đối chiếu thiếu/thừa và thu trước tùy chọn như trước. Mục này thay các mô tả phụ thu cố định còn hoạt động ở §16.3/§16.5/§16.9 và các quyết định cũ tương ứng.
+
+Thẻ khám phá ưu tiên lịch, sân/khu vực, trình độ, suất còn tuyển và giá; thông tin thu tiền nằm ở phần phụ. Chi tiết ưu tiên xin/duyệt/mời/chốt và quản lý người, có khu chi phí riêng truy cập rõ ràng; không che thông tin phí tại bước đồng ý tham gia. Giữ bộ lọc hiện hành, chưa thêm lọc theo giá vì giá cố định và khoản thu trước thực tế mang ý nghĩa khác nhau. Giữ rút/loại/hoàn/tuyển bổ sung và tiến trình không phụ thuộc sân.
+
+
+### 16.13. Bộ lọc gọn, tự áp dụng — người dùng chọn A 11/12/2026
+
+Chọn khu vực/trình độ tự cập nhật kết quả; ngày giờ và các lựa chọn khác được xác nhận bằng Áp dụng trong hộp chọn. Bỏ nút Tìm kèo, khung Đang lọc và dòng hướng dẫn dài. Chỉ có một nút Xóa bộ lọc bên số kết quả khi đã chọn điều kiện khác mặc định; trả về còn chỗ, bỏ điều kiện tùy chọn và về trang đầu, giữ cách sắp xếp đang chọn. Mặc định còn chỗ vẫn được thể hiện bằng số “buổi còn tuyển” và ô chọn trong hộp lọc.
+
+Tải lại danh sách giữ nguyên điều kiện/sắp xếp/trang, gửi lại yêu cầu hiện hành và có trạng thái đang tải, khóa nút lúc chờ. Thành công không bắt buộc thay đổi số kết quả; thất bại báo lỗi và cho thử lại. Đóng hộp ngày giờ bằng Hủy/Esc không áp dụng nội dung chưa xác nhận khi đổi khu vực/trình độ sau đó. Giữ quy tắc lọc, quyền xem, phân trang và bộ API hiện có.
+
+### 16.14. Chọn lịch sân bằng tìm kiếm và cuộn — người dùng yêu cầu 11/12/2026
+
+Trong form tạo và cập nhật sân, mở ô chọn mới tải lịch; cuộn gần cuối tự tải tiếp, không có nút chuyển trang hoặc Tải thêm. Cho nhập tên sân, mã đặt sân, địa chỉ, ngày hoặc giờ để tìm trên toàn bộ lịch cá nhân đủ điều kiện, hỗ trợ tiếng Việt có/không dấu. Không yêu cầu cuộn qua mọi lịch trước khi tìm. Gõ tìm không tự thay lịch đã chọn hoặc thông tin tự điền; chỉ bấm/chọn bằng bàn phím mới đổi lịch. Phân biệt đang tải, không có lịch, không khớp từ khóa và lỗi có thể thử lại. Giữ quyền sở hữu, trạng thái/thời gian và quy tắc liên kết sân hiện hành; không đổi phí tham gia.
+
+### 16.15. Giờ chơi có bộ chọn và định dạng nhập — người dùng yêu cầu 11/12/2026
+
+Giờ bắt đầu/kết thúc trong form tạo và giờ bắt đầu trong form sửa có bộ chọn giờ/phút 24 tiếng. Người dùng vẫn gõ/dán được, tự chèn dấu hai chấm (`1900` → `19:00`, `9:30` → `09:30`); giá trị thiếu hoặc sai không được gửi và không bị âm thầm đổi sang giờ khác. Chọn được mọi phút 00–59, không ép bước giờ mới. Giữ quy tắc qua ngày và giá trị kết thúc 24:00 hiện hành; lịch lấy từ đặt sân hoặc bị khóa tiếp tục không sửa được. Giữ thời lượng bằng phút ở form sửa và quy tắc phí hiện có.
+
+### 16.16. Địa điểm chơi không cần chọn loại sân — người dùng duyệt 12/12/2026
+
+Bỏ ô chọn ba loại sân trong form tạo và Cập nhật sân. Mặc định người đăng chọn khu vực và có một ô Tên sân hoặc địa chỉ (nếu có); để trống vẫn đăng được khi đã có khu vực. Nút Chọn sân đã đặt trên hệ thống mở trực tiếp danh sách tìm kiếm/cuộn tự tải. Đóng danh sách khi chưa chọn không đổi dữ liệu hoặc khóa trường.
+
+Chọn một lịch trong form tạo mới tự điền ngày/giờ/khu vực từ sân và hiện thẻ tên sân, địa chỉ, lịch, khu vực, thao tác Đổi lịch/Bỏ liên kết. Chỉ khi có liên kết mới khóa lịch và dùng khu vực từ sân. Bỏ liên kết không hủy đặt sân, giữ ngày giờ/khu vực đang có và nội dung nhập tay trước đó để chỉnh tiếp. Phí tham gia vẫn riêng. Cập nhật sân giữ quyền/phiên bản, lịch/khu vực hiện hành và các điều kiện của lịch sân; không mở thêm quyền đổi lịch hoặc khu vực. Lịch cũ và thông tin tên/địa chỉ cũ được giữ khi không sửa.
+
+### 16.17. Làm đẹp trang danh sách — người dùng cho triển khai 12/12/2026
+
+Theo kế hoạch làm đẹp từ ảnh tham khảo và phản hồi sửa 12/12/2026: toàn trang danh sách dùng một nền xanh nhạt liền mạch từ giới thiệu qua bộ lọc đến kết quả, ảnh mờ dần để không có mép cắt banner; các thẻ giữ nền trắng dễ đọc. Phần đầu trang dùng một người chơi minh họa bán hiện thực đang vung vợt, hòa vào nền xanh/lưới sân (bỏ biểu tượng vòng tròn và ảnh hai người bị từ chối); bộ lọc nằm riêng bên dưới, không chồng lên hình, giữ Tìm bạn chơi/Tìm đồng đội/Kèo của tôi; bộ lọc và hàng kết quả gọn, giữ cách áp dụng/URL hiện tại. Thẻ danh sách riêng ưu tiên ảnh bài, tên/lịch/địa điểm/trình/số tuyển, giá và hành động theo quyền; máy tính dạng ngang, điện thoại xuống dòng. Không ảnh thì dùng minh họa biểu tượng, không giả ảnh sân; trạng thái tải/rỗng/lỗi và giảm chuyển động được xử lý. Không thêm số liệu, bộ lọc đơn/đôi, gợi ý, tuyển gấp, lịch thống kê hoặc tham gia nhanh từ ảnh mẫu. Trang chi tiết và nghiệp vụ giữ nguyên.
+
+**Ghi nhận tại thời điểm làm UI (đã được thay bằng yêu cầu triển khai §16.19):** người dùng không muốn hệ thống tự trừ ví; đã yêu cầu ưu tiên UI rồi mới sửa phần đó. Cơ chế thu hiện hành chưa được thay trong đợt này. Quy trình thay thế và tác động tới các khoản đang chờ cần được đặc tả riêng trước khi triển khai; không coi UI mới là đã bỏ tự thu.
+
+### 16.18. Hiện sẵn hình thức thu trong form — yêu cầu người dùng 12/12/2026
+
+Trong Chi phí buổi chơi, luôn hiện ô Hình thức thu và phần giải thích đi kèm, không đặt sau mục Thu tiền phải bấm mở. Giữ mặc định tự thu trực tiếp, lựa chọn ví, cách tính phí và các quy tắc hiện hành. Yêu cầu tại bước này chỉ đổi trình bày. Cơ chế tự thu sau đó được bỏ theo yêu cầu nghiệp vụ §16.19.
+
+### 16.19. Người chơi chủ động thanh toán — người dùng yêu cầu 12/12/2026
+
+Yêu cầu này thay mọi quyền tự thu ví trong luồng tìm người chơi ở các mục trước. Chốt danh sách, nhận lời, duyệt tham gia, đến giờ chơi và tác vụ nền không được trừ ví người tham gia, kể cả đã xác nhận mức phí khi đăng ký. Chốt danh sách gửi thông báo cho người được nhận để xem trạng thái và chủ động mở Chi phí buổi chơi; người đang chờ chỉ nhận thông báo yêu cầu đã đóng. Không thêm hạn trả tiền, tự loại người hoặc buộc trả mới được đi đánh.
+
+Người chơi bấm Thanh toán bằng ví, xem số tiền và xác nhận thì hệ thống mới trừ ví của chính họ. Giữ kiểm tra quyền, phiên bản, số còn phải trả và chống thanh toán lặp. Áp dụng cả phí cố định, thu trước/chia thực tế, tuyển bổ sung và bài cũ. Thu trực tiếp do chủ ghi nhận như hiện tại; bài thu trực tiếp vẫn cho người chơi chủ động trả ví. Chốt không phải xác nhận thanh toán.
+
+Lệnh thu ví cũ còn chờ bị ngừng xử lý, không được chạy tiếp sau cập nhật. Giao dịch đã hoàn tất và lịch sử được giữ; hoàn phí theo nguồn và chủ nhận tiền sau buổi giữ quy tắc hiện hành. Đường đặt sân chia ví cả nhóm cũ cũng ngừng tạo thanh toán mới; chủ đặt sân bằng tài khoản của mình theo luồng đặt sân thông thường. Không thay thanh toán sân/giải đấu do chính người trả xác nhận.

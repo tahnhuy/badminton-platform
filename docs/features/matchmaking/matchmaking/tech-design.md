@@ -1877,3 +1877,59 @@ DTO công khai v2 thêm `fees.precollectAmount` (chuỗi đồng nguyên hoặc 
 C46 cho đổi sân trước giờ trong tỉnh hiện tại, giữ nguyên lịch/phí, giữ liên kết cũ, thông báo mỗi thành viên theo phiên bản cập nhật; việc hủy booking cũ riêng. Tạo/sửa dùng cùng kiểm tra ngày thực, giữ múi giờ Việt Nam và buổi qua ngày. Hai cấu hình 60 phút/3 buổi giữ nguyên.
 
 Làm rõ dấu `precollect_consent_at`: ghi nhận quyền tự thu ví trước buổi theo điều kiện còn hiệu lực, áp dụng cả phí chung và khoản thu trước ACTUAL. Phí chung được xác nhận qua điều kiện công khai/phiên bản khi đăng ký; ACTUAL còn cần số tiền xác nhận tường minh. Chọn thu trực tiếp không cấp quyền tự thu ví. Khi chủ đổi lịch/tỉnh/điều khoản phí hoặc khoản ước tính trước nhận đầu, thu hồi dấu tự thu của các phần đã tạo nhưng giữ báo giá lịch sử; người chơi vẫn có thể chủ động thanh toán. Sửa số tuyển/trình/phường hoặc cập nhật sân tùy chọn không tự đổi điều khoản phí. Dữ liệu v2 cũ chưa có dấu không được suy thành quyền tự thu ở bất kỳ mô hình phí nào.
+
+### 25.13. Tinh gọn bài và ngừng tạo phụ thu — người dùng duyệt 11/12/2026
+
+Theo PRD §16.12: đổi mặc định form tạo thành `DIRECT`, vẫn gửi lựa chọn tường minh qua API; form sửa nạp và giữ cách thu hiện có. Phần tính thu trước, hình thức thu và quản lý chi phí được trình bày theo nhu cầu, giữ các endpoint/phiên bản/mã chống trùng hiện có. Thẻ ưu tiên lịch/sân/trình/suất/giá; bộ lọc và quyền xem không đổi.
+
+Giữ cột/DTO phụ thu để đọc dữ liệu lịch sử; không di trú, xóa hay chuẩn hóa lại hàng cũ. Tạo mới từ chối phụ thu dương hoặc điều kiện phụ thu, chấp nhận null/0 để tương thích bên gọi không khai khoản này. Sửa bài không được thêm/đổi điều khoản phụ thu; đọc và giữ nguyên điều khoản cũ khi sửa trường khác. Chuyển sang ACTUAL trước khi khóa điều khoản xóa các trường phí cố định theo hợp đồng ACTUAL sẵn có.
+
+Gỡ form khai/sửa/xác nhận phụ thu, không quảng bá phụ thu chưa xác lập trên thẻ. `canFinalize` chỉ dành ACTUAL. API quyết toán từ chối tạo quyết toán FIXED mới, kể cả bài cũ có trần phụ thu; các quyết toán FIXED đã ghi được phát lại đúng nội dung theo kiểm tra chống đổi lịch sử hiện có, không tạo nghĩa vụ mới. Giữ nguyên `finalAmount` và giao dịch đã phát sinh: không làm mất phần còn phải trả/hoàn hoặc tính lại theo phí gốc.
+
+Kiểm chứng: mặc định DIRECT, chủ động chọn WALLET; đăng ACTUAL không thu trước và có thu trước; chặn tạo/thêm/đổi/xác nhận phụ thu qua API; giữ nguyên khoản đã quyết toán, thanh toán và hoàn cũ; đồng ý mức thu, tranh chấp phiên bản và các luồng chốt/rút/loại không đổi. Kiểm tra trình duyệt 390/1280px và bộ phí trên DB kiểm thử tách biệt, không áp dụng nâng cấu trúc cho DB phát triển.
+
+
+### 25.14. Hợp đồng tương tác bộ lọc gọn — người dùng chọn A 11/12/2026
+
+Theo PRD §16.13: giữ debounce 400ms cho khu vực/trình độ và tham số URL/API hiện hành. Tách bản nháp ngày/giờ/ô chọn trong hộp thoại khỏi bản nháp điều kiện tự áp dụng; chỉ gộp vào điều kiện khi bấm Áp dụng. Hủy/Esc không thay điều kiện đã xác nhận. Kiểm tra ngày thực bằng helper ngày dùng chung. Xóa bộ lọc đặt `hasOpenSlots=true`, giữ `sort`, bỏ điều kiện khác và `page`; không render thao tác xóa cho trạng thái mặc định hoặc riêng đổi sắp xếp. Bỏ toàn bộ chip đang lọc, thay bằng giá trị trong ô chọn và phạm vi ở số kết quả.
+
+`useApiResource` bổ sung cờ `refreshing` dựa trên phiên gọi tải lại và phiên kết quả đã hoàn tất. Không đổi ý nghĩa `loading`, dữ liệu/lỗi, hủy yêu cầu, polling hoặc hàm `reload` của consumer khác. Trang khám phá dùng cờ để hiển thị tiến trình và chống bấm lặp nút Tải lại; lỗi lặp cùng nội dung vẫn kết thúc trạng thái chờ. Không đổi endpoint, DB, phụ thuộc hoặc cơ chế phân trang/quyền. Kiểm chứng chọn/xóa/lọc tự động, hủy/áp dụng lịch, tải lại cùng truy vấn, lỗi tải lại liên tiếp và bố cục 390/1280px.
+
+
+### 25.15. Sửa tải lịch sân của chủ — 11/12/2026
+
+Hai bộ chọn lịch trong form tạo và hộp cập nhật sân phải dùng đúng `GET /bookings/my-bookings`: `status=CONFIRMED`, `timeScope=UPCOMING`, `page`, `limit=50` (giới hạn tối đa API hiện hành). Bỏ yêu cầu limit=100 gây lỗi 400; không nới kiểm tra phía máy chủ. Hook tính năng dùng chung quản lý các trang, nối theo ID không trùng, tải thêm theo meta và thử lại đúng trang lỗi, giữ lựa chọn hiện có. Lịch đang gắn vẫn có nhãn trong hộp sửa dù chưa nằm trong trang đầu. Giữ tự điền lịch/tỉnh và điều kiện sở hữu/đã trả/khớp lịch ở backend; không đổi cách thu phí hoặc DB. Không coi lỗi tải danh sách là không có lịch. Kiểm chứng query limit thật, tự điền, trang sau, lỗi/thử lại và cả hai nơi chọn sân.
+
+### 25.16. Ô chọn lịch tìm kiếm và tải khi cuộn — người dùng yêu cầu 11/12/2026
+
+Thay nút tải thêm ở §25.15 bằng ô chọn có tìm kiếm và tự tải khi gần cuối danh sách. Chỉ bắt đầu tải khi mở ô; mỗi đợt tối đa 20 lịch, dừng theo meta. Gõ tìm kiếm gửi `q` sau 300ms, trở về trang đầu và hủy yêu cầu cũ; tìm trên API cả lịch chưa tải, không lọc riêng trang đang thấy. Giữ lịch đã chọn và dữ liệu lịch đó khi đổi từ khóa; không tự chọn kết quả, không tự đổi lịch/phí. Hiện chờ/rỗng/lỗi và cho thử lại đúng trang, không tự lặp khi lỗi. Component dùng chung ghép Popover/Input/Button hiện có, hỗ trợ bàn phím và cuộn; hai màn tạo/cập nhật dùng cùng bộ chọn. Không thêm phụ thuộc, migration hoặc thay quy tắc lịch đủ điều kiện. Hợp đồng tìm kiếm tại Booking §9.4.
+
+### 25.17. Nhập/chọn giờ thống nhất — 11/12/2026
+
+Theo PRD §16.15, `TimeField` dùng chung ghép Input/Popover/Select; giờ 00–23, phút 00–59, riêng ô kết thúc nhận 24:00. Bản nháp trong hộp chọn chỉ áp dụng khi bấm Chọn giờ, Esc/đóng bỏ bản nháp. Nhập số tự chèn `:`, giờ một chữ số trước dấu `:` được thêm số 0; giữ giá trị thiếu/sai để báo lỗi, không clamp hoặc tự điền giờ/phút còn thiếu. Khi chọn giờ 24 chỉ nhận phút 00. Giữ validation tạo/sửa và phép tính thời lượng/qua ngày hiện có, giữ khóa lịch. Kiểm tra gõ/chọn/dán, sửa/xóa tại caret, lỗi không gửi request, 24:00/qua ngày, bàn phím, tự điền sân và 390/1280px. Không đổi backend/DB hoặc thêm phụ thuộc.
+
+### 25.18. Suy ra thông tin sân từ nội dung — người dùng duyệt 12/12/2026
+
+Theo PRD §16.16, frontend bỏ lựa chọn nguồn sân nhưng giữ hợp đồng `court` hiện có: có bookingId → BOOKING; không có liên kết và có địa điểm nhập tay → EXTERNAL (address chứa nội dung, name null); trống → NONE. Một component tính năng dùng chung hiển thị bộ chọn trực tiếp/thẻ liên kết/ô địa điểm. Giữ tìm kiếm trên server, hủy yêu cầu và cuộn tự tải 20 lịch/lượt; không thêm lớp chọn trước khi mở danh sách.
+
+Form tạo ánh xạ tỉnh/phường qua danh mục chính thức (phường chỉ gán khi khớp trong tỉnh), đồng bộ cả khi danh mục về sau lịch sân; không đoán mã từ chữ hoặc giữ phường nhập tay khác sân. Thẻ hiển thị dữ liệu thật, không dùng địa chỉ nhập tay cũ thay địa chỉ sân liên kết. Bỏ liên kết giữ ngày/giờ/khu vực và bản nháp nhập tay, không gửi bookingId cũ. Hộp cập nhật chỉ gửi court theo endpoint cũ; với EXTERNAL lịch sử, hiển thị tên/địa chỉ chung nhưng giữ nguyên hai trường khi chưa sửa, kể cả tổng dài hơn giới hạn ô mới. Khi sửa mới áp dụng tối đa 200 ký tự của address. Không đổi validation phía máy chủ, DB, phí hoặc lịch sử liên kết.
+
+### 25.19. Tab của chi tiết bài tìm người chơi — người dùng yêu cầu 12/12/2026
+
+Bỏ quy tắc mọi `/posts/` đều thuộc Cộng đồng. PostDetail dùng `type` của response hiện có, gửi lên Player outlet context kèm pathname. PlayerLayout chỉ dùng ngữ cảnh khớp đường dẫn hiện tại và tính chung tab cho header/thanh dưới điện thoại: MATCH_FINDING → Tìm đối thủ; loại bài khác giữ Cộng đồng. Khi chưa có dữ liệu hoặc lỗi thì chưa đánh dấu loại; cleanup khi rời trang, không giữ nhầm tab bài cũ. Không phụ thuộc nơi mở link hoặc history state, không thêm request/API hay đổi URL. Kiểm tra mở trực tiếp, tải lại, điều hướng qua lại, chờ/lỗi, bài chia sẻ và 390/1280px. Quyền/phiên, luồng tham gia và dữ liệu giữ nguyên; quy tắc điều hướng toàn cục tại frontend.md §Social/Messaging routes.
+
+### 25.20. Giao diện khám phá gọn — người dùng cho triển khai 12/12/2026
+
+Phần đầu trang dùng ảnh minh họa một người đánh cầu `matchmaking-hero-v2.webp` tạo bằng imagegen tích hợp theo phản hồi người dùng; ảnh trang trí, chữ/nút vẫn là HTML. Một lớp nền xanh nhạt chung ở wrapper discovery, có gradient/dải cong nhẹ ở mép và hòa dần vào nền footer. Hero không còn nền/viền riêng; mask dưới của ảnh làm mềm mép cắt, mask trái/trên đặt ở wrapper riêng để không ghi đè nhau. Không sửa shell hoặc tạo ảnh mới. Nội dung tối đa khoảng 1440px và thẳng hàng bộ lọc; bộ lọc nằm riêng, không dùng margin âm. Ảnh tối ưu 1920×640, khoảng 66KB, giữ tỉ lệ; điện thoại dùng dải ảnh dưới nội dung, màn rộng dùng hình bên phải. Bỏ CourtRallyArt/biểu tượng quả cầu khỏi hero, giữ component dùng chung cho consumer khác. EmptyState thêm className tùy chọn; chỉ discovery giảm khoảng trống, mặc định các consumer khác giữ nguyên. Bộ lọc chỉ sửa trình bày, không đổi state/effect/request. Thêm thẻ discovery V2 riêng, giữ `ModernRecruitmentCard` cho các consumer còn lại và nhánh legacy. Dùng ảnh đầu theo position qua `AuthorizedImage`; không có ảnh dùng minh họa biểu tượng, ảnh lỗi giữ trạng thái không khả dụng của primitive. Giữ giá/thu trước, số tuyển không tính chủ, đường xem bài/quản lý, menu và callback hiện tại. Skeleton/empty/layout dùng token DS01, reduced motion và điều hướng bàn phím. Nút tải lại giữ khóa/handler hiện tại, trả focus sau tải nếu focus mất do nút bị khóa và người dùng chưa chọn điều khiển khác; không đổi resource hook hoặc request. Không đổi backend, DB, API, cơ chế tài nguyên hoặc thu tiền; yêu cầu bỏ tự trừ ví được xử lý ở đợt nghiệp vụ riêng theo PRD §16.19 / Tech Design §25.22.
+
+### 25.21. Hình thức thu hiển thị trực tiếp — 12/12/2026
+
+Theo PRD §16.18, RecruitmentComposer bỏ details/summary Thu tiền, giữ Select/Field và giải thích trong khối tĩnh luôn hiển thị. Không thêm trạng thái mở/đóng; giữ nguyên collection, onChange, default, payload và cơ chế thu. Các kiểm thử tạo ở 390/1280px và chuyển phí thực tế chọn ví quan sát trường trực tiếp, không bấm summary đã gỡ.
+
+### 25.22. Bỏ thu ví tự động — yêu cầu người dùng 12/12/2026
+
+Theo PRD §16.19, bỏ tạo CHARGE tại close; giữ giao dịch khóa danh sách/tạo trận/closureRevision. Dùng MM_POST_CLOSED và khóa chống lặp theo lượt chốt để báo người được nhận chủ động xem phí/thanh toán, báo người đang chờ rằng yêu cầu đã đóng. Không gắn thông báo thanh toán cho người chưa được nhận. Không thêm loại thông báo, API hoặc bảng.
+
+Worker chỉ thực hiện REFUND; mọi CHARGE còn PENDING đã nhận lease chuyển CANCELLED, xóa lease, tăng phiên bản bảng phí; không gọi debit trong worker. CHARGE mới chỉ tạo và thực hiện đồng bộ trong endpoint payments bởi chính share.playerId, hoặc receipts bởi chủ (không debit). Giữ kiểm tra số tiền/phiên bản/idempotency và khóa hiện có. Ngừng ghi precollect_consent_at mới; giữ quoted_amount và kiểm tra acceptedPrecollectAmount làm lịch sử điều khoản, không coi là quyền thanh toán. Dấu consent lịch sử không còn được đọc để trừ tiền. Chặn tạo đặt sân WALLET_SPLIT cũ sau xác thực chủ; giữ đọc/phát lại lịch đã thanh toán, không tạo giữ sân hoặc giao dịch mới. Bỏ callback/client/types trừ ví nhóm và nhắc nạp ví không còn consumer ở frontend; liên kết cũ hiện thông báo ngừng hỗ trợ và dẫn sang Tìm sân để đặt.
+
+Frontend dùng Thu qua ví (người chơi tự thanh toán), thông báo chốt nói rõ không tự trừ ví; giữ hộp xác nhận thanh toán với số tiền cụ thể. Không đổi quy tắc hoàn/nhận tiền, không migration hoặc đặt lại dữ liệu. Kiểm thử tích hợp trên DB riêng: chốt/worker không debit, lệnh cũ bị hủy, trả ví chủ động/chống lặp/quyền/số dư, hoàn và đối soát vẫn đúng; kiểm thử trình duyệt xác nhận chốt khác thanh toán.

@@ -2,6 +2,8 @@
 
 ## Đợt thiết kế lại Tìm kèo — các hướng đã xác nhận 10/12/2026
 
+**Thay đổi người dùng yêu cầu 12/12/2026:** không tự thu ví người tham gia trong bất kỳ trường hợp nào. Chốt chỉ cập nhật danh sách và gửi thông báo; người chơi tự bấm/xác nhận trả ví hoặc trả trực tiếp để chủ ghi nhận. Ngừng cả đường đặt sân trừ ví cả nhóm cũ; giữ lịch sử, hoàn và nhận tiền. [PRD §16.19](docs/features/matchmaking/matchmaking/prd.md#1619-người-chơi-chủ-động-thanh-toán--người-dùng-yêu-cầu-12122026) thay các quy tắc tự thu lịch sử dưới đây.
+
 Đích sản phẩm mới theo người dùng: tuyển thêm N người, chủ không chiếm suất; chủ được chốt dù chưa nhận ai, sân chi tiết tùy chọn và không chặn tiến trình. Một mức phí chung hoặc chia thực tế, chủ chọn thu ví/trực tiếp; thu ví riêng từng người, lỗi vẫn giữ suất. Đã trả thì không tự rút; chủ loại trước giờ phải hoàn đủ theo nguồn, trả suất ngay và tự chọn tuyển bù. Lịch đặt sân hủy không tự hủy kèo. Chủ thanh toán sân bình thường, không đưa cách trừ ví cả nhóm cũ vào luồng mới.
 
 Tiền ví đã thu chưa chuyển chủ ngay; sau giờ kết thúc, buổi không hủy và đã quyết toán nếu chia thực tế, chủ bấm mới nhận phần đủ điều kiện, không nhận phần phải hoàn. Chủ tổng hợp chi phí/thu/hoàn từng người; ứng hộ giữa bạn bè tự đối trừ ngoài. Chia theo đồng nguyên, phần lẻ chủ chịu. Tuyển bù đã nhận người nhưng chưa chốt thêm khi đến giờ vẫn giữ người và tiếp tục buổi; không tự thu lượt mới, người chơi chủ động trả hoặc chủ xác nhận thu ngoài.

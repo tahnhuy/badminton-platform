@@ -28,6 +28,50 @@ async function setup(page: Page) {
 }
 test.beforeEach(async ({ page }) => { await setup(page); });
 
+for (const width of [390, 1280]) test(`post navigation ${width}: active area follows post type across direct loads, reload and browser history`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const match = { ...base, id: 11, type: 'MATCH_FINDING', title: 'Buổi tìm đồng đội', recruitment: { ...recruitment, postId: 11 } };
+  await page.route('**/api/v1/posts?**', route => route.fulfill({ json: envelope(new URL(route.request().url()).searchParams.get('type') === 'MATCH_FINDING' ? [match] : [base]) }));
+  await page.route('**/api/v1/posts/11', route => route.fulfill({ json: { data: match } }));
+  const nav = width < 1024 ? page.locator('[data-app-bottom-nav]') : page.locator('[data-app-header] nav');
+  const current = nav.locator('a[aria-current="page"]');
+  await page.goto('/posts/10'); await expect(current).toHaveAttribute('href', '/feed');
+  await nav.locator('a[href="/matchmaking"]').click();
+  await expect(current).toHaveAttribute('href', '/matchmaking');
+  await page.getByRole('link', { name: 'Xem kèo', exact: true }).click();
+  await expect(page).toHaveURL(/\/posts\/11$/); await expect(current).toHaveAttribute('href', '/matchmaking');
+  await expect(nav.locator('a[href="/feed"]')).not.toHaveAttribute('aria-current');
+  await page.reload(); await expect(current).toHaveAttribute('href', '/matchmaking');
+  await page.goBack(); await expect(page).toHaveURL(/\/matchmaking/); await expect(current).toHaveAttribute('href', '/matchmaking');
+  await page.goBack(); await expect(page).toHaveURL(/\/posts\/10$/); await expect(current).toHaveAttribute('href', '/feed');
+  await page.goForward(); await page.goForward(); await expect(page).toHaveURL(/\/posts\/11$/);
+  await expect(current).toHaveAttribute('href', '/matchmaking');
+  await page.goto('/posts/11'); await expect(current).toHaveAttribute('href', '/matchmaking');
+});
+
+for (const width of [390, 1280]) test(`post navigation ${width}: pending and failed reads never guess Community or retain a stale post area`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  let release!: () => void; const ready = new Promise<void>(resolve => { release = resolve; }); let failed = false;
+  await page.route('**/api/v1/posts/12', async route => {
+    await ready;
+    return failed ? route.fulfill({ status: 503, json: { error: { code: 'UNAVAILABLE' } } })
+      : route.fulfill({ json: { data: { ...base, id: 12, type: 'MATCH_FINDING', recruitment: { ...recruitment, postId: 12 } } } });
+  });
+  await page.route('**/api/v1/posts/13', route => route.fulfill({ json: { data: { ...base, id: 13, type: 'TOURNAMENT_RESULT' } } }));
+  const nav = width < 1024 ? page.locator('[data-app-bottom-nav]') : page.locator('[data-app-header] nav');
+  const current = nav.locator('a[aria-current="page"]');
+  await page.goto('/posts/12'); await expect(page.getByText('Đang tải bài viết…', { exact: true })).toBeVisible();
+  await expect(current).toHaveCount(0);
+  release(); await expect(current).toHaveAttribute('href', '/matchmaking');
+  failed = true; await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByRole('heading', { name: 'Nội dung không khả dụng' })).toBeVisible();
+  await expect(current).toHaveCount(0);
+  failed = false; await page.getByRole('button', { name: 'Thử tải lại', exact: true }).click();
+  await expect(current).toHaveAttribute('href', '/matchmaking');
+  await nav.locator('a[href="/feed"]').click(); await expect(current).toHaveAttribute('href', '/feed');
+  await page.goto('/posts/13'); await expect(current).toHaveAttribute('href', '/feed');
+});
+
 test('feed keeps asOf, de-duplicates pages and retries a failed next page', async ({ page }) => {
   let failed = false;
   await page.route('**/api/v1/posts?**', route => {
@@ -151,7 +195,7 @@ test('creates an unpublished modern session with a common fee and no legacy capa
     payload = JSON.parse(route.request().postData()!.match(/\r\n\r\n(\{[^\r\n]+\})\r\n/)![1]);
     return route.fulfill({ status: 201, json: { data: { ...base, publishedAt: null, type: 'MATCH_FINDING', recruitment } } });
   });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click(); const dialog = page.getByRole('dialog');
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click(); const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Ngày chơi', { exact: true }).fill('03/11/2099'); await dialog.getByLabel('Bắt đầu', { exact: true }).fill('18:00'); await dialog.getByLabel('Kết thúc', { exact: true }).fill('19:30');
   await chooseLocation(page, 'city', 'Hồ Chí Minh', dialog); await dialog.getByLabel('Mức phí chung (đồng)').fill('70000');
   await dialog.getByRole('button', { name: 'Tạo chưa công khai' }).click(); await expect(page).toHaveURL(/\/posts\/10$/);
@@ -202,7 +246,7 @@ test('pending invitee can accept a published post without a self-Apply action', 
 });
 
 test('Matchmaking creation uses the same Social composer', async ({ page }) => {
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi', exact: true }).first().click(); const dialog = page.getByRole('dialog');
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội', exact: true }).first().click(); const dialog = page.getByRole('dialog');
   await expect(dialog).toHaveAccessibleName('Hẹn một buổi chơi'); await expect(dialog.getByLabel('Số người cần tuyển thêm')).toBeVisible(); await expect(dialog.getByText('Loại kèo & sức chứa')).toHaveCount(0);
 });
 

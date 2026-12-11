@@ -434,7 +434,8 @@ errors use `{ error: { code, message, details? } }`.
 
 - Method/path: `GET /api/v1/bookings/my-bookings`.
 - Auth: `authenticate` + `requireRole('PLAYER')`.
-- Query: `status`, `timeScope` (`UPCOMING` | `PAST` | `ALL`), `page`, `limit`.
+- Query: `status`, `timeScope` (`UPCOMING` | `PAST` | `ALL`), `page`, `limit` (tối đa 50), `q` tùy chọn (trim, tối đa 120 ký tự).
+- Bổ sung theo yêu cầu 11/12/2026: `q` tìm chuỗi không phân biệt hoa/thường hoặc dấu tiếng Việt trong mã đặt sân, tên sân/cơ sở, địa chỉ/khu vực, ngày `dd/mm/yyyy` hoặc ISO và giờ. Lọc trên toàn bộ lịch của người dùng trước khi đếm/phân trang; ký tự `%`/`_` là văn bản thường. Không đổi kiểm tra quyền, trạng thái hoặc phạm vi thời gian.
 - Response: paginated bookings, newest first, including `CANCELLED` and
   `EXPIRED`, each with current status and refund status when applicable.
 - Status: `200`; `400 VALIDATION_FAILED`; `401`; `403`.
@@ -874,3 +875,7 @@ Summary, pending and booking detail use shared panel/row/state presentation and 
 - Below 1024 px, the persistent bottom action opens the same form in a Radix sheet. Direct `#dat-san` entry opens it as well; dismissal restores focus. Date changes clear the selected court/start and the original search window while retaining match context. The single-court schedule header can show the facility cover thumbnail without changing its booking flow.
 
 - Court-search simplification (2026-12-03): a compact page heading and one search panel replace the large hero and separate amenity strip. A Popover exposes the existing schema-backed amenity selector; default Today is shown only on the date trigger, and custom removable filters appear only when applied. Query, API, sort, paging, price and match-context semantics are unchanged. An empty DB amenity array stays empty; the catalogue is a set of valid filter codes, not venue facts. Seeded court inventory/prices and stock photos are demo inputs, not verified Google/owner data (provenance audit in plan 20 §9).
+
+### Court discovery background and banner — approved user request, 2026-12-12
+
+Presentation only: `/courts` uses shared `DiscoverySurface` (also used by matchmaking discovery) for a continuous soft green background and footer transition. `CourtDiscoveryHero` replaces the plain PageHeader with a decorative fictional court/net/lighting illustration, retaining the existing title and description in HTML. The optimized local WebP asset and its generation prompt are maintained in `frontend/src/assets/`; no invented facility facts, counts, prices or actions are added. On mobile, the image sits below the copy; it blends into the shared background. The existing MatchBookingContext stays before the heading and is not altered. Filters, query/cache/URL, grid/list storage, pagination, card media, match context and booking navigation remain unchanged. No service/API/schema/data changes or dependencies.

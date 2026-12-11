@@ -59,7 +59,7 @@ export class RecruitmentFeeService {
         requestId, version: fees.bill.version, isOwner: owner, model: ctx.request.feeModel, collectionMethod: ctx.request.collectionMethod,
         baseFee: ctx.request.baseFee, surchargeMax: ctx.request.surchargeMax, surchargeCondition: ctx.request.surchargeCondition,
         canEditBill: owner && ctx.request.status === 'MATCHED' && !fees.bill.finalizedAt,
-        canFinalize: owner && ctx.request.status === 'MATCHED' && !fees.bill.finalizedAt && new Date(ctx.request.startAt.getTime() + ctx.request.durationMinutes * 60000) <= new Date(),
+        canFinalize: owner && ctx.request.feeModel === 'ACTUAL' && ctx.request.status === 'MATCHED' && !fees.bill.finalizedAt && new Date(ctx.request.startAt.getTime() + ctx.request.durationMinutes * 60000) <= new Date(),
         precollectEnabled: fees.bill.precollectEnabled, finalizedAt: fees.bill.finalizedAt,
         estimate: fees.bill.precollectEnabled ? { court: fees.bill.estimateCourt, shuttle: fees.bill.estimateShuttle, other: fees.bill.estimateOther, count: fees.bill.estimateCount } : null,
         actual: fees.bill.actualCount !== null ? { court: fees.bill.actualCourt, shuttle: fees.bill.actualShuttle, other: fees.bill.actualOther, count: fees.bill.actualCount } : null,
@@ -83,19 +83,6 @@ export class RecruitmentFeeService {
 
   publicOperation = (op: FeeOperation) => ({ id: op.id, kind: op.operationKind, source: op.source, amount: op.amount, status: op.status, errorCode: op.lastErrorCode, completedAt: op.completedAt, createdAt: op.createdAt });
 
-  /** Called inside close, after all membership and Match writes. No wallet changes here. */
-  async queueClose(tx: TransactionContext, ctx: LockedRecruitment, membershipIds: number[], revision: number) {
-    if (ctx.request.flowVersion !== 2 || !membershipIds.length) return;
-    const fees = await repo.lock(ctx.request.id, tx); if (!fees) throw hidden();
-    for (const share of fees.shares.filter(s => s.membershipId && membershipIds.includes(s.membershipId))) {
-      const due = dueForShare(ctx.request, fees.bill, share);
-      if (!share.precollectConsentAt || ctx.request.collectionMethod !== 'WALLET' || due === null || due <= 0n || share.quotedAmount === null || parseFeeDong(share.quotedAmount) !== due) continue;
-      const outstanding = due - netPaid(fees.operations, share.id); if (outstanding <= 0n) continue;
-      await repo.insertOperation({ billId: fees.bill.id, shareId: share.id, operationKind: 'CHARGE', source: 'WALLET', amount: outstanding.toString(),
-        closedRevision: revision, businessKey: `mm:auto:${share.id}:${revision}`, requestHash: hash(['AUTO', share.id, revision, outstanding.toString()]), createdBy: ctx.request.playerId }, tx);
-    }
-  }
-
   async charge(actorId: number, requestId: number, shareId: number, source: 'WALLET' | 'DIRECT', command: FeeCommand) {
     return this.withFees(requestId, [actorId], async (tx, ctx, fees) => {
       const share = fees.shares.find(s => s.id === shareId); if (!share) throw hidden();
@@ -117,6 +104,7 @@ export class RecruitmentFeeService {
   private async executeCharge(tx: TransactionContext, ctx: LockedRecruitment, fees: FeeContext, share: FeeShare, op: FeeOperation) {
     let ledgerEntryId: number | null = null;
     if (op.source === 'WALLET') {
+      if (!op.clientRequestId || op.createdBy !== share.playerId) throw error('Chỉ người chơi được chủ động xác nhận thanh toán ví của mình');
       try {
         const result = await walletService.debit({ userId: share.playerId!, amount: feeWalletAmount(parseFeeDong(op.amount)), entryType: 'PAYMENT',
           referenceType: 'MATCHMAKING_FEE', referenceId: ctx.request.id, idempotencyKey: `mm-fee:${op.id}`, createdBy: op.createdBy,
@@ -228,11 +216,9 @@ export class RecruitmentFeeService {
           if (!op || op.status !== 'PENDING' || op.claimToken !== claim.token || !op.claimedUntil || op.claimedUntil <= new Date()) return;
           const share = fees.shares.find(s => s.id === op.shareId); if (!share) throw hidden();
           if (op.operationKind === 'REFUND') { await this.executeRefund(tx, ctx, fees, share, op); return; }
-          const due = dueForShare(ctx.request, fees.bill, share);
-          if (!share.precollectConsentAt || ctx.request.status !== 'MATCHED' || !this.active(ctx, share) || due === null || due - netPaid(fees.operations, share.id) !== parseFeeDong(op.amount) || share.quotedAmount === null || parseFeeDong(share.quotedAmount) !== due) {
-            await repo.updateOperation(op.id, { status: 'CANCELLED', claimToken: null, claimedUntil: null }, tx); return;
-          }
-          await this.executeCharge(tx, ctx, fees, share, op);
+          // Historical queued charges must never debit a participant in the background.
+          await repo.updateOperation(op.id, { status: 'CANCELLED', claimToken: null, claimedUntil: null, nextAttemptAt: null }, tx);
+          await repo.updateBill(fees.bill.id, {}, tx);
         });
         processed++;
       } catch (e) {

@@ -4,15 +4,15 @@ import { AppError, ValidationError } from '../../errors/AppError';
 import type { TransactionContext } from '../../contracts/TransactionContext';
 import type { NormalizedRecruitmentDraft } from '../../contracts/RecruitmentPort';
 import type { NormalizedRecruitmentV2 } from '../../contracts/RecruitmentV2';
-import { recruitmentV2DraftSchema } from '../../validation/matchmaking-redesign';
+import { recruitmentV2CreateSchema, recruitmentV2DraftSchema } from '../../validation/matchmaking-redesign';
 import { recruitmentV2Repository } from '../../repositories/matchmaking/RecruitmentV2Repository';
 import { bookingRepository } from '../../repositories/booking/BookingRepository';
 import { matchmakingRepository } from '../../repositories/matchmaking/MatchmakingRepository';
 import { findProvince } from '../../shared/locations/catalog';
 import { dateTimeToInstant } from './matchmaking-time.util';
 
-export function normalizeV2Draft(input: unknown): NormalizedRecruitmentDraft {
-  const parsed = recruitmentV2DraftSchema.safeParse(input);
+export function normalizeV2Draft(input: unknown, options: { preserveHistoricalTerms?: boolean } = {}): NormalizedRecruitmentDraft {
+  const parsed = (options.preserveHistoricalTerms ? recruitmentV2DraftSchema : recruitmentV2CreateSchema).safeParse(input);
   if (!parsed.success) throw new ValidationError('Thông tin kèo không hợp lệ', parsed.error.issues.map(issue => ({
     field: issue.path.join('.'), code: issue.code,
     message: issue.code === 'custom' ? issue.message : 'Thông tin nhập chưa hợp lệ',
