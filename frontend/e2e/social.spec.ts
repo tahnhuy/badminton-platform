@@ -151,7 +151,7 @@ test('creates an unpublished modern session with a common fee and no legacy capa
     payload = JSON.parse(route.request().postData()!.match(/\r\n\r\n(\{[^\r\n]+\})\r\n/)![1]);
     return route.fulfill({ status: 201, json: { data: { ...base, publishedAt: null, type: 'MATCH_FINDING', recruitment } } });
   });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click(); const dialog = page.getByRole('dialog');
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click(); const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Ngày chơi', { exact: true }).fill('03/11/2099'); await dialog.getByLabel('Bắt đầu', { exact: true }).fill('18:00'); await dialog.getByLabel('Kết thúc', { exact: true }).fill('19:30');
   await chooseLocation(page, 'city', 'Hồ Chí Minh', dialog); await dialog.getByLabel('Mức phí chung (đồng)').fill('70000');
   await dialog.getByRole('button', { name: 'Tạo chưa công khai' }).click(); await expect(page).toHaveURL(/\/posts\/10$/);
@@ -202,7 +202,7 @@ test('pending invitee can accept a published post without a self-Apply action', 
 });
 
 test('Matchmaking creation uses the same Social composer', async ({ page }) => {
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi', exact: true }).first().click(); const dialog = page.getByRole('dialog');
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội', exact: true }).first().click(); const dialog = page.getByRole('dialog');
   await expect(dialog).toHaveAccessibleName('Hẹn một buổi chơi'); await expect(dialog.getByLabel('Số người cần tuyển thêm')).toBeVisible(); await expect(dialog.getByText('Loại kèo & sức chứa')).toHaveCount(0);
 });
 

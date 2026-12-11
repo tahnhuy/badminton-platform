@@ -98,7 +98,7 @@ test('activity uses four server-side groups and a role filter', async ({ page })
 });
 
 test('create action opens the full match-finding composer', async ({ page }) => {
-  await openDiscovery(page); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  await openDiscovery(page); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = page.getByRole('dialog'); await expect(dialog).toHaveAccessibleName('Hẹn một buổi chơi');
   await expect(dialog.getByLabel('Số người cần tuyển thêm')).toBeVisible();
   await expect(dialog.getByText('Loại kèo & sức chứa')).toHaveCount(0);

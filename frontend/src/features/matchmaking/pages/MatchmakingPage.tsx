@@ -71,7 +71,7 @@ function MatchDiscovery() {
   return <PageContainer className="max-w-275">
     <PageHeader title="Tìm bạn chơi" description="Một lời hẹn hợp lịch, thêm những người bạn cùng đam mê." actions={<>
       <Button asChild variant="outline" className="h-11"><Link to="/matchmaking/activity">Kèo của tôi</Link></Button>
-      <Button type="button" className="h-11" onClick={() => setComposer(true)}><Plus aria-hidden="true" />Hẹn một buổi chơi</Button>
+      <Button type="button" className="h-11" onClick={() => setComposer(true)}><Plus aria-hidden="true" />Tìm đồng đội</Button>
     </>} />
     <div className="flex flex-col gap-4">
       <section aria-label="Bộ lọc kèo"><MatchDiscoveryFilters value={filters} skills={skills.data?.data ?? []} onApply={apply} /></section>

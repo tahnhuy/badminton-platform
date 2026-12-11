@@ -26,7 +26,7 @@ for (const width of [390, 1280]) test(`new composer ${width}: Vietnamese, no cap
       return route.abort();
     },
   } });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = await fillSession(page);
   await expect(dialog.getByText('Loại kèo & sức chứa')).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: /^Đơn|^Đôi|^Giao lưu/ })).toHaveCount(0);
@@ -59,7 +59,7 @@ for (const width of [390, 1280]) test(`time controls ${width}: type formatted ho
     '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
     '/api/v1/posts': route => { if (route.request().method() === 'POST') { submitted = multipartParts(route.request()).payload; return route.abort(); } return route.fulfill({ json: empty }); },
   } });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = await fillSession(page); const start = dialog.getByLabel('Bắt đầu', { exact: true });
   await start.clear(); await start.pressSequentially('1900'); await expect(start).toHaveValue('19:00');
   await start.evaluate((input: HTMLInputElement) => input.setSelectionRange(1, 2)); await start.press('8');
@@ -100,7 +100,7 @@ test('invalid and incomplete time text cannot submit or silently turn into a dif
     '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
     '/api/v1/posts': route => { if (route.request().method() === 'POST') { writes.push(multipartParts(route.request()).payload); return route.abort(); } return route.fulfill({ json: empty }); },
   } });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = await fillSession(page); const start = dialog.getByLabel('Bắt đầu', { exact: true }); const end = dialog.getByLabel('Kết thúc', { exact: true });
   await start.focus(); await start.evaluate((input: HTMLInputElement) => input.setSelectionRange(0, 2)); await start.press('Backspace');
   await expect(start).toHaveValue(':00');
@@ -127,7 +127,7 @@ test('overnight times remain valid and booking source fills the actual schedule 
       return route.fulfill({ json: { ...empty, data: [{ id: 90, bookingDate: '2030-12-13', startTime: '19:00:00', endTime: '21:00:00', facility: { name: 'Sân đã đặt', city: 'Hồ Chí Minh' } }] } });
     },
   } });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = await fillSession(page);
   await dialog.getByLabel('Bắt đầu', { exact: true }).fill('22:00'); await dialog.getByLabel('Kết thúc', { exact: true }).fill('00:00');
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
@@ -149,7 +149,7 @@ test('overnight times remain valid and booking source fills the actual schedule 
 
 test('actual-cost mode has optional precollection and a common declared denominator', async ({ page }) => {
   await mockAuthApi(page, { user: account(), handlers: { '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }), '/api/v1/posts': route => route.fulfill({ json: empty }) } });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = page.getByRole('dialog');
   await chooseSelectOption(dialog.getByLabel('Cách tính phí'), 'ACTUAL');
   await expect(dialog.getByLabel('Mức phí chung (đồng)')).toHaveCount(0);
@@ -161,7 +161,7 @@ test('actual-cost mode has optional precollection and a common declared denomina
   await dialog.getByLabel('Số người cần tuyển thêm').fill('8');
   await expect(dialog.getByLabel('Số người chia, gồm cả chủ')).toHaveValue('3');
   await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first()).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Tìm đồng đội' }).first()).toBeFocused();
 });
 
 test('booking choices load on scroll, retry the failed page and retain the selected schedule', async ({ page }) => {
@@ -179,7 +179,7 @@ test('booking choices load on scroll, retry the failed page and retain the selec
       return route.fulfill({ json: { data: current === 1 ? [first, ...Array.from({ length: 19 }, (_, i) => ({ ...first, id: 100 + i }))] : [first, second], meta: { page: current, limit: 20, total: 21, totalPages: 2 } } });
     },
   } });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = await fillSession(page); await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'BOOKING');
   await chooseSelectOption(dialog.getByLabel('Chọn lịch đã đặt'), '90');
   await dialog.getByLabel('Chọn lịch đã đặt', { exact: true }).click();
@@ -211,7 +211,7 @@ for (const width of [390, 1280]) test(`booking search ${width}: lazy opening, se
       return route.fulfill({ json: { data: term === 'không có' ? [] : term ? [{ ...booking, id: 999, facility: { ...booking.facility, name: 'Phúc Thịnh chưa tải' } }] : [booking], meta: { page: 1, limit: 20, total: term === 'không có' ? 0 : 1, totalPages: term === 'không có' ? 0 : 1 } } });
     },
   } });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = await fillSession(page); await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'BOOKING');
   expect(reads).toHaveLength(0);
   const trigger = dialog.getByRole('combobox', { name: 'Chọn lịch đã đặt', exact: true });
@@ -260,7 +260,7 @@ test('booking search ignores late results and retries an empty failed search wit
       finally { if (query === 'chậm') slowFinished = true; }
     },
   } });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = await fillSession(page); await chooseSelectOption(dialog.getByLabel('Thông tin sân'), 'BOOKING');
   const trigger = dialog.getByRole('combobox', { name: 'Chọn lịch đã đặt', exact: true });
   await chooseSelectOption(trigger, '90'); await trigger.click();
@@ -287,7 +287,7 @@ test('posting without a known price needs no advance calculation and wallet coll
       submissions.push(multipartParts(route.request()).payload); return route.abort();
     },
   } });
-  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = await fillSession(page);
   await chooseSelectOption(dialog.getByLabel('Cách tính phí'), 'ACTUAL');
   await expect(dialog.getByLabel('Tiền sân dự kiến (đồng)')).toHaveCount(0);
@@ -311,7 +311,7 @@ test('real API: create from UI, accept one player, close, record external paymen
     await registerAccount(host, { email: `host-${Date.now()}@example.test`, fullName: 'Chủ buổi kiểm thử' });
     const guestAccount = await registerAccount(guest, { email: `guest-${Date.now()}@example.test`, fullName: 'Bạn chơi kiểm thử' });
     const page = await host.newPage(); await page.goto('/matchmaking');
-    await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+    await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
     const dialog = await fillSession(page);
     await dialog.getByRole('button', { name: 'Đăng tìm người' }).click(); await expect(page).toHaveURL(/\/posts\/\d+$/);
     const postId = Number(page.url().split('/').at(-1));
@@ -489,7 +489,7 @@ test('real API: a displayed and confirmed estimate is charged once after host cl
     await registerAccount(guest, { email: `consent-guest-${Date.now()}@example.test`, fullName: 'Người xác nhận phí' });
     await topUpWallet(guest, 100000);
     const hostPage = await host.newPage(); await hostPage.goto('/matchmaking');
-    await hostPage.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click(); const form = await fillSession(hostPage);
+    await hostPage.getByRole('button', { name: 'Tìm đồng đội' }).first().click(); const form = await fillSession(hostPage);
     await chooseSelectOption(form.getByLabel('Cách tính phí'), 'ACTUAL');
     await form.getByLabel('Tính khoản thu trước (tùy chọn)').check(); await form.getByLabel('Tiền sân dự kiến (đồng)').fill('140000');
     await form.getByLabel('Số người chia, gồm cả chủ').fill('2');
