@@ -19,7 +19,7 @@ const postRow = async (id: number) => (await db.select().from(posts).where(eq(po
 
 async function recruitment(overrides: Record<string, unknown> = {}) {
   const levels = await skillIds();
-  return { matchType: 'GROUP', startAt: startIn(48), capacity: 4, minPlayers: 2, minSkillLevelId: levels.min, maxSkillLevelId: levels.max, ...overrides };
+  return { modelVersion: 2, startAt: startIn(48), durationMinutes: 90, recruitmentCount: 3, provinceCode: '79', feeModel: 'FIXED', collectionMethod: 'DIRECT', baseFee: '50000', minSkillLevelId: levels.min, maxSkillLevelId: levels.max, ...overrides };
 }
 
 function create(author: number, body: Record<string, unknown>) {
@@ -38,15 +38,15 @@ describe('SOC-04 canonical MATCH_FINDING creation', () => {
   it('creates post, ordered images and recruitment together; unpublished unless publish is requested', async () => {
     const res = await multipartPost(author, {
       type: 'MATCH_FINDING', title: '  Giao lưu tối thứ 7 ', body: 'Cần thêm 2 người', clientRequestId: randomUUID(),
-      recruitment: await recruitment({ costNote: '50k' }),
+      recruitment: await recruitment(),
     }, [await png('#111'), await png('#222')]);
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     const post = await postRow(res.body.data.id);
     expect(post).toMatchObject({ type: 'MATCH_FINDING', title: 'Giao lưu tối thứ 7', publishedAt: null });
     expect(post.creationHash).toMatch(/^[a-f0-9]{64}$/);
-    expect(await requestByPost(post.id)).toMatchObject({ playerId: author, matchType: 'GROUP', status: 'OPEN', costNote: '50k' });
+    expect(await requestByPost(post.id)).toMatchObject({ playerId: author, matchType: 'GROUP', status: 'OPEN', baseFee: '50000.00', flowVersion: 2 });
     expect((await db.select().from(postImages).where(eq(postImages.postId, post.id))).map(i => i.position)).toEqual([1, 2]);
-    expect(res.body.data.recruitment).toMatchObject({ access: 'FULL', viewerRelation: 'HOST', capacity: 4 });
+    expect(res.body.data.recruitment).toMatchObject({ access: 'FULL', viewerRelation: 'HOST', recruitmentCount: 3 });
 
     const published = await create(author, { recruitment: await recruitment({ startAt: startIn(60) }), publish: true });
     expect(published.status).toBe(201);
@@ -56,15 +56,15 @@ describe('SOC-04 canonical MATCH_FINDING creation', () => {
   it('rolls back post, recruitment and media when recruitment validation fails', async () => {
     const before = readdirSync(mediaDir()).length;
     const res = await multipartPost(author, {
-      type: 'MATCH_FINDING', clientRequestId: randomUUID(), recruitment: await recruitment({ capacity: 2 }),
+      type: 'MATCH_FINDING', clientRequestId: randomUUID(), recruitment: await recruitment({ recruitmentCount: 0 }),
     }, [await png()]);
     expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('MATCHMAKING_INVALID_CAPACITY');
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
     const limit = await multipartPost(author, {
       type: 'MATCH_FINDING', clientRequestId: randomUUID(), recruitment: await recruitment({ court: { kind: 'BOOKING', bookingId: 1 } }),
     }, [await png()]);
     expect(limit.status).toBe(409);
-    expect(limit.body.error.code).toBe('MATCHMAKING_BOOKING_ACTION_UNAVAILABLE');
+    expect(limit.body.error.code).toBe('MATCH_BOOKING_INVALID');
     // Failure inside the transaction after the post and media rows were written.
     const spy = vi.spyOn(socialRepository, 'insertImages').mockRejectedValueOnce(new Error('insert failed'));
     try {
@@ -85,10 +85,10 @@ describe('SOC-04 canonical MATCH_FINDING creation', () => {
     const first = await create(author, { clientRequestId: key, body: 'A', recruitment: draft });
     expect(first.status).toBe(201);
     // Same content in another field order and with untrimmed text normalizes to the same hash.
-    const same = await create(author, { clientRequestId: key, body: '  A ', recruitment: { ...draft, minPlayers: 2, companionCount: 0 } });
+    const same = await create(author, { clientRequestId: key, body: '  A ', recruitment: { ...draft, wardCode: null, precollect: null } });
     expect(same.status).toBe(200);
     expect(same.body.data.id).toBe(first.body.data.id);
-    for (const changed of [{ publish: true }, { title: 'T' }, { recruitment: { ...draft, capacity: 5 } }]) {
+    for (const changed of [{ publish: true }, { title: 'T' }, { recruitment: { ...draft, recruitmentCount: 5 } }]) {
       const res = await create(author, { clientRequestId: key, body: 'A', recruitment: draft, ...changed });
       expect(res.status, JSON.stringify(changed)).toBe(409);
       expect(res.body.error.code).toBe('SOCIAL_CLIENT_ID_CONFLICT');
@@ -145,11 +145,11 @@ describe('SOC-04 author deletion through cancellation', () => {
   });
 
   async function activePost(capacity = 3) {
-    const res = await create(author, { recruitment: await recruitment({ capacity }), publish: true });
+    const res = await create(author, { recruitment: await recruitment({ recruitmentCount: capacity - 1 }), publish: true });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     const requestId = res.body.data.recruitment.requestId as number;
     const inviteRes = await as(author, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({ inviteeId: member });
-    expect((await as(member, 'put', `/api/v1/matchmaking-invitations/${inviteRes.body.data.id}`).send({ decision: 'ACCEPTED' })).status).toBe(200);
+    expect((await as(member, 'put', `/api/v1/matchmaking-invitations/${inviteRes.body.data.id}`).send({ decision: 'ACCEPTED', expectedVersion: 1 })).status).toBe(200);
     const pendingRes = await as(author, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({ inviteeId: pending });
     return { postId: res.body.data.id as number, requestId, pendingRow: pendingRes.body.data.id as number };
   }
@@ -177,7 +177,7 @@ describe('SOC-04 author deletion through cancellation', () => {
     const { postId, requestId } = await activePost(3); // host + member + one more fills it
     const third = await player();
     const row = await as(author, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({ inviteeId: third });
-    await as(third, 'put', `/api/v1/matchmaking-invitations/${row.body.data.id}`).send({ decision: 'ACCEPTED' });
+    await as(third, 'put', `/api/v1/matchmaking-invitations/${row.body.data.id}`).send({ decision: 'ACCEPTED', expectedVersion: 1 });
     const closed = await as(author, 'post', `/api/v1/matchmaking-requests/${requestId}/close`);
     const matchId = closed.body.data.matchId as number;
     expect(matchId).toBeGreaterThan(0);
@@ -224,14 +224,14 @@ describe('SOC-04 author deletion through cancellation', () => {
       const host = await player();
       const joiner = await player();
       const leaver = await player();
-      const res = await create(host, { recruitment: await recruitment({ capacity: 5, startAt: startIn(30 + i) }), publish: true });
+      const res = await create(host, { recruitment: await recruitment({ recruitmentCount: 4, startAt: startIn(30 + i) }), publish: true });
       const requestId = res.body.data.recruitment.requestId as number;
       const inviteLeaver = await as(host, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({ inviteeId: leaver });
-      await as(leaver, 'put', `/api/v1/matchmaking-invitations/${inviteLeaver.body.data.id}`).send({ decision: 'ACCEPTED' });
+      await as(leaver, 'put', `/api/v1/matchmaking-invitations/${inviteLeaver.body.data.id}`).send({ decision: 'ACCEPTED', expectedVersion: 1 });
       const inviteJoiner = await as(host, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({ inviteeId: joiner });
       const results = await Promise.all([
         as(host, 'delete', `/api/v1/posts/${res.body.data.id}`),
-        as(joiner, 'put', `/api/v1/matchmaking-invitations/${inviteJoiner.body.data.id}`).send({ decision: 'ACCEPTED' }),
+        as(joiner, 'put', `/api/v1/matchmaking-invitations/${inviteJoiner.body.data.id}`).send({ decision: 'ACCEPTED', expectedVersion: 1 }),
         as(leaver, 'post', `/api/v1/matchmaking-requests/${requestId}/withdraw`),
         as(host, 'post', `/api/v1/posts/${res.body.data.id}/comments`).send({ body: 'hi', clientRequestId: randomUUID() }),
       ]);

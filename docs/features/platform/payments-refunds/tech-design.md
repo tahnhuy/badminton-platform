@@ -178,3 +178,20 @@ source of recovery. Duplicate Match/Booking cancellations never issue a second
 refund. Owner can see pending/failed cancellation/refund outcomes. Matchmaking
 must never refund a booking merely because its Match status changed if Booking
 policy rejected cancellation.
+
+## Phí tham gia kèo mới — thiết kế dự kiến 10/12/2026
+
+**Người dùng duyệt thiết kế ngày 10/12/2026; nền cấu trúc MM-32 đã triển khai, các dịch vụ thu/hoàn/nhận mới chưa hoàn thành.** Áp dụng duy nhất cho kèo phiên bản 2 tại [Matchmaking §25](../../matchmaking/matchmaking/tech-design.md#25-thiết-kế-lại-tìm-kèo--giai-đoạn-3-bản-nháp-10122026); cấu trúc sở hữu tại [schema §14](../../../architecture/database-schema.md#14-thay-đổi-dự-kiến-cho-tìm-kèo--bản-nháp-10122026). Quyết định người dùng C17–C43 thay rào thanh toán đặt sân đối với phí tham gia mới, không đổi chính sách tiền đặt sân/giải hoặc nguồn nạp/rút.
+
+- Thu khi chủ chốt là thu độc lập từng người. Mỗi lần trừ ví và ghi thành công cùng giao dịch dữ liệu; người thiếu ví được báo cùng chủ, vẫn giữ suất. Một người lỗi không hoàn tác người khác, không tự trừ lại khi vừa nạp ví.
+- `WalletService.debit` dùng `PAYMENT`, hoàn dùng `REFUND`, tham chiếu `MATCHMAKING_FEE` và mã thao tác tiền. Khóa chống lặp bút toán lấy từ thao tác nghiệp vụ, không chỉ từ mã do trình duyệt gửi. Số tiền mới là đồng nguyên; giữ phần thập phân của dữ liệu cũ.
+- Khoản đã trừ chưa cộng vào ví chủ. Không chỉ giữ số dư người trả rồi báo đã trừ; không tạo ví phụ, cũng không cộng chủ trước rồi dùng khoản giữ để giả chưa nhận. Số đang giữ được đối chiếu từ thu, hoàn và chuyển thu nhập, không là tài khoản được chi tiêu riêng.
+- Chủ bấm nhận sau giờ kết thúc, buổi không hủy và đã quyết toán nếu dùng chia thực tế mới cộng phần đủ điều kiện bằng `MATCHMAKING_EARNING` dự kiến bổ sung. Không tự chuyển, không chuyển phần phải hoàn hoặc đã nhận. Đây là thu nhập vào ví, không đi qua quy trình duyệt rút tiền ngân hàng.
+- Khoản thu/hoàn trực tiếp chỉ là ghi nhận của chủ; không sinh bút toán ví hoặc xác nhận ngân hàng giả. Thu ví cạnh tranh với xác nhận trực tiếp được tuần tự hóa bằng khóa phần người và kiểm tra số còn nợ.
+- Loại người trả suất ngay, ghi nghĩa vụ hoàn độc lập; hoàn ví cộng lại đúng nguồn thu, có giới hạn theo lần thu và chống lặp. Khoản hoàn còn chờ/lỗi luôn giữ lại khỏi phần chủ được nhận. Hoàn ngoài do chủ thực hiện rồi xác nhận.
+- Người chơi chủ động xác nhận trả thêm khi thực chi tăng; không tự ghi nợ ví âm hoặc tự trừ phần bổ sung. Phần lẻ chia đều do chủ chịu theo C42, không tạo giao dịch 0đ hoặc lẻ dưới một đồng.
+- Thu nhập chủ kèo phải được nhận diện trong lịch sử ví, lọc và đối chiếu tài chính bằng nhãn tiếng Việt; cập nhật các danh sách loại giao dịch hiện đang chốt cứng, không làm mất hiển thị loại cũ.
+- Các điểm gọi thanh toán tiền sân và `booking_cost_shares` hiện có giữ lịch sử; không dùng chúng để giả phí buổi không có lịch đặt sân. `BookingPaymentGuard` tiếp tục bảo vệ luồng cũ; phiên bản 2 khóa tự rút dựa vào phí của đúng lượt tham gia, không dựa vào việc chủ đã trả tiền sân.
+- Bổ sung kiểm tra thứ tự khóa và các phép thử đồng thời thu/xác nhận ngoài, loại/hủy, hoàn/nhận; tái sử dụng giao dịch và khóa tài khoản của Ví. Chưa chứng minh an toàn chỉ bằng tài liệu hoặc kết quả bản mẫu.
+
+Không có thao tác tiền thật trong lần cập nhật này. Các phần nghiệp vụ trước đây ghi không bao gồm chia chi phí không loại bỏ phạm vi mới đã được người dùng xác nhận; phần mới được đánh dấu riêng và phải đồng bộ với mã khi triển khai.

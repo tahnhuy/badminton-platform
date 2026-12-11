@@ -1249,3 +1249,12 @@ Nguồn: [`plans/20_thiet-ke-lai-trang-san.md`](../plans/20_thiet-ke-lai-trang-s
 Kiểm thử mock API qua `playwright.timeline.config.ts`: `facility-quick-book-ui.spec.ts` và `owner-schedule-ui.spec.ts`, gồm tỉ lệ thời gian, biên lẻ, zoom, giờ hiện tại, cuộn/polling/tab, drawer booking và thao tác bảo trì ở 390px/1280px.
 
 Footer regression checks: `playwright.footer.config.ts` runs `player-shell-ui.spec.ts` and `owner-shell-ui.spec.ts` with mocked APIs. Checks cover preserved Player destinations/chat-bubble clearance, Owner role content, facility switching and the empty workspace, mobile disclosures, bottom-navigation clearance and responsive screenshots.
+
+
+## Tìm kèo mới — bản đồ giao diện dự kiến 10/12/2026
+
+**Bản nháp giai đoạn 3, chưa đổi bộ định tuyến hoặc thành phần đang chạy.** Người dùng đã chấp thuận bản mẫu tiếng Việt trong `docs/design/smashpro-matchmaking-v1`; nghiệp vụ tại [PRD §16](../features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), hợp đồng và tương thích tại [thiết kế §25.8](../features/matchmaking/matchmaking/tech-design.md#258-giao-diện-thật-và-đường-dẫn-cũ).
+
+Đề xuất giữ `/matchmaking` làm khám phá, `/matchmaking/activity` làm Kèo của tôi với bốn nhóm, `/matchmaking/requests/:requestId` làm chi tiết theo quyền; thêm đường con `/matchmaking/requests/:requestId/fees` cho chi phí. Đường bài/trận/lời mời cũ tra đúng buổi và quyền, không áp quy tắc chuyển hướng cho Cộng đồng hoặc giải đấu. Tham số lọc/nhóm/phân trang trên đường dẫn; không ghép hai danh sách phân trang thành một ở trình duyệt. Hash trong bản mẫu không phải đường dẫn sản phẩm.
+
+Toàn bộ nhãn/hướng dẫn/lỗi và chọn ngày giờ dùng tiếng Việt; ngày/tháng/năm và giờ 24 giờ. Tích hợp bằng React/Tailwind/DS01 và các thư viện đã có; không nhập mã mẫu tính tiền vào ứng dụng. Trạng thái/tiền/quyền lấy từ máy chủ, không mở nhận tiền bằng giờ trình duyệt. Không sửa thành phần dùng chung làm thay đổi Cộng đồng. Kiểm tra 390/1280px, bàn phím/giảm chuyển động và các trạng thái lỗi với dữ liệu kiểm thử. Khi triển khai thêm các tệp dựng lại vào cấu hình kiểm tra giao diện hiện có.

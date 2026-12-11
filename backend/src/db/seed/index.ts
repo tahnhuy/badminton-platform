@@ -26,8 +26,6 @@ import { seedFacilities } from './steps/02-facilities';
 import { seedWallets } from './steps/03-wallets';
 import { seedBookings } from './steps/04-bookings';
 import { seedFinance } from './steps/05-finance';
-import { seedMatchmaking } from './steps/06-matchmaking';
-import { seedRatings } from './steps/07-ratings';
 import { seedSocial } from './steps/08-social';
 import { seedTournaments } from './steps/10-tournaments';
 import { seedModeration } from './steps/11-moderation';
@@ -35,7 +33,6 @@ import { seedPartnership, PARTNERSHIP_OWNER_EMAIL } from './steps/12-partnership
 import { seedMessaging } from './steps/09-messaging';
 import { seedFeaturedPlayer } from './steps/13-featured-player';
 import { seedHorizonBookings } from './steps/14-horizon-bookings';
-import { seedHorizonMatchmaking } from './steps/15-horizon-matchmaking';
 import { seedHorizonTournaments } from './steps/16-horizon-tournaments';
 import { seedHorizonCommunity } from './steps/17-horizon-community';
 import { seedHorizonAdmin } from './steps/18-horizon-admin';
@@ -88,15 +85,13 @@ async function main(): Promise<void> {
   await seedFinance(ctx);
   await seedSocial(ctx);
   await seedMessaging(ctx);
-  await seedMatchmaking(ctx);
-  await seedRatings(ctx);
+  // Matchmaking is deliberately empty: create sessions with real accounts through the UI.
   await seedTournaments(ctx);
   await seedModeration(ctx);
   await seedPartnership(ctx);
   // Extended timeline: scheduled data from today to HORIZON_END_DATE (lib/horizon.ts) and the second featured player.
   await seedFeaturedPlayer(ctx);
   await seedHorizonBookings(ctx);
-  await seedHorizonMatchmaking(ctx);
   await seedHorizonTournaments(ctx);
   await seedHorizonCommunity(ctx);
   await seedHorizonAdmin(ctx);

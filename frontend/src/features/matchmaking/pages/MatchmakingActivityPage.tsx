@@ -1,117 +1,50 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, Plus, SearchX, Trophy } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, CalendarDays, ClipboardList, Plus, RefreshCw } from 'lucide-react';
 import { PageContainer, PageHeader } from '@/components/common/page-layout';
-import { EmptyState } from '@/components/common/empty-state';
 import { Pagination } from '@/components/common/pagination';
-import { ConfirmDialog } from '@/components/common/confirm-dialog';
+import { EmptyState } from '@/components/common/empty-state';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/shared/utils/cn';
-import { ApiError } from '../../../shared/api/http-client';
-import { usePollingResource } from '../hooks/usePollingResource';
-import { matchmakingService } from '../services/matchmakingService';
+import { useApiResource } from '@/shared/hooks/useApiResource';
+import { useVisibilityRefresh } from '@/shared/hooks/useVisibilityRefresh';
+import { Notice } from '@/features/social/components/SocialUi';
+import { playTime } from '@/features/social/utils';
+import { PostComposer } from '@/features/social/components/PostComposer';
+import type { PageResult } from '@/features/social/types';
 import type { MatchmakingRequestSummary, SkillLevel } from '../types/matchmaking';
-import type { PostCard } from '../../social/types';
-import { ApplicationPanel } from '../components/ApplicationPanel';
-import { InvitationList } from '../components/InvitationList';
-import { PostComposer } from '../../social/components/PostComposer';
-import { RequestListCard } from '../components/RequestListCard';
-import { errorMessage } from '../utils/status';
+import { ConfirmDialog } from '@/components/common/confirm-dialog';
+import { applicationApi } from '../services/application-api';
+import { areaLabel, feeLabel } from '../utils/recruitment-presentation';
 
-type Section = 'joined' | 'created';
-
-function Segmented({ value, onChange }: { value: Section; onChange: (value: Section) => void }) {
-  return <div role="group" aria-label="Vai trò trong kèo" className="flex w-fit max-w-full flex-wrap gap-1 rounded-full bg-muted p-1">
-    {([['joined', 'Kèo tham gia'], ['created', 'Kèo đã tạo']] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)}
-      className={cn('min-h-10 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', value === key ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground')}>{text}</button>)}
-  </div>;
+function membershipLabel(r: MatchmakingRequestSummary) {
+  const m = r.viewerMembership;
+  if (!r.isOwner && m?.status === 'PENDING') return m.kind === 'APPLY' ? 'Đang chờ chủ duyệt' : 'Lời mời cần phản hồi';
+  if (!r.isOwner && m && ['WITHDRAWN', 'DECLINED', 'CANCELLED', 'EXPIRED'].includes(m.status)) return ({ WITHDRAWN: 'Bạn đã rời buổi', DECLINED: 'Đã từ chối', CANCELLED: 'Đã hủy yêu cầu hoặc lời mời', EXPIRED: 'Yêu cầu hoặc lời mời hết hạn' } as Record<string, string>)[m.status];
+  return null;
 }
-
-const PAGE_SIZE = 10;
-
-function RequestSection({ role, refreshToken, onChanged }: { role: 'host' | 'member'; refreshToken: number; onChanged: () => void }) {
-  const [page, setPage] = useState(1);
-  const [busyId, setBusyId] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [confirmation, setConfirmation] = useState<{ id: number; action: 'cancel' | 'withdraw' } | null>(null);
-  const navigate = useNavigate();
-  const load = useCallback(() => {
-    return matchmakingService.listRequests({ role, page, limit: PAGE_SIZE });
-  }, [role, page]);
-  const resource = usePollingResource(load, true, refreshToken);
-  const requests: MatchmakingRequestSummary[] = resource.data?.data ?? [];
-  const totalPages = resource.data?.meta.totalPages || 1;
-  const status = resource.loading ? 'loading' : resource.error ? 'error' : 'success';
-  const error = resource.error?.message ?? null;
-
-  const act = async (id: number, action: 'cancel' | 'withdraw') => {
-    setBusyId(id); setFeedback(null);
-    try {
-      if (action === 'cancel') await matchmakingService.cancelRequest(id);
-      else await matchmakingService.withdrawRequest(id);
-      setConfirmation(null); resource.refresh(); onChanged();
-    } catch (err) {
-      setFeedback(err instanceof ApiError ? errorMessage(err.code, err.message) : action === 'cancel' ? 'Không thể hủy yêu cầu.' : 'Không thể rút khỏi kèo.');
-    } finally { setBusyId(null); }
-  };
-
-  return <section className="flex min-w-0 flex-col gap-4" aria-label={role === 'host' ? 'Kèo đã tạo' : 'Kèo tham gia'}>
-    {feedback && <p role="alert" className="rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger">{feedback}</p>}
-    {status === 'loading' && <div role="status" className="flex flex-col gap-3"><span className="text-sm text-muted-foreground">Đang tải kèo…</span><Skeleton className="h-44 rounded-2xl" /><Skeleton className="h-44 rounded-2xl" /></div>}
-    {status === 'error' && error && <EmptyState role="alert" icon={SearchX} title="Không tải được danh sách" description={error} action={{ label: 'Thử lại', onClick: resource.refresh }} />}
-    {status === 'success' && requests.length === 0 && <EmptyState icon={ClipboardList}
-      title={role === 'host' ? 'Bạn chưa tạo kèo nào' : 'Bạn chưa tham gia kèo nào'}
-      description={role === 'host' ? 'Đăng kèo để tìm người chơi cùng và quản lý tại đây.' : 'Các kèo bạn được nhận tham gia sẽ xuất hiện ở đây.'} />}
-    {status === 'success' && requests.map(request => <RequestListCard key={request.id} request={request}
-      onFindPlayers={id => navigate(`/matchmaking/requests/${id}`)}
-      onCancel={id => { setFeedback(null); setConfirmation({ id, action: 'cancel' }); }}
-      onWithdraw={role === 'member' && request.status !== 'CANCELLED' && request.status !== 'EXPIRED' ? id => { setFeedback(null); setConfirmation({ id, action: 'withdraw' }); } : undefined}
-      cancelling={busyId === request.id && confirmation?.action === 'cancel'}
-      withdrawing={busyId === request.id && confirmation?.action === 'withdraw'} />)}
-    <Pagination page={page} totalPages={totalPages} disabled={resource.loading} onPageChange={next => setPage(next)} />
-    {confirmation && <ConfirmDialog title={confirmation.action === 'cancel' ? 'Hủy kèo?' : 'Rút khỏi kèo?'}
-      description={confirmation.action === 'cancel' ? 'Kèo sẽ đóng và người chơi bị ảnh hưởng được thông báo. Booking được giữ nguyên.' : 'Bạn sẽ rời khỏi danh sách người chơi của kèo này theo điều kiện hiện tại.'}
-      error={feedback} busy={busyId !== null} tone="danger" confirmLabel={confirmation.action === 'cancel' ? 'Xác nhận hủy kèo' : 'Xác nhận rút'}
-      onCancel={() => { setConfirmation(null); setFeedback(null); }} onConfirm={() => void act(confirmation.id, confirmation.action)} />}
-  </section>;
-}
-
+const groups = [{ key: 'action_required', name: 'Cần xử lý', hint: 'Lời mời, yêu cầu và những khoản cần bạn xác nhận.' }, { key: 'recruiting', name: 'Đang tuyển', hint: 'Các buổi vẫn đang nhận thêm bạn chơi.' }, { key: 'upcoming', name: 'Sắp chơi', hint: 'Buổi đã chốt và đang diễn ra.' }, { key: 'history', name: 'Lịch sử', hint: 'Buổi đã kết thúc, đã hủy, hết hạn hoặc bạn đã rời.' }];
 export function MatchmakingActivityPage() {
-  const [params, setParams] = useSearchParams();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const section: Section = params.get('section') === 'created' ? 'created' : 'joined';
-  const [skills, setSkills] = useState<SkillLevel[]>([]);
-  const [formOpen, setFormOpen] = useState(false);
-  const [version, setVersion] = useState(0);
-
-  useEffect(() => { matchmakingService.listSkillLevels().then(setSkills).catch(() => setSkills([])); }, []);
-  useEffect(() => {
-    if (!location.hash) return;
-    const target = document.getElementById(location.hash.slice(1));
-    target?.scrollIntoView({ block: 'start' });
-  }, [location.hash, section]);
-
-  const change = (next: Section) => setParams(next === 'joined' ? {} : { section: next });
-
-  return <PageContainer className="max-w-250">
-    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Link to="/matchmaking" className="inline-flex min-h-9 items-center gap-1 rounded-md font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft aria-hidden="true" className="size-4" />Về tìm đối thủ</Link></div>
-    <PageHeader title="Hoạt động của tôi" description="Việc cần xử lý, kèo sắp chơi và lịch sử tham gia." actions={<>
-      <Button asChild variant="outline" className="h-11"><Link to="/matchmaking/matches"><Trophy aria-hidden="true" />Các trận của tôi</Link></Button>
-      <Button type="button" className="h-11" onClick={() => setFormOpen(true)}><Plus aria-hidden="true" />Đăng kèo</Button>
-    </>} />
-    <Segmented value={section} onChange={change} />
-    <div className="mt-2 flex flex-col gap-6">
-      {section === 'joined' ? <>
-        <div id="invitations" className="scroll-mt-24"><InvitationList key="RECEIVED" direction="RECEIVED" refreshToken={version} onChanged={() => { setVersion(v => v + 1); }} /></div>
-        <div id="applications" className="scroll-mt-24 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"><ApplicationPanel onChanged={() => setVersion(v => v + 1)} /></div>
-        <RequestSection role="member" refreshToken={version} onChanged={() => setVersion(v => v + 1)} />
-      </> : <>
-        <RequestSection role="host" refreshToken={version} onChanged={() => setVersion(v => v + 1)} />
-        <div id="invitations" className="scroll-mt-24"><InvitationList key="SENT" direction="SENT" refreshToken={version} onChanged={() => setVersion(v => v + 1)} /></div>
-      </>}
-    </div>
-    {formOpen && <PostComposer type="MATCH_FINDING" skills={skills} onClose={() => setFormOpen(false)} onSaved={(post: PostCard) => { setFormOpen(false); navigate(`/posts/${post.id}`); }} />}
+  const [params, setParams] = useSearchParams(); const navigate = useNavigate(); const [composer, setComposer] = useState(false);
+  const [cancelApplication, setCancelApplication] = useState<number | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const cancel = async () => { if (!cancelApplication || busy) return; setBusy(true); setError(''); try { await applicationApi.cancel(cancelApplication); setCancelApplication(null); resource.reload(); } catch { setError('Chưa hủy được yêu cầu. Vui lòng thử lại.'); } finally { setBusy(false); } };
+  const group = groups.find(g => g.key === params.get('group')) ?? groups[0];
+  const role = params.get('role') || (params.get('section') === 'created' ? 'host' : '');
+  const rawPage = Number(params.get('page') || 1); const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const query = new URLSearchParams({ group: group.key, page: String(page), limit: '10', ...(['host', 'member'].includes(role) ? { role } : {}) });
+  const resource = useApiResource<PageResult<MatchmakingRequestSummary>>(`/api/v1/matchmaking-requests?${query}`); useVisibilityRefresh(resource.reload);
+  const skills = useApiResource<{ data: SkillLevel[] }>('/api/v1/skill-levels');
+  const apply = (key: string, value: string) => { const next = new URLSearchParams(params); next.delete('section'); next.delete('page'); if (value) next.set(key, value); else next.delete(key); setParams(next); };
+  return <PageContainer className="max-w-275"><Link to="/matchmaking" className="inline-flex min-h-11 items-center gap-2 self-start rounded-md text-sm font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft aria-hidden="true" className="size-4" />Tìm bạn chơi</Link><PageHeader title="Kèo của tôi" description="Lời hẹn, bạn chơi và chi phí — cùng một nơi để theo dõi." actions={<Button type="button" className="min-h-11" onClick={() => setComposer(true)}><Plus aria-hidden="true" />Hẹn buổi mới</Button>} />
+    <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Nhóm buổi chơi">{groups.map(g => <Button type="button" key={g.key} className="min-h-11" variant={group.key === g.key ? 'default' : 'ghost'} aria-pressed={group.key === g.key} onClick={() => apply('group', g.key)}>{g.name}</Button>)}</div><Select aria-label="Vai trò của bạn" value={role} className="w-44" onChange={value => apply('role', value)} options={[{ value: '', label: 'Mọi vai trò' }, { value: 'host', label: 'Tôi là chủ kèo' }, { value: 'member', label: 'Tôi tham gia' }]} /></div>
+    <div className="my-4 flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{group.hint}</p><Button type="button" variant="ghost" className="min-h-11" disabled={resource.loading} onClick={resource.reload}><RefreshCw aria-hidden="true" />Làm mới</Button></div>
+    {resource.loading && <div role="status" className="flex flex-col gap-3"><span className="text-sm text-muted-foreground">Đang tải các buổi chơi…</span><Skeleton className="h-44 rounded-2xl" /></div>}{resource.error && <Notice error>Không tải được danh sách.<Button type="button" variant="outline" onClick={resource.reload}>Thử lại</Button></Notice>}
+    {!resource.loading && !resource.error && !resource.data?.data.length && <EmptyState icon={ClipboardList} title={group.key === 'action_required' ? 'Hiện không có việc cần xử lý' : 'Chưa có buổi chơi trong mục này'} description="Bạn có thể tìm lời hẹn phù hợp hoặc tạo buổi chơi của mình." action={{ label: 'Tìm bạn chơi', onClick: () => navigate('/matchmaking') }} />}
+    <div className="flex flex-col gap-4">{!resource.error && !resource.loading && resource.data?.data.map(r => <article key={r.id} className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">{r.isOwner ? 'Buổi chơi của bạn' : `Buổi chơi cùng ${r.hostName || 'bạn mới'}`}</h2><Badge variant={r.recruitmentOpen ? 'success' : 'neutral'}>{membershipLabel(r) || (r.status === 'CANCELLED' ? 'Đã hủy' : r.status === 'EXPIRED' ? 'Đã hết hạn' : r.startAt && new Date(r.startAt) <= new Date() ? group.key === 'history' ? 'Đã kết thúc' : 'Đang chơi' : r.recruitmentOpen || r.status === 'OPEN' ? 'Đang tuyển' : 'Đã chốt')}</Badge></div><p className="flex items-start gap-2 text-sm text-muted-foreground"><CalendarDays aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />{r.startAt ? playTime(r.startAt, r.durationMinutes ?? r.matchDurationMinutes) : 'Xem lịch trong chi tiết'}</p><p className="text-sm">{r.flowVersion === 2 ? areaLabel(r) : r.area || 'Chưa cập nhật khu vực'}</p>{r.flowVersion === 2 && r.recruitmentCount !== undefined && <div className="flex flex-wrap justify-between gap-2 rounded-lg bg-soft p-3 text-sm"><span>{r.occupiedCount}/{r.recruitmentCount} người được nhận thêm</span><strong>{feeLabel(r)}</strong></div>}<div className="flex flex-wrap gap-2"><Button asChild className="min-h-11"><Link to={`/matchmaking/requests/${r.id}`}>{r.isOwner ? 'Quản lý buổi chơi' : 'Xem buổi chơi'}</Link></Button>{!r.isOwner && r.viewerMembership?.kind === 'APPLY' && r.viewerMembership.status === 'PENDING' && <Button type="button" variant="outline" className="min-h-11" onClick={() => { setError(''); setCancelApplication(r.viewerMembership!.id); }}>Hủy yêu cầu tham gia</Button>}{r.flowVersion === 2 && r.canViewFees && <Button asChild variant="outline" className="min-h-11"><Link to={`/matchmaking/requests/${r.id}/fees`}>Xem chi phí</Link></Button>}</div></article>)}</div>
+    {resource.data && !resource.error && <Pagination page={page} totalPages={resource.data.meta.totalPages || 1} disabled={resource.loading} onPageChange={next => { const changed = new URLSearchParams(params); changed.set('page', String(next)); setParams(changed); }} />}
+    {cancelApplication && <ConfirmDialog title="Hủy yêu cầu tham gia?" description="Chủ buổi chơi sẽ không còn thấy yêu cầu đang chờ của bạn." busy={busy} error={error} confirmLabel="Xác nhận" onCancel={() => setCancelApplication(null)} onConfirm={cancel} />}
+    {composer && <PostComposer type="MATCH_FINDING" skills={skills.data?.data ?? []} onClose={() => setComposer(false)} onSaved={post => { setComposer(false); navigate(`/posts/${post.id}`); }} />}
   </PageContainer>;
 }

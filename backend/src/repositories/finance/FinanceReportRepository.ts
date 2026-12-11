@@ -42,6 +42,30 @@ export interface ReconciliationUnmatched {
 }
 
 export class FinanceReportRepository {
+  async matchmakingReconciliation() {
+    const result = await db.execute(sql`
+      SELECT 'MATCHMAKING_FEE_LEDGER_MISMATCH' AS type, op.id::text AS id
+      FROM matchmaking_fee_operations op
+      JOIN matchmaking_bills b ON b.id = op.bill_id
+      JOIN matchmaking_requests r ON r.id = b.request_id
+      LEFT JOIN matchmaking_fee_shares s ON s.id = op.share_id
+      LEFT JOIN wallet_ledger_entries l ON l.id = op.ledger_entry_id
+      WHERE op.status = 'SUCCEEDED' AND (
+        (op.source = 'DIRECT' AND op.ledger_entry_id IS NOT NULL)
+        OR (op.source = 'WALLET' AND (l.id IS NULL OR l.reference_type IS DISTINCT FROM 'MATCHMAKING_FEE'
+          OR l.reference_id IS DISTINCT FROM r.id OR l.user_id IS DISTINCT FROM CASE WHEN op.operation_kind = 'PAYOUT' THEN r.player_id ELSE s.player_id END
+          OR l.amount <> CASE WHEN op.operation_kind = 'CHARGE' THEN -op.amount ELSE op.amount END
+          OR l.entry_type <> CASE op.operation_kind WHEN 'CHARGE' THEN 'PAYMENT' WHEN 'REFUND' THEN 'REFUND' ELSE 'MATCHMAKING_EARNING' END)))
+      UNION ALL
+      SELECT 'MATCHMAKING_FEE_ORPHAN_LEDGER', l.id::text FROM wallet_ledger_entries l
+      WHERE l.reference_type = 'MATCHMAKING_FEE' AND NOT EXISTS (SELECT 1 FROM matchmaking_fee_operations op WHERE op.ledger_entry_id = l.id AND op.status = 'SUCCEEDED' AND op.source = 'WALLET')
+      UNION ALL
+      SELECT 'MATCHMAKING_FEE_HELD_MISMATCH', b.id::text FROM matchmaking_bills b
+      WHERE COALESCE((SELECT sum(CASE WHEN op.operation_kind = 'CHARGE' AND op.status = 'SUCCEEDED' THEN op.amount WHEN op.operation_kind IN ('REFUND', 'PAYOUT') AND op.status IN ('SUCCEEDED', 'PENDING', 'FAILED') THEN -op.amount ELSE 0 END)
+        FROM matchmaking_fee_operations op WHERE op.bill_id = b.id AND op.source = 'WALLET'), 0) < 0
+    `);
+    return result.rows as { type: string; id: string }[];
+  }
   async cashFlow(bounds: FinanceBounds): Promise<FinanceTotals> {
     const result = await db.execute(sql`
       SELECT
@@ -267,7 +291,7 @@ export class FinanceReportRepository {
             AND provider IN ('WALLET', 'WALLET_SPLIT') AND (booking_id IS NOT NULL OR registration_id IS NOT NULL)
             AND paid_at >= (${bounds.start}::timestamptz AT TIME ZONE 'UTC')
             AND paid_at < (${bounds.end}::timestamptz AT TIME ZONE 'UTC')), 0)::text AS payment_expected,
-        COALESCE((SELECT -SUM(amount) FROM wallet_ledger_entries WHERE entry_type = 'PAYMENT'
+        COALESCE((SELECT -SUM(amount) FROM wallet_ledger_entries WHERE entry_type = 'PAYMENT' AND reference_type IS DISTINCT FROM 'MATCHMAKING_FEE'
           AND created_at >= (${bounds.start}::timestamptz AT TIME ZONE 'UTC')
           AND created_at < (${bounds.end}::timestamptz AT TIME ZONE 'UTC')), 0)::text AS payment_actual,
         COALESCE((SELECT SUM(payment.amount) FROM payment_refunds r
@@ -276,7 +300,7 @@ export class FinanceReportRepository {
             AND (payment.booking_id IS NOT NULL OR payment.registration_id IS NOT NULL)
             AND r.completed_at >= (${bounds.start}::timestamptz AT TIME ZONE 'UTC')
             AND r.completed_at < (${bounds.end}::timestamptz AT TIME ZONE 'UTC')), 0)::text AS refund_expected,
-        COALESCE((SELECT SUM(amount) FROM wallet_ledger_entries WHERE entry_type = 'REFUND'
+        COALESCE((SELECT SUM(amount) FROM wallet_ledger_entries WHERE entry_type = 'REFUND' AND reference_type IS DISTINCT FROM 'MATCHMAKING_FEE'
           AND created_at >= (${bounds.start}::timestamptz AT TIME ZONE 'UTC')
           AND created_at < (${bounds.end}::timestamptz AT TIME ZONE 'UTC')), 0)::text AS refund_actual,
         COALESCE((SELECT SUM(amount) FROM wallet_payout_requests WHERE status = 'PAID'

@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:unit": "vitest run --config vitest.unit.config.ts",
-    "locations:audit": "tsx src/scripts/audit-locations.ts"
+    "locations:audit": "tsx src/scripts/audit-locations.ts",
+    "matchmaking:cleanup": "tsx src/scripts/matchmaking-cleanup.ts"
   },
   "keywords": [],
   "author": "",

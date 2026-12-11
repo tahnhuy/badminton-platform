@@ -1,17 +1,16 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { randomUUID } from 'crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import {
   db, matches, matchPlayers, matchmakingInvitations, matchmakingMatches, matchmakingRequests, notifications, bookings,
   facilities, courts,
 } from '../db';
-import { as, player, setConfig, skillIds, startIn } from './social-fixture';
+import { as, matchFindingPost, player, setConfig, startIn } from './social-fixture';
 import { createTestUser } from './test-helpers';
 import { matchmakingExpiryService } from '../services/matchmaking/MatchmakingExpiryService';
 
 // MM-22 GROUP acceptance, MM-25 lifecycle, MM-27 scheduler, MM-28 external court and the MM-31
 // producers they emit (Matchmaking Tech Design §24.4–§24.9, §24.12; Notifications extension).
-// Posts are created through the canonical POST /posts (SOC-04). Time is simulated by moving
+// Historical v1 posts are fixtures through RecruitmentPort; fresh public writes use v2. Time is simulated by moving
 // the recruitment interval into the past on the test database only.
 
 const requestRow = async (id: number) => (await db.select().from(matchmakingRequests).where(eq(matchmakingRequests.id, id)))[0];
@@ -25,14 +24,7 @@ const notesFor = async (userId: number, type?: string) => (await db.select().fro
 const COURT = { kind: 'EXTERNAL', name: 'Sân Phú Thọ', city: 'Hồ Chí Minh', district: '', ward: 'Phường Phú Thọ', address: '1 Lữ Gia' };
 
 async function createPost(host: number, recruitment: Record<string, unknown>, extra: Record<string, unknown> = {}) {
-  const levels = await skillIds();
-  const res = await as(host, 'post', '/api/v1/posts').send({
-    type: 'MATCH_FINDING', body: 'Tìm kèo', clientRequestId: randomUUID(),
-    recruitment: { matchType: 'GROUP', startAt: startIn(48), capacity: 4, minPlayers: 3, minSkillLevelId: levels.min, maxSkillLevelId: levels.max, ...recruitment },
-    ...extra,
-  });
-  expect(res.status, JSON.stringify(res.body)).toBe(201);
-  return { postId: res.body.data.id as number, requestId: res.body.data.recruitment.requestId as number };
+  return matchFindingPost(host, { matchType: 'GROUP', startAt: startIn(48), capacity: 4, minPlayers: 3, ...recruitment }, extra.publish === true);
 }
 
 async function invite(host: number, requestId: number, target: number): Promise<number> {
@@ -48,6 +40,7 @@ async function joinAndCloseWhenFull(host: number, requestId: number, target: num
   const result = res.body.data as { invitationId: number; matchId: number | null };
   const request = await requestRow(requestId);
   const members = await db.select().from(matchmakingInvitations).where(and(eq(matchmakingInvitations.requestId, requestId), eq(matchmakingInvitations.status, 'ACCEPTED')));
+  if (request.capacity === null) throw new Error('Legacy fixture must have a capacity');
   if (1 + request.companionCount + members.length >= request.capacity) {
     const closed = await as(host, 'post', `/api/v1/matchmaking-requests/${requestId}/close`);
     expect(closed.status, JSON.stringify(closed.body)).toBe(200);

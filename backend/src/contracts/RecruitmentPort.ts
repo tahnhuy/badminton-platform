@@ -1,3 +1,4 @@
+import type { RecruitmentV2Draft, NormalizedRecruitmentV2, RecruitmentV2CardContext } from './RecruitmentV2';
 import type { AnyColumn, SQL } from 'drizzle-orm';
 import type { TransactionContext } from './TransactionContext';
 
@@ -9,7 +10,7 @@ import type { TransactionContext } from './TransactionContext';
 export type RecruitmentMatchType = 'SINGLES' | 'DOUBLES' | 'GROUP';
 
 /** Recruitment part of a match-finding creation payload, as received from the client. */
-export interface RecruitmentDraftInput {
+export interface LegacyRecruitmentDraftInput {
   matchType: RecruitmentMatchType;
   /** ISO instant of the post start. */
   startAt: string;
@@ -30,6 +31,8 @@ export interface RecruitmentDraftInput {
    */
   court?: RecruitmentCourtInput | null;
 }
+
+export type RecruitmentDraftInput = LegacyRecruitmentDraftInput | RecruitmentV2Draft;
 
 export interface ExternalCourtInput {
   kind: 'EXTERNAL';
@@ -62,6 +65,7 @@ export interface NormalizedExternalCourt {
 
 /** Validated, normalized draft. Its field order is stable for the Social creation hash. */
 export interface NormalizedRecruitmentDraft {
+  modern?: NormalizedRecruitmentV2;
   matchType: RecruitmentMatchType;
   startAt: string;
   durationMinutes: number;
@@ -125,7 +129,7 @@ export interface RecruitmentProjectionBase {
 }
 
 /** Response context: what a pending invitee needs to decide. */
-export interface RecruitmentResponseContext extends RecruitmentProjectionBase {
+export interface RecruitmentResponseContext extends RecruitmentProjectionBase, Partial<RecruitmentV2CardContext> {
   hostId: number;
   matchType: RecruitmentMatchType;
   /** Effective status (lazy evaluation of expiry). */
@@ -144,6 +148,7 @@ export interface RecruitmentResponseContext extends RecruitmentProjectionBase {
 }
 
 export interface RecruitmentCardFields extends RecruitmentResponseContext {
+  court?: { kind: string; name: string | null; address: string | null };
   acceptedCount: number;
   externalCourt: { name: string; city: string; district: string; ward?: string | null; provinceCode?: string | null; wardCode?: string | null; address: string; verified: false } | null;
   members: RecruitmentMemberCard[];

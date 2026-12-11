@@ -11,6 +11,7 @@ import { dateTime, matchTypeLabels, playTime, recruitmentStatusLabels } from '..
 import type { PostCard } from '../../social/types';
 import type { SkillLevel } from '../types/matchmaking';
 import { MatchPostMenu } from './MatchPostMenu';
+import { ModernRecruitmentCard } from './ModernRecruitmentCard';
 
 function Fact({ icon: Icon, children, label }: { icon: LucideIcon; children: ReactNode; label?: string }) {
   return <li className="flex min-w-0 items-start gap-2.5"><Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><div className="flex min-w-0 flex-col gap-0.5">{label && <span className="text-xs text-muted-foreground">{label}</span>}{children}</div></li>;
@@ -19,6 +20,7 @@ function Fact({ icon: Icon, children, label }: { icon: LucideIcon; children: Rea
 /** Presentation for a match-finding post: recruitment facts and business actions only. */
 export function MatchPostCard({ post, skills, detail = false, onChanged, onDeleted }: { post: PostCard; skills: SkillLevel[]; detail?: boolean; onChanged: (post: PostCard) => void; onDeleted: (id: number) => void }) {
   const recruitment = post.recruitment;
+  if (recruitment?.flowVersion === 2) return <ModernRecruitmentCard post={post} skills={skills} detail={detail} onChanged={onChanged} onDeleted={onDeleted} />;
   const images = [...post.images].sort((a, b) => a.position - b.position);
   return <article className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm wrap-anywhere sm:p-6" aria-label={`Bài tìm kèo của ${post.author.displayName ?? 'người chơi'}`}>
     <AuthorRow person={post.author} subtitle={`${post.author.skillLevel?.name ?? 'Người chơi'} · ${dateTime(post.createdAt)}`}>

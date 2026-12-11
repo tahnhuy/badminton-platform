@@ -1,5 +1,8 @@
 # Kế hoạch bộ seed demo
 
+> Cập nhật theo kế hoạch 23 (11/12/2026): bộ dữ liệu mẫu không còn tự tạo Tìm kèo hoặc đánh giá giao lưu. Các bước 06/07/15 đã bỏ; yêu cầu có kèo/trận giao lưu liên tục bên dưới là lịch sử trước thay đổi. Tài khoản, sân, Cộng đồng và các bước giải đấu được giữ. Tạo kèo bằng tài khoản qua giao diện mới; không chạy lại bộ mẫu để cập nhật dữ liệu đang có. Công cụ dọn kèo cũ độc lập, mặc định chỉ xem trước và cần duyệt tập cụ thể trước khi thực hiện.
+
+
 **Trạng thái:** Hoàn thành giai đoạn 1–5 (2026-11-27) · **Nhánh:** `chore/demo-seed` (chưa push) · **Người phụ trách:** taidangdev
 
 Thay toàn bộ các script seed hiện có (`backend/src/db/seed.ts`, `seed-*.ts`, `seeds/`) bằng **một bộ seed duy nhất**. Bộ seed này xoá sạch DB, chạy migration, rồi nạp một cộng đồng demo đầy đủ, dùng để kiểm thử thủ công và trình bày dự án.

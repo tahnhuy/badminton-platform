@@ -2513,3 +2513,88 @@ Current addresses use province → ward (including commune/special administrativ
 - Each address table has a province FK, composite `(province_code, ward_code)` FK to wards, CHECK ward requires province, and an index on the code pair (external-prefixed columns for recruitments). Nullable codes preserve unmapped historical data. API current address writes require both levels and validate the parent relation.
 - Migration `0046_administrative_locations.sql` seeds the frozen versioned catalog; preserves original addresses; maps only exact province aliases; never infers a current ward from an old ward. `location_province_code(text)` maps known province aliases; triggers canonicalize display names from supplied current codes and derive only province codes for legacy imports. Historical pending review snapshots stay intact; approving one keeps ward code NULL.
 - New form values use `city`/`ward` to carry selected codes; persisted display names remain canonical, references use separate code columns. Old district is reference data. Proposal JSON includes codes for current addresses, with historical proposals still supported. No pricing, booking, payment or authorization rule changes.
+
+# 14. Thay đổi dự kiến cho Tìm kèo — bản nháp 10/12/2026
+
+**Trạng thái: người dùng duyệt ngày 10/12/2026; MM-32 đã triển khai qua `0049_matchmaking_redesign_foundation.sql`, áp dụng trên test và dev sau sao lưu/kiểm tra bản sao. Chưa áp dụng máy chủ.** Phần này là nơi sở hữu duy nhất cho cấu trúc dự kiến của đợt làm lại, theo [PRD §16](../features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1) và C1–C43. Thiết kế giao dịch/điểm gọi tại [Matchmaking §25](../features/matchmaking/matchmaking/tech-design.md#25-thiết-kế-lại-tìm-kèo--giai-đoạn-3-bản-nháp-10122026). Các bảng/cột dưới đã có trong Drizzle và cấu trúc dev/test; chưa đồng nghĩa toàn bộ dịch vụ nghiệp vụ/giao diện mới đã triển khai. Không thay các mục mô tả schema đã triển khai bằng cách coi đề xuất đã được duyệt; tài liệu/cấu trúc dùng chung cần thành viên còn lại xem xét qua yêu cầu hợp nhất trước khi hợp nhất.
+
+## 14.1. Cột/ràng buộc của bảng hiện có
+
+| Bảng | Thay đổi dự kiến | Tương thích |
+|---|---|---|
+| `matchmaking_requests` | `flow_version smallint NOT NULL DEFAULT 1`, chỉ nhận 1/2 | Bản ghi hiện có là 1, mã mới tạo 2 tường minh; không suy ra phiên bản từ loại bài hoặc ngày |
+| Như trên | `recruitment_count integer`, `recruitment_open boolean`, `closure_revision integer`, `terms_locked_at timestamptz` | Phiên bản 2 yêu cầu số tuyển nguyên dương, lượt chốt không âm; số đang giữ không vượt số tuyển do dịch vụ khóa/kiểm tra. Không lấy trần/điều kiện tối thiểu nhóm cũ để diễn giải số tuyển mới |
+| Như trên | `province_code varchar(2)`, `ward_code varchar(5)` | Phiên bản 2 bắt buộc tỉnh, phường tùy chọn; khóa ngoại tỉnh và khóa ngoại ghép tỉnh/phường đến danh mục hiện có; có phường phải có tỉnh. Phiên bản 1 giữ nullable để không đoán địa chỉ cũ |
+| Như trên | `fee_model varchar`, `collection_method varchar`, `base_fee numeric(14,2)`, `surcharge_max numeric(14,2)`, `surcharge_condition varchar(200)` | Phiên bản 2: mô hình `FIXED/ACTUAL`, cách thu `WALLET/DIRECT`; phí chung có số cơ bản, chia thực tế có thể chưa có giá. Tiền mới không âm và là đồng nguyên; phụ thu dương phải có điều kiện. Không tách nam/nữ |
+| Như trên | `venue_source varchar`, `version integer NOT NULL DEFAULT 1` | Nguồn `NONE/EXTERNAL/BOOKING` là thông tin sân, độc lập phí/cách thu. Phiên bản phục vụ chống ghi đè khi sửa |
+| Như trên | Sửa ràng buộc loại/sức chứa theo nhánh `flow_version`; các cột sức chứa/tối thiểu cũ cho phép trống ở phiên bản 2 | Phiên bản 1 giữ đúng hình dạng cũ. Đề xuất phiên bản 2 dùng `match_type=GROUP` nội bộ, không dùng `capacity/min_players/companion_count` để xét đủ người; không chuyển dữ liệu cũ sang GROUP |
+| Như trên | Sửa ràng buộc sân ngoài/đồng nhất sân theo nguồn và phiên bản | Không bắt tên/địa chỉ sân hoặc xác nhận sân chỉ vì có kèo mới. Khi chọn lịch đặt sân thì mã lịch hợp lệ là bắt buộc; lịch sử cũ và trường địa chỉ cũ vẫn giữ |
+| `matchmaking_invitations` | `closed_revision integer NULL` | `ACCEPTED` và dấu chốt tách riêng. Chờ chưa giữ suất, đã nhận chưa chốt bổ sung không tự trở thành đã thanh toán. Lượt vào lại có bản ghi thành viên mới |
+| `wallet_ledger_entries` | Mở rộng CHECK `entry_type` để nhận `MATCHMAKING_EARNING` | Các loại cũ giữ nguyên; thêm thu nhập vào ví chủ kèo. Thu/hoàn dùng `PAYMENT/REFUND`, tham chiếu `MATCHMAKING_FEE` tới thao tác tiền. Không thêm cột số dư hoặc tài khoản ví thứ hai |
+
+Chỉ mục dự kiến: yêu cầu theo `(flow_version, status, start_at, id)`, `(province_code, ward_code, start_at, id)`, `(player_id, start_at, id)` và thành viên theo yêu cầu/trạng thái/dấu chốt. Mã tỉnh/phường mới của buổi độc lập với mã của sân ngoài; không đổi dữ liệu địa phương tại Cộng đồng, sân hoặc giải. Các ràng buộc chéo về lịch khóa, số người, nguồn lịch đặt sân và điều khoản được kiểm tra dưới khóa giao dịch, không giả lập bằng CHECK chỉ nhìn một hàng.
+
+## 14.2. Ba bảng về phí dự kiến
+
+Các bảng dùng khóa chính `bigint` sinh tự động, khóa ngoại không xóa dây chuyền, thời điểm có múi giờ. Số tiền lưu `numeric(14,2)` để dùng cùng hạ tầng ví nhưng có CHECK đồng nguyên cho phạm vi mới; không làm tròn hoặc đổi dữ liệu sổ ví cũ. Mã trạng thái chỉ là biểu diễn kỹ thuật của các tiến trình đã xác nhận.
+
+### MATCHMAKING_BILLS — bảng tính của buổi
+
+| Cột dự kiến | Kiểu / ý nghĩa |
+|---|---|
+| `id`, `request_id` | Khóa chính; yêu cầu NOT NULL UNIQUE, FK yêu cầu |
+| `estimate_court`, `estimate_shuttle`, `estimate_other` | `numeric(14,2)`, nullable khi chưa dùng thu trước, nếu có thì không âm/đồng nguyên |
+| `estimate_count` | `integer NULL`, dương nếu đã lập ước tính; số chia do chủ nhập, gồm chủ/người ngoài khi có |
+| `actual_court`, `actual_shuttle`, `actual_other` | `numeric(14,2) NULL`, thực chi không âm/đồng nguyên |
+| `actual_count` | `integer NULL`, số chia thực tế dương khi quyết toán |
+| `precollect_enabled` | `boolean NOT NULL DEFAULT false`; không dùng thì không tạo khoản thu trước |
+| `version`, `estimate_locked_at`, `finalized_at`, `finalized_by` | Phiên bản nguyên dương; khóa ước tính theo điều khoản; thời điểm/người xác nhận quyết toán, FK tài khoản |
+| `created_at`, `updated_at` | `timestamptz`, bắt buộc |
+
+Không lưu tổng/số ví có thể nhận như số dư riêng có thể sửa. Tổng và phần tiền tính từ các trường nguồn và thao tác đã ghi; phiên bản giúp người dùng xác nhận đúng bảng đang xem. Ba khoản chi tổng hợp đủ cho C41, không thêm bảng chi tiết ứng tiền nhiều người.
+
+### MATCHMAKING_FEE_SHARES — phần của từng người/lượt tham gia
+
+| Cột dự kiến | Kiểu / ý nghĩa |
+|---|---|
+| `id`, `bill_id` | Khóa chính và FK bảng tính, bắt buộc |
+| `subject_kind`, `subject_key` | `varchar`, `HOST/MEMBER/EXTERNAL`; khóa ổn định duy nhất trong bảng tính, không dùng tên hiển thị làm khóa |
+| `membership_id`, `player_id`, `display_label` | Thành viên/tài khoản có thể null cho người ngoài; nhãn kê khai. `MEMBER` có cả hai FK và phải thuộc đúng buổi; chủ tham chiếu chính chủ |
+| `quoted_amount`, `final_amount` | `numeric(14,2) NULL`, báo giá đã đồng ý và phần cuối; không âm/đồng nguyên. Không có giá khác giá 0 |
+| `closed_revision`, `excluded_at`, `first_paid_at` | Dấu chốt/lượt bị loại/mốc đã trả lần đầu; nhận/đã chốt/đã trả là ba tín hiệu độc lập |
+| `created_at`, `updated_at` | `timestamptz`, bắt buộc |
+
+UNIQUE `(bill_id, subject_key)`, UNIQUE `membership_id` khi có; chỉ mục `(bill_id, player_id, id)`. Tạo phần/báo giá khi nhận người, chưa tự thu; khi chốt mới tạo ý định thu. C43 cho phép người nhận bổ sung chưa chốt chủ động trả sau giờ bắt đầu hoặc được chủ xác nhận thu ngoài, không cần giả dấu chốt/thu tự động. Lượt thành viên bị loại vẫn có phần tiền để hoàn; lượt vào lại tham chiếu thành viên mới, không ghi đè phần cũ. Chủ tự chịu phần của mình, người ngoài không có thao tác trừ ví. Số người khai chia phải khớp các phần được tính, tổng các phần đúng tổng thực chi theo C42; không phụ thuộc số suất cần tuyển.
+
+### MATCHMAKING_FEE_OPERATIONS — thu, hoàn và nhận
+
+| Cột dự kiến | Kiểu / ý nghĩa |
+|---|---|
+| `id`, `bill_id`, `share_id` | Khóa chính; FK bảng tính bắt buộc; phần người có thể null riêng cho nhận thu nhập chủ |
+| `operation_kind`, `source` | `CHARGE/REFUND/PAYOUT`, `WALLET/DIRECT`; nhận thu nhập chỉ qua ví, xác nhận trực tiếp không có bút toán ví |
+| `amount`, `status` | `numeric(14,2)` dương/đồng nguyên; `PENDING/SUCCEEDED/FAILED/CANCELLED`. Hủy ý định chưa thu không hủy kèo; dùng khi khoản đã được trả ngoài, thành viên rời hoặc bảng tính thay đổi. Kết quả thành công chỉ có sau lưu giao dịch tiền hoặc chủ xác nhận nguồn ngoài |
+| `parent_operation_id`, `closed_revision` | FK tự tham chiếu lần thu gốc khi hoàn; lượt chốt nếu thu do chốt. Hoàn không vượt phần chưa hoàn của đúng nguồn thu |
+| `ledger_entry_id` | FK sổ ví, nullable UNIQUE; thu/hoàn/nhận qua ví thành công phải có đúng bút toán, nguồn trực tiếp phải null |
+| `business_key`, `client_request_id`, `request_hash` | Khóa nghiệp vụ NOT NULL UNIQUE; mã yêu cầu và dấu nội dung chống xử lý lặp/đổi nội dung. Thu tự động ổn định theo phần người/lượt chốt; hoàn theo nguồn và lần quyết toán/loại |
+| `created_by`, `confirmed_by` | FK tài khoản, người khởi tạo/xác nhận theo quyền; người ngoài không được giả làm tài khoản |
+| `claim_token`, `claimed_until` | `uuid NULL`, `timestamptz NULL`; quyền xử lý tạm thời bền vững, nhận lại sau hết hạn, kiểm tra đúng token dưới khóa trước ghi tiền |
+| `attempts`, `next_attempt_at`, `last_error_code`, `completed_at` | Số lần thử không âm, lịch thử lỗi kỹ thuật và kết quả; thiếu ví không tự thu lại khi nạp tiền |
+| `created_at`, `updated_at` | `timestamptz`, bắt buộc |
+
+Chỉ mục theo `(bill_id, id)`, `(share_id, id)`, `(status, next_attempt_at, id)` và `parent_operation_id`; mã yêu cầu duy nhất trong phạm vi người thực hiện khi có. Thao tác thành công bất biến về người/nguồn/tiền/bút toán; sửa sai không được xóa/đổi lịch sử theo quyền chưa được xác nhận. Bản ghi hoàn còn chờ/lỗi vẫn giữ nghĩa vụ và không cộng vào tiền chủ được nhận. Không tạo bản ghi thu/hoàn/nhận 0đ.
+
+## 14.3. Bảng thứ tư bảo toàn lịch sử sân
+
+`matchmaking_booking_links` dự kiến có `id bigint` PK, `request_id` FK, `booking_id` FK, `linked_by` FK tài khoản, `linked_at timestamptz`, `unlinked_at timestamptz NULL`, `booking_cancelled_at timestamptz NULL`. UNIQUE yêu cầu và UNIQUE mã đặt sân khi liên kết còn hiện hành; chỉ mục `(booking_id, id)` và `(request_id, linked_at, id)` để đối chiếu sự kiện hủy/lịch sử. Mỗi lần gắn có hàng riêng; liên kết cũ được chọn lại tạo hàng mới, không ghi đè lần liên kết trước. Lịch đã hủy không được coi là hợp lệ. Kiểm tra lại trạng thái Đặt sân dưới khóa, không chỉ tin cờ lưu trong lịch sử.
+
+Mục đích là giữ được mã lịch cũ khi chủ gắn lịch khác sau khi lịch trước hủy theo C39. Bảng không đặt sân, thu tiền hoặc là dữ liệu sân mới; các bảng đặt sân/thanh toán/hoàn hiện có vẫn sở hữu tiền sân. Dữ liệu phiên bản 1 chỉ bổ sung lịch sử khi liên kết hiện có được xác minh trực tiếp, không suy đoán từ mô tả. Không thêm bảng chi tiết khoản chi vì C41 đã chọn chỉ chủ tổng hợp.
+
+**Tổng dự kiến: bốn bảng mới**, ba bảng phí và một bảng lịch sử liên kết sân; sửa một cụm cột/ràng buộc kèo, một dấu chốt thành viên và CHECK loại bút toán ví. Di trú thực tế: `0049_matchmaking_redesign_foundation.sql`, sổ đăng ký và snapshot 0049 sinh bằng Drizzle. Khóa ngoại ghép phần người/bảng tính dùng UNIQUE constraint để tồn tại trước lúc tạo khóa ngoại. Không thay bảng tài khoản, sân, bài chia sẻ, giải đấu hoặc xóa tài chính cũ. Cần kiểm tra cấu trúc sinh ra, nâng cấp trên dữ liệu đang có và đối chiếu trước/sau khi triển khai giai đoạn 4.
+
+Kết quả MM-32: bảy kiểm tra ràng buộc mới, 54 kiểm tra kèo/ví cũ đạt; phục hồi bản sao dữ liệu dev, nâng cấp rồi chạy lại không thay dữ liệu cũ của 81 bảng. Dev áp dụng sau kiểm tra, đối chiếu dữ liệu trước/sau không đổi; bản sao lưu tại thư mục hiện vật cục bộ bị loại khỏi Git. Chưa dọn hoặc xóa dữ liệu.
+
+### Bổ sung R01 — 11/12/2026
+
+Di trú 0050 thêm `MATCHMAKING_FEE_SHARES.precollect_consent_at` timestamptz nullable. Ghi nhận quyền tự thu ví theo điều kiện người chơi đồng ý tại lúc đăng ký/nhận lời; ACTUAL còn cần xác nhận tường minh số tiền thu trước. Chủ duyệt không được ghi thay. Bản ghi cũ giữ NULL; không suy ra đồng ý từ `quoted_amount`, không tự backfill. Tạo/xử lý ý định tự thu ACTUAL phải có dấu xác nhận này; thanh toán chủ động vẫn dùng số còn phải trả và quyền hiện tại. Không thay giao dịch tiền hoặc dữ liệu cũ khác.
+
+Làm rõ dấu `precollect_consent_at`: ghi nhận quyền tự thu ví trước buổi theo điều kiện còn hiệu lực, áp dụng cả phí chung và khoản thu trước ACTUAL. Phí chung được xác nhận qua điều kiện công khai/phiên bản khi đăng ký; ACTUAL còn cần số tiền xác nhận tường minh. Chọn thu trực tiếp không cấp quyền tự thu ví. Khi chủ đổi lịch/tỉnh/điều khoản phí hoặc khoản ước tính trước nhận đầu, thu hồi dấu tự thu của các phần đã tạo nhưng giữ báo giá lịch sử; người chơi vẫn có thể chủ động thanh toán. Sửa số tuyển/trình/phường hoặc cập nhật sân tùy chọn không tự đổi điều khoản phí. Dữ liệu v2 cũ chưa có dấu không được suy thành quyền tự thu ở bất kỳ mô hình phí nào.

@@ -1,3 +1,4 @@
+import { createHistoricalRecruitment } from './historical-recruitment-fixture';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import { app } from '../app';
@@ -53,7 +54,7 @@ const baseRequest = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-describe('Matchmaking (invitation-only)', () => {
+describe('Historical v1 matchmaking service and invitation compatibility', () => {
   let ownerId: number;
   let inviteeId: number;
   let strangesId: number;
@@ -73,7 +74,7 @@ describe('Matchmaking (invitation-only)', () => {
   });
 
   it('creates an OPEN request with a snapshotted expiry', async () => {
-    const res = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest());
+    const res = await createHistoricalRecruitment(ownerId, baseRequest());
     expect(res.status).toBe(201);
     expect(res.body.data.status).toBe('OPEN');
     expect(res.body.data.matchType).toBe('SINGLES');
@@ -84,14 +85,14 @@ describe('Matchmaking (invitation-only)', () => {
   });
 
   it('rejects a second OPEN request for the same match type', async () => {
-    await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest());
-    const res = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest());
+    await createHistoricalRecruitment(ownerId, baseRequest());
+    const res = await createHistoricalRecruitment(ownerId, baseRequest());
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('MATCHMAKING_ACTIVE_REQUEST_LIMIT');
   });
 
   it('rejects an invalid skill range', async () => {
-    const res = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(
+    const res = await createHistoricalRecruitment(ownerId,
       baseRequest({ minSkillLevelId: 6, maxSkillLevelId: 1 })
     );
     expect(res.status).toBe(400);
@@ -99,7 +100,7 @@ describe('Matchmaking (invitation-only)', () => {
   });
 
   it('rejects a start within the minimum lead time', async () => {
-    const res = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(
+    const res = await createHistoricalRecruitment(ownerId,
       baseRequest({ preferredDate: TODAY, preferredStartTime: '00:00', preferredEndTime: '02:00' })
     );
     expect(res.status).toBe(400);
@@ -107,7 +108,7 @@ describe('Matchmaking (invitation-only)', () => {
   });
 
   it('browses candidates excluding the caller', async () => {
-    const created = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest());
+    const created = await createHistoricalRecruitment(ownerId, baseRequest());
     const res = await as(ownerId, 'get', `/api/v1/matchmaking-requests/${created.body.data.id}/candidates`);
     expect(res.status).toBe(200);
     const ids = res.body.data.map((candidate: { playerId: number }) => candidate.playerId);
@@ -116,7 +117,7 @@ describe('Matchmaking (invitation-only)', () => {
   });
 
   it('sends a direct invitation and rejects duplicates', async () => {
-    const created = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest());
+    const created = await createHistoricalRecruitment(ownerId, baseRequest());
     const requestId = created.body.data.id;
 
     const first = await as(ownerId, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({
@@ -133,7 +134,7 @@ describe('Matchmaking (invitation-only)', () => {
   });
 
   it('forms exactly one Match when the host confirms the full roster', async () => {
-    const created = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest());
+    const created = await createHistoricalRecruitment(ownerId, baseRequest());
     const requestId = created.body.data.id;
 
     const invitation = await as(ownerId, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({
@@ -161,7 +162,7 @@ describe('Matchmaking (invitation-only)', () => {
   });
 
   it('hides a match from non-participants and cancels it on leave', async () => {
-    const created = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest());
+    const created = await createHistoricalRecruitment(ownerId, baseRequest());
     const requestId = created.body.data.id;
     const invitation = await as(ownerId, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({
       inviteeId,
@@ -198,7 +199,7 @@ describe('Matchmaking (invitation-only)', () => {
   });
 
   it('expires an overdue request and closes its pending invitations', async () => {
-    const created = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest());
+    const created = await createHistoricalRecruitment(ownerId, baseRequest());
     const requestId = created.body.data.id;
     await as(ownerId, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({ inviteeId });
 
@@ -221,7 +222,7 @@ describe('Matchmaking (invitation-only)', () => {
   });
 
   it('cancels an overdue PENDING_COURT match with COURT_NOT_BOOKED', async () => {
-    const created = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest());
+    const created = await createHistoricalRecruitment(ownerId, baseRequest());
     const requestId = created.body.data.id;
     const invitation = await as(ownerId, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({
       inviteeId,
@@ -248,7 +249,7 @@ describe('Matchmaking (invitation-only)', () => {
   });
 
   it('lists the caller requests and invitations scoped to the caller', async () => {
-    const created = await as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest());
+    const created = await createHistoricalRecruitment(ownerId, baseRequest());
     const requestId = created.body.data.id;
     await as(ownerId, 'post', `/api/v1/matchmaking-requests/${requestId}/invitations`).send({ inviteeId });
 
@@ -265,7 +266,7 @@ describe('Matchmaking (invitation-only)', () => {
     expect(others.body.data).toHaveLength(0);
   });
   async function newRequest(owner: number, overrides: Record<string, unknown> = {}) {
-    const response = await as(owner, 'post', '/api/v1/matchmaking-requests').send(baseRequest(overrides));
+    const response = await createHistoricalRecruitment(owner, baseRequest(overrides));
     expect(response.status).toBe(201);
     return response.body.data.id as number;
   }
@@ -291,8 +292,8 @@ describe('Matchmaking (invitation-only)', () => {
 
   it('serializes simultaneous owner requests across match types', async () => {
     const results = await Promise.all([
-      as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest()),
-      as(ownerId, 'post', '/api/v1/matchmaking-requests').send(baseRequest({ matchType: 'DOUBLES' })),
+      createHistoricalRecruitment(ownerId, baseRequest()),
+      createHistoricalRecruitment(ownerId, baseRequest({ matchType: 'DOUBLES' })),
     ]);
     expect(results.map(r => r.status).sort()).toEqual([201, 409]);
   });

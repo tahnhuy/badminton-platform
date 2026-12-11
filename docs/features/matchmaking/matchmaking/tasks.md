@@ -1435,3 +1435,127 @@ PRD, Tech Design and the relevant schema targets are Ready under explicit human 
 - MM-22: collect target and all overlapping pending invitation IDs first, lock the complete set ascending; revalidate/retry when the required set changes. Never lock the target first and then lower IDs.
 - MM-30: verify the revised membership ordering together with Booking create/link and message reaction ordering; implementation tests are still required, not claimed passed.
 - MM-20: cancellation jobs keyed by UNIQUE request_id with nullable match_id is approved; Booking/Payment implementation dependencies remain.
+
+## Đợt làm lại Tìm kèo — đầu việc giai đoạn 4, bản nháp 10/12/2026
+
+Nguồn: [PRD §16](prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), [thiết kế kỹ thuật §25](tech-design.md#25-thiết-kế-lại-tìm-kèo--giai-đoạn-3-bản-nháp-10122026), [schema dự kiến §14](../../../architecture/database-schema.md#14-thay-đổi-dự-kiến-cho-tìm-kèo--bản-nháp-10122026). Người dùng đã duyệt thiết kế và cho triển khai ngày 10/12/2026; MM-32 đã triển khai/kiểm chứng; MM-33–MM-42 đã có mã và đang rà soát/kiểm tra tích hợp, chưa nghiệm thu toàn đợt; không kế thừa trạng thái được duyệt hoặc kết quả kiểm thử của MM-01–MM-31. Chỉ chuyển sang triển khai theo phần đặc tả đã được người dùng cho phép; không tự đánh dấu hoàn tất.
+
+| Mã | Đầu việc | Trạng thái | Phụ thuộc |
+|---|---|---|---|
+| MM-32 | Cấu trúc kèo mới và bốn bảng dự kiến | Đã triển khai/kiểm chứng | Thiết kế/schema được xem xét; rà số di trú |
+| MM-33 | Tạo/sửa bài theo số tuyển, lịch, khu vực và phí | Đã triển khai/kiểm chứng local | MM-32 |
+| MM-34 | Nhận người, giữ suất, khóa điều khoản và tuyển bù | Đã triển khai/kiểm chứng local | MM-33 |
+| MM-35 | Tiến trình buổi và tách hiệu lực lịch đặt sân | Đã triển khai/kiểm chứng local | MM-34 |
+| MM-36 | Thu ví từng người và xác nhận thu trực tiếp | Đã triển khai/kiểm chứng local | MM-34, hợp đồng Ví |
+| MM-37 | Rút/loại/hủy, trả suất và hoàn đúng nguồn | Đã triển khai/kiểm chứng local | MM-35, MM-36 |
+| MM-38 | Bảng chia chi phí, phần lẻ và quyết toán | Đã triển khai/kiểm chứng local | MM-36, MM-37 |
+| MM-39 | Chủ nhận thu nhập và đối chiếu sổ ví | Đã triển khai/kiểm chứng local | MM-37, MM-38 |
+| MM-40 | Giao diện khám phá/tạo/chi tiết/Kèo của tôi/quản lý | Đã triển khai/kiểm chứng local | MM-33–MM-35, bản mẫu được chấp thuận |
+| MM-41 | Giao diện phí/thu/hoàn/chia/nhận | Đã triển khai/kiểm chứng local | MM-36–MM-39 |
+| MM-42 | Bỏ tạo kèo trong dữ liệu mẫu, công cụ dọn có chọn lọc | Đã triển khai/kiểm chứng local | MM-32–MM-39, kiểm kê và phạm vi dọn được duyệt |
+| MM-43 | Kiểm tra tích hợp, nâng cấp dữ liệu và bàn giao | Đã sửa/kiểm chứng R01–R03 local; chờ người dùng kiểm tra | Các phần liên quan hoàn thành; kiểm thử từng phần trước đó |
+
+Thứ tự thực hiện chính: dữ liệu → tạo/nhận/chốt → tiến trình sân → thu → hoàn → quyết toán → nhận tiền; giao diện nối từng phần đã chạy thật. Các kiểm tra nằm ngay ở đầu việc chức năng, không đợi MM-43 mới phát hiện sai tiền. Mỗi đầu việc giữ kiến trúc và thư viện đã có, không tạo hệ thống ví hoặc cơ chế tranh chấp mới.
+
+## [ ] MM-32: Cấu trúc kèo mới và nâng cấp giữ dữ liệu
+
+**Đã triển khai và kiểm chứng 10/12/2026:** di trú 0049 trên bản sao/test/dev, dữ liệu cũ 81 bảng không đổi; bảy kiểm tra cấu trúc và 54 kiểm tra kèo/ví cũ đạt; biên dịch hai phía, kiểm tra cấu trúc di trú và giao diện đạt. Không dọn dữ liệu hoặc triển khai máy chủ. Ô đánh dấu giữ theo quy ước tài liệu.
+
+- Phạm vi: Drizzle theo schema §14, chỉ mục/ràng buộc phân biệt phiên bản; bốn bảng mới, dấu chốt và loại thu nhập ví. Đăng ký số di trú khi bắt đầu viết; không sửa tập tin đã áp dụng hoặc tự thay dấu kiểm lịch sử.
+- Vùng mã: `backend/src/db/schema/`, bản di trú/sổ đăng ký, kiểu dữ liệu và danh sách loại bút toán hiện có.
+- Kiểm chứng: biên dịch; kiểm tra bản di trú sinh ra; nâng từ bản sao có dữ liệu và chạy lại không thay dữ liệu đã áp dụng; hàng phiên bản 1 không bị đoán phí/địa chỉ/số tuyển; dữ liệu được bảo vệ còn nguyên.
+- Nghiệm thu: cấu trúc mới biểu diễn được chưa trả/thu ngoài/hoàn/nhận mà không giả lịch đặt sân; chưa chạy trên dev/máy chủ nếu chưa được phép cho đích đó.
+
+## [ ] MM-33: Tạo và sửa bài tuyển thêm người
+
+**Tiến độ 10/12/2026:** đã viết hợp đồng, kiểm tra dữ liệu, tạo/sửa và thông tin đọc cho kèo phiên bản 2. Lượt kiểm tra tạo/sửa mới và hợp đồng cũ đạt 21/21 ca; phép tính tiền nguyên đạt 6/6 ca. Chưa nối giao diện sản phẩm, chưa chuyển toàn bộ luồng tạo công khai sang phiên bản mới. C44 đã được người dùng chọn A: bật thu trước muộn được phép; người chưa biết mức phí lúc đăng ký phải chủ động trả.
+
+- Phạm vi: hợp đồng tạo bài `MATCH_FINDING` phiên bản 2 qua luồng chuẩn, lịch Việt Nam, tỉnh bắt buộc/phường tùy chọn, số tuyển riêng, phí chung/chia thực tế và cách thu độc lập nguồn sân; lưu điều khoản để khóa khi có lần nhận đầu.
+- Vùng mã: validation, `RecruitmentPort`, `RecruitmentService`, `MatchmakingRequestService`, kho yêu cầu và nhánh bài tìm kèo của dịch vụ Social.
+- Kiểm chứng: tạo chưa công khai/công khai, địa phương không đúng quan hệ, chưa cập nhật sân, lịch đặt sân không thuộc chủ/giải/đã hủy; thử lại cùng yêu cầu; yêu cầu cũ được báo tải lại, bài Cộng đồng không bị thay đổi.
+- Nghiệm thu: không bắt đơn/đôi/giao lưu, không suy ra giá 0 khi chưa có giá, không tạo lịch hoặc giao dịch tiền giả.
+
+## [ ] MM-34: Giữ suất, khóa điều khoản và tuyển bù trên cùng buổi
+
+**Tiến độ 10/12/2026:** đã viết nhận người, kiểm tra phiên bản điều khoản, chụp mức phí khi người chơi đăng ký/nhận lời, chốt kể cả 0 người và mở tuyển bổ sung trên cùng trận. Lượt kiểm tra mới nhất gồm danh sách mới, tạo mới và thành viên cũ đạt 25/25 ca; biên dịch backend đạt. Có kiểm tra tranh suất cuối và giữ báo giá đăng ký khi chủ sửa giá trước lúc duyệt. Chưa tạo ý định thu hoặc xử lý tiền khi chốt; việc đó thuộc MM-36. Chưa nghiệm thu toàn bộ MM-34.
+
+- Phạm vi: chấp nhận yêu cầu/lời mời, số giữ chỗ, sửa số tuyển, mốc khóa điều khoản một lần, chốt 0 người, chốt bổ sung chỉ phần mới; có một trận và dấu chốt từng thành viên.
+- Vùng mã: `MembershipService`, `ApplicationService`, `MatchInvitationService`, `RecruitmentLifecycleService`, `recruitment-state`, `MatchModule` và kho tương ứng.
+- Kiểm chứng: hai người tranh suất cuối; giảm số tuyển cạnh tranh nhận người; nhận rồi rời vẫn khóa phí/lịch; pending không giữ chỗ; đóng/mở/chốt lặp không nhân đôi trận hoặc mất tiền cũ.
+- Nghiệm thu: tuyển bù giữ người đã chốt và không tự đổi phí/mẫu số, không mang minimum cũ vào luồng mới.
+
+## [ ] MM-35: Tiến trình buổi, sân tùy chọn và lịch sử liên kết
+
+- Phạm vi: bỏ rào thiếu sân/thiếu người ở mọi đường mới; khởi động/kết thúc theo lịch; C43 giữ người bổ sung chưa chốt, không tự thu; hủy lịch đặt sân không hủy kèo, giữ lịch sử sân đã liên kết.
+- Vùng mã: dịch vụ vòng đời, `MatchmakingExpiryService`, `MatchBookingCancellationService`, `MatchBookingLinkService`, `MatchmakingRepository`, đường tích hợp hủy đặt sân.
+- Kiểm chứng: chạy trễ/chạy lại sau ngừng máy, thiếu sân, lịch đặt sân hủy trước/sau chốt, đổi sân trong khu vực/lịch đã khóa; các câu đối chiếu và hủy quá hạn không tác động lại kèo mới; trận giải không đổi.
+- Nghiệm thu: buổi chưa từng chốt hết hạn; buổi đã từng chốt tiếp tục dù đang tuyển bù; không tự chốt/thu phần mới khi đến giờ.
+
+## [ ] MM-36: Thu ví riêng từng người và ghi nhận thu trực tiếp
+
+- Phạm vi: dịch vụ/kho phí, ý định thu bền vững sau chốt, từng giao dịch trừ ví độc lập, thiếu ví báo hai bên, trả lại chủ động và xác nhận ngoài; dấu đã trả khóa tự rút của đúng lượt.
+- Vùng mã: nhóm Matchmaking mới cho phí, hợp đồng Ví/Thông báo, validation/điều khiển/đường dẫn và kiểu kết quả.
+- Kiểm chứng: một người thiếu không làm hoàn tác người đã trả; dừng rồi tiếp tục không thu hai lần; trừ ví cạnh tranh xác nhận ngoài/loại; mã mới không thu lại người đã trả, cùng mã khác dữ liệu bị từ chối; không tự trừ khi người chơi nạp tiền.
+- Nghiệm thu: số dư/sổ ví khớp; khoản thu ngoài không có bút toán; C43 cho người nhận bổ sung chủ động thanh toán sau giờ mà không giả đã chốt.
+
+## [ ] MM-37: Rút, loại, hủy và hoàn phí đúng nguồn
+
+- Phạm vi: mọi đường rút/loại cũ và mới dùng cùng điều kiện; người đã trả không tự rút, chủ được loại trước giờ và phải hoàn đủ; trả suất/thu hồi nhóm cùng giao dịch, hoàn xử lý riêng và bảo toàn lịch sử.
+- Vùng mã: dịch vụ vòng đời/thành viên, các đường tương thích, dịch vụ phí/hoàn và hợp đồng nhóm trò chuyện.
+- Kiểm chứng: hoàn lặp/lỗi, thu cạnh tranh loại/hủy, hoàn đấu với nhận; rời/loại không xóa tin nhắn hoặc mất khoản hoàn; người đã rời chỉ xem phần tiền của mình; thu ngoài chỉ hoàn ngoài, không cộng ví giả.
+- Nghiệm thu: trả suất ngay và chưa tự mở tuyển; hủy hoàn đủ phí, tiền sân xử lý riêng; không xóa lịch sử hoặc đổi nguồn hoàn.
+
+## [ ] MM-38: Chia chi phí và quyết toán theo đồng nguyên
+
+- Phạm vi: chủ tổng hợp sân/cầu/khoản khác và số người, thu trước tùy chọn, phần chủ/người ngoài, xem trước/phiên bản/quyết toán; chênh lệch so với khoản đã thu, phụ thu trong mức đã công bố; không thêm tính hoàn ứng nhiều người.
+- Vùng mã: dịch vụ bảng tính/validation/kho phí; quy tắc số nguyên dùng chung, không tính tiền ở thành phần trình bày.
+- Kiểm chứng: C42 100.000đ/3, một người, có người ngoài, tổng 0, số âm/phần lẻ không hợp lệ, thực chi cao/thấp, số tuyển đổi không tự sửa số chia; số tiền đã trả không bị thu lại; phần thiếu chỉ trả chủ động, thừa hoàn đúng nguồn.
+- Nghiệm thu: tổng phần người đúng thực chi, hiện rõ phần lẻ chủ chịu; không tự quyết toán/đổi lịch sử tiền hoặc coi tất cả tiền đã thu là của chủ.
+
+## [ ] MM-39: Chủ bấm nhận thu nhập và đối chiếu tiền
+
+- Phạm vi: kiểm tra giờ/buổi/quyết toán bằng máy chủ, trừ phần phải hoàn/đã nhận, cộng ví chủ khi bấm; nhận diện loại thu nhập mới trong lịch sử/lọc/đối chiếu tài chính hiện có.
+- Vùng mã: dịch vụ nhận thu nhập, `WalletService`, bộ ánh xạ loại bút toán của Ví/Tài chính, thông báo và quyền đọc.
+- Kiểm chứng: trước giờ/thiếu sân/buổi hủy/bảng chưa quyết toán, người khác chưa trả, hai lần bấm đồng thời, hoàn còn chờ, khoản thu ngoài; cộng ví + thao tác cùng giao dịch; không chạy tự động khi tiến trình kết thúc buổi.
+- Nghiệm thu: không chuyển quá khoản đủ điều kiện, không tính thu ngoài hoặc chờ hoàn vào tiền nhận, không thay quy trình rút ra ngân hàng.
+
+## [ ] MM-40: Giao diện khám phá, tạo, chi tiết, quản lý và Kèo của tôi
+
+- Phạm vi: đưa bản mẫu đã được chấp thuận vào React/DS01 bằng thành phần dùng chung, bộ lọc/tham số đường dẫn và ba tiến trình/bốn nhóm; giữ đường cũ và quyền theo người xem, không sửa Cộng đồng.
+- Vùng mã: `frontend/src/features/matchmaking/`, phần soạn bài tìm kèo, bộ định tuyến và cấu hình kiểm tra giao diện; cập nhật bản đồ màn hình/đường dẫn sở hữu.
+- Kiểm chứng: máy chủ thật với dữ liệu kiểm thử, các trạng thái cạnh bằng dữ liệu mô phỏng; 390/1280px, bàn phím/giảm chuyển động, bộ lọc/phân trang/quay lại; không nhập hai danh sách phân trang riêng rồi ghép; không còn thao tác gửi đánh giá mới thuộc phạm vi.
+- Nghiệm thu: chữ hiển thị tiếng Việt, lịch/ngày và phí rõ, hành động từ máy chủ, không nhập mã mẫu làm nghiệp vụ thật hoặc cài thư viện mới.
+
+## [ ] MM-41: Giao diện chi phí, thu, hoàn, chia và nhận tiền
+
+- Phạm vi: bảng phí có nguồn, số còn nợ/hoàn/nhận, xác nhận thu/hoàn ngoài, người chơi trả thêm, bảng chia với phần lẻ, chủ bấm nhận; trạng thái lỗi/thử lại và quyền xem sau bị loại.
+- Vùng mã: trang/thành phần phí của Matchmaking, phần gọi dịch vụ/kiểu dữ liệu và khai báo đường dẫn liên quan.
+- Kiểm chứng: khớp kết quả thật từng giao dịch, lỗi mạng sau máy chủ đã lưu, bấm lại/hai thẻ trình duyệt, số tiền đổi khi đang xác nhận, 390/1280px và nhãn tiếng Việt; không hiện thành công chỉ vì đã bấm.
+- Nghiệm thu: không dùng màu thay cho nhãn, không có quyền thu/nhận giả bằng giờ trình duyệt, dữ liệu mẫu hoặc trạng thái lưu cục bộ.
+
+## [ ] MM-42: Đơn giản dữ liệu mẫu và công cụ dọn riêng
+
+- Phạm vi: bỏ tạo kèo mẫu; công cụ xem trước/thực hiện theo tập mã đóng và mốc cắt, chặn kèo mới/phụ thuộc được bảo vệ; quy trình dev và máy chủ giống nhau. Có hướng dẫn phục hồi, không gắn tự chạy vào đưa mã lên hoặc khởi động.
+- Vùng mã: bộ dữ liệu mẫu, công cụ vận hành và hướng dẫn nâng cấp theo thiết kế §25.9; không sửa dữ liệu tài khoản/sân/Cộng đồng/giải để bớt phụ thuộc.
+- Kiểm chứng: bản sao cơ sở dữ liệu có bài dùng chung, trận giải, lịch/tiền/chat/đánh giá; xem trước không ghi; thực hiện chỉ đúng tập; chạy lại không thêm kèo mới; phụ thuộc đổi thì dừng; kiểm kê dữ liệu bảo vệ và khả năng khôi phục.
+- Nghiệm thu: việc viết công cụ không phải quyền xóa dev/máy chủ. Trình tập cụ thể trước khi thực hiện; không xóa tài chính/chat/đánh giá còn chưa được duyệt hoặc chạy lại bộ dữ liệu mẫu.
+
+## [ ] MM-43: Kiểm chứng toàn luồng và bàn giao nâng cấp
+
+- Cách bàn giao được người dùng xác nhận: đưa mã lên GitHub và triển khai qua quy trình tự động của dự án; trợ lý không trực tiếp thao tác máy chủ. Đã đối chiếu `ci.yml`: sau kiểm tra thành công trên `main`, gọi `/srv/smashpro/deploy.sh`; hướng dẫn CD quy định sao lưu và nâng cấu trúc tự động. Chưa xác minh tệp thực tế trên máy chủ. Gửi lệnh/hướng dẫn cho phần cần chạy thủ công, đặc biệt dọn chọn lọc; không bắt chạy lại bước đã tự động, không gắn dọn dữ liệu vào triển khai. Chưa có yêu cầu ghi bản Git hoặc đẩy mã trong lượt làm rõ này.
+- Phạm vi: ghép các phần đã được kiểm tra, đối chiếu MM-R01–MM-R28, thử khóa/tranh chấp yêu cầu, lịch cũ và tiền cũ, nâng cấp có dữ liệu; kiểm tra biên dịch/lint/giao diện và đường dẫn cũ.
+- Kiểm chứng: các ca đồng thời thực sự qua cơ sở dữ liệu, không dùng đối tượng trong bộ nhớ để thay tính nguyên tử; nâng từ trạng thái trước thay đổi trên bản sao và so sánh tập dữ liệu bảo vệ; lỗi sau từng điểm lưu, chạy lại tác vụ nền.
+- Nghiệm thu: bàn giao kết quả đã chạy, hạn chế thực tế, quy trình phục hồi và các tập dọn được/không được xử lý. Không tự đưa mã lên máy chủ, hợp nhất hoặc ghi hoàn tất các ca chưa chạy.
+
+
+### Ghi nhận triển khai 11/12/2026 — MM-33–MM-42
+
+Đã nối giao diện thật, di trú giữ dữ liệu, tạo/sửa/nhận/chốt/tuyển bổ sung, tiến trình buổi độc lập sân, thu–hoàn–chia–nhận tiền và đối soát. C44/C45 được áp dụng theo câu trả lời người dùng. Bỏ ba bước dữ liệu mẫu kèo/đánh giá giao lưu, giữ giải đấu; chỉ xem trước công cụ dọn dev, không thực hiện xóa. MM-43 có bằng chứng kiểm tra và hướng dẫn tại [báo cáo bàn giao](../../../plans/23_kiem-thu-va-ban-giao.md). Không cộng các lượt kiểm tra có giao nhau. Ô đánh dấu đầu việc giữ theo quy ước tài liệu dành cho người triển khai xác nhận; bảng trạng thái ghi kết quả thực hiện của lượt này.
+
+MM-43 hoàn tất phần kiểm chứng và bàn giao local ngày 11/12/2026. Người dùng có 21 kịch bản T01–T21; chưa nghiệm thu, chưa đẩy mã hoặc thực hiện dọn dữ liệu.
+
+Review bổ sung ngày 11/12/2026 theo yêu cầu người dùng phát hiện R01–R03, chi tiết tại [báo cáo logic](../../../plans/23_ra-soat-logic-sau-ban-giao.md). MM-43 chưa chốt nghiệm thu khi các phát hiện còn mở; các dấu đạt trước đây không bao phủ các ca mới. Chưa sửa mã chức năng trong lượt review này.
+
+R01–R03 đã sửa theo phê duyệt người dùng, C46 cho đổi sân trước giờ trong cùng tỉnh/thành. Bằng chứng mới: 35 ca chức năng cuối, 55 ca hồi quy, 56 ca trình duyệt và 1 ca API thật bổ sung; không cộng lượt có giao nhau. 0050 áp dụng test/dev giữ dữ liệu, không dọn hoặc đẩy mã. Chi tiết tại báo cáo review §5 và bàn giao phần bổ sung.
+
+Dọn local ngày 11/12/2026 theo yêu cầu người dùng: đã thử trên bản phục hồi rồi xóa 30 kèo v1 đủ điều kiện. Dữ liệu ngoài tập của 86 bảng giữ nguyên; còn 46 kèo bị chặn (41 đánh giá, 3 chat, 2 đặt sân/tiền sân). Không gỡ phụ thuộc hoặc xóa lịch sử để dọn hết. Xem kế hoạch §24 và bàn giao phần kết quả dọn local. Chưa thao tác máy chủ/push.

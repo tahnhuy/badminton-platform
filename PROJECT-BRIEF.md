@@ -1,5 +1,14 @@
 # Project Brief — Nền tảng số hóa hệ sinh thái cầu lông
 
+## Đợt thiết kế lại Tìm kèo — các hướng đã xác nhận 10/12/2026
+
+Đích sản phẩm mới theo người dùng: tuyển thêm N người, chủ không chiếm suất; chủ được chốt dù chưa nhận ai, sân chi tiết tùy chọn và không chặn tiến trình. Một mức phí chung hoặc chia thực tế, chủ chọn thu ví/trực tiếp; thu ví riêng từng người, lỗi vẫn giữ suất. Đã trả thì không tự rút; chủ loại trước giờ phải hoàn đủ theo nguồn, trả suất ngay và tự chọn tuyển bù. Lịch đặt sân hủy không tự hủy kèo. Chủ thanh toán sân bình thường, không đưa cách trừ ví cả nhóm cũ vào luồng mới.
+
+Tiền ví đã thu chưa chuyển chủ ngay; sau giờ kết thúc, buổi không hủy và đã quyết toán nếu chia thực tế, chủ bấm mới nhận phần đủ điều kiện, không nhận phần phải hoàn. Chủ tổng hợp chi phí/thu/hoàn từng người; ứng hộ giữa bạn bè tự đối trừ ngoài. Chia theo đồng nguyên, phần lẻ chủ chịu. Tuyển bù đã nhận người nhưng chưa chốt thêm khi đến giờ vẫn giữ người và tiếp tục buổi; không tự thu lượt mới, người chơi chủ động trả hoặc chủ xác nhận thu ngoài.
+
+Giữ tài khoản, sân, bài chia sẻ Cộng đồng và giải đấu; ẩn gửi đánh giá giao lưu mới, giữ lịch sử. Giữ đường dẫn và lịch sử tiền cũ, không đặt lại cơ sở dữ liệu. [PRD Matchmaking §16](docs/features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1) sở hữu chi tiết C1–C46; [kế hoạch 23](docs/plans/23_thiet-ke-lai-tim-keo.md) sở hữu tiến độ. Người dùng đã chấp thuận bản mẫu và yêu cầu tiếp tục thiết kế kỹ thuật. Người dùng đã duyệt thiết kế và cho triển khai ngày 10/12/2026; nền cấu trúc MM-32 đã áp dụng test/dev và giữ dữ liệu cũ, các luồng chức năng mới đang được viết. Các quy tắc cũ khác hướng này ở dưới là hiện trạng trước đợt làm lại, không phải đích áp dụng lại cho kèo mới. Việc duyệt triển khai local không cho phép dọn dữ liệu hoặc truy cập máy chủ. C44 cho bật thu trước muộn nhưng người chưa biết giá phải chủ động trả; C45 cho người chơi chủ động trả ví cả khi chủ chọn thu trực tiếp, không tự trừ khi chốt bài thu trực tiếp.
+
+
 ## 1. Tổng quan
 
 Tên đề tài:
@@ -256,3 +265,5 @@ Hệ thống sử dụng PERN Stack:
 - Frontend: React
 
 Đây là technology stack đã được nhóm lựa chọn cho dự án.
+
+Quyết định bổ sung C46 — người dùng đồng ý hướng sửa đề xuất ngày 11/12/2026: chủ được đổi sân trước giờ chơi trong cùng tỉnh/thành, giữ lịch/điều khoản phí đã khóa và thông báo người đã được nhận; giữ lịch sử liên kết lịch sân cũ và xử lý hủy sân riêng. C46 thay giới hạn không đổi sân đã gắn tại C36 cho buổi phiên bản 2. Không thay cấu hình mốc 60 phút/tối đa 3 buổi.

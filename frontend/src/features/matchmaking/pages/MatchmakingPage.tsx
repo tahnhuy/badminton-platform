@@ -19,7 +19,7 @@ import { MatchDiscoveryCard } from '../components/MatchDiscoveryCard';
 import { MatchDiscoveryFilters, type DiscoveryFilters } from '../components/MatchDiscoveryFilters';
 
 const DISCOVERY_DEFAULTS: DiscoveryFilters = { hasOpenSlots: 'true', sort: 'upcoming' };
-const FILTER_KEYS = ['matchType', 'date', 'timeFrom', 'timeTo', 'city', 'ward', 'district', 'skillLevelId', 'hasOpenSlots', 'includeEnded', 'sort'];
+const FILTER_KEYS = ['date', 'timeFrom', 'timeTo', 'city', 'ward', 'district', 'skillLevelId', 'hasOpenSlots', 'includeEnded', 'sort'];
 const PAGE_SIZE = 10;
 const chipLabels: Record<string, string> = { matchType: 'Loại kèo', date: 'Ngày', timeFrom: 'Từ giờ', timeTo: 'Đến giờ', city: 'Thành phố', district: 'Quận/huyện cũ', ward: 'Phường/xã', skillLevelId: 'Trình độ', hasOpenSlots: 'Còn chỗ', includeEnded: 'Kèo đã kết thúc' };
 const textLink = 'inline-flex min-h-9 items-center gap-1 rounded-md text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -82,9 +82,9 @@ function MatchDiscovery() {
   const hasFilters = Object.keys(filters).some(key => key !== 'sort');
 
   return <PageContainer className="max-w-275">
-    <PageHeader title="Tìm đối thủ" description="Khám phá kèo còn chỗ, hợp lịch và trình độ của bạn." actions={<>
-      <Button asChild variant="outline" className="h-11"><Link to="/matchmaking/activity">Hoạt động của tôi</Link></Button>
-      <Button type="button" className="h-11" onClick={() => setComposer(true)}><Plus aria-hidden="true" />Đăng kèo</Button>
+    <PageHeader title="Tìm bạn chơi" description="Một lời hẹn hợp lịch, thêm những người bạn cùng đam mê." actions={<>
+      <Button asChild variant="outline" className="h-11"><Link to="/matchmaking/activity">Kèo của tôi</Link></Button>
+      <Button type="button" className="h-11" onClick={() => setComposer(true)}><Plus aria-hidden="true" />Hẹn một buổi chơi</Button>
     </>} />
     <div className="flex flex-col gap-4">
       <section aria-label="Bộ lọc kèo"><MatchDiscoveryFilters value={filters} skills={skills.data?.data ?? []} onApply={apply} /></section>
