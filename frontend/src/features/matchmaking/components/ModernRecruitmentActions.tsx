@@ -28,6 +28,7 @@ import { RecruitmentFees } from './RecruitmentFees';
 export function ModernRecruitmentActions({ detail: d, published, skills, onChanged, overview }: { detail: RecruitmentDetail; published?: boolean; skills: SkillLevel[]; onChanged: () => void; overview?: ReactNode }) {
   const navigate = useNavigate(); const a = d.actions;
   const [tab, setTab] = useState('members'); const [dialog, setDialog] = useState<'edit' | 'venue' | 'invite' | null>(null);
+  const [showFees, setShowFees] = useState(false);
   const [confirmation, setConfirmation] = useState<{ title: string; text: string; work: () => Promise<unknown> } | null>(null);
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const pending = useRef(false); const [refresh, setRefresh] = useState(0);
   const updated = () => { setRefresh(n => n + 1); onChanged(); };
@@ -45,7 +46,13 @@ export function ModernRecruitmentActions({ detail: d, published, skills, onChang
       {tab === 'applications' && d.access === 'HOST' && <ApplicationPanel key={refresh} host requestId={d.id} canDecide={!!a?.canClose} onChanged={updated} />}
       {tab === 'invitations' && d.access === 'HOST' && <SentInvitations key={refresh} requestId={d.id} busy={busy} act={act} />}
     </section>
-    {a?.canViewFees && <RecruitmentFees key={`${d.id}-${refresh}`} requestId={d.id} onChanged={onChanged} />}
+    {a?.canViewFees && <section className="flex min-w-0 flex-col gap-4" aria-label="Thu và theo dõi chi phí">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <div className="min-w-0 flex-1"><h2 className="text-base font-bold">Chi phí của buổi</h2><p className="mt-1 text-sm text-muted-foreground">{feeLabel(d)}</p><p className="mt-2 text-xs leading-5 text-muted-foreground">{d.access === 'HOST' ? 'Mở khi cần thu tiền, hoàn hoặc quyết toán; bạn vẫn có thể quản lý người chơi ở trên.' : 'Xem khoản phải trả, thanh toán và lịch sử hoàn tiền của bạn.'}</p></div>
+        <Button type="button" variant="outline" className="min-h-11" aria-expanded={showFees} aria-controls={`recruitment-fees-${d.id}`} onClick={() => setShowFees(value => !value)}>{showFees ? 'Thu gọn chi phí' : 'Xem chi phí'}</Button>
+      </div>
+      <div id={`recruitment-fees-${d.id}`} hidden={!showFees}><RecruitmentFees key={`${d.id}-${refresh}`} requestId={d.id} onChanged={onChanged} /></div>
+    </section>}
   </div><aside className="order-first flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm lg:order-none lg:sticky lg:top-24" aria-label="Tóm tắt buổi chơi"><Badge variant={d.recruitmentOpen ? 'success' : 'neutral'} className="self-start">{d.status === 'CANCELLED' ? 'Đã hủy' : d.status === 'EXPIRED' ? 'Đã hết hạn' : d.recruitmentOpen ? 'Đang tuyển người' : 'Đã chốt danh sách'}</Badge><h2 className="text-lg font-bold">{d.access === 'HOST' ? 'Buổi chơi của bạn' : 'Cùng nhau ra sân'}</h2><p className="flex gap-2 text-sm"><CalendarDays aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />{playTime(d.startAt, d.durationMinutes)}</p><p className="flex gap-2 text-sm"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />{d.court?.name || areaLabel(d)}</p><p className="text-xs text-muted-foreground">{d.court?.address || 'Cập nhật sân trên web là tùy chọn.'}</p><p className="border-t border-border pt-4 text-lg font-bold text-primary">{feeLabel(d)}</p><p className="text-xs text-muted-foreground">{d.fees?.collectionMethod === 'WALLET' ? 'Thu qua ví khi chủ chốt; người chưa xác nhận mức thu phải chủ động trả.' : 'Chủ tự thu trực tiếp; bạn vẫn có thể chủ động trả bằng ví.'}</p><p className="flex gap-2 text-sm"><Users aria-hidden="true" className="size-4 text-primary" />{d.recruitmentOpen ? `Còn tuyển ${d.remainingSlots} người` : 'Đã ngừng nhận thêm'}</p>
     {a?.canClose && <Button type="button" className="min-h-12" disabled={busy} onClick={() => confirm('Chốt danh sách người chơi?', 'Bạn có thể chốt ngay dù chưa đủ người. Yêu cầu đang chờ sẽ đóng; thu ví chỉ xử lý từng người đã đồng ý mức phí.', () => recruitmentApi.action(d.id, 'close'))}>Chốt buổi chơi</Button>}
     {a?.canReopen && <Button type="button" className="min-h-11" disabled={busy} onClick={() => void act(() => recruitmentApi.action(d.id, 'reopen'))}>Mở tuyển bổ sung</Button>}

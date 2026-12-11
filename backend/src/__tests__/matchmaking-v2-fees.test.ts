@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { db, matchmakingFeeOperations, matchmakingFeeShares, matchmakingRequests, matchmakingInvitations } from '../db';
+import { db, matchmakingFeeOperations, matchmakingFeeShares, matchmakingRequests, matchmakingInvitations, matchmakingBills } from '../db';
 import { as, player, setConfig } from './social-fixture';
 import { modernSession, createModernPost, modernDraft } from './matchmaking-v2-fixture';
 import { recruitmentFeeService } from '../services/matchmaking/RecruitmentFeeService';
@@ -153,21 +153,57 @@ describe('V2 independent collection, consent and refunds (MM-36/37)', () => {
     expect((await walletService.getWallet(a.guest)).balance).toBe('30000.00');
   });
 
-  it('rejects surcharge above the published ceiling and preserves the original successful receipt', async () => {
-    const f = await modernSession({ surchargeMax: '5000', surchargeCondition: 'Hao cầu', collectionMethod: 'DIRECT' });
+  it('rejects new surcharge terms and edits while preserving an old declaration on unrelated edits', async () => {
+    const host = await player();
+    const draft = await modernDraft({ surchargeMax: '5000', surchargeCondition: 'Hao cầu' });
+    expect((await createModernPost(host, draft)).status).toBe(400);
+    const f = await modernSession({ collectionMethod: 'DIRECT' });
+    const edit = (body: object) => as(f.host, 'patch', `/api/v1/matchmaking-requests/${f.requestId}`).send({ modelVersion: 2, expectedVersion: 1, ...body });
+    expect((await edit({ surchargeMax: '5000', surchargeCondition: 'Hao cầu' })).status).toBe(409);
+    // An existing historical declaration is retained, not rewritten or reactivated.
+    await db.update(matchmakingRequests).set({ surchargeMax: '5000', surchargeCondition: 'Hao cầu' }).where(eq(matchmakingRequests.id, f.requestId));
+    expect((await edit({ surchargeMax: '6000' })).status).toBe(409);
+    expect((await edit({ recruitmentCount: 4 })).status).toBe(200);
+    const [saved] = await db.select().from(matchmakingRequests).where(eq(matchmakingRequests.id, f.requestId));
+    expect(saved.surchargeMax).toBe('5000.00'); expect(saved.surchargeCondition).toBe('Hao cầu');
+    expect(await db.select().from(matchmakingFeeOperations)).toHaveLength(0);
+  });
+
+  it('disables unconfirmed fixed surcharges including old posts, without changing existing receipts', async () => {
+    const f = await modernSession({ collectionMethod: 'DIRECT' });
+    await db.update(matchmakingRequests).set({ surchargeMax: '5000', surchargeCondition: 'Hao cầu' }).where(eq(matchmakingRequests.id, f.requestId));
     const a = await join(f.host, f.requestId); await close(f.host, f.requestId);
     let state = await fees(f.host, f.requestId);
     await as(f.host, 'post', `/api/v1/matchmaking-requests/${f.requestId}/fees/${a.shareId}/receipts`).send(command(state.version));
     await db.update(matchmakingRequests).set({ startAt: new Date(Date.now() - 4 * 3600000) }).where(eq(matchmakingRequests.id, f.requestId));
     state = await fees(f.host, f.requestId);
-    expect((await as(f.host, 'post', `/api/v1/matchmaking-requests/${f.requestId}/bill/finalize`).send({ expectedVersion: state.version, surcharge: '5001' })).status).toBe(409);
-    expect((await as(f.host, 'post', `/api/v1/matchmaking-requests/${f.requestId}/bill/finalize`).send({ expectedVersion: state.version, surcharge: '5000' })).status).toBe(200);
-    expect((await as(f.host, 'post', `/api/v1/matchmaking-requests/${f.requestId}/bill/finalize`).send({ expectedVersion: state.version, surcharge: '5000' })).status).toBe(200);
-    expect((await as(f.host, 'post', `/api/v1/matchmaking-requests/${f.requestId}/bill/finalize`).send({ expectedVersion: state.version, surcharge: '0' })).status).toBe(409);
+    expect(state.canFinalize).toBe(false);
+    for (const surcharge of ['5000', '0']) {
+      expect((await as(f.host, 'post', `/api/v1/matchmaking-requests/${f.requestId}/bill/finalize`).send({ expectedVersion: state.version, surcharge })).status).toBe(409);
+    }
     state = await fees(a.guest, f.requestId);
-    expect(state.shares[0]).toMatchObject({ amount: '75000', paid: '70000', remaining: '5000' });
+    expect(state.shares[0]).toMatchObject({ amount: '70000', paid: '70000', remaining: '0' });
     expect(state.shares[0].operations).toHaveLength(1);
     expect(state.shares[0].operations[0].amount).toBe('70000.00');
+  });
+
+  it('preserves already-finalized surcharge history, replay and its outstanding payment', async () => {
+    const f = await modernSession({ collectionMethod: 'DIRECT' }); const a = await join(f.host, f.requestId); await close(f.host, f.requestId);
+    let state = await fees(f.host, f.requestId);
+    await as(f.host, 'post', `/api/v1/matchmaking-requests/${f.requestId}/fees/${a.shareId}/receipts`).send(command(state.version));
+    // Fixture for a bill finalized by the previous version, without inventing wallet entries.
+    await db.update(matchmakingRequests).set({ surchargeMax: '5000', surchargeCondition: 'Hao cầu' }).where(eq(matchmakingRequests.id, f.requestId));
+    await db.update(matchmakingFeeShares).set({ finalAmount: '75000' }).where(eq(matchmakingFeeShares.id, a.shareId));
+    await db.update(matchmakingBills).set({ actualCourt: '0', actualShuttle: '0', actualOther: '75000', actualCount: 2, finalizedAt: new Date(), finalizedBy: f.host }).where(eq(matchmakingBills.requestId, f.requestId));
+    state = await fees(a.guest, f.requestId);
+    expect(state.shares[0]).toMatchObject({ amount: '75000', paid: '70000', remaining: '5000' });
+    const before = await db.select().from(matchmakingFeeOperations);
+    const replay = () => as(f.host, 'post', `/api/v1/matchmaking-requests/${f.requestId}/bill/finalize`).send({ expectedVersion: state.version, surcharge: '5000' });
+    expect((await replay()).status).toBe(200); expect((await replay()).status).toBe(200);
+    expect(await db.select().from(matchmakingFeeOperations)).toEqual(before);
+    expect((await as(f.host, 'post', `/api/v1/matchmaking-requests/${f.requestId}/bill/finalize`).send({ expectedVersion: state.version, surcharge: '0' })).status).toBe(409);
+    expect((await as(f.host, 'post', `/api/v1/matchmaking-requests/${f.requestId}/fees/${a.shareId}/receipts`).send(command(state.version, '5000'))).status).toBe(200);
+    expect((await fees(a.guest, f.requestId)).shares[0]).toMatchObject({ amount: '75000', paid: '75000', remaining: '0' });
   });
 
   it('revokes private roster and match access after removal but preserves the personal refund link', async () => {

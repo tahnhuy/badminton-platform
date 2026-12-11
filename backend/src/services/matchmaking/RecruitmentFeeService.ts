@@ -59,7 +59,7 @@ export class RecruitmentFeeService {
         requestId, version: fees.bill.version, isOwner: owner, model: ctx.request.feeModel, collectionMethod: ctx.request.collectionMethod,
         baseFee: ctx.request.baseFee, surchargeMax: ctx.request.surchargeMax, surchargeCondition: ctx.request.surchargeCondition,
         canEditBill: owner && ctx.request.status === 'MATCHED' && !fees.bill.finalizedAt,
-        canFinalize: owner && ctx.request.status === 'MATCHED' && !fees.bill.finalizedAt && new Date(ctx.request.startAt.getTime() + ctx.request.durationMinutes * 60000) <= new Date(),
+        canFinalize: owner && ctx.request.feeModel === 'ACTUAL' && ctx.request.status === 'MATCHED' && !fees.bill.finalizedAt && new Date(ctx.request.startAt.getTime() + ctx.request.durationMinutes * 60000) <= new Date(),
         precollectEnabled: fees.bill.precollectEnabled, finalizedAt: fees.bill.finalizedAt,
         estimate: fees.bill.precollectEnabled ? { court: fees.bill.estimateCourt, shuttle: fees.bill.estimateShuttle, other: fees.bill.estimateOther, count: fees.bill.estimateCount } : null,
         actual: fees.bill.actualCount !== null ? { court: fees.bill.actualCourt, shuttle: fees.bill.actualShuttle, other: fees.bill.actualOther, count: fees.bill.actualCount } : null,

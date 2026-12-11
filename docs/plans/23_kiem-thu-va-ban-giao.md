@@ -27,7 +27,7 @@ Các hạng mục phát triển local đã được triển khai; ba phát hiệ
 | Sân | Chọn lịch đã thanh toán để điền thông tin, tự nhập sân ngoài hoặc chưa cập nhật; địa phương vẫn bắt buộc; sân không quyết định hiệu lực buổi chơi |
 | Người chơi | Gửi yêu cầu/lời mời chưa giữ suất; được nhận mới giữ suất; chốt không cần đủ người hoặc tối thiểu một khách; tuyển bổ sung trên cùng buổi |
 | Điều khoản | Lịch/tỉnh/phí khóa từ lần nhận người đầu tiên; đổi số tuyển không đổi mẫu số chia; người rời rồi vẫn giữ lịch sử khóa |
-| Chi phí | Một phí chung, phụ thu tối đa có điều kiện hoặc chia thực tế; thu trước là tùy chọn; số người chia gồm chủ và người ngoài tự khai |
+| Chi phí | Một phí chung hoặc chia thực tế; thu trước là tùy chọn; số người chia gồm chủ và người ngoài tự khai. Đợt tinh gọn 11/12 bỏ tạo/sửa/xác nhận phụ thu, giữ khoản đã phát sinh |
 | Thu tiền | Thu ví từng người khi chủ chốt; thiếu ví báo hai phía và giữ suất. Chủ có thể xác nhận thu trực tiếp; bài thu trực tiếp vẫn cho người chơi chủ động trả ví |
 | Hoàn/nhận | Đã trả thì khóa tự rút; chủ loại trước giờ sẽ trả suất và tạo nghĩa vụ hoàn đúng nguồn. Chủ bấm nhận sau buổi, không lấy phần còn phải hoàn |
 | Kèo của tôi | Cần xử lý / Đang tuyển / Sắp chơi / Lịch sử, lọc chủ/thành viên, phân trang máy chủ; phân biệt chờ duyệt và lời mời; hủy yêu cầu từ danh sách |
@@ -72,7 +72,7 @@ Gọi A là chủ, B/C là bạn chơi. Chỉ ghi nhận thu/hoàn trực tiếp
 | T12 | A mở tuyển bổ sung, nhận C, chốt bổ sung; thử tới giờ chưa chốt người bổ sung | Giữ cùng buổi/trận, không thu lại người cũ. Người bổ sung đã nhận vẫn được chơi khi chưa chốt lượt mới; không tự thu lượt mới, trả chủ động hoặc ghi thu ngoài |
 | T13 | Chia thực tế, ban đầu chưa biết phí; nhận B rồi bật khoản thu trước | B được thông báo/nhìn thấy mức phải trả; không tự trừ ví B vì lúc đăng ký chưa biết giá. Đổi số tuyển không tự thay số người chia |
 | T14 | Sau buổi, A nhập tổng thực chi 100.000đ, số người chia 3, lưu và quyết toán | Khách mỗi người 33.333đ; chủ 33.334đ, hiển thị phần lẻ. Dư tạo hoàn đúng nguồn, thiếu phải chủ động thanh toán; không tự lấy thêm ví |
-| T15 | Phí chung 70.000đ, phụ thu tối đa 5.000đ có điều kiện; quyết toán sau buổi | Không thu phụ thu ngay lúc chốt; không cho vượt 5.000đ; đã quyết toán không sửa mức đó bằng cách gửi lại |
+| T15 | Tạo phí chung 70.000đ; thử thêm/sửa/xác nhận phụ thu qua giao diện và API, cả bài cũ; mở lịch sử đã chốt 75.000đ | Không có trường/nút phụ thu; API từ chối tạo nghĩa vụ mới. Bảng phí cũ vẫn là 75.000đ, khoản đã thu/còn thiếu/hoàn giữ nguyên, không tính lại về 70.000đ |
 | T16 | A bấm nhận trước giờ kết thúc; sau buổi chưa quyết toán thực chi; sau đủ điều kiện bấm nhận hai lần | Hai trường hợp đầu bị chặn. Khi đủ điều kiện chỉ nhận phần ví còn được nhận, không gồm thu ngoài/hoàn đang chờ và không cộng trùng |
 | T17 | Hủy lịch đặt sân đã gắn; hoặc vẫn chơi sân ngoài và không cập nhật web | Buổi v2 tiếp tục, không tự hủy/hoàn phí tham gia chỉ vì lịch sân bị hủy; không bắt có sân trên web mới kết thúc hoặc nhận tiền |
 | T18 | A hủy buổi trước giờ, có người trả ví và người trả ngoài | Buổi đóng, hoàn đủ phí tham gia từng nguồn; lịch đặt sân và chính sách hoàn sân xử lý riêng, không tính tiền sân vào phí lần nữa |
@@ -174,3 +174,17 @@ Ngày 11/12/2026, sau khi người dùng yêu cầu “dọn đi”, đã sao l�
 So sánh dữ liệu ngoài tập dọn của 86 bảng trong cùng giao dịch: không đổi. Giữ 48 tài khoản, 61 bài Cộng đồng, 59 cơ sở sân, 23 giải, 735 bút toán; giữ lịch sân, tin nhắn, đánh giá và các dữ liệu ngoài tập. Bản sao lưu ngoài Git: `.local-artifacts/db-backups/mm-before-cleanup-20261211.dump` (629.343 byte), đã phục hồi kiểm tra. Chạy lại tập dọn trả 0; xem trước sau dọn có 0 đủ điều kiện và 46 bị chặn.
 
 46 kèo còn lại: 41 có đánh giá; 3 có nhóm trò chuyện (23, 54, 74); 2 có lịch sân/tiền sân (26, 76). Chưa tự xóa/gỡ các phụ thuộc này, chưa thao tác máy chủ hoặc push. Trạng thái chưa dọn ở các phần ghi nhận lịch sử phía trên chỉ áp dụng trước yêu cầu dọn local mới.
+
+
+## Tinh gọn đăng/tìm người và ngừng phụ thu — 11/12/2026
+
+Đã triển khai local trên `feat/matchmaking-post-simplification`, theo PRD §16.12/Tech Design §25.13 và lựa chọn B của người dùng. Form mặc định tự thu trực tiếp, lựa chọn ví mở chủ động; chia thực tế chưa biết phí không cần tính thu trước. Gỡ khai/sửa/xác nhận phụ thu, chặn phía API cả với bài cũ. Giữ số cuối và lịch sử tiền đã phát sinh. Thẻ ưu tiên lịch/sân/trình/suất/giá; chi tiết có nút Xem chi phí riêng, trang phí trực tiếp giữ nguyên. Chưa push.
+
+| Ca bổ sung | Thao tác | Kỳ vọng |
+|---|---|---|
+| T25 | Mở form tạo, đăng phí chung; mở lựa chọn thu rồi đổi sang ví | Mặc định tự thu trực tiếp; chọn ví tường minh, không có phụ thu. Sửa bài cũ không đổi cách thu |
+| T26 | Đăng chia thực tế không bật thu trước; rồi thử nhánh có thu trước và đồng ý khoản đó | Đăng được khi chưa biết phí; chỉ tự thu khoản đã được đồng ý, dữ liệu đổi/mất mạng không sinh thu trùng |
+| T27 | Mở chi tiết buổi, quản lý người; mở/thu gọn Xem chi phí và vào trang phí riêng | Người chơi là nội dung chính; các thao tác tiền vẫn đầy đủ, đúng quyền, không mất lịch sử |
+| T28 | Bài cũ đã quyết toán 75.000đ trên giá gốc 70.000đ; thử khai hoặc xác nhận thêm phụ thu | Giữ 75.000đ và giao dịch/phần thiếu/hoàn đã phát sinh; từ chối nghĩa vụ mới, phát lại cùng quyết toán không tạo thêm |
+
+Bằng chứng cuối: 40 ca backend/4 tệp và 68 ca trình duyệt đạt; có luồng API thật, kiểm tra 390/1280px, build hai phía và lint/check:ui. Chạy trên PostgreSQL tạm độc lập cổng 5543 với mã sao chép từ workspace, chỉ đổi kết nối trong bộ chạy test; không đụng DB local/test hiện có. Đã rà soát ảnh form/thẻ điện thoại. DB local đọc lại: 49 tài khoản, 61 bài Cộng đồng, 59 cơ sở sân, 23 giải, 47 yêu cầu tuyển, 735 bút toán; không thêm di trú, không seed/reset/dọn dữ liệu. Log/ảnh ở `/tmp/mm-simple-*`, không đưa vào Git.

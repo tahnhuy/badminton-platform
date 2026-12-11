@@ -45,7 +45,10 @@ export class RecruitmentV2EditService {
       if (!bill) throw conflict('MATCHMAKING_BILL_UNAVAILABLE', 'Không tìm thấy bảng phí của kèo');
       const before = savedDraft(request, bill);
       const { expectedVersion: _, ...changes } = patch;
-      const next = normalizeV2Draft({ ...before, ...changes }).modern!;
+      const next = normalizeV2Draft({ ...before, ...changes }, { preserveHistoricalTerms: true }).modern!;
+      if (next.feeModel === 'FIXED' && (next.surchargeMax !== before.surchargeMax || next.surchargeCondition !== before.surchargeCondition)) {
+        throw conflict('MATCHMAKING_FIELD_LOCKED', 'Không hỗ trợ thêm hoặc sửa phụ thu; phí cố định dùng mức chung đã công bố');
+      }
       const locked = request.termsLockedAt !== null || await recruitmentRepository.hasAcceptanceHistory(requestId, tx);
       if (locked && lockedTerms(before) !== lockedTerms(next)) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Lịch, tỉnh/thành và điều khoản phí đã khóa từ lần nhận người đầu tiên');
       const estimateChanged = JSON.stringify(before.precollect) !== JSON.stringify(next.precollect);

@@ -37,22 +37,15 @@ export class RecruitmentBillService {
         }
         return { finalizedAt: fees.bill.finalizedAt, version: fees.bill.version };
       }
+      if (ctx.request.feeModel !== 'ACTUAL') throw invalid('Phí cố định chỉ thu mức đã công bố, không hỗ trợ quyết toán phụ thu');
       if (fees.bill.version !== input.expectedVersion) throw invalid('Bảng phí đã thay đổi, vui lòng tải lại');
       if (new Date(ctx.request.startAt.getTime() + ctx.request.durationMinutes * 60000) > new Date()) throw invalid('Hãy xác nhận thực chi sau khi buổi chơi kết thúc');
       const active = fees.shares.filter(s => !s.excludedAt && s.subjectKind === 'MEMBER' && ctx.accepted.some(m => m.id === s.membershipId));
-      let memberAmount: bigint; let hostAmount = 0n; let total = 0n; let count: number;
-      if (ctx.request.feeModel === 'ACTUAL') {
-        if (input.surcharge !== undefined || fees.bill.actualCount === null || fees.bill.actualCourt === null || fees.bill.actualShuttle === null || fees.bill.actualOther === null) throw invalid('Vui lòng lưu bảng thực chi và số người chia trước khi xác nhận');
-        count = fees.bill.actualCount;
-        if (count < active.length + 1) throw invalid('Danh sách người chơi đã thay đổi, hãy kiểm tra lại số người chia');
-        total = parseFeeDong(fees.bill.actualCourt) + parseFeeDong(fees.bill.actualShuttle) + parseFeeDong(fees.bill.actualOther);
-        const parts = equalFeeParts(total, count); memberAmount = parts.memberAmount; hostAmount = parts.hostAmount;
-      } else {
-        const surcharge = parseFeeDong(input.surcharge ?? '0');
-        if (surcharge > parseFeeDong(ctx.request.surchargeMax ?? '0')) throw invalid('Phụ thu vượt mức tối đa đã công bố');
-        memberAmount = parseFeeDong(ctx.request.baseFee) + surcharge; parseFeeDong(memberAmount.toString());
-        count = active.length + 1; total = memberAmount * BigInt(active.length); parseFeeDong(total.toString());
-      }
+      if (input.surcharge !== undefined || fees.bill.actualCount === null || fees.bill.actualCourt === null || fees.bill.actualShuttle === null || fees.bill.actualOther === null) throw invalid('Vui lòng lưu bảng thực chi và số người chia trước khi xác nhận');
+      const count = fees.bill.actualCount;
+      if (count < active.length + 1) throw invalid('Danh sách người chơi đã thay đổi, hãy kiểm tra lại số người chia');
+      const total = parseFeeDong(fees.bill.actualCourt) + parseFeeDong(fees.bill.actualShuttle) + parseFeeDong(fees.bill.actualOther);
+      const { memberAmount, hostAmount } = equalFeeParts(total, count);
       await repo.cancelCharges(active.map(s => s.id), tx);
       for (const share of active) {
         await repo.updateShare(share.id, { finalAmount: memberAmount.toString() }, tx);
@@ -63,16 +56,13 @@ export class RecruitmentBillService {
           content: `Còn cần thanh toán ${(-surplus).toLocaleString('vi-VN')}đ cho phần chi phí của ${share.displayLabel}. Khoản này không tự trừ ví.`,
           resource: { type: 'MATCHMAKING_FEE', id: requestId }, dedupKey: `mm-bill:${fees.bill.id}:${fees.bill.version}:${share.id}:${recipientId}` })));
       }
-      if (ctx.request.feeModel === 'ACTUAL') {
-        await tx.update(matchmakingFeeShares).set({ finalAmount: hostAmount.toString(), updatedAt: new Date() })
-          .where(and(eq(matchmakingFeeShares.billId, fees.bill.id), eq(matchmakingFeeShares.subjectKey, 'host')));
-        const externalCount = count - active.length - 1;
-        if (externalCount > 0) await tx.insert(matchmakingFeeShares).values({ billId: fees.bill.id, subjectKind: 'EXTERNAL', subjectKey: 'external:group',
-          displayLabel: `Ngoài hệ thống (${externalCount} người)`, finalAmount: (memberAmount * BigInt(externalCount)).toString() });
-      }
+      await tx.update(matchmakingFeeShares).set({ finalAmount: hostAmount.toString(), updatedAt: new Date() })
+        .where(and(eq(matchmakingFeeShares.billId, fees.bill.id), eq(matchmakingFeeShares.subjectKey, 'host')));
+      const externalCount = count - active.length - 1;
+      if (externalCount > 0) await tx.insert(matchmakingFeeShares).values({ billId: fees.bill.id, subjectKind: 'EXTERNAL', subjectKey: 'external:group',
+        displayLabel: `Ngoài hệ thống (${externalCount} người)`, finalAmount: (memberAmount * BigInt(externalCount)).toString() });
       const now = new Date();
-      await repo.updateBill(fees.bill.id, { finalizedAt: now, finalizedBy: actorId,
-        ...(ctx.request.feeModel === 'FIXED' ? { actualCourt: '0', actualShuttle: '0', actualOther: total.toString(), actualCount: count } : {}) }, tx);
+      await repo.updateBill(fees.bill.id, { finalizedAt: now, finalizedBy: actorId }, tx);
       return { finalizedAt: now, version: fees.bill.version + 1, memberAmount: memberAmount.toString(), hostAmount: hostAmount.toString(),
         confirmationHash: createHash('sha256').update(`${fees.bill.id}:${fees.bill.version}:${total}`).digest('hex') };
     });

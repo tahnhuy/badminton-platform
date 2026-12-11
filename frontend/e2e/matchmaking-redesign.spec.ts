@@ -32,12 +32,15 @@ for (const width of [390, 1280]) test(`new composer ${width}: Vietnamese, no cap
   await expect(dialog.getByRole('button', { name: /^Đơn|^Đôi|^Giao lưu/ })).toHaveCount(0);
   await expect(dialog).not.toContainText(/booking|split bill|slot/i);
   await expect(dialog.getByText('Tuyển thêm 3 người')).toBeVisible();
+  await expect(dialog.getByText('Thu tiền: Chủ tự thu trực tiếp', { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel(/Phụ thu|Điều kiện phụ thu/)).toHaveCount(0);
+  await expect(dialog.getByLabel('Hình thức thu')).not.toBeVisible();
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect(dialog.getByRole('alert')).toBeVisible();
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => submissions.length).toBe(2);
   expect(submissions[0].clientRequestId).toBe(submissions[1].clientRequestId);
-  expect(submissions[0].recruitment).toMatchObject({ modelVersion: 2, recruitmentCount: 3, provinceCode: '79', wardCode: null, durationMinutes: 120, baseFee: '70000', collectionMethod: 'WALLET', court: { kind: 'NONE' } });
+  expect(submissions[0].recruitment).toMatchObject({ modelVersion: 2, recruitmentCount: 3, provinceCode: '79', wardCode: null, durationMinutes: 120, baseFee: '70000', surchargeMax: null, surchargeCondition: null, collectionMethod: 'DIRECT', court: { kind: 'NONE' } });
   expect(submissions[0].recruitment).not.toHaveProperty('capacity');
   await expect(dialog.getByLabel('Mức phí chung (đồng)')).toHaveValue('70000');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
@@ -88,6 +91,32 @@ test('actual-cost mode has optional precollection and a common declared denomina
   await expect(page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first()).toBeFocused();
 });
 
+test('posting without a known price needs no advance calculation and wallet collection requires an explicit choice', async ({ page }) => {
+  const submissions: any[] = [];
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/posts': route => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: empty });
+      submissions.push(multipartParts(route.request()).payload); return route.abort();
+    },
+  } });
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  const dialog = await fillSession(page);
+  await chooseSelectOption(dialog.getByLabel('Cách tính phí'), 'ACTUAL');
+  await expect(dialog.getByLabel('Tiền sân dự kiến (đồng)')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
+  await expect.poll(() => submissions.length).toBe(1);
+  expect(submissions[0].recruitment).toMatchObject({ feeModel: 'ACTUAL', baseFee: null, precollect: null, collectionMethod: 'DIRECT', surchargeMax: null, surchargeCondition: null });
+  await dialog.locator('summary').filter({ hasText: /^Thu tiền:/ }).click();
+  await chooseSelectOption(dialog.getByLabel('Hình thức thu'), 'WALLET');
+  await expect(dialog.locator('summary')).toHaveText('Thu tiền: Qua ví khi chốt');
+  await expect(dialog.getByText(/Ví chưa đủ vẫn giữ suất/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
+  await expect.poll(() => submissions.length).toBe(2);
+  expect(submissions[1].recruitment).toMatchObject({ feeModel: 'ACTUAL', collectionMethod: 'WALLET', precollect: null });
+  expect(submissions[1].clientRequestId).not.toBe(submissions[0].clientRequestId);
+});
+
 test('real API: create from UI, accept one player, close, record external payment and preserve fee access after removal', async ({ browser }) => {
   await resetDatabase(); await resetSystemConfigs();
   const host = await browser.newContext(); const guest = await browser.newContext();
@@ -96,7 +125,7 @@ test('real API: create from UI, accept one player, close, record external paymen
     const guestAccount = await registerAccount(guest, { email: `guest-${Date.now()}@example.test`, fullName: 'Bạn chơi kiểm thử' });
     const page = await host.newPage(); await page.goto('/matchmaking');
     await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
-    const dialog = await fillSession(page); await chooseSelectOption(dialog.getByLabel('Hình thức thu'), 'DIRECT');
+    const dialog = await fillSession(page);
     await dialog.getByRole('button', { name: 'Đăng tìm người' }).click(); await expect(page).toHaveURL(/\/posts\/\d+$/);
     const postId = Number(page.url().split('/').at(-1));
     const post = await apiRequest(host, 'GET', `/posts/${postId}`); const id = post.data.recruitment.requestId;
@@ -107,6 +136,8 @@ test('real API: create from UI, accept one player, close, record external paymen
     await page.getByRole('button', { name: 'Chốt buổi chơi', exact: true }).click();
     await page.getByRole('dialog', { name: 'Chốt danh sách người chơi?' }).getByRole('button', { name: 'Xác nhận', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Mở tuyển bổ sung' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Xác nhận đã thu trực tiếp', exact: true })).not.toBeVisible();
+    await page.getByRole('button', { name: 'Xem chi phí', exact: true }).click();
     await page.getByRole('button', { name: 'Xác nhận đã thu trực tiếp' }).click();
     await page.getByRole('dialog', { name: 'Xác nhận đã thu trực tiếp?' }).getByRole('button', { name: 'Xác nhận', exact: true }).click();
     await expect(page.getByText('Đã đủ phí', { exact: true })).toBeVisible();
@@ -131,7 +162,7 @@ function reviewDetail(extra: Record<string, unknown> = {}) {
     actions: { canEdit: false, canCancel: false, canClose: false, canReopen: false, canInvite: false, canApply: true, canWithdraw: false, withdrawReason: null, canViewFees: false }, ...extra };
 }
 
-async function mockReview(page: Page, detail: ReturnType<typeof reviewDetail>, onWrite: (path: string, body: any) => void) {
+async function mockReview(page: Page, detail: ReturnType<typeof reviewDetail>, onWrite: (path: string, body: any) => void, feeView?: object) {
   await mockAuthApi(page, { user: account(), handlers: {
     '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
     '/api/v1/matchmaking-requests/20': route => {
@@ -139,6 +170,7 @@ async function mockReview(page: Page, detail: ReturnType<typeof reviewDetail>, o
       return route.fulfill({ json: { data: detail } });
     },
     '/api/v1/matchmaking-applications': route => route.fulfill({ json: empty }),
+    '/api/v1/matchmaking-requests/20/fees': route => feeView ? route.fulfill({ json: { data: feeView } }) : route.fulfill({ status: 404, json: { error: { code: 'MATCHMAKING_REQUEST_NOT_FOUND' } } }),
     '/api/v1/matchmaking-requests/20/applications': route => {
       onWrite('/applications', route.request().postDataJSON()); return route.fulfill({ status: 201, json: { data: { id: 99 } } });
     },
@@ -147,6 +179,56 @@ async function mockReview(page: Page, detail: ReturnType<typeof reviewDetail>, o
     },
   } });
 }
+
+test('old fixed-price posts retain the collection method and financial history without any surcharge action', async ({ page }) => {
+  const writes: any[] = [];
+  await mockReview(page, reviewDetail({ access: 'HOST', fees: { model: 'FIXED', collectionMethod: 'WALLET', baseFee: '70000', surchargeMax: '5000', surchargeCondition: 'Hao cầu', precollectAmount: null },
+    actions: { canEdit: true, canCancel: true, canClose: true, canInvite: true, canApply: false, canWithdraw: false, canViewFees: true } }),
+  (path, body) => writes.push({ path, body }), {
+    requestId: 20, version: 3, isOwner: true, model: 'FIXED', collectionMethod: 'WALLET', baseFee: '70000', surchargeMax: '5000', surchargeCondition: 'Hao cầu',
+    canEditBill: false, canFinalize: true, precollectEnabled: false, finalizedAt: '2026-12-01T12:00:00.000Z', estimate: null, actual: null, earnings: null,
+    shares: [{ id: 4, playerId: 2, kind: 'MEMBER', label: 'Bạn chơi cũ', amount: '75000', paid: '75000', remaining: '0', refundPending: '0', excluded: false, canPay: false, canRecordReceipt: false,
+      operations: [{ id: 5, kind: 'CHARGE', source: 'DIRECT', amount: '75000', status: 'SUCCEEDED' }] }],
+  });
+  await page.goto('/matchmaking/requests/20');
+  await expect(page.getByRole('heading', { name: 'Bạn chơi trong buổi' })).toBeVisible();
+  await expect(page.getByText('Bạn chơi cũ', { exact: true })).not.toBeVisible();
+  await page.getByRole('button', { name: 'Xem chi phí', exact: true }).click();
+  const fees = page.getByRole('region', { name: 'Chi phí buổi chơi', exact: true });
+  await expect(fees).toContainText('Đã trả 75.000đ');
+  await expect(fees.getByRole('button', { name: 'Xác nhận phụ thu' })).toHaveCount(0);
+  await fees.getByText(/Lịch sử thu và hoàn/).click();
+  await expect(fees).toContainText('Trực tiếp · 75.000đ');
+  await page.getByRole('button', { name: 'Sửa thông tin buổi', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sửa buổi tìm người chơi' });
+  await expect(dialog.getByLabel('Hình thức thu')).toContainText('Thu qua ví khi chốt');
+  await expect(dialog.getByLabel(/Phụ thu|Điều kiện phụ thu/)).toHaveCount(0);
+  await dialog.getByLabel('Số người cần tuyển thêm').fill('4');
+  await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0].body.collectionMethod).toBe('WALLET');
+  expect(writes[0].body).not.toHaveProperty('surchargeMax'); expect(writes[0].body).not.toHaveProperty('surchargeCondition');
+});
+
+for (const width of [390, 1280]) test(`structured recruitment card ${width}: schedule, venue, skill, remaining places and price are visible`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const recruitment = { ...reviewDetail(), flowVersion: 2, requestId: 20, hostId: 2, ended: false, viewerRelation: null,
+    skillRange: { min: skills[0], max: skills[1] }, court: { kind: 'EXTERNAL', name: 'Sân An Bình', address: '12 Đường thử nghiệm' },
+    fees: { model: 'FIXED', collectionMethod: 'DIRECT', baseFee: '70000', surchargeMax: '5000', surchargeCondition: 'Hao cầu' } };
+  const post = { id: 10, type: 'MATCH_FINDING', title: 'Giao lưu tối thứ sáu', body: 'Mời bạn chơi cùng nhóm.', author: { id: 2, displayName: 'Chủ buổi', avatarUrl: null, skillLevel: skills[1] }, isAuthor: false,
+    publishedAt: '2026-12-01T12:00:00.000Z', createdAt: '2026-12-01T12:00:00.000Z', images: [], recruitment };
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/posts': route => route.fulfill({ json: { ...empty, data: [post], meta: { ...empty.meta, total: 1 } } }),
+  } });
+  await page.goto('/matchmaking'); const card = page.getByRole('article', { name: 'Buổi chơi Giao lưu tối thứ sáu' });
+  await expect(card).toContainText(/19:00.*21:00/);
+  for (const text of ['Sân An Bình', 'Mới chơi – Trung bình', 'Còn tuyển 3 người', '70.000đ', '12 Đường thử nghiệm']) await expect(card).toContainText(text);
+  await expect(card).not.toContainText('phụ thu');
+  await expect(card.getByRole('link', { name: 'Xem lời hẹn' })).toHaveAttribute('href', '/posts/10');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `/tmp/mm-simple-card-${width}.png`, fullPage: true });
+});
 
 test('actual precollection is visible and an application sends only the amount explicitly confirmed', async ({ page }) => {
   const writes: any[] = []; await mockReview(page, reviewDetail(), (path, body) => writes.push({ path, body }));
@@ -193,7 +275,10 @@ test('real API: a displayed and confirmed estimate is charged once after host cl
     await hostPage.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click(); const form = await fillSession(hostPage);
     await chooseSelectOption(form.getByLabel('Cách tính phí'), 'ACTUAL');
     await form.getByLabel('Tính khoản thu trước (tùy chọn)').check(); await form.getByLabel('Tiền sân dự kiến (đồng)').fill('140000');
-    await form.getByLabel('Số người chia, gồm cả chủ').fill('2'); await form.getByRole('button', { name: 'Đăng tìm người' }).click();
+    await form.getByLabel('Số người chia, gồm cả chủ').fill('2');
+    await form.locator('summary').filter({ hasText: /^Thu tiền:/ }).click();
+    await chooseSelectOption(form.getByLabel('Hình thức thu'), 'WALLET');
+    await form.getByRole('button', { name: 'Đăng tìm người' }).click();
     await expect(hostPage).toHaveURL(/\/posts\/\d+$/); const postId = Number(hostPage.url().split('/').at(-1));
     const post = await apiRequest(host, 'GET', `/posts/${postId}`); const id = post.data.recruitment.requestId;
     expect(post.data.recruitment.fees.precollectAmount).toBe('70000');
@@ -212,6 +297,7 @@ test('real API: a displayed and confirmed estimate is charged once after host cl
     expect((await apiRequest(guest, 'GET', '/wallet')).data.balance).toBe('30000.00');
     const ownFee = await apiRequest(guest, 'GET', `/matchmaking-requests/${id}/fees`);
     expect(ownFee.data.shares[0]).toMatchObject({ quotedAmount: '70000.00', paid: '70000', remaining: '0' });
-    await guestPage.reload(); await expect(guestPage.getByText('Đã đủ phí', { exact: true })).toBeVisible();
+    await guestPage.reload(); await guestPage.getByRole('button', { name: 'Xem chi phí', exact: true }).click();
+    await expect(guestPage.getByText('Đã đủ phí', { exact: true })).toBeVisible();
   } finally { await host.close(); await guest.close(); }
 });

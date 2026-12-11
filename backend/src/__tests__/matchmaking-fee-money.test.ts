@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { equalFeeParts, feeWalletAmount, parseFeeDong } from '../services/matchmaking/fee-money';
-import { recruitmentV2DraftSchema } from '../validation/matchmaking-redesign';
+import { recruitmentV2CreateSchema, recruitmentV2DraftSchema } from '../validation/matchmaking-redesign';
 
 describe('Whole đồng fee calculations', () => {
   it('assigns the entire division remainder to the host (C42)', () => {
@@ -31,6 +31,14 @@ const draft = {
 };
 
 describe('Recruitment v2 request boundary', () => {
+  it('allows a fixed price alone, rejects new surcharges and retains historical validation', () => {
+    expect(recruitmentV2CreateSchema.parse({ ...draft, collectionMethod: 'DIRECT' })).toMatchObject({ baseFee: '70000', surchargeMax: null, collectionMethod: 'DIRECT' });
+    expect(recruitmentV2CreateSchema.safeParse({ ...draft, surchargeMax: '0' }).success).toBe(true);
+    const historical = { ...draft, surchargeMax: '5000', surchargeCondition: 'Hao cầu' };
+    expect(recruitmentV2CreateSchema.safeParse(historical).success).toBe(false);
+    expect(recruitmentV2DraftSchema.parse(historical).surchargeMax).toBe('5000');
+    expect(recruitmentV2CreateSchema.safeParse({ ...draft, surchargeCondition: 'Thu thêm sau' }).success).toBe(false);
+  });
   it('normalizes fixed fees with area only and no match type, capacity or mandatory ward/court', () => {
     expect(recruitmentV2DraftSchema.parse(draft)).toMatchObject({
       startAt: '2030-01-01T12:00:00.000Z', wardCode: null, court: { kind: 'NONE' }, baseFee: '70000', precollect: null,

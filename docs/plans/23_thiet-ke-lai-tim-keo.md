@@ -1,7 +1,7 @@
 # Kế hoạch 23 — Phân tích và thiết kế lại Tìm kèo cùng các trang liên quan
 
 - Ngày lập: **10/12/2026**, giờ Việt Nam.
-- Trạng thái: **Đã sửa R01–R03 tại local theo C46, kiểm thử bổ sung đạt; chờ người dùng kiểm tra**, nhánh `feat/matchmaking-redesign`. C1–C46 đã được người dùng xác nhận. Người dùng đã cho dọn local: xóa 30 kèo đủ điều kiện, giữ 46 kèo có phụ thuộc; chưa thao tác máy chủ.
+- Trạng thái hiện tại: **Đã tinh gọn đăng/tìm người, bỏ phụ thu cố định và kiểm chứng local theo người dùng duyệt 11/12/2026**, nhánh `feat/matchmaking-post-simplification`; phạm vi/kiểm chứng tại §25. Đợt thiết kế lại trước đã hợp nhất vào develop; các ghi nhận commit/di trú/dọn ở phần dưới là lịch sử.
 - Giai đoạn 1–3: nghiệp vụ, bản mẫu tiếng Việt và thiết kế kỹ thuật đã được người dùng duyệt. Phần ghi nhận ban đầu “chưa sửa code” bên dưới là lịch sử phân tích, được thay bởi ủy quyền triển khai giai đoạn 4.
 - Giao diện mới đã được nối vào ứng dụng: form lịch/khu vực/số tuyển/phí, thẻ buổi chơi, quản lý, bốn nhóm Kèo của tôi và bảng chi phí. Đã chạy kiểm tra tích hợp và rà soát các phát hiện; báo cáo/kịch bản tại [bàn giao local](23_kiem-thu-va-ban-giao.md).
 - Mục đích: dùng làm tài liệu làm việc xuyên suốt các lượt trao đổi tiếp theo. Chỉ các quyết định ghi rõ đã xác nhận tại §7 được duyệt về định hướng; các đề xuất còn lại tiếp tục chờ trao đổi.
@@ -16,6 +16,8 @@
 **Cách đọc sau review:** §7 là bảng quyết định đã xác nhận; §13 tổng hợp hướng hiện hành và các câu hỏi còn mở. §3–§4 và phần kiểm tra code trong §11–§12 mô tả hiện trạng/chứng cứ, không phải mọi quy tắc đích. Các phương án cũ đã được chọn hoặc thay thế được ghi rõ; không dùng chúng để phủ định C18–C23. Các phần phân tích lịch sử giữ nguyên để đối chiếu; phần nghiệp vụ và thiết kế đã được người dùng duyệt tại §19.4. Triển khai theo Brief/PRD/Tech Design và ủy quyền local ghi ở đầu tài liệu.
 
 ## 1. Cơ sở và giới hạn phân tích
+
+> Đợt tinh gọn tiếp theo được duyệt ngày 11/12/2026 ở §25; mục này và các phần cũ giữ vai trò phân tích lịch sử.
 
 Đã đọc tài liệu nghiệp vụ và mã nguồn, xem giao diện bằng hai tài khoản Player có dữ liệu hiện hữu, gồm vai trò chủ kèo và thành viên. Đợt rà soát tập trung có **23 lượt xem trang/hộp thoại**, ở desktop 1280 px và điện thoại 390 px; không ghi nhận tràn ngang toàn trang trong các lượt đó.
 
@@ -257,6 +259,8 @@ Các quyết định dưới đây được tích lũy qua nhiều vòng trao đ
 | C44 — giai đoạn 4, người dùng chọn A | Bật thu trước sau khi đã nhận người | **Cho chủ bật và tính khoản thu trước; người đăng ký lúc chưa biết mức phí phải chủ động thanh toán, không tự trừ ví họ** | Giữ báo giá người chơi đã đồng ý tại lúc đăng ký/nhận lời; chủ duyệt không ghi đè. Việc tính khoản mới không tự là quyền thu ví |
 | C45 — giai đoạn 4, người dùng chọn B | Trả ví ở bài chọn tự thu trực tiếp | **Người chơi vẫn được chủ động thanh toán bằng ví**; khoản ví được giữ và chủ nhận sau buổi theo điều kiện hiện hành | Bài chọn trực tiếp không tự tạo lượt trừ ví khi chốt. Thu trực tiếp và thu ví vẫn tuần tự hóa để không thu hai lần |
 | C46 — sau review, người dùng đồng ý hướng sửa A | Đổi sân linh hoạt trước giờ | **Chủ được đổi sân trước giờ chơi trong cùng tỉnh/thành**, giữ lịch/điều khoản phí đã khóa và thông báo người đã được nhận | Thay giới hạn đổi sân đã gắn ở C36 cho v2; giữ lịch sử liên kết sân cũ, không tự hủy lịch đặt sân cũ. Hai cấu hình 60 phút/3 buổi chưa thay |
+| C47 — người dùng duyệt 11/12 | Đăng và tìm người đơn giản | **Ưu tiên lịch/sân/trình/suất/giá, form tạo mặc định tự thu trực tiếp**, công cụ thu trước và quản lý tiền mở theo nhu cầu | Giữ chọn ví chủ động, điều kiện đồng ý mức phí, các bộ lọc và toàn bộ luồng tham gia/thu/hoàn; chưa thêm lọc giá |
+| C48 — người dùng chọn B 11/12 | Bỏ phụ thu cố định | **Bỏ tạo/sửa/xác nhận thêm phụ thu ở cả bài mới và cũ; giữ lịch sử đã phát sinh** | Không xóa/tính lại số cuối, giao dịch, phần còn phải trả/hoàn cũ. Chia thực tế vẫn quyết toán thiếu/thừa |
 
 Với C4, trước triển khai cần liệt kê các điểm gửi mới trong danh sách trận, chi tiết trận, dialog và điều hướng liên quan. Cách xem lịch sử trong hồ sơ phải giữ quyền riêng tư hiện hành. Chưa chốt có khóa endpoint gửi đánh giá ở backend hay chỉ gỡ thao tác gửi khỏi UI; không tự sửa API theo lựa chọn ẩn giao diện.
 
@@ -1155,3 +1159,18 @@ Kết quả xóa: 30 yêu cầu tuyển và 30 bài `MATCH_FINDING`, 33 lời m�
 Dữ liệu ngoài tập đã duyệt của 86 bảng được so sánh trong cùng giao dịch, không có khác biệt. Giữ 48 tài khoản, 61 bài chia sẻ Cộng đồng, 59 cơ sở sân, 23 giải, 735 bút toán; giữ nguyên tin nhắn, đặt sân, đánh giá và mọi kèo ngoài tập dọn. Kiểm tra chạy lại trả 0; xem trước sau dọn không còn kèo đủ điều kiện.
 
 **Còn 46 kèo cũ được giữ có lý do:** 41 có đánh giá; 3 liên kết nhóm trò chuyện (ID 23, 54, 74); 2 có đặt sân/tiền sân (ID 26, 76). Không tự gỡ phụ thuộc hoặc đánh dấu đã dọn hết 76 kèo. Xử lý tiếp 46 kèo này cần lựa chọn riêng về lịch sử liên quan; chưa thay đổi luồng Cộng đồng/giải/tài chính. Chưa truy cập máy chủ, chạy seed/reset hoặc đẩy nhánh. Các dòng “chưa dọn” ở phần ghi nhận trước đó là lịch sử trước yêu cầu mới của người dùng.
+
+
+## 25. Tinh gọn đăng/tìm người, bỏ phụ thu cố định — 11/12/2026
+
+**Trạng thái: DONE.** Người dùng duyệt hướng tinh gọn, đổi mặc định tự thu trực tiếp và chọn B cho phụ thu. Nghiệp vụ tại PRD §16.12, kỹ thuật tại Tech Design §25.13; thay phần phụ thu cố định còn hoạt động trong các quyết định cũ. Nhánh `feat/matchmaking-post-simplification`, chỉ local, không đẩy mã hoặc thao tác máy chủ.
+
+**Rà soát trước sửa:** form mặc định thu qua ví, hiện cả lựa chọn thu và trường phụ thu cho nhu cầu chỉ đăng tin; thẻ phân tán lịch/sân/phí, trang chi tiết mở toàn bộ quản lý tiền ngay. Mục tiêu là người đăng nhập lịch/khu vực/trình/số tuyển/phí nhanh, người xem nhận biết đúng buổi trước khi thao tác tiền.
+
+**Phạm vi:** form có hai cách diễn đạt chi phí dễ hiểu, DIRECT mặc định, khai thu trước theo lựa chọn; thẻ ưu tiên lịch/sân/trình/suất/giá; khu chi phí có nút mở riêng và vẫn có trang phí trực tiếp. Giữ việc tải dữ liệu, đồng ý giá trước đăng ký, khóa phiên bản/mã chống trùng, quyền xem và lịch sử. Gỡ ô/nút phụ thu, chặn tạo/sửa/xác nhận thêm ở API; giữ quyết toán cũ và phần còn thiếu/hoàn. Chưa thêm lọc giá, bảng/cột, di trú hoặc phụ thuộc.
+
+**Kiểm chứng cuối:** 4 tệp/40 ca backend đạt trên PostgreSQL tạm độc lập tại cổng 5543; bản mã thử sao chép từ workspace, chỉ đổi địa chỉ DB ở bộ chạy test, không sửa hạ tầng duy trì hoặc dùng DB local/test cũ. Bộ trình duyệt cuối 68/68 đạt, gồm mock, API thật và 390/1280px (tạo → tham gia → chốt → thu trực tiếp → loại/hoàn; xác nhận thu trước → thu ví một lần). Hai phía build, frontend lint/check:ui đạt. Hai kỳ vọng định dạng giờ mới đã chỉnh theo formatter hiện có rồi chạy lại toàn bộ, không đổi giờ của sản phẩm để khớp test. Đã xem ảnh form/thẻ điện thoại, rút gọn hàng giờ và giữ hai nút cuối cùng một hàng. Log/ảnh dưới `/tmp/mm-simple-*`, ngoài Git.
+
+**Review:** tạo mới gửi phụ thu null; API chặn khai mới hoặc sửa điều khoản phụ thu, kể cả gọi trực tiếp. FIXED chưa quyết toán không tạo thêm nghĩa vụ; FIXED đã chốt giữ nguyên số cuối, phát lại không đổi lịch sử và vẫn thanh toán phần còn thiếu được. ACTUAL giữ nguyên công thức, mẫu số, đồng ý mức thu và thiếu/thừa. Form sửa giữ cách thu hiện có và không gửi null ghi đè điều khoản lịch sử FIXED. Khu phí vẫn tải theo quyền như trước, chỉ đổi cách mở phần trình bày; trang phí trực tiếp còn nguyên.
+
+**DB local:** chỉ đọc đối chiếu sau thử: 49 tài khoản (gồm tài khoản thử được người dùng yêu cầu tạo ở lượt trước), 61 bài Cộng đồng, 59 cơ sở sân, 23 giải, 47 yêu cầu tuyển, 735 bút toán giữ nguyên. Di trú local cuối vẫn `0050_matchmaking_precollect_consent.sql`; không áp dụng nâng cấu trúc, seed/reset hoặc dọn dữ liệu. Hai ghi chú riêng `split-bill-manual.md` và tệp khóa không được sửa/đưa vào bản Git của đợt này. Chỉ commit local, chưa push.

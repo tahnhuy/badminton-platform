@@ -670,3 +670,11 @@ Thanh thời điểm và bộ chọn ví dụ/trạng thái là điều khiển 
 C46 thay phần hạn chế đổi sân của C36 đối với buổi v2: cho chủ đổi sân trước giờ chơi, trong cùng tỉnh/thành, giữ lịch và phí đã khóa, báo cho người đã được nhận. Sân mới ngoài hệ thống không cần chứng minh đặt sân; lịch trên hệ thống vẫn phải đúng chủ/đã trả/khớp lịch và tỉnh. Giữ lịch sử liên kết sân cũ, không tự hủy lịch đó.
 
 R01: người đăng ký hoặc nhận lời phải thấy khoản thu trước dự kiến mỗi người và đồng ý đúng mức/phiên bản trước khi được xem là cho phép tự thu khi chốt. Người chưa xác nhận khoản thu trước vẫn đăng ký được, nhưng phải chủ động thanh toán sau; chủ duyệt không được ghi đè báo giá đã chụp tại lúc xin. R03: cả tạo và sửa phải từ chối ngày không tồn tại, không chuẩn hóa thành ngày khác.
+
+### 16.12. Tinh gọn đăng và tìm người — người dùng duyệt 11/12/2026
+
+Mục tiêu chính là thay bài tuyển bằng văn bản bằng thông tin có cấu trúc để tìm đúng lịch, khu vực, trình độ, số người và chi phí. Form ưu tiên các thông tin này; lời nhắn/ảnh tùy chọn. Chi phí hỏi bằng hai lựa chọn dễ hiểu: đã có mức phí mỗi người, hoặc chia thực tế sau buổi; khoản thu trước chỉ mở khi chủ chọn dùng. Form tạo mới mặc định chủ tự thu trực tiếp; chủ có thể chủ động chọn thu qua ví. Không đổi cách thu của bài đã có, quyền tự trả ví hoặc quy tắc xác nhận trước khi tự thu.
+
+Người dùng chọn **B: bỏ chức năng phụ thu ở cả bài mới và bài cũ, giữ lịch sử đã phát sinh**. Phí cố định chỉ có mức chung đã công bố; không tạo/sửa điều khoản phụ thu hoặc xác nhận thêm phụ thu qua ứng dụng. Chi phí phát sinh khác do nhóm tự thỏa thuận bên ngoài. Không xóa điều khoản lịch sử, phần cuối đã quyết toán, giao dịch hoặc nghĩa vụ hoàn cũ; các khoản đã xác lập vẫn được thanh toán/hoàn theo lịch sử. Chia thực tế vẫn có đối chiếu thiếu/thừa và thu trước tùy chọn như trước. Mục này thay các mô tả phụ thu cố định còn hoạt động ở §16.3/§16.5/§16.9 và các quyết định cũ tương ứng.
+
+Thẻ khám phá ưu tiên lịch, sân/khu vực, trình độ, suất còn tuyển và giá; thông tin thu tiền nằm ở phần phụ. Chi tiết ưu tiên xin/duyệt/mời/chốt và quản lý người, có khu chi phí riêng truy cập rõ ràng; không che thông tin phí tại bước đồng ý tham gia. Giữ bộ lọc hiện hành, chưa thêm lọc theo giá vì giá cố định và khoản thu trước thực tế mang ý nghĩa khác nhau. Giữ rút/loại/hoàn/tuyển bổ sung và tiến trình không phụ thuộc sân.

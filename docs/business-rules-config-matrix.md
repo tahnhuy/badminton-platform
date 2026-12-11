@@ -2,6 +2,8 @@
 
 ## Quy tắc đích của Tìm kèo mới — xác nhận 10/12/2026
 
+**Bổ sung người dùng duyệt 11/12/2026 — [PRD §16.12](features/matchmaking/matchmaking/prd.md#1612-tinh-gọn-đăng-và-tìm-người--người-dùng-duyệt-11122026):** form tạo mặc định tự thu trực tiếp, vẫn cho chủ động chọn ví. Bỏ tạo/sửa/xác nhận phụ thu cố định ở cả bài mới và cũ; giữ điều khoản lịch sử, số cuối và giao dịch đã phát sinh, không tính lại hoặc xóa. Chia thực tế vẫn quyết toán thiếu/thừa. Quy tắc này thay phần phụ thu cố định được công bố/xác nhận thêm ở các mục lịch sử bên dưới.
+
 Thiết kế đã được người dùng duyệt để triển khai ngày 10/12/2026; MM-32 đã nâng cấu trúc test/dev giữ dữ liệu cũ. Chưa hoàn thành các luồng nghiệp vụ/giao diện mới. Quy tắc chi tiết sở hữu tại [PRD §16](features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), quyết định C1–C43 của kế hoạch 23. Các quy tắc cũ về đủ người/thiếu sân/hủy theo đặt sân/khóa mọi thành viên theo tiền sân và chia tiền sân trừ ví cả nhóm bên dưới không được áp lại cho phiên bản mới.
 
 | Nhóm | Quy tắc đã xác nhận cho đích mới |

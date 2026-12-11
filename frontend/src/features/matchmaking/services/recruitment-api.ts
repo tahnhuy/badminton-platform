@@ -6,7 +6,7 @@ export const recruitmentApi = {
   fees: async (id: number) => (await httpClient<{ data: FeeView }>(`/api/v1/matchmaking-requests/${id}/fees`)).data,
   feeAction: (id: number, path: string, body: { expectedVersion: number; clientRequestId: string; amount: string }) => httpClient<{ data: FeeOperation }>(`/api/v1/matchmaking-requests/${id}/${path}`, { method: 'POST', body: JSON.stringify(body) }),
   saveBill: (id: number, body: { expectedVersion: number; court: string; shuttle: string; other: string; count: number }) => httpClient<{ data: { version: number; memberAmount: string; hostAmount: string; hostRemainder: string; total: string } }>(`/api/v1/matchmaking-requests/${id}/bill`, { method: 'PUT', body: JSON.stringify(body) }),
-  finalizeBill: (id: number, body: { expectedVersion: number; surcharge?: string }) => httpClient(`/api/v1/matchmaking-requests/${id}/bill/finalize`, { method: 'POST', body: JSON.stringify(body) }),
+  finalizeBill: (id: number, body: { expectedVersion: number }) => httpClient(`/api/v1/matchmaking-requests/${id}/bill/finalize`, { method: 'POST', body: JSON.stringify(body) }),
   editV2: (id: number, expectedVersion: number, draft: ModernRecruitmentDraft) => {
     const { court: _, ...changes } = draft;
     return httpClient(`/api/v1/matchmaking-requests/${id}`, { method: 'PATCH', body: JSON.stringify({ ...changes, expectedVersion }) });

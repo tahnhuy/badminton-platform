@@ -1877,3 +1877,13 @@ DTO công khai v2 thêm `fees.precollectAmount` (chuỗi đồng nguyên hoặc 
 C46 cho đổi sân trước giờ trong tỉnh hiện tại, giữ nguyên lịch/phí, giữ liên kết cũ, thông báo mỗi thành viên theo phiên bản cập nhật; việc hủy booking cũ riêng. Tạo/sửa dùng cùng kiểm tra ngày thực, giữ múi giờ Việt Nam và buổi qua ngày. Hai cấu hình 60 phút/3 buổi giữ nguyên.
 
 Làm rõ dấu `precollect_consent_at`: ghi nhận quyền tự thu ví trước buổi theo điều kiện còn hiệu lực, áp dụng cả phí chung và khoản thu trước ACTUAL. Phí chung được xác nhận qua điều kiện công khai/phiên bản khi đăng ký; ACTUAL còn cần số tiền xác nhận tường minh. Chọn thu trực tiếp không cấp quyền tự thu ví. Khi chủ đổi lịch/tỉnh/điều khoản phí hoặc khoản ước tính trước nhận đầu, thu hồi dấu tự thu của các phần đã tạo nhưng giữ báo giá lịch sử; người chơi vẫn có thể chủ động thanh toán. Sửa số tuyển/trình/phường hoặc cập nhật sân tùy chọn không tự đổi điều khoản phí. Dữ liệu v2 cũ chưa có dấu không được suy thành quyền tự thu ở bất kỳ mô hình phí nào.
+
+### 25.13. Tinh gọn bài và ngừng tạo phụ thu — người dùng duyệt 11/12/2026
+
+Theo PRD §16.12: đổi mặc định form tạo thành `DIRECT`, vẫn gửi lựa chọn tường minh qua API; form sửa nạp và giữ cách thu hiện có. Phần tính thu trước, hình thức thu và quản lý chi phí được trình bày theo nhu cầu, giữ các endpoint/phiên bản/mã chống trùng hiện có. Thẻ ưu tiên lịch/sân/trình/suất/giá; bộ lọc và quyền xem không đổi.
+
+Giữ cột/DTO phụ thu để đọc dữ liệu lịch sử; không di trú, xóa hay chuẩn hóa lại hàng cũ. Tạo mới từ chối phụ thu dương hoặc điều kiện phụ thu, chấp nhận null/0 để tương thích bên gọi không khai khoản này. Sửa bài không được thêm/đổi điều khoản phụ thu; đọc và giữ nguyên điều khoản cũ khi sửa trường khác. Chuyển sang ACTUAL trước khi khóa điều khoản xóa các trường phí cố định theo hợp đồng ACTUAL sẵn có.
+
+Gỡ form khai/sửa/xác nhận phụ thu, không quảng bá phụ thu chưa xác lập trên thẻ. `canFinalize` chỉ dành ACTUAL. API quyết toán từ chối tạo quyết toán FIXED mới, kể cả bài cũ có trần phụ thu; các quyết toán FIXED đã ghi được phát lại đúng nội dung theo kiểm tra chống đổi lịch sử hiện có, không tạo nghĩa vụ mới. Giữ nguyên `finalAmount` và giao dịch đã phát sinh: không làm mất phần còn phải trả/hoàn hoặc tính lại theo phí gốc.
+
+Kiểm chứng: mặc định DIRECT, chủ động chọn WALLET; đăng ACTUAL không thu trước và có thu trước; chặn tạo/thêm/đổi/xác nhận phụ thu qua API; giữ nguyên khoản đã quyết toán, thanh toán và hoàn cũ; đồng ý mức thu, tranh chấp phiên bản và các luồng chốt/rút/loại không đổi. Kiểm tra trình duyệt 390/1280px và bộ phí trên DB kiểm thử tách biệt, không áp dụng nâng cấu trúc cho DB phát triển.

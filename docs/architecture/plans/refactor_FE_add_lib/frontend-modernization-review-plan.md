@@ -48,6 +48,8 @@ Có **29 mục**: **29 DONE** (D24 theo yêu cầu riêng của người dùng 2
 
 Trạng thái hiện tại: `NOT_STARTED` → `UX_REVIEW` → `IN_PROGRESS` → `DONE` sau kiểm chứng/tài liệu/commit. `AWAITING_DIRECTION`/`BLOCKED` chỉ khi có quyết định hoặc blocker cần người dùng. `DONE` trong chế độ thực hiện tuần tự là hoàn tất kỹ thuật theo ủy quyền; không giả nhận đã có review thủ công từng đợt. Người dùng review tổng hợp cuối cùng.
 
+Đợt tinh gọn Tìm kèo ngày 11/12/2026 đã kiểm chứng local: 40 ca backend, 68 ca trình duyệt, build/lint đạt; được người dùng duyệt riêng cả UI và nghiệp vụ (mặc định thu trực tiếp, ngừng phụ thu); phạm vi, rà soát và bằng chứng ở [kế hoạch 23 §25](../../../plans/23_thiet-ke-lai-tim-keo.md#25-tinh-gọn-đăngtìm-người-bỏ-phụ-thu-cố-định--11122026). Không coi các thay đổi nghiệp vụ này là chỉnh giao diện thuần túy của D10/D11.
+
 ## 2. Cách thực hiện — chốt 19/11/2026
 
 ### 2.1 Khóa phạm vi
