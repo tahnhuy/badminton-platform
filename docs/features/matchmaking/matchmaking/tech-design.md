@@ -1903,3 +1903,7 @@ Hai bộ chọn lịch trong form tạo và hộp cập nhật sân phải dùng
 ### 25.16. Ô chọn lịch tìm kiếm và tải khi cuộn — người dùng yêu cầu 11/12/2026
 
 Thay nút tải thêm ở §25.15 bằng ô chọn có tìm kiếm và tự tải khi gần cuối danh sách. Chỉ bắt đầu tải khi mở ô; mỗi đợt tối đa 20 lịch, dừng theo meta. Gõ tìm kiếm gửi `q` sau 300ms, trở về trang đầu và hủy yêu cầu cũ; tìm trên API cả lịch chưa tải, không lọc riêng trang đang thấy. Giữ lịch đã chọn và dữ liệu lịch đó khi đổi từ khóa; không tự chọn kết quả, không tự đổi lịch/phí. Hiện chờ/rỗng/lỗi và cho thử lại đúng trang, không tự lặp khi lỗi. Component dùng chung ghép Popover/Input/Button hiện có, hỗ trợ bàn phím và cuộn; hai màn tạo/cập nhật dùng cùng bộ chọn. Không thêm phụ thuộc, migration hoặc thay quy tắc lịch đủ điều kiện. Hợp đồng tìm kiếm tại Booking §9.4.
+
+### 25.17. Nhập/chọn giờ thống nhất — 11/12/2026
+
+Theo PRD §16.15, `TimeField` dùng chung ghép Input/Popover/Select; giờ 00–23, phút 00–59, riêng ô kết thúc nhận 24:00. Bản nháp trong hộp chọn chỉ áp dụng khi bấm Chọn giờ, Esc/đóng bỏ bản nháp. Nhập số tự chèn `:`, giờ một chữ số trước dấu `:` được thêm số 0; giữ giá trị thiếu/sai để báo lỗi, không clamp hoặc tự điền giờ/phút còn thiếu. Khi chọn giờ 24 chỉ nhận phút 00. Giữ validation tạo/sửa và phép tính thời lượng/qua ngày hiện có, giữ khóa lịch. Kiểm tra gõ/chọn/dán, sửa/xóa tại caret, lỗi không gửi request, 24:00/qua ngày, bàn phím, tự điền sân và 390/1280px. Không đổi backend/DB hoặc thêm phụ thuộc.

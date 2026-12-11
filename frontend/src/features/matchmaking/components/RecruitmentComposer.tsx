@@ -11,6 +11,7 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { LocationSelect } from '@/components/common/location-select';
+import { TimeField } from '@/components/common/time-field';
 import { useLocationCatalog } from '@/shared/hooks/use-location-catalog';
 import { useReturnFocus } from '@/shared/hooks/use-return-focus';
 import { RecruitmentBookingSelect } from './RecruitmentBookingSelect';
@@ -106,7 +107,7 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
         <div className="flex min-w-0 flex-col gap-6">
           <Section number={1} title="Chơi khi nào, ở đâu?"><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="col-span-2 sm:col-span-1"><Field id={`${id}-date`} title="Ngày chơi" error={form.formState.errors.date?.message}><RecruitmentDateField id={`${id}-date`} value={v.date} disabled={v.venue === 'BOOKING'} invalid={!!form.formState.errors.date} onChange={value => set('date', value)} /></Field></div>
-            {field('start', 'Bắt đầu', { placeholder: '19:00', readOnly: v.venue === 'BOOKING' })}{field('end', 'Kết thúc', { placeholder: '21:00', readOnly: v.venue === 'BOOKING' })}
+            {(['start', 'end'] as const).map(key => <Field key={key} id={`${id}-${key}`} title={key === 'start' ? 'Bắt đầu' : 'Kết thúc'} error={form.formState.errors[key]?.message}><TimeField id={`${id}-${key}`} name={key} inputRef={form.register(key).ref} onBlur={form.register(key).onBlur} label={key === 'start' ? 'Bắt đầu' : 'Kết thúc'} value={v[key]} onChange={value => set(key, value)} disabled={busy} readOnly={v.venue === 'BOOKING'} allowMidnight={key === 'end'} invalid={!!form.formState.errors[key]} describedBy={form.formState.errors[key] ? `${id}-${key}-error` : undefined} /></Field>)}
           </div><p className="text-xs text-muted-foreground">Giờ Việt Nam · giờ 24 tiếng. Kết thúc sớm hơn giờ bắt đầu được hiểu là ngày kế tiếp.</p>
           <Field id={`${id}-venue`} title="Thông tin sân"><Select id={`${id}-venue`} value={v.venue} onChange={value => set('venue', value)} options={[{ value: 'NONE', label: 'Chưa cập nhật sân' }, { value: 'EXTERNAL', label: 'Tự nhập sân' }, { value: 'BOOKING', label: 'Lịch đặt sân của tôi' }]} /></Field>
           {v.venue === 'BOOKING' && <><Field id={`${id}-bookingId`} title="Chọn lịch đã đặt" error={form.formState.errors.bookingId?.message}><RecruitmentBookingSelect id={`${id}-bookingId`} label="Chọn lịch đã đặt" value={v.bookingId} onChange={selectBooking} selectedBooking={chosen} invalid={!!form.formState.errors.bookingId} describedBy={form.formState.errors.bookingId ? `${id}-bookingId-error` : undefined} disabled={busy} /></Field><Notice>Lịch, khu vực và địa chỉ được điền từ lịch đã đặt. Tiền sân và phí tham gia được theo dõi riêng.</Notice></>}

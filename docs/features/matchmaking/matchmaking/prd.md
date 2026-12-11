@@ -689,3 +689,7 @@ Tải lại danh sách giữ nguyên điều kiện/sắp xếp/trang, gửi l�
 ### 16.14. Chọn lịch sân bằng tìm kiếm và cuộn — người dùng yêu cầu 11/12/2026
 
 Trong form tạo và cập nhật sân, mở ô chọn mới tải lịch; cuộn gần cuối tự tải tiếp, không có nút chuyển trang hoặc Tải thêm. Cho nhập tên sân, mã đặt sân, địa chỉ, ngày hoặc giờ để tìm trên toàn bộ lịch cá nhân đủ điều kiện, hỗ trợ tiếng Việt có/không dấu. Không yêu cầu cuộn qua mọi lịch trước khi tìm. Gõ tìm không tự thay lịch đã chọn hoặc thông tin tự điền; chỉ bấm/chọn bằng bàn phím mới đổi lịch. Phân biệt đang tải, không có lịch, không khớp từ khóa và lỗi có thể thử lại. Giữ quyền sở hữu, trạng thái/thời gian và quy tắc liên kết sân hiện hành; không đổi phí tham gia.
+
+### 16.15. Giờ chơi có bộ chọn và định dạng nhập — người dùng yêu cầu 11/12/2026
+
+Giờ bắt đầu/kết thúc trong form tạo và giờ bắt đầu trong form sửa có bộ chọn giờ/phút 24 tiếng. Người dùng vẫn gõ/dán được, tự chèn dấu hai chấm (`1900` → `19:00`, `9:30` → `09:30`); giá trị thiếu hoặc sai không được gửi và không bị âm thầm đổi sang giờ khác. Chọn được mọi phút 00–59, không ép bước giờ mới. Giữ quy tắc qua ngày và giá trị kết thúc 24:00 hiện hành; lịch lấy từ đặt sân hoặc bị khóa tiếp tục không sửa được. Giữ thời lượng bằng phút ở form sửa và quy tắc phí hiện có.

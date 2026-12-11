@@ -214,3 +214,11 @@ Thay cách dùng nút Tải thêm ở mục trước: mở ô mới tải, cuộ
 Kiểm chứng: 16/16 ca giao diện, 18/18 ca API đặt sân trên PostgreSQL tạm tách biệt, build hai phía và lint/check:ui đạt. API local thật và trạng thái rỗng qua UI bằng tài khoản thử đạt; dữ liệu có lịch và phân trang kiểm tra bằng API thử/mô phỏng. Không tạo lịch/thu tiền hoặc đổi cấu trúc DB local. Kế hoạch §29, PRD §16.14, Tech Design §25.16 và Booking §9.4 ghi hợp đồng mới; log ngoài Git, chưa push.
 
 Thử thủ công: mở ô chọn lịch → gõ tên sân không dấu hoặc mã/ngày → chọn kết quả, kiểm tra tự điền và phí giữ nguyên. Nếu có hơn 20 lịch, cuộn gần cuối để thấy lịch tiếp theo mà không bấm nút. Gõ từ khóa không khớp phải hiện thông báo riêng, lịch đã chọn vẫn giữ; Esc đóng ô và trả focus. Thử cả form tạo, Cập nhật sân và màn hình điện thoại.
+
+## Chọn giờ/phút và tự định dạng — 11/12/2026
+
+Form tạo dùng TimeField cho bắt đầu/kết thúc; form sửa dùng cùng thành phần cho bắt đầu. Bấm đồng hồ → chọn giờ/phút → Chọn giờ; Esc/đóng không áp dụng nháp. Gõ/dán 1900 → 19:00, 9:30 → 09:30; thiếu/sai không gửi và không bị đổi thành giờ hợp lệ khác. Mọi phút 00–59, riêng kết thúc 24:00 chỉ có phút 00; qua nửa đêm và khóa giờ theo lịch sân/điều khoản giữ nguyên. Giữ validation/focus của form và thời lượng bằng phút khi sửa.
+
+Bộ 19 ca giao diện chính đạt; đã kiểm tra thêm thao tác xóa phần giờ và trả focus về lỗi (ban đầu ca mới dựng selection khi input chưa focus, đã sửa đúng thao tác người dùng rồi kiểm tra lại). Build/lint/check:ui đạt. Giao diện local thật bằng tài khoản thử kiểm tra gõ/chọn phút lẻ ở 390/1280px đạt; xem ảnh và thêm khoảng cách hộp chọn với mép màn hình. Không gửi bài/thu tiền, không đổi API/DB hoặc phụ thuộc. Chi tiết ở kế hoạch §30, PRD §16.15, Tech Design §25.17; log/ảnh `/tmp/mm-time-*`, ngoài Git. Chỉ commit local, chưa push.
+
+Thử thủ công: gõ 1900 vào Bắt đầu và chọn 21 giờ 37 phút tại Kết thúc; kiểm tra 19:00–21:37. Đổi giờ trong hộp rồi Esc phải giữ giờ cũ; nhập 25:00/21:67/thiếu phút phải bị chặn đăng. Chọn kết thúc 24 giờ phải khóa phút 00. Chọn lịch sân đã đặt thì cả hai đồng hồ bị khóa. Thử giờ bắt đầu trong form sửa.

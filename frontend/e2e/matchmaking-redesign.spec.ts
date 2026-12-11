@@ -52,6 +52,70 @@ for (const width of [390, 1280]) test(`new composer ${width}: Vietnamese, no cap
   await page.screenshot({ path: `/tmp/matchmaking-form-${width}.png`, fullPage: true });
 });
 
+for (const width of [390, 1280]) test(`time controls ${width}: type formatted hours, choose every minute, cancel and select midnight`, async ({ page }) => {
+  let submitted: any;
+  await page.setViewportSize({ width, height: 850 });
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/posts': route => { if (route.request().method() === 'POST') { submitted = multipartParts(route.request()).payload; return route.abort(); } return route.fulfill({ json: empty }); },
+  } });
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  const dialog = await fillSession(page); const start = dialog.getByLabel('Bắt đầu', { exact: true });
+  await start.clear(); await start.pressSequentially('1900'); await expect(start).toHaveValue('19:00');
+  await start.evaluate((input: HTMLInputElement) => input.setSelectionRange(1, 2)); await start.press('8');
+  await expect(start).toHaveValue('18:00');
+  await start.fill('9:30'); await expect(start).toHaveValue('09:30');
+  await dialog.getByLabel('Kết thúc', { exact: true }).fill('2137');
+  await expect(dialog.getByLabel('Kết thúc', { exact: true })).toHaveValue('21:37');
+  await dialog.getByRole('button', { name: 'Chọn giờ bắt đầu', exact: true }).click();
+  let picker = page.getByRole('dialog', { name: 'Chọn giờ bắt đầu', exact: true });
+  const bounds = await picker.boundingBox();
+  expect(bounds?.x).toBeGreaterThanOrEqual(15);
+  expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(width - 15);
+  await chooseSelectOption(picker.getByLabel('Giờ', { exact: true }), '20');
+  await chooseSelectOption(picker.getByLabel('Phút', { exact: true }), '07');
+  await picker.getByRole('button', { name: 'Chọn giờ', exact: true }).click();
+  await expect(start).toHaveValue('20:07');
+  await dialog.getByRole('button', { name: 'Chọn giờ bắt đầu', exact: true }).click();
+  picker = page.getByRole('dialog', { name: 'Chọn giờ bắt đầu', exact: true });
+  await chooseSelectOption(picker.getByLabel('Giờ', { exact: true }), '02');
+  await picker.press('Escape'); await expect(start).toHaveValue('20:07');
+  await expect(dialog.getByRole('button', { name: 'Chọn giờ bắt đầu', exact: true })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Chọn giờ kết thúc', exact: true }).click();
+  picker = page.getByRole('dialog', { name: 'Chọn giờ kết thúc', exact: true });
+  await chooseSelectOption(picker.getByLabel('Giờ', { exact: true }), '24');
+  await expect(picker.getByLabel('Phút', { exact: true })).toBeDisabled();
+  await expect(picker.getByLabel('Phút', { exact: true })).toContainText('00');
+  await picker.getByRole('button', { name: 'Chọn giờ', exact: true }).click();
+  await expect(dialog.getByLabel('Kết thúc', { exact: true })).toHaveValue('24:00');
+  await dialog.getByRole('button', { name: 'Đăng tìm người', exact: true }).click();
+  await expect.poll(() => submitted?.recruitment.durationMinutes).toBe(233);
+  expect(submitted.recruitment.startAt).toBe('2030-12-13T13:07:00.000Z');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('invalid and incomplete time text cannot submit or silently turn into a different valid hour', async ({ page }) => {
+  const writes: any[] = [];
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/posts': route => { if (route.request().method() === 'POST') { writes.push(multipartParts(route.request()).payload); return route.abort(); } return route.fulfill({ json: empty }); },
+  } });
+  await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Hẹn một buổi chơi' }).first().click();
+  const dialog = await fillSession(page); const start = dialog.getByLabel('Bắt đầu', { exact: true }); const end = dialog.getByLabel('Kết thúc', { exact: true });
+  await start.focus(); await start.evaluate((input: HTMLInputElement) => input.setSelectionRange(0, 2)); await start.press('Backspace');
+  await expect(start).toHaveValue(':00');
+  await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
+  expect(writes).toHaveLength(0); await expect(start).toBeFocused();
+  for (const [begin, finish] of [['2500', '2100'], ['1900', '2167'], ['19:', '2100'], ['2400', '2400'], ['1900', '2401'], ['1900', '1900']]) {
+    await start.fill(begin); await end.fill(finish); await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
+    expect(writes).toHaveLength(0);
+    if (begin === '2500') await expect(start).toHaveValue('25:00');
+    if (finish === '2167') await expect(end).toHaveValue('21:67');
+  }
+  await start.fill('1900'); await end.fill('2137'); await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
+  await expect.poll(() => writes.length).toBe(1); expect(writes[0].recruitment.durationMinutes).toBe(157);
+});
+
 test('overnight times remain valid and booking source fills the actual schedule and area', async ({ page }) => {
   let submitted: any; const bookingReads: URLSearchParams[] = [];
   await mockAuthApi(page, { user: account(), handlers: {
@@ -75,6 +139,9 @@ test('overnight times remain valid and booking source fills the actual schedule 
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('13/12/2030');
   await expect(dialog.getByLabel('Bắt đầu', { exact: true })).toHaveValue('19:00');
   await expect(dialog.getByLabel('Kết thúc', { exact: true })).toHaveValue('21:00');
+  await expect(dialog.getByRole('button', { name: 'Chọn giờ bắt đầu', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Chọn giờ kết thúc', exact: true })).toBeDisabled();
+  await expect(dialog.getByLabel('Bắt đầu', { exact: true })).toHaveAttribute('readonly', '');
   await expect(dialog.getByRole('combobox', { name: /^Tỉnh/ })).toContainText('Hồ Chí Minh');
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => submitted?.recruitment.court).toEqual({ kind: 'BOOKING', bookingId: 90 });
@@ -407,8 +474,11 @@ test('edit rejects impossible days without a request and accepts a valid leap da
     await dialog.getByLabel('Ngày chơi', { exact: true }).fill(invalid); await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
     await expect(dialog.getByRole('alert')).toContainText('Ngày chơi không hợp lệ'); expect(writes).toHaveLength(0);
   }
-  await dialog.getByLabel('Ngày chơi', { exact: true }).fill('29/02/2032'); await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
-  await expect.poll(() => writes[0]?.body.startAt).toBe('2032-02-29T12:00:00.000Z'); await expect(dialog).toHaveCount(0);
+  await dialog.getByLabel('Ngày chơi', { exact: true }).fill('29/02/2032');
+  await dialog.getByLabel('Bắt đầu (24 tiếng)', { exact: true }).fill('2500'); await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  expect(writes).toHaveLength(0);
+  await dialog.getByLabel('Bắt đầu (24 tiếng)', { exact: true }).fill('1937'); await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect.poll(() => writes[0]?.body.startAt).toBe('2032-02-29T12:37:00.000Z'); await expect(dialog).toHaveCount(0);
 });
 
 test('real API: a displayed and confirmed estimate is charged once after host close', async ({ browser }) => {
