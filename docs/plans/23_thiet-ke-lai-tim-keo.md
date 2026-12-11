@@ -1,7 +1,7 @@
 # Kế hoạch 23 — Phân tích và thiết kế lại Tìm kèo cùng các trang liên quan
 
 - Ngày lập: **10/12/2026**, giờ Việt Nam.
-- Trạng thái: **Giai đoạn 1–5 đã hoàn tất phần phát triển/kiểm chứng và bàn giao local; chờ người dùng nghiệm thu**, nhánh `feat/matchmaking-redesign`. C1–C45 đã được người dùng xác nhận. Chưa dọn dữ liệu hoặc thao tác máy chủ.
+- Trạng thái: **Đã triển khai/bàn giao local; review bổ sung phát hiện R01–R03 cần sửa trước nghiệm thu**, nhánh `feat/matchmaking-redesign`. C1–C45 đã được người dùng xác nhận. Chưa dọn dữ liệu hoặc thao tác máy chủ.
 - Giai đoạn 1–3: nghiệp vụ, bản mẫu tiếng Việt và thiết kế kỹ thuật đã được người dùng duyệt. Phần ghi nhận ban đầu “chưa sửa code” bên dưới là lịch sử phân tích, được thay bởi ủy quyền triển khai giai đoạn 4.
 - Giao diện mới đã được nối vào ứng dụng: form lịch/khu vực/số tuyển/phí, thẻ buổi chơi, quản lý, bốn nhóm Kèo của tôi và bảng chi phí. Đã chạy kiểm tra tích hợp và rà soát các phát hiện; báo cáo/kịch bản tại [bàn giao local](23_kiem-thu-va-ban-giao.md).
 - Mục đích: dùng làm tài liệu làm việc xuyên suốt các lượt trao đổi tiếp theo. Chỉ các quyết định ghi rõ đã xác nhận tại §7 được duyệt về định hướng; các đề xuất còn lại tiếp tục chờ trao đổi.
@@ -1126,3 +1126,10 @@ Lượt này đối chiếu mã/tài liệu, tính tay công thức 100.000đ/3 
 Đã hoàn thành phát triển, rà soát, kiểm tra và ghi bản Git riêng cho năm giai đoạn. [Báo cáo/kịch bản kiểm thử](23_kiem-thu-va-ban-giao.md) ghi các thay đổi, bằng chứng đạt, phần chưa kiểm tra và hướng dẫn công cụ dọn. Người dùng kiểm tra từ T01–T21 trước khi quyết định cho đẩy nhánh; không còn câu hỏi nghiệp vụ mới đang chờ trả lời sau C45.
 
 Các bản Git: nghiệp vụ `fb04f37`, giao diện mẫu `5f32788`, thiết kế `46d0f7b`, mã chức năng `70b5258`; bản bàn giao tài liệu là bước ghi tiếp theo. Working tree phải sạch sau bàn giao. Chưa đẩy nhánh, hợp nhất, triển khai, chạy lại seed dev hoặc thực hiện dọn dữ liệu hiện có. 30 kèo đủ điều kiện/46 bị chặn chỉ là kết quả xem trước, không phải số đã xóa.
+
+
+## 22. Review logic sau bàn giao — 11/12/2026
+
+Theo yêu cầu người dùng rà soát lại mã và kiểm tra gán cứng: [báo cáo review](23_ra-soat-logic-sau-ban-giao.md) ghi ba phát hiện R01–R03, luồng hiện hành, cấu hình local và thông số gán trong mã. R01 là khoản thu trước chưa hiển thị trong điều kiện đăng ký nhưng vẫn có thể được tự thu; R02 là quyền thay sân đã khai khác C36; R03 là form sửa nhận ngày không tồn tại rồi chuẩn hóa sang ngày khác.
+
+**Đính chính mức sẵn sàng:** đủ hạng mục triển khai không đồng nghĩa đã hết lỗi hoặc sẵn sàng nghiệm thu. Cần sửa và kiểm tra hồi quy ba phát hiện, giữ bằng chứng trước đây đúng phạm vi đã chạy. Người dùng đang được hỏi riêng về mốc 60 phút và giới hạn 3 buổi; không tự thay các cấu hình đó. Lượt này không sửa mã chức năng, không dọn dữ liệu hoặc đẩy nhánh.

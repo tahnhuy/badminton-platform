@@ -2,6 +2,8 @@
 
 Ngày: 11/12/2026, giờ Việt Nam. Nhánh: `feat/matchmaking-redesign`.
 
+**Cập nhật sau review bổ sung:** ba phát hiện R01–R03 tại [rà soát logic](23_ra-soat-logic-sau-ban-giao.md) cần sửa trước nghiệm thu. Kết quả đạt dưới đây là bằng chứng cho các ca đã chạy ở bản bàn giao, không có nghĩa đã bao phủ hết hoặc các phát hiện mới đã sửa.
+
 Phạm vi được duyệt: phát triển, kiểm tra, rà soát và ghi bản Git tại local. Chưa đẩy nhánh, chưa triển khai máy chủ, chưa thực hiện dọn dữ liệu dev/máy chủ. Người dùng kiểm thử và đồng ý rồi mới đẩy mã. Nghiệp vụ tại [PRD §16](../features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), kỹ thuật tại [Tech Design §25](../features/matchmaking/matchmaking/tech-design.md#25-thiết-kế-lại-tìm-kèo--thiết-kế-được-duyệt-10122026), tiến độ tại [kế hoạch 23](23_thiet-ke-lai-tim-keo.md).
 
 ## Các giai đoạn và bản Git local
@@ -14,7 +16,7 @@ Phạm vi được duyệt: phát triển, kiểm tra, rà soát và ghi bản G
 | 4 — Chức năng thật | Giao diện, dịch vụ, di trú, kiểm thử và công cụ dọn | `70b5258` |
 | 5 — Rà soát/bàn giao | Bằng chứng, kịch bản và hướng dẫn vận hành trong bản tài liệu hiện tại | Bản Git bàn giao kế tiếp |
 
-Giai đoạn phát triển local đã hoàn tất. Nghiệm thu của người dùng, đẩy nhánh/hợp nhất, triển khai và thực hiện dọn dữ liệu chưa diễn ra; không dùng trạng thái này để tự thực hiện các bước đó.
+Các hạng mục phát triển local đã được triển khai; review bổ sung phát hiện lỗi cần khắc phục trước khi chốt nghiệm thu. Nghiệm thu của người dùng, đẩy nhánh/hợp nhất, triển khai và thực hiện dọn dữ liệu chưa diễn ra; không dùng trạng thái này để tự thực hiện các bước đó.
 
 ## Những gì đã thay đổi
 
