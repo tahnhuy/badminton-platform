@@ -188,3 +188,8 @@ So sánh dữ liệu ngoài tập dọn của 86 bảng trong cùng giao dịch:
 | T28 | Bài cũ đã quyết toán 75.000đ trên giá gốc 70.000đ; thử khai hoặc xác nhận thêm phụ thu | Giữ 75.000đ và giao dịch/phần thiếu/hoàn đã phát sinh; từ chối nghĩa vụ mới, phát lại cùng quyết toán không tạo thêm |
 
 Bằng chứng cuối: 40 ca backend/4 tệp và 68 ca trình duyệt đạt; có luồng API thật, kiểm tra 390/1280px, build hai phía và lint/check:ui. Chạy trên PostgreSQL tạm độc lập cổng 5543 với mã sao chép từ workspace, chỉ đổi kết nối trong bộ chạy test; không đụng DB local/test hiện có. Đã rà soát ảnh form/thẻ điện thoại. DB local đọc lại: 49 tài khoản, 61 bài Cộng đồng, 59 cơ sở sân, 23 giải, 47 yêu cầu tuyển, 735 bút toán; không thêm di trú, không seed/reset/dọn dữ liệu. Log/ảnh ở `/tmp/mm-simple-*`, không đưa vào Git.
+
+
+## Cập nhật DB local sau lỗi đặt sân — 11/12/2026, 20:22
+
+Người dùng đã cho chạy migration. Đã thử phục hồi/nâng cấp trên bản sao, đổi tên lịch sử hai migration Tìm kèo sau khi đối chiếu hash, áp dụng 5 tệp 0049–0053 còn thiếu và bỏ qua 0054/0055 đã có. DB local đủ 56 migration; chạy lại không có thao tác mới, dữ liệu cột cũ của 85 bảng không đổi. Mẫu tạo lịch/thu ví 160.000đ đã đạt trên bản sao; API lịch sân thật trả 200. DB dev không tạo lịch hoặc trừ tiền thử, ví người dùng trong ảnh còn 1.700.000đ. Sao lưu cuối `.local-artifacts/db-backups/before-develop-upgrade-local-20261211202228.dump`, 625.435 byte. Không seed/reset hoặc thao tác máy chủ; chi tiết ở kế hoạch §26 và sổ migration. Đây là cập nhật sau các ghi nhận chưa nâng DB ở đợt kiểm thử giao diện trước.

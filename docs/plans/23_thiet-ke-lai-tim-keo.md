@@ -1174,3 +1174,12 @@ Dữ liệu ngoài tập đã duyệt của 86 bảng được so sánh trong c�
 **Review:** tạo mới gửi phụ thu null; API chặn khai mới hoặc sửa điều khoản phụ thu, kể cả gọi trực tiếp. FIXED chưa quyết toán không tạo thêm nghĩa vụ; FIXED đã chốt giữ nguyên số cuối, phát lại không đổi lịch sử và vẫn thanh toán phần còn thiếu được. ACTUAL giữ nguyên công thức, mẫu số, đồng ý mức thu và thiếu/thừa. Form sửa giữ cách thu hiện có và không gửi null ghi đè điều khoản lịch sử FIXED. Khu phí vẫn tải theo quyền như trước, chỉ đổi cách mở phần trình bày; trang phí trực tiếp còn nguyên.
 
 **DB local:** chỉ đọc đối chiếu sau thử: 49 tài khoản (gồm tài khoản thử được người dùng yêu cầu tạo ở lượt trước), 61 bài Cộng đồng, 59 cơ sở sân, 23 giải, 47 yêu cầu tuyển, 735 bút toán giữ nguyên. Di trú local cuối vẫn `0050_matchmaking_precollect_consent.sql`; không áp dụng nâng cấu trúc, seed/reset hoặc dọn dữ liệu. Hai ghi chú riêng `split-bill-manual.md` và tệp khóa không được sửa/đưa vào bản Git của đợt này. Chỉ commit local, chưa push.
+
+
+## 26. Đồng bộ DB local sau hợp nhất develop — người dùng duyệt 11/12/2026
+
+Đã hoàn thành theo yêu cầu chạy migration sau lỗi 500 tạo lịch sân: DB thiếu ba cột do 0049_owner_created_bookings chưa áp dụng, còn hai migration Tìm kèo đã đổi tên từ 0049/0050 sang 0054/0055. Đối chiếu hash xác nhận nội dung không đổi, sửa tên ghi nhận lịch sử dưới khóa; không chạy lại cấu trúc Tìm kèo hoặc sửa hash.
+
+Đã phục hồi bản sao, áp dụng 5 migration 0049–0053 còn thiếu, đối chiếu toàn bộ cột cũ/85 bảng và chạy lại không phát sinh thay đổi. Trên bản sao, tạo và thanh toán ví đúng lịch sân trong ảnh 160.000đ thành công. Sau đó tạm dừng backend local, sao lưu mới nhất, áp dụng và đối chiếu tương tự trên dev rồi cho backend tiếp tục; không tạo lịch/thu tiền thử trên DB dev.
+
+DB local đủ 56 migration, cuối 0055; giữ 49 tài khoản, 61 bài Cộng đồng, 59 cơ sở sân, 23 giải, 306 lịch đặt và 735 bút toán; ví người dùng trong ảnh giữ 1.700.000đ. API lịch Sân 02 ngày 12/12 trả 200. Bản sao lưu cuối `.local-artifacts/db-backups/before-develop-upgrade-local-20261211202228.dump` (625.435 byte, 0600); nhật ký `/tmp/local-db-upgrade-*`, ngoài Git. Không seed/reset, dọn dữ liệu, nâng DB test cũ, push hoặc thao tác máy chủ. Các ghi nhận “chưa áp dụng DB local” ở §25 và bàn giao trước đó là lịch sử trước ủy quyền mới này.
