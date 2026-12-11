@@ -693,3 +693,9 @@ Trong form tạo và cập nhật sân, mở ô chọn mới tải lịch; cuộ
 ### 16.15. Giờ chơi có bộ chọn và định dạng nhập — người dùng yêu cầu 11/12/2026
 
 Giờ bắt đầu/kết thúc trong form tạo và giờ bắt đầu trong form sửa có bộ chọn giờ/phút 24 tiếng. Người dùng vẫn gõ/dán được, tự chèn dấu hai chấm (`1900` → `19:00`, `9:30` → `09:30`); giá trị thiếu hoặc sai không được gửi và không bị âm thầm đổi sang giờ khác. Chọn được mọi phút 00–59, không ép bước giờ mới. Giữ quy tắc qua ngày và giá trị kết thúc 24:00 hiện hành; lịch lấy từ đặt sân hoặc bị khóa tiếp tục không sửa được. Giữ thời lượng bằng phút ở form sửa và quy tắc phí hiện có.
+
+### 16.16. Địa điểm chơi không cần chọn loại sân — người dùng duyệt 12/12/2026
+
+Bỏ ô chọn ba loại sân trong form tạo và Cập nhật sân. Mặc định người đăng chọn khu vực và có một ô Tên sân hoặc địa chỉ (nếu có); để trống vẫn đăng được khi đã có khu vực. Nút Chọn sân đã đặt trên hệ thống mở trực tiếp danh sách tìm kiếm/cuộn tự tải. Đóng danh sách khi chưa chọn không đổi dữ liệu hoặc khóa trường.
+
+Chọn một lịch trong form tạo mới tự điền ngày/giờ/khu vực từ sân và hiện thẻ tên sân, địa chỉ, lịch, khu vực, thao tác Đổi lịch/Bỏ liên kết. Chỉ khi có liên kết mới khóa lịch và dùng khu vực từ sân. Bỏ liên kết không hủy đặt sân, giữ ngày giờ/khu vực đang có và nội dung nhập tay trước đó để chỉnh tiếp. Phí tham gia vẫn riêng. Cập nhật sân giữ quyền/phiên bản, lịch/khu vực hiện hành và các điều kiện của lịch sân; không mở thêm quyền đổi lịch hoặc khu vực. Lịch cũ và thông tin tên/địa chỉ cũ được giữ khi không sửa.

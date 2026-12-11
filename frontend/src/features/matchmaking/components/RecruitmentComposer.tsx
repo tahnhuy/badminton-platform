@@ -14,9 +14,9 @@ import { LocationSelect } from '@/components/common/location-select';
 import { TimeField } from '@/components/common/time-field';
 import { useLocationCatalog } from '@/shared/hooks/use-location-catalog';
 import { useReturnFocus } from '@/shared/hooks/use-return-focus';
-import { RecruitmentBookingSelect } from './RecruitmentBookingSelect';
+import { RecruitmentVenueField } from './RecruitmentVenueField';
+import { bookingPlayArea, manualVenueCourt } from '../utils/recruitment-venue';
 import type { BookingSummary } from '@/features/booking/types/booking';
-import { normalizeSearchText } from '@/shared/utils/search';
 import { socialApi } from '@/features/social/api';
 import { socialError } from '@/features/social/utils';
 import { Notice } from '@/features/social/components/SocialUi';
@@ -33,7 +33,7 @@ const schema = z.object({
   date: z.string().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Nhập ngày theo dạng dd/mm/yyyy'), start: clock, end: z.union([clock, z.literal('24:00')]),
   province: z.string().min(1, 'Chọn tỉnh/thành phố'), ward: z.string(), count: integer,
   min: z.string().min(1, 'Chọn trình độ'), max: z.string().min(1, 'Chọn trình độ'),
-  venue: z.enum(['NONE', 'EXTERNAL', 'BOOKING']), bookingId: z.string(), courtName: z.string().max(120), address: z.string().max(200),
+  bookingId: z.string(), address: z.string().max(200, 'Địa điểm tối đa 200 ký tự'),
   model: z.enum(['FIXED', 'ACTUAL']), collection: z.enum(['WALLET', 'DIRECT']), fee: z.string(),
   precollect: z.boolean(), courtCost: integer, shuttleCost: integer, otherCost: integer, splitCount: integer,
   title: z.string().max(120), body: z.string().max(2000),
@@ -44,7 +44,6 @@ const schema = z.object({
   if (v.start === v.end) add('end', 'Giờ kết thúc phải khác giờ bắt đầu');
   if (v.model === 'FIXED' && !/^\d{1,12}$/.test(v.fee)) add('fee', 'Nhập mức phí chung, bằng 0 nếu miễn phí');
   if (v.model === 'ACTUAL' && v.precollect && Number(v.splitCount) < 1) add('splitCount', 'Số người chia phải gồm cả chủ kèo');
-  if (v.venue === 'BOOKING' && !v.bookingId) add('bookingId', 'Chọn lịch đặt sân của bạn');
 });
 type Values = z.infer<typeof schema>;
 
@@ -57,10 +56,15 @@ function Section({ number, title, children }: { number: number; title: string; c
 
 export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: SkillLevel[]; onClose: () => void; onSaved: (post: PostCard) => void }) {
   const id = useId(); const returnFocus = useReturnFocus(); const catalog = useLocationCatalog();
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { date: '', start: '', end: '', province: '', ward: '', count: '3', min: String(skills[0]?.id ?? ''), max: String(skills.at(-1)?.id ?? ''), venue: 'NONE', bookingId: '', courtName: '', address: '', model: 'FIXED', collection: 'DIRECT', fee: '', precollect: false, courtCost: '0', shuttleCost: '0', otherCost: '0', splitCount: '4', title: '', body: '' } });
+  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { date: '', start: '', end: '', province: '', ward: '', count: '3', min: String(skills[0]?.id ?? ''), max: String(skills.at(-1)?.id ?? ''), bookingId: '', address: '', model: 'FIXED', collection: 'DIRECT', fee: '', precollect: false, courtCost: '0', shuttleCost: '0', otherCost: '0', splitCount: '4', title: '', body: '' } });
   const v = useWatch({ control: form.control }) as Values;
   useEffect(() => { if (!form.getValues('min') && skills.length) { form.setValue('min', String(skills[0].id)); form.setValue('max', String(skills.at(-1)!.id)); } }, [form, skills]);
   const [chosen, setChosen] = useState<BookingSummary>();
+  useEffect(() => {
+    if (!chosen || String(chosen.id) !== v.bookingId || !catalog.data) return;
+    const area = bookingPlayArea(chosen, catalog.data);
+    for (const key of ['province', 'ward'] as const) if (form.getValues(key) !== area[key]) form.setValue(key, area[key], { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
+  }, [chosen, v.bookingId, catalog.data, form]);
   const [files, setFiles] = useState<File[]>([]); const [previews, setPreviews] = useState<string[]>([]);
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const pending = useRef(false);
   const request = useRef<{ signature: string; files: File[]; key: string } | null>(null);
@@ -76,9 +80,7 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
   const selectBooking = (b: BookingSummary) => {
     set('bookingId', String(b.id)); setChosen(b);
     set('date', b.bookingDate.split('-').reverse().join('/')); set('start', b.startTime.slice(0, 5)); set('end', b.endTime.slice(0, 5));
-    const clean = (value: string) => normalizeSearchText(value).replace(/^(thanh pho|tinh|tp\.?)[\s]+/, '').trim();
-    const province = catalog.data?.provinces.find(p => [p.code, p.name, ...(p.aliases ?? [])].some(alias => clean(alias) === clean(b.facility.city)));
-    set('province', province?.code ?? ''); set('ward', '');
+    const area = bookingPlayArea(b, catalog.data); set('province', area.province); set('ward', area.ward);
   };
   const submit = (publish: boolean) => form.handleSubmit(async value => {
     if (pending.current) return;
@@ -89,7 +91,7 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
     const difference = minutes(value.end) - minutes(value.start);
     const recruitment: ModernRecruitmentDraft = { modelVersion: 2, startAt: new Date(`${year}-${month}-${day}T${value.start}:00+07:00`).toISOString(), durationMinutes: difference > 0 ? difference : difference + 1440, recruitmentCount: Number(value.count), provinceCode: value.province, wardCode: value.ward || null, minSkillLevelId: Number(value.min), maxSkillLevelId: Number(value.max), feeModel: value.model, collectionMethod: value.collection,
       baseFee: value.model === 'FIXED' ? value.fee : null, surchargeMax: null, surchargeCondition: null,
-      court: value.venue === 'BOOKING' ? { kind: 'BOOKING', bookingId: Number(value.bookingId) } : value.venue === 'EXTERNAL' ? { kind: 'EXTERNAL', name: value.courtName.trim() || null, address: value.address.trim() || null } : { kind: 'NONE' },
+      court: value.bookingId ? { kind: 'BOOKING', bookingId: Number(value.bookingId) } : manualVenueCourt(value.address),
       precollect: value.model === 'ACTUAL' && value.precollect ? { court: value.courtCost, shuttle: value.shuttleCost, other: value.otherCost, count: Number(value.splitCount) } : null };
     const payload = { type: 'MATCH_FINDING' as const, title: value.title.trim(), body: value.body.trim(), publish, recruitment };
     const signature = JSON.stringify(payload);
@@ -106,14 +108,16 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6"><fieldset disabled={busy} className="grid min-w-0 items-start gap-6 disabled:opacity-70 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <Section number={1} title="Chơi khi nào, ở đâu?"><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="col-span-2 sm:col-span-1"><Field id={`${id}-date`} title="Ngày chơi" error={form.formState.errors.date?.message}><RecruitmentDateField id={`${id}-date`} value={v.date} disabled={v.venue === 'BOOKING'} invalid={!!form.formState.errors.date} onChange={value => set('date', value)} /></Field></div>
-            {(['start', 'end'] as const).map(key => <Field key={key} id={`${id}-${key}`} title={key === 'start' ? 'Bắt đầu' : 'Kết thúc'} error={form.formState.errors[key]?.message}><TimeField id={`${id}-${key}`} name={key} inputRef={form.register(key).ref} onBlur={form.register(key).onBlur} label={key === 'start' ? 'Bắt đầu' : 'Kết thúc'} value={v[key]} onChange={value => set(key, value)} disabled={busy} readOnly={v.venue === 'BOOKING'} allowMidnight={key === 'end'} invalid={!!form.formState.errors[key]} describedBy={form.formState.errors[key] ? `${id}-${key}-error` : undefined} /></Field>)}
+            <div className="col-span-2 sm:col-span-1"><Field id={`${id}-date`} title="Ngày chơi" error={form.formState.errors.date?.message}><RecruitmentDateField id={`${id}-date`} value={v.date} disabled={!!v.bookingId} invalid={!!form.formState.errors.date} onChange={value => set('date', value)} /></Field></div>
+            {(['start', 'end'] as const).map(key => <Field key={key} id={`${id}-${key}`} title={key === 'start' ? 'Bắt đầu' : 'Kết thúc'} error={form.formState.errors[key]?.message}><TimeField id={`${id}-${key}`} name={key} inputRef={form.register(key).ref} onBlur={form.register(key).onBlur} label={key === 'start' ? 'Bắt đầu' : 'Kết thúc'} value={v[key]} onChange={value => set(key, value)} disabled={busy} readOnly={!!v.bookingId} allowMidnight={key === 'end'} invalid={!!form.formState.errors[key]} describedBy={form.formState.errors[key] ? `${id}-${key}-error` : undefined} /></Field>)}
           </div><p className="text-xs text-muted-foreground">Giờ Việt Nam · giờ 24 tiếng. Kết thúc sớm hơn giờ bắt đầu được hiểu là ngày kế tiếp.</p>
-          <Field id={`${id}-venue`} title="Thông tin sân"><Select id={`${id}-venue`} value={v.venue} onChange={value => set('venue', value)} options={[{ value: 'NONE', label: 'Chưa cập nhật sân' }, { value: 'EXTERNAL', label: 'Tự nhập sân' }, { value: 'BOOKING', label: 'Lịch đặt sân của tôi' }]} /></Field>
-          {v.venue === 'BOOKING' && <><Field id={`${id}-bookingId`} title="Chọn lịch đã đặt" error={form.formState.errors.bookingId?.message}><RecruitmentBookingSelect id={`${id}-bookingId`} label="Chọn lịch đã đặt" value={v.bookingId} onChange={selectBooking} selectedBooking={chosen} invalid={!!form.formState.errors.bookingId} describedBy={form.formState.errors.bookingId ? `${id}-bookingId-error` : undefined} disabled={busy} /></Field><Notice>Lịch, khu vực và địa chỉ được điền từ lịch đã đặt. Tiền sân và phí tham gia được theo dõi riêng.</Notice></>}
-          <div className="grid gap-3 sm:grid-cols-2"><LocationSelect id={`${id}-province`} label="Tỉnh / thành phố" value={v.province} required disabled={v.venue === 'BOOKING'} loading={catalog.isPending} options={catalog.data?.provinces ?? []} error={catalog.isError ? 'Không tải được khu vực' : form.formState.errors.province?.message} onRetry={catalog.isError ? () => void catalog.refetch() : undefined} onChange={value => { set('province', value); set('ward', ''); }} />
-            <LocationSelect label="Phường / xã (tùy chọn)" value={v.ward} disabled={!v.province || v.venue === 'BOOKING'} options={catalog.data?.wards.filter(w => w.provinceCode === v.province) ?? []} onChange={value => set('ward', value)} /></div>
-          {v.venue === 'EXTERNAL' && <div className="grid gap-3 sm:grid-cols-2">{field('courtName', 'Tên sân (tùy chọn)')}{field('address', 'Địa chỉ (tùy chọn)')}</div>}
+          <RecruitmentVenueField bookingId={v.bookingId} selectedBooking={chosen} text={v.address} onTextChange={value => set('address', value)} onSelectBooking={selectBooking} onRemoveBooking={() => { set('bookingId', ''); setChosen(undefined); }} disabled={busy} error={form.formState.errors.address?.message}>
+            <div className="grid gap-3 sm:grid-cols-2"><LocationSelect id={`${id}-province`} label="Tỉnh / thành phố" value={v.province} required loading={catalog.isPending} options={catalog.data?.provinces ?? []} error={catalog.isError ? 'Không tải được khu vực' : form.formState.errors.province?.message} onRetry={catalog.isError ? () => void catalog.refetch() : undefined} onChange={value => { set('province', value); set('ward', ''); }} />
+              <LocationSelect label="Phường / xã (tùy chọn)" value={v.ward} disabled={!v.province} options={catalog.data?.wards.filter(w => w.provinceCode === v.province) ?? []} onChange={value => set('ward', value)} /></div>
+          </RecruitmentVenueField>
+          {v.bookingId && catalog.isPending && <p role="status" className="text-xs text-muted-foreground">Đang cập nhật khu vực từ sân…</p>}
+          {v.bookingId && catalog.isError && <Notice error>Không tải được khu vực.<Button type="button" variant="outline" onClick={() => void catalog.refetch()}>Tải lại khu vực</Button></Notice>}
+          {v.bookingId && catalog.data && !v.province && <Notice error>Chưa xác định được tỉnh/thành của sân. Hãy chọn lịch khác hoặc bỏ liên kết để nhập địa điểm.</Notice>}
           <p className="text-xs leading-5 text-muted-foreground">Bạn có thể đặt sân ngoài và tự hẹn nhau; cập nhật sân trên web là tùy chọn.</p></Section>
           <Section number={2} title="Bạn muốn tìm thêm ai?">{field('count', 'Số người cần tuyển thêm', { inputMode: 'numeric' })}<p className="text-xs text-muted-foreground">Không tính bạn và những người đã có sẵn trong nhóm.</p><div className="grid gap-3 sm:grid-cols-2">{(['min', 'max'] as const).map(key => <Field key={key} id={`${id}-${key}`} title={key === 'min' ? 'Từ trình độ' : 'Đến trình độ'} error={form.formState.errors[key]?.message}><Select id={`${id}-${key}`} value={v[key]} onChange={value => set(key, value)} options={[{ value: '', label: 'Chọn trình độ' }, ...skills.map(s => ({ value: String(s.id), label: s.name }))]} /></Field>)}</div></Section>
           <Section number={3} title="Chi phí buổi chơi">
@@ -135,7 +139,7 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
           <label className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-lg border border-border px-4 text-sm font-semibold hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"><ImagePlus aria-hidden="true" className="size-4" />Thêm ảnh<input className="absolute inset-0 cursor-pointer opacity-0" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} /></label>
           <p className="text-xs text-muted-foreground">Tối đa 4 ảnh, mỗi ảnh 5MB.</p><div className="flex flex-wrap gap-2">{previews.map((url, i) => <div className="relative size-20" key={url}><img src={url} alt={`Ảnh buổi chơi ${i + 1}`} className="size-full rounded-lg object-cover" /><Button type="button" variant="outline" className="absolute right-0 top-0 size-7 rounded-full p-0" aria-label={`Bỏ ảnh ${i + 1}`} onClick={() => setFiles(current => current.filter((_, n) => n !== i))}><X aria-hidden="true" /></Button></div>)}</div></Section>
         </div>
-        <aside className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-soft p-5 lg:sticky lg:top-0" aria-label="Xem trước lời hẹn"><p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Xem trước lời hẹn</p><Badge variant="success" className="self-start">Tuyển thêm {v.count || '…'} người</Badge><h3 className="text-lg font-bold wrap-anywhere">{v.title || 'Buổi chơi cùng bạn mới'}</h3><p className="flex gap-2 text-xs"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-primary" />{v.date || 'Chọn ngày'} · {v.start || '…'}–{v.end || '…'}{v.end && v.start && v.end <= v.start && v.end !== v.start ? ' (ngày kế tiếp)' : ''}</p><p className="flex gap-2 text-xs"><MapPin aria-hidden="true" className="size-4 shrink-0 text-primary" />{(v.venue === 'BOOKING' ? chosen?.facility.name : v.venue === 'EXTERNAL' ? v.courtName : '') || area || 'Chọn khu vực chơi'}</p><p className="flex gap-2 text-xs"><Users aria-hidden="true" className="size-4 shrink-0 text-primary" />{skills.find(s => String(s.id) === v.min)?.name ?? 'Chọn trình độ'} – {skills.find(s => String(s.id) === v.max)?.name ?? '…'}</p>
+        <aside className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-soft p-5 lg:sticky lg:top-0" aria-label="Xem trước lời hẹn"><p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Xem trước lời hẹn</p><Badge variant="success" className="self-start">Tuyển thêm {v.count || '…'} người</Badge><h3 className="text-lg font-bold wrap-anywhere">{v.title || 'Buổi chơi cùng bạn mới'}</h3><p className="flex gap-2 text-xs"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-primary" />{v.date || 'Chọn ngày'} · {v.start || '…'}–{v.end || '…'}{v.end && v.start && v.end <= v.start && v.end !== v.start ? ' (ngày kế tiếp)' : ''}</p><p className="flex gap-2 text-xs"><MapPin aria-hidden="true" className="size-4 shrink-0 text-primary" /><span className="min-w-0 wrap-anywhere">{(v.bookingId ? chosen?.facility.name : v.address.trim()) || area || 'Chọn khu vực chơi'}</span></p><p className="flex gap-2 text-xs"><Users aria-hidden="true" className="size-4 shrink-0 text-primary" />{skills.find(s => String(s.id) === v.min)?.name ?? 'Chọn trình độ'} – {skills.find(s => String(s.id) === v.max)?.name ?? '…'}</p>
           <div className="border-t border-border pt-4"><p className="flex items-center gap-2 text-2xl font-bold"><Wallet aria-hidden="true" className="size-5 text-primary" />{v.model === 'FIXED' ? v.fee ? dong(v.fee) : 'Nhập mức phí' : 'Chia thực tế'}</p><p className="mt-1 text-xs text-muted-foreground">{v.model === 'FIXED' ? '/ người / buổi' : v.precollect ? `Thu trước dự kiến ${dong(Math.floor((Number(v.courtCost) + Number(v.shuttleCost) + Number(v.otherCost)) / Math.max(1, Number(v.splitCount))))} / người` : 'Chưa xác định số tiền'}</p><p className="mt-3 text-xs text-muted-foreground">{v.collection === 'WALLET' ? 'Thu qua ví khi chốt' : 'Chủ kèo tự thu trực tiếp'}</p></div>
           <p className="flex gap-2 text-xs leading-5 text-muted-foreground"><Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />Bạn có thể mời bạn chơi trước khi công khai. Yêu cầu và lời mời đang chờ không giữ suất.</p>
         </aside>

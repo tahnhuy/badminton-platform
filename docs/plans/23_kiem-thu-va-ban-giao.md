@@ -222,3 +222,11 @@ Form tạo dùng TimeField cho bắt đầu/kết thúc; form sửa dùng cùng 
 Bộ 19 ca giao diện chính đạt; đã kiểm tra thêm thao tác xóa phần giờ và trả focus về lỗi (ban đầu ca mới dựng selection khi input chưa focus, đã sửa đúng thao tác người dùng rồi kiểm tra lại). Build/lint/check:ui đạt. Giao diện local thật bằng tài khoản thử kiểm tra gõ/chọn phút lẻ ở 390/1280px đạt; xem ảnh và thêm khoảng cách hộp chọn với mép màn hình. Không gửi bài/thu tiền, không đổi API/DB hoặc phụ thuộc. Chi tiết ở kế hoạch §30, PRD §16.15, Tech Design §25.17; log/ảnh `/tmp/mm-time-*`, ngoài Git. Chỉ commit local, chưa push.
 
 Thử thủ công: gõ 1900 vào Bắt đầu và chọn 21 giờ 37 phút tại Kết thúc; kiểm tra 19:00–21:37. Đổi giờ trong hộp rồi Esc phải giữ giờ cũ; nhập 25:00/21:67/thiếu phút phải bị chặn đăng. Chọn kết thúc 24 giờ phải khóa phút 00. Chọn lịch sân đã đặt thì cả hai đồng hồ bị khóa. Thử giờ bắt đầu trong form sửa.
+
+## Địa điểm gọn và chọn sân trực tiếp — 12/12/2026
+
+Bỏ chọn nguồn sân ở form tạo/Cập nhật sân. Mặc định khu vực + một ô Tên sân hoặc địa chỉ (nếu có), hoặc bấm Chọn sân đã đặt trên hệ thống mở thẳng tìm kiếm/cuộn tự tải. Chọn xong hiện thẻ tên/địa chỉ/lịch/khu vực, Đổi lịch/Bỏ liên kết; không hiện hai ô chọn lồng nhau. Form tạo chỉ khóa lịch khi đã liên kết, tự điền tỉnh/phường đúng danh mục kể cả tải chậm. Bỏ liên kết giữ lịch/khu vực và nhập tay, không hủy đặt sân. Cập nhật sân giữ lịch/khu vực và quy tắc khớp lịch hiện hành; thông tin EXTERNAL cũ không sửa vẫn giữ hai trường, không cắt nội dung dài.
+
+84/84 ca giao diện mô phỏng, 2/2 ca kiểm tra bổ sung bỏ liên kết, build/lint/check:ui đạt. API lịch cá nhân thật tại local trả 200; đã xem form 390/1280px. Ảnh thẻ liên kết sử dụng bản dữ liệu trình duyệt mô phỏng, không ghi DB; không gửi bài, tạo/hủy sân hoặc thu tiền. Hai dịch vụ local ban đầu tắt, môi trường kiểm tra tạm không khởi động job nền và đã đóng sau thử. PRD §16.16, Tech Design §25.18, kế hoạch §31; chưa push.
+
+Thử thủ công: (1) chọn khu vực, để địa điểm trống và đăng → chỉ khai khu vực; (2) thêm tên/địa chỉ → hiển thị địa điểm; (3) chọn trực tiếp lịch đã trả → tự điền/khóa lịch, hiện địa chỉ đúng; (4) Đổi lịch vẫn tìm/gõ/cuộn được; (5) Bỏ liên kết → giữ thông tin hiện tại, chỉnh tay được, không hủy sân; (6) mở Cập nhật sân ở bài cũ và lưu không sửa → giữ tên/địa chỉ cũ. Phí không tự đổi ở các bước này.

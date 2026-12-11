@@ -1220,3 +1220,11 @@ Kiểm chứng: 19/19 ca trình duyệt chính đạt; sau bổ sung ref/onBlur 
 **Tinh chỉnh nhãn theo yêu cầu 11/12/2026:** nút mở form tại trang Tìm người chơi đổi từ “Hẹn một buổi chơi” thành “Tìm đồng đội”. Cập nhật các selector kiểm thử tương ứng, giữ hành động và tiêu đề form. Hai ca mở/tạo form 390/1280px và lint/check:ui đạt; chỉ commit local, chưa push.
 
 **Sửa nút tải khu vực theo phản hồi 11/12/2026:** form tạo luôn truyền thao tác thử lại nên hiện Tải lại danh mục cả khi tải thành công. Chỉ truyền khi danh mục lỗi, thống nhất LocationFields hiện hành; giữ yêu cầu refetch, dữ liệu và lựa chọn. Hai ca form 390/1280px và lint/check:ui đạt. Không đổi nghiệp vụ/API/DB; chỉ commit local, chưa push.
+
+## 31. Địa điểm chơi gọn, chọn sân đã đặt trực tiếp — 12/12/2026
+
+**Trạng thái: DONE.** Người dùng duyệt bỏ chọn ba nguồn sân: mặc định khu vực + một địa điểm tùy chọn, hoặc chọn trực tiếp lịch trên hệ thống. Chỉ khóa lịch sau khi chọn, hiển thị thẻ/Đổi lịch/Bỏ liên kết, giữ các bản nháp khi bỏ. Áp dụng cả tạo và Cập nhật sân nhưng không đổi quyền/lịch/khu vực tại endpoint cập nhật. Giữ dữ liệu lịch sử khi không sửa. PRD §16.16, Tech Design §25.18; không thêm bảng/migration hoặc đổi phí. Chỉ commit local, chưa push.
+
+Kiểm chứng: 84/84 ca trình duyệt mô phỏng đạt trên bốn tệp Tìm người chơi/Cộng đồng; lượt bổ sung 2/2 ca bỏ liên kết đạt sau chỉnh cách quan sát request đặt sân. Có ba payload suy ra, đóng ô chọn không khóa hoặc đổi dữ liệu, tự điền/khóa/bỏ/chọn lại, bản nháp nhập tay, phút/giờ/phí giữ nguyên, phường chính thức đúng tỉnh, danh mục về chậm, tìm/cuộn/thử lại, lịch sử tên/địa chỉ tổng dài hơn 200 ký tự và 390/1280px. Build/lint/check:ui đạt (364 tệp). Gỡ trạng thái và ô nhập nguồn/tên sân cũ, dùng chung component địa điểm; không sửa shared combobox, API hoặc backend.
+
+Đã đăng nhập tài khoản thử có sẵn và kiểm tra API lịch cá nhân local trả 200; form mặc định/đóng bộ chọn giữ nhập tay và không khóa lịch. Local ban đầu tắt, nên dùng API tạm có kiểm tra đích DB local và không khởi động các job nền, cùng Vite tạm; đã đóng sau thử. Ảnh thẻ liên kết dùng bản dữ liệu mô phỏng rõ ràng trong trình duyệt, không gửi lên backend; đã xem bố cục 390/1280px. Không gửi bài, tạo/hủy lịch, thu tiền, seed/reset/migration hoặc dọn dữ liệu. Log/ảnh `/tmp/mm-venue-*`, ngoài Git; ghi chú riêng của người dùng giữ nguyên.

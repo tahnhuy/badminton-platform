@@ -1907,3 +1907,9 @@ Thay nút tải thêm ở §25.15 bằng ô chọn có tìm kiếm và tự tả
 ### 25.17. Nhập/chọn giờ thống nhất — 11/12/2026
 
 Theo PRD §16.15, `TimeField` dùng chung ghép Input/Popover/Select; giờ 00–23, phút 00–59, riêng ô kết thúc nhận 24:00. Bản nháp trong hộp chọn chỉ áp dụng khi bấm Chọn giờ, Esc/đóng bỏ bản nháp. Nhập số tự chèn `:`, giờ một chữ số trước dấu `:` được thêm số 0; giữ giá trị thiếu/sai để báo lỗi, không clamp hoặc tự điền giờ/phút còn thiếu. Khi chọn giờ 24 chỉ nhận phút 00. Giữ validation tạo/sửa và phép tính thời lượng/qua ngày hiện có, giữ khóa lịch. Kiểm tra gõ/chọn/dán, sửa/xóa tại caret, lỗi không gửi request, 24:00/qua ngày, bàn phím, tự điền sân và 390/1280px. Không đổi backend/DB hoặc thêm phụ thuộc.
+
+### 25.18. Suy ra thông tin sân từ nội dung — người dùng duyệt 12/12/2026
+
+Theo PRD §16.16, frontend bỏ lựa chọn nguồn sân nhưng giữ hợp đồng `court` hiện có: có bookingId → BOOKING; không có liên kết và có địa điểm nhập tay → EXTERNAL (address chứa nội dung, name null); trống → NONE. Một component tính năng dùng chung hiển thị bộ chọn trực tiếp/thẻ liên kết/ô địa điểm. Giữ tìm kiếm trên server, hủy yêu cầu và cuộn tự tải 20 lịch/lượt; không thêm lớp chọn trước khi mở danh sách.
+
+Form tạo ánh xạ tỉnh/phường qua danh mục chính thức (phường chỉ gán khi khớp trong tỉnh), đồng bộ cả khi danh mục về sau lịch sân; không đoán mã từ chữ hoặc giữ phường nhập tay khác sân. Thẻ hiển thị dữ liệu thật, không dùng địa chỉ nhập tay cũ thay địa chỉ sân liên kết. Bỏ liên kết giữ ngày/giờ/khu vực và bản nháp nhập tay, không gửi bookingId cũ. Hộp cập nhật chỉ gửi court theo endpoint cũ; với EXTERNAL lịch sử, hiển thị tên/địa chỉ chung nhưng giữ nguyên hai trường khi chưa sửa, kể cả tổng dài hơn giới hạn ô mới. Khi sửa mới áp dụng tối đa 200 ký tự của address. Không đổi validation phía máy chủ, DB, phí hoặc lịch sử liên kết.
