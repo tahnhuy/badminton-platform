@@ -721,3 +721,7 @@ Lệnh thu ví cũ còn chờ bị ngừng xử lý, không được chạy ti�
 ### 16.20. Video đính kèm bài tìm người — ủy quyền 12/12/2026
 
 Đăng kèo cho thêm video theo cùng policy với bài viết và tin nhắn: mặc định 100 MiB/video, 2 video/lần và 5 phút/video, Admin chỉnh được ba số cùng công tắc toàn hệ thống. Chọn ảnh hoặc video, không trộn. Không đổi lịch, phí, tuyển/chốt, quyền xem kèo/bản nháp hoặc quyền sửa. Video hiển thị trong bài và chi tiết; khám phá dùng poster để tránh tự tải/phát video khi cuộn.
+
+### 16.21. Phí cố định do chủ tự nhập — người dùng yêu cầu 12/12/2026
+
+Bỏ tự điền và gợi ý phí từ tiền đặt sân hoặc số người cần tuyển thêm. Mức phí chung chỉ do người dùng nhập; chọn/đổi/bỏ liên kết sân, đổi số tuyển hoặc chuyển qua lại cách tính phí không ghi đè giá đã nhập. Ô phí ban đầu trống; chọn phí cố định vẫn phải nhập số tiền hợp lệ trước khi đăng, cho phép 0 khi miễn phí. Tiền sân đã thanh toán vẫn hiển thị riêng; chia thực tế và thanh toán chủ động giữ nguyên. Số tuyển thêm không được suy thành tổng số người chia tiền.

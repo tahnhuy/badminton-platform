@@ -56,11 +56,12 @@ for (const width of [390, 1280]) test(`new composer ${width}: Vietnamese, no cap
 for (const width of [390, 1280]) test(`venue form ${width}: manual location, direct booking choice and unlink preserve the draft`, async ({ page }) => {
   const writes: any[] = []; let reads = 0;
   const booking = { id: 90, totalAmount: 280000, bookingDate: '2030-12-14', startTime: '07:00:00', endTime: '09:00:00', court: { name: 'Sân số 2' }, facility: { name: 'Sân đã đặt', address: '99 Đường sân thật', ward: HCM_WARD.name, city: 'Hồ Chí Minh' } };
+  const otherBooking = { ...booking, id: 91, totalAmount: 450000, court: { name: 'Sân số 3' } };
   await page.setViewportSize({ width, height: 850 });
   await mockAuthApi(page, { user: account(), handlers: {
     '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
     '/api/v1/posts': route => { if (route.request().method() === 'POST') { writes.push(multipartParts(route.request()).payload); return route.abort(); } return route.fulfill({ json: empty }); },
-    '/api/v1/bookings/my-bookings': route => { reads++; return route.fulfill({ json: { data: [booking], meta: { page: 1, limit: 20, total: 1, totalPages: 1 } } }); },
+    '/api/v1/bookings/my-bookings': route => { reads++; return route.fulfill({ json: { data: [booking, otherBooking], meta: { page: 1, limit: 20, total: 2, totalPages: 1 } } }); },
   } });
   await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = await fillSession(page); const manual = dialog.getByLabel('Tên sân hoặc địa chỉ (nếu có)', { exact: true });
@@ -71,6 +72,8 @@ for (const width of [390, 1280]) test(`venue form ${width}: manual location, dir
   await expect(dialog.getByLabel('Bắt đầu', { exact: true })).not.toHaveAttribute('readonly');
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => writes[0]?.recruitment.court).toEqual({ kind: 'EXTERNAL', name: null, address: 'Sân ngoài, 123 Đường nhóm hẹn' });
+  const fee = dialog.getByLabel('Mức phí chung (đồng)');
+  await fee.fill('');
   await chooseSelectOption(bookingControl(dialog), '90');
   const card = dialog.getByRole('region', { name: 'Sân đã liên kết' });
   await expect(card).toContainText('Tiền sân đã thanh toán');
@@ -78,16 +81,28 @@ for (const width of [390, 1280]) test(`venue form ${width}: manual location, dir
   await expect(card).toContainText('Sân đã đặt · Sân số 2'); await expect(card).toContainText('99 Đường sân thật');
   await expect(card).toContainText(HCM_WARD.name); await expect(card).not.toContainText('123 Đường nhóm hẹn');
   await expect(manual).toHaveCount(0);
-  const fee = dialog.getByLabel('Mức phí chung (đồng)');
-  await expect(fee).toHaveValue('70000');
+  await expect(fee).toHaveValue('');
+  await expect(dialog.getByText(/Gợi ý từ tiền đặt sân/)).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
+  await expect(dialog.getByText('Nhập mức phí chung, bằng 0 nếu miễn phí')).toBeVisible();
+  expect(writes).toHaveLength(1);
+  await fee.fill('80000');
   await dialog.getByLabel('Số người cần tuyển thêm', { exact: true }).fill('5');
-  await expect(fee).toHaveValue('46666');
-  await fee.fill('50000');
+  await expect(fee).toHaveValue('80000');
+  await fee.fill('0');
   await dialog.getByLabel('Tên buổi chơi (tùy chọn)').fill('Giao lưu');
-  await expect(fee).toHaveValue('50000');
+  await expect(fee).toHaveValue('0');
   await dialog.getByLabel('Số người cần tuyển thêm', { exact: true }).fill('3');
-  await expect(fee).toHaveValue('70000');
+  await expect(fee).toHaveValue('0');
+  await chooseSelectOption(dialog.getByLabel('Cách tính phí'), 'ACTUAL');
+  await chooseSelectOption(dialog.getByLabel('Cách tính phí'), 'FIXED');
+  await expect(fee).toHaveValue('0');
   await fee.fill('75000');
+  await chooseSelectOption(bookingControl(dialog), '91');
+  await expect(fee).toHaveValue('75000');
+  await expect(card).toContainText('450.000đ');
+  await chooseSelectOption(bookingControl(dialog), '90');
+  await expect(fee).toHaveValue('75000');
 
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('14/12/2030');
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toBeDisabled();

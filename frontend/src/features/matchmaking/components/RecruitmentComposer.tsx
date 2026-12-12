@@ -66,12 +66,6 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
     const area = bookingPlayArea(chosen, catalog.data);
     for (const key of ['province', 'ward'] as const) if (form.getValues(key) !== area[key]) form.setValue(key, area[key], { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
   }, [chosen, v.bookingId, catalog.data, form]);
-  useEffect(() => {
-    if (!chosen || String(chosen.id) !== v.bookingId || v.model !== 'FIXED' || !/^\d+$/.test(v.count)) return;
-    const count = Number(v.count);
-    if (count < 1 || count > 2147483647 || !Number.isFinite(chosen.totalAmount) || chosen.totalAmount < 0) return;
-    form.setValue('fee', String(Math.floor(chosen.totalAmount / (count + 1))), { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
-  }, [chosen, v.bookingId, v.count, v.model, form]);
   const [videos, setVideos] = useState<File[]>([]);
   const [files, setFiles] = useState<File[]>([]); const [previews, setPreviews] = useState<string[]>([]);
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const pending = useRef(false);
@@ -132,7 +126,7 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
           <Section number={2} title="Bạn muốn tìm thêm ai?">{field('count', 'Số người cần tuyển thêm', { inputMode: 'numeric' })}<p className="text-xs text-muted-foreground">Không tính bạn và những người đã có sẵn trong nhóm.</p><div className="grid gap-3 sm:grid-cols-2">{(['min', 'max'] as const).map(key => <Field key={key} id={`${id}-${key}`} title={key === 'min' ? 'Từ trình độ' : 'Đến trình độ'} error={form.formState.errors[key]?.message}><Select id={`${id}-${key}`} value={v[key]} onChange={value => set(key, value)} options={[{ value: '', label: 'Chọn trình độ' }, ...skills.map(s => ({ value: String(s.id), label: s.name }))]} /></Field>)}</div></Section>
           <Section number={3} title="Chi phí buổi chơi">
             <Field id={`${id}-model`} title="Cách tính phí"><Select id={`${id}-model`} value={v.model} onChange={value => set('model', value)} options={[{ value: 'FIXED', label: 'Đã có mức phí mỗi người' }, { value: 'ACTUAL', label: 'Chia theo chi phí thực tế sau buổi' }]} /></Field>
-            {v.model === 'FIXED' ? <>{field('fee', 'Mức phí chung (đồng)', { inputMode: 'numeric', placeholder: 'Ví dụ: 70000' })}{v.bookingId && <p className="text-xs leading-5 text-muted-foreground">Gợi ý từ tiền đặt sân chia cho số người cần tuyển thêm và bạn, làm tròn xuống đến đồng. Bạn có thể chỉnh sửa mức phí.</p>}</> : <>
+            {v.model === 'FIXED' ? field('fee', 'Mức phí chung (đồng)', { inputMode: 'numeric', placeholder: 'Ví dụ: 70000' }) : <>
               <p className="text-sm leading-6 text-muted-foreground">Chưa biết chi phí vẫn đăng được. Bạn nhập tiền sân, tiền cầu và số người chia sau buổi.</p>
               <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="size-4 accent-primary" {...form.register('precollect')} />Tính khoản thu trước (tùy chọn)</label>
               {v.precollect && <div className="grid gap-3 rounded-lg bg-soft p-4 sm:grid-cols-2">{field('courtCost', 'Tiền sân dự kiến (đồng)', { inputMode: 'numeric' })}{field('shuttleCost', 'Tiền cầu dự kiến (đồng)', { inputMode: 'numeric' })}{field('otherCost', 'Khoản khác (đồng)', { inputMode: 'numeric' })}{field('splitCount', 'Số người chia, gồm cả chủ', { inputMode: 'numeric' })}</div>}
