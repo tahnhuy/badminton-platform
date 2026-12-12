@@ -105,6 +105,10 @@ export const createBookingBodySchema = z.object({
 });
 
 export const myBookingsQuerySchema = z.object({
+  sort: z.enum(['created_desc', 'created_asc', 'play_asc', 'play_desc', 'amount_asc', 'amount_desc']).default('created_desc'),
+  dateFrom: dateStringSchema.optional(),
+  dateTo: dateStringSchema.optional(),
+  location: z.string().trim().max(120).optional(),
   q: z.string().trim().max(120).optional(),
   status: z
     .enum(['PENDING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'EXPIRED'])
@@ -112,7 +116,7 @@ export const myBookingsQuerySchema = z.object({
   timeScope: z.enum(['UPCOMING', 'PAST', 'ALL']).default('ALL'),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
-});
+}).refine(value => !value.dateFrom || !value.dateTo || value.dateFrom <= value.dateTo, { path: ['dateTo'], message: 'Ngày kết thúc phải từ ngày bắt đầu trở đi' });
 
 /** Facility-paged search uses exactly the court search filters (Tech Design §9.1a). */
 export const facilitySearchQuerySchema = courtSearchQuerySchema;

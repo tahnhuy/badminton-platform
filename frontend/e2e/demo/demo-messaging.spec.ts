@@ -121,13 +121,13 @@ test.describe('Demo: messaging', () => {
     await expect(binh.page.getByRole('region', { name: 'Nội dung cuộc trò chuyện' }).getByText('Chào cả nhóm', { exact: true })).toBeVisible({ timeout: 15_000 });
 
     // Image attachment.
-    await an.page.getByRole('button', { name: 'Thêm ảnh hoặc tệp' }).click();
+    await an.page.getByRole('button', { name: 'Thêm ảnh, video hoặc tệp' }).click();
     await an.page.locator('input[type="file"][accept*="image"]').setInputFiles('e2e/profile-live/fixtures/avatar.png');
     await an.page.getByRole('button', { name: 'Gửi', exact: true }).click();
     await expect(binh.page.locator('img[alt="Ảnh đính kèm"]').first()).toBeVisible({ timeout: 15_000 });
 
     // File attachment.
-    await an.page.getByRole('button', { name: 'Thêm ảnh hoặc tệp' }).click();
+    await an.page.getByRole('button', { name: 'Thêm ảnh, video hoặc tệp' }).click();
     await an.page.locator('input[type="file"][accept*="pdf"]').setInputFiles({
       name: 'note.txt',
       mimeType: 'text/plain',

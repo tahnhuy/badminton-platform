@@ -1,6 +1,6 @@
 import type { ConfigDomain } from './types/config';
 
-export type ConfigGroupKind = 'pair' | 'mode-number' | 'toggle-number' | 'toggle-pair';
+export type ConfigGroupKind = 'pair' | 'mode-number' | 'toggle-number' | 'toggle-pair' | 'toggle-many';
 
 export interface ConfigGroupDefinition {
   id: string;
@@ -28,6 +28,9 @@ export const HIDDEN_CONFIG_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 export const CONFIG_GROUPS: ConfigGroupDefinition[] = [
+  { id: 'media-video', domain: 'social', kind: 'toggle-many', title: 'Cho phép gửi video',
+    description: 'Áp dụng chung cho bài viết, tin nhắn và đăng kèo. Khi tắt, video đã gửi vẫn xem được. Bật để chỉnh dung lượng, số lượng và thời lượng video.',
+    keys: ['MEDIA_VIDEO_UPLOAD_ENABLED', 'MEDIA_VIDEO_MAX_MB', 'MEDIA_VIDEO_MAX_COUNT', 'MEDIA_VIDEO_MAX_MINUTES'] },
   {
     id: 'facility-image-count', domain: 'booking', kind: 'toggle-pair', title: 'Cho phép thêm và thay đổi ảnh cơ sở',
     description: 'Bật để chọn số ảnh tối thiểu và tối đa, từ 1 đến 10 ảnh. Khi tắt, cơ sở mới có thể tạo không ảnh; ảnh hiện tại và hồ sơ đã gửi được giữ nguyên.',

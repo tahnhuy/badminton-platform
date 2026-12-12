@@ -1,3 +1,5 @@
+import { VideoAttachments, VideoPicker } from '@/components/common/VideoAttachments';
+import { useVideoPolicy, validateVideoSelection, validateVideoMetadata } from '@/shared/hooks/use-video-policy';
 import { Plus, X, ImagePlus, Paperclip, Smile, Send, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
@@ -109,6 +111,9 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
   const [draftText, setDraftText] = useState('');
   const [replyingTo, setReplyingTo] = useState<MessageItem | null>(null);
   const [editingMessage, setEditingMessage] = useState<MessageItem | null>(null);
+  const [selectedVideos, setSelectedVideos] = useState<File[]>([]);
+  const videoPolicy = useVideoPolicy();
+  const validatingDropRef = useRef(false);
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [pendingItems, setPendingItems] = useState<PendingMessageItem[]>([]);
@@ -495,6 +500,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
         parentId: item.parentId ?? null,
         clientMessageId: item.clientMessageId,
         images: item.images,
+        videos: item.videos,
         file: item.file,
       });
 
@@ -544,7 +550,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
       return;
     }
 
-    if (!trimmed && selectedImages.length === 0 && !selectedFile) return;
+    if (!trimmed && selectedImages.length === 0 && selectedVideos.length === 0 && !selectedFile) return;
 
     const newItem: PendingMessageItem = {
       clientMessageId: generateClientUuid(),
@@ -559,10 +565,12 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
             senderName: replyingTo.senderName,
             body: replyingTo.body ? replyingTo.body.slice(0, 140) : null,
             hasAttachments: replyingTo.attachments.length > 0,
+            ...(replyingTo.attachments.some(a => a.kind === 'VIDEO') ? { attachmentKind: 'VIDEO' as const } : {}),
             isRecalled: false,
           }
         : null,
       images: [...selectedImages],
+      videos: [...selectedVideos],
       file: selectedFile,
       status: 'SENDING',
       errorMessage: null,
@@ -572,6 +580,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
     setPendingItems((prev) => [...prev, newItem]);
     setDraftText('');
     setReplyingTo(null);
+    setSelectedVideos([]);
     setSelectedImages([]);
     setSelectedFile(null);
     setShowEmojiPicker(false);
@@ -600,6 +609,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
 
   const handleStartEditMessage = (msg: MessageItem) => {
     setReplyingTo(null);
+    setSelectedVideos([]);
     setSelectedImages([]);
     setSelectedFile(null);
     setEditingMessage(msg);
@@ -631,8 +641,25 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
   };
 
   // Drag & Drop + Clipboard Paste handlers
-  const attachIncomingFiles = (fileList: File[]) => {
-    if (!activeConversation?.canSend || editingMessage) return;
+  const attachIncomingFiles = async (fileList: File[]) => {
+    if (!activeConversation?.canSend || editingMessage || validatingDropRef.current) return;
+    const incomingVideos = fileList.filter(file => file.type.startsWith('video/'));
+    if (incomingVideos.length) {
+      if (incomingVideos.length !== fileList.length) { setActionBanner('Chọn ảnh hoặc video hoặc tài liệu, không gửi kết hợp.'); return; }
+      if (selectedImages.length || selectedFile) { setActionBanner('Bỏ ảnh hoặc tài liệu trước khi thêm video.'); return; }
+      const error = validateVideoSelection([...selectedVideos, ...incomingVideos], videoPolicy.data);
+      if (error) { setActionBanner(error); return; }
+      if (!videoPolicy.data) return;
+      const roomVersion = roomLoadRef.current;
+      validatingDropRef.current = true;
+      let metadataError: string | null;
+      try { metadataError = await validateVideoMetadata(incomingVideos, videoPolicy.data); }
+      finally { validatingDropRef.current = false; }
+      if (roomVersion !== roomLoadRef.current) return;
+      if (metadataError) { setActionBanner(metadataError); return; }
+      setSelectedImages([]); setSelectedFile(null); setSelectedVideos(prev => [...prev, ...incomingVideos]); return;
+    }
+    if (selectedVideos.length) { setActionBanner('Bỏ video trước khi thêm ảnh hoặc tài liệu.'); return; }
     const imgFiles = fileList.filter((f) =>
       ['image/jpeg', 'image/png', 'image/webp'].includes(f.type)
     );
@@ -644,6 +671,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
       setSelectedFile(null);
       setSelectedImages((prev) => [...prev, ...imgFiles].slice(0, 4));
     } else if (docFiles.length > 0) {
+      setSelectedVideos([]);
       setSelectedImages([]);
       setSelectedFile(docFiles[0]);
     }
@@ -804,7 +832,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
 
   if (!activeConversation && loadingMessages) return <div role="status" className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">Đang tải cuộc trò chuyện...</div>;
   if (!activeConversation) return null;
-  return <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" onDragOver={e => { e.preventDefault(); if (activeConversation.canSend && !editingMessage) setIsDragOver(true); }} onDragLeave={e => { if (e.currentTarget === e.target) setIsDragOver(false); }} onDrop={handleDrop}>
+  return <div className="relative flex h-0 min-h-0 min-w-0 flex-1 flex-col" onDragOver={e => { e.preventDefault(); if (activeConversation.canSend && !editingMessage) setIsDragOver(true); }} onDragLeave={e => { if (e.currentTarget === e.target) setIsDragOver(false); }} onDrop={handleDrop}>
     {isDragOver && <div className="pointer-events-none absolute inset-2 z-40 flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-primary bg-accent/95 p-6 text-center font-semibold text-primary">
       <Download aria-hidden="true" className="size-8" />Thả ảnh (tối đa 4) hoặc tệp vào đây để đính kèm</div>}
     <ConversationHeader
@@ -881,6 +909,9 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
   setReplyingTo={setReplyingTo}
   setEditingMessage={setEditingMessage}
   setDraftText={setDraftText}
+  selectedVideos={selectedVideos}
+  setSelectedVideos={setSelectedVideos}
+  onVideoError={message => setActionBanner(message)}
   selectedImages={selectedImages}
   selectedFile={selectedFile}
   imagePreviewUrls={imagePreviewUrls}
@@ -1098,13 +1129,13 @@ function ConversationHistory({
   executeSendItem,
   setPendingItems,
 }: ConversationHistoryProps) {
-  return <div ref={historyContainerRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-card p-3 sm:p-6">
+  return <div ref={historyContainerRef} className="h-0 min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-card p-3 sm:p-6">
     {nextBeforeSeq && <div className="mb-3 text-center">
       <Button type="button" variant="outline" disabled={loadingOlder} onClick={handleLoadOlderMessages}>{loadingOlder ? 'Đang tải...' : 'Tải tin nhắn cũ hơn'}</Button>
     </div>}
     {loadingMessages ? <p role="status" className="text-center text-sm text-muted-foreground">Đang tải lịch sử tin nhắn...</p> : messages.length === 0 && activePendingItems.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">Hãy gửi lời chào đầu tiên trong cuộc trò chuyện này!</p> : messages.map((msg, idx) => <MessageBubble key={msg.id} message={msg} previous={idx > 0 ? messages[idx - 1] : null} meId={user?.id} conversation={activeConversation} isGroupOwner={isGroupOwner} featureDisabled={featureDisabled} highlighted={highlightedMsgId === msg.id} openMenuMsgId={openMenuMsgId} dismissedHoverMsgId={dismissedHoverMsgId} setOpenMenuMsgId={setOpenMenuMsgId} setDismissedHoverMsgId={setDismissedHoverMsgId} onReply={message => { setEditingMessage(null); setReplyingTo(message); requestAnimationFrame(() => textareaRef.current?.focus()); }} onEdit={handleStartEditMessage} onRecall={handleRecallMessage} onHide={handleHideMessageForMe} onReact={handleToggleReaction} onQuote={scrollToMessageAndPulse} onImage={setLightboxImageUrl} onReport={setReportingMessage} />)}
     {activePendingItems.map(item => <div key={item.clientMessageId} className="mt-4 flex min-w-0 flex-col items-end gap-2">
-      <div className="max-w-[90%] rounded-2xl rounded-br-md bg-primary/80 px-4 py-3 text-sm text-primary-foreground [overflow-wrap:anywhere]">{item.text && <div className="whitespace-pre-wrap">{item.text}</div>}{item.images.length > 0 && <p className="mt-1 text-xs">🖼️ Đính kèm {item.images.length} ảnh</p>}{item.file && <p className="mt-1 text-xs">📎 {item.file.name}</p>}</div>{item.status === 'SENDING' ? <span className="text-xs text-muted-foreground">Đang gửi...</span> : <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="max-w-[90%] rounded-2xl rounded-br-md bg-primary/80 px-4 py-3 text-sm text-primary-foreground [overflow-wrap:anywhere]">{item.text && <div className="whitespace-pre-wrap">{item.text}</div>}{item.images.length > 0 && <p className="mt-1 text-xs">🖼️ Đính kèm {item.images.length} ảnh</p>}{!!item.videos?.length && <p className="mt-1 text-xs">Video đính kèm: {item.videos.length}</p>}{item.file && <p className="mt-1 text-xs">📎 {item.file.name}</p>}</div>{item.status === 'SENDING' ? <span className="text-xs text-muted-foreground">Đang gửi...</span> : <div className="flex flex-wrap items-center justify-end gap-2">
         <span className="text-xs font-semibold text-destructive">{item.errorMessage || 'Gửi thất bại'}</span>
         <Button type="button" onClick={() => executeSendItem(item)}>Thử lại</Button>
         <Button type="button" variant="outline" onClick={() => setPendingItems(prev => prev.filter(p => p.clientMessageId !== item.clientMessageId))}>Hủy</Button>
@@ -1113,6 +1144,9 @@ function ConversationHistory({
 }
 
 type MessageComposerProps = {
+  selectedVideos: File[];
+  setSelectedVideos: React.Dispatch<React.SetStateAction<File[]>>;
+  onVideoError: (message: string) => void;
   handleSendOrEditSubmit: (e: React.FormEvent) => Promise<void>;
   replyingTo: MessageItem | null;
   editingMessage: MessageItem | null;
@@ -1133,6 +1167,9 @@ type MessageComposerProps = {
 };
 
 function MessageComposer({
+  selectedVideos,
+  setSelectedVideos,
+  onVideoError,
   handleSendOrEditSubmit,
   replyingTo,
   editingMessage,
@@ -1154,7 +1191,7 @@ function MessageComposer({
   const [showAttachmentPicker, setShowAttachmentPicker] = useState(false);
   return <form onSubmit={handleSendOrEditSubmit} className="relative shrink-0 space-y-3 border-t border-border bg-card p-2 sm:p-3">
     {(replyingTo || editingMessage) && <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border-l-2 border-primary bg-accent p-3 text-sm">
-      <div className="min-w-0 truncate">{editingMessage ? <b>✏️ Đang chỉnh sửa tin nhắn</b> : <>↩ Đang trả lời <b>{replyingTo?.senderName}</b>: {replyingTo?.body ? replyingTo.body.slice(0, 80) : '[Đính kèm tệp / hình ảnh]'}</>}</div>
+      <div className="min-w-0 truncate">{editingMessage ? <b>✏️ Đang chỉnh sửa tin nhắn</b> : <>↩ Đang trả lời <b>{replyingTo?.senderName}</b>: {replyingTo?.body ? replyingTo.body.slice(0, 80) : replyingTo?.attachments.some(a => a.kind === 'VIDEO') ? '[Video]' : '[Đính kèm tệp / hình ảnh]'}</>}</div>
       <Button type="button" variant="ghost" onClick={() => { setReplyingTo(null); if (editingMessage) { setEditingMessage(null); setDraftText(''); } }}>Hủy ✕</Button>
     </div>}
     {(selectedImages.length > 0 || selectedFile) && !editingMessage && <div className="flex flex-wrap items-center gap-2">{selectedImages.length > 0 ? <>{selectedImages.map((img, i) => <div key={`${img.name}-${i}`} className="relative size-20">
@@ -1167,19 +1204,21 @@ function MessageComposer({
       <span className="break-all">📎 Đã chọn tệp: <b>{selectedFile?.name}</b> ({formatBytes(selectedFile?.size || 0)})</span>
       <Button type="button" variant="outline" onClick={() => setSelectedFile(null)}>Xóa đính kèm</Button>
     </div>}</div>}
+    {!editingMessage && selectedVideos.length > 0 && <VideoAttachments previewOnly files={selectedVideos} onChange={setSelectedVideos} blocked={!!selectedImages.length || !!selectedFile} onError={onVideoError} />}
     <div className="flex min-w-0 items-end gap-1 sm:gap-2">
       {!editingMessage && <Popover open={showAttachmentPicker} onOpenChange={setShowAttachmentPicker}>
-        <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label="Thêm ảnh hoặc tệp"><Plus aria-hidden="true" /></Button></PopoverTrigger>
+        <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label="Thêm ảnh, video hoặc tệp"><Plus aria-hidden="true" /></Button></PopoverTrigger>
         <PopoverContent side="top" align="start" aria-label="Đính kèm" className="w-56 space-y-1 p-2">
           <label role="button" tabIndex={0} aria-label="Đính kèm ảnh" className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'w-full justify-start gap-3 px-3 cursor-pointer' })} title="Đính kèm tối đa 4 ảnh (JPEG/PNG/WebP ≤ 5MB) hoặc dán ảnh Ctrl+V" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.querySelector('input')?.click(); } }}>
             <ImagePlus aria-hidden="true" />Ảnh
-            <input className="hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const files = Array.from(e.target.files || []).slice(0, 4); if (files.length > 0) { setSelectedFile(null); setSelectedImages(files); } e.target.value = ''; setShowAttachmentPicker(false); }} />
+            <input className="hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const files = Array.from(e.target.files || []).slice(0, 4); if (files.length > 0) { setSelectedVideos([]); setSelectedFile(null); setSelectedImages(files); } e.target.value = ''; setShowAttachmentPicker(false); }} />
           </label>
           <label role="button" tabIndex={0} aria-label="Đính kèm tệp" className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'w-full justify-start gap-3 px-3 cursor-pointer' })} title="Đính kèm 1 tệp (PDF/DOCX/XLSX/TXT ≤ 10MB)" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.querySelector('input')?.click(); } }}>
             <Paperclip aria-hidden="true" />Tệp
-            <input className="hidden" type="file" accept=".pdf,.docx,.xlsx,.txt" onChange={e => { const f = e.target.files?.[0] || null; if (f) { setSelectedImages([]); setSelectedFile(f); } e.target.value = ''; setShowAttachmentPicker(false); }} />
+            <input className="hidden" type="file" accept=".pdf,.docx,.xlsx,.txt" onChange={e => { const f = e.target.files?.[0] || null; if (f) { setSelectedVideos([]); setSelectedImages([]); setSelectedFile(f); } e.target.value = ''; setShowAttachmentPicker(false); }} />
           </label>
-          <p className="px-3 py-2 text-xs text-muted-foreground">Tối đa 4 ảnh hoặc 1 tệp. Có thể dán ảnh hoặc kéo thả vào hội thoại.</p>
+          <VideoPicker compact files={selectedVideos} onChange={setSelectedVideos} blocked={!!selectedImages.length || !!selectedFile} onError={message => { onVideoError(message); setShowAttachmentPicker(false); }} onSelected={() => setShowAttachmentPicker(false)} />
+          <p className="px-3 py-2 text-xs text-muted-foreground">Chọn ảnh, video hoặc tệp. Có thể dán ảnh hoặc kéo thả vào hội thoại.</p>
         </PopoverContent>
       </Popover>}
       <Textarea ref={textareaRef} className="min-h-11 max-h-32 field-sizing-content min-w-0 flex-1 resize-none rounded-2xl border-transparent bg-muted/60 px-3 py-2.5 text-base sm:text-sm" aria-label="Nội dung tin nhắn" placeholder={editingMessage ? 'Nhập nội dung chỉnh sửa...' : 'Nhập tin nhắn...'} rows={1} value={draftText} onPaste={handlePaste} onChange={e => { setDraftText(e.target.value); if (e.target.value.trim()) notifyTypingDebounced(); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendOrEditSubmit(e); } else if (e.key === 'Escape' && (replyingTo || editingMessage)) { setReplyingTo(null); setEditingMessage(null); setDraftText(''); } }} />

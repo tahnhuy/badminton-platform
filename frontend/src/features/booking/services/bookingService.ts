@@ -73,6 +73,9 @@ export const bookingService = {
 
   async getMyBookings(params: MyBookingsParams): Promise<MyBookingsResponse> {
     const query = new URLSearchParams();
+    for (const key of ['q', 'dateFrom', 'dateTo', 'location', 'sort'] as const) {
+      if (params[key]) query.set(key, params[key]);
+    }
     if (params.status) query.set('status', params.status);
     if (params.timeScope) query.set('timeScope', params.timeScope);
     query.set('page', String(params.page ?? 1));

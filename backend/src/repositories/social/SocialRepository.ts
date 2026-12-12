@@ -1,3 +1,5 @@
+import { postVideos } from '../../db/schema/social';
+import { mediaFiles } from '../../db/schema/media';
 import { and, asc, count, desc, eq, inArray, isNull, lte, notInArray, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../db';
 import { posts, postImages, postReactions, postComments, commentReactions } from '../../db/schema/social';
@@ -54,6 +56,8 @@ export type CommentRow = {
 
 export interface FeedPageQuery {
   asOf: Date;
+  authorId?: number;
+  excludeMatchFinding?: boolean;
   type?: 'FREE' | 'MATCH_FINDING' | 'TOURNAMENT_RESULT';
   /** Condition restricting match-finding posts (RecruitmentPort.feedFilterSql). */
   recruitmentCondition: SQL;
@@ -179,6 +183,20 @@ export class SocialRepository {
       .orderBy(asc(postImages.postId), asc(postImages.position));
   }
 
+  async findActiveVideos(postIds: readonly number[], tx: Executor = db): Promise<{ id: number; postId: number; mediaId: number; position: number; durationSeconds: number | null; width: number | null; height: number | null }[]> {
+    if (!postIds.length) return [];
+    return tx.select({ id: postVideos.id, postId: postVideos.postId, mediaId: postVideos.mediaId, position: postVideos.position,
+      durationSeconds: mediaFiles.durationSeconds, width: mediaFiles.width, height: mediaFiles.height })
+      .from(postVideos).innerJoin(mediaFiles, eq(mediaFiles.id, postVideos.mediaId))
+      .where(and(inArray(postVideos.postId, [...postIds]), isNull(postVideos.detachedAt)));
+  }
+  async insertVideos(postId: number, media: readonly { mediaId: number; position: number }[], tx: Executor) {
+    if (media.length) await tx.insert(postVideos).values(media.map(item => ({ ...item, postId })));
+  }
+  async detachVideos(ids: number[], now: Date, tx: Executor) {
+    if (ids.length) await tx.update(postVideos).set({ detachedAt: now }).where(inArray(postVideos.id, ids));
+  }
+
   async insertImages(postId: number, mediaIds: readonly { mediaId: number; position: number }[], tx: Executor): Promise<void> {
     if (mediaIds.length === 0) return;
     await tx.insert(postImages).values(mediaIds.map(m => ({ postId, mediaId: m.mediaId, position: m.position })));
@@ -193,14 +211,17 @@ export class SocialRepository {
 
   /** Published, not deleted/hidden, published_at ≤ asOf; published_at DESC, id DESC. */
   async findFeedPage(query: FeedPageQuery): Promise<{ rows: PostRow[]; total: number }> {
-    const typeCondition = query.recruitmentFilterActive
-      ? sql`${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}`
-      : sql`(${posts.type} IN ('FREE', 'TOURNAMENT_RESULT') OR (${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}))`;
+    const typeCondition = query.excludeMatchFinding
+      ? sql`${posts.type} IN ('FREE', 'TOURNAMENT_RESULT')`
+      : query.recruitmentFilterActive
+        ? sql`${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}`
+        : sql`(${posts.type} IN ('FREE', 'TOURNAMENT_RESULT') OR (${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}))`;
     const where = and(
       sql`${posts.publishedAt} IS NOT NULL`,
       lte(posts.publishedAt, query.asOf),
       isNull(posts.deletedAt),
       isNull(posts.hiddenAt),
+      query.authorId !== undefined ? eq(posts.authorId, query.authorId) : undefined,
       query.type ? eq(posts.type, query.type) : undefined,
       typeCondition,
       query.excludeAuthorIds && query.excludeAuthorIds.length > 0

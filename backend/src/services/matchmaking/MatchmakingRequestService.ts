@@ -155,7 +155,7 @@ export class MatchmakingRequestService {
     }
   }
 
-  async listRequests(playerId: number, filter: { group?: 'action_required' | 'recruiting' | 'upcoming' | 'history'; status?: string; role?: 'host' | 'member'; page: number; limit: number }) {
+  async listRequests(playerId: number, filter: { dateFrom?: string; dateTo?: string; sort?: 'default' | 'play_asc' | 'play_desc' | 'created_desc' | 'created_asc'; group?: 'action_required' | 'recruiting' | 'upcoming' | 'history'; status?: string; role?: 'host' | 'member'; page: number; limit: number }) {
     const { items, total } = await matchmakingRepository.findRequestsForPlayer(playerId, filter);
     const projections = await recruitmentPort.getCardProjection(items.filter((row: any) => row.flowVersion === 2).map((row: any) => row.postId), playerId);
     const mapped = await Promise.all(items.map((row: any) => this.toSummary(row, playerId, projections.get(row.postId))));

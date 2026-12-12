@@ -1,3 +1,4 @@
+import type { VideoMedia } from '@/components/common/PrivateVideo';
 import type { RecruitmentDraft, RecruitmentProjection } from '../matchmaking/types/recruitment';
 import type { ModernRecruitmentDraft } from '../matchmaking/types/recruitment-v2';
 import type { TournamentResultCardData } from '../tournaments/components/ResultPostCard';
@@ -8,6 +9,7 @@ export interface PostCard {
   author: Person & { skillLevel: { id: number; name: string } | null }; isAuthor: boolean;
   publishedAt: string | null; editedAt: string | null; isEdited: boolean; createdAt: string;
   background?: PostBackground | null;
+  videos?: VideoMedia[];
   images: { id: number; url: string; position: number }[];
   reactions: { counts: Record<string, number>; total: number; viewerReaction: string | null };
   commentCount: number; recruitment: RecruitmentProjection | null;

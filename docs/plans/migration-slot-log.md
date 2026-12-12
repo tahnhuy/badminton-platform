@@ -44,7 +44,8 @@ Quy ước:
 | 0048 | `0048_facility_images_amenities.sql` | Applied in test DB (2026-12-03), nhánh `refactor/ui-wave-2` | Plan 20 F1: `facility_images`, `facilities.amenities`/`rules`, review kind `IMAGE_CHANGE`; additive |
 | 0049 | `0049_matchmaking_redesign_foundation.sql` | Đã áp dụng test + dev, `feat/matchmaking-redesign`, MM-32 | Bốn bảng phí/lịch sử sân và dữ liệu kèo phiên bản 2; người dùng duyệt ngày 10/12/2026; đã sao lưu, thử trên bản sao và giữ dữ liệu cũ |
 | 0050 | `0050_matchmaking_precollect_consent.sql` | Đã áp dụng test + dev, R01 | Cột xác nhận tự thu nullable; backup/phục hồi/bản sao và 85 bảng cũ đối chiếu giữ nguyên |
-| 0051 | Chưa dùng — số kế tiếp | — | Kiểm tra lại trước khi đăng ký |
+| 0056 | `0056_social_author_feed_index.sql` | Nhánh `feat/social-my-posts` (Plan 24) | Partial index `posts_author_published_idx` trên `(author_id, published_at DESC, id DESC)` cho tường bài viết cá nhân (`0051`–`0055` đã dùng trong journal trước đó) |
+| 0057 | Chưa dùng — số kế tiếp | — | Kiểm tra lại trước khi đăng ký |
 
 ## Lịch sử cấp số
 
@@ -86,3 +87,7 @@ Kiểm chứng hiện tại (2026-11-25): runner đã đối chiếu thành côn
 
 
 2026-12-11, 20:22 giờ Việt Nam — người dùng cho chạy nâng cấp DB local sau khi phát hiện lỗi đặt sân thiếu `bookings.created_by_owner_id`. Đã sao lưu/phục hồi vào `local_upgrade_rehearsal_20261211202046`, kiểm tra hash nội dung trùng hoàn toàn rồi chỉ đổi tên hai dòng lịch sử 0049/0050 Tìm kèo thành 0054/0055, giữ nguyên ID/hash/ngày áp dụng. Áp dụng đúng 5 tệp còn thiếu 0049_owner_created_bookings–0053_comment_display_config_indexes; 0054/0055 được bỏ qua. Bản sao và dev đều đủ 56 migration; chạy lại không áp dụng thêm. Nội dung các cột cũ của 85 bảng không đổi; hai cấu hình bình luận được thêm đúng migration, lịch sử di trú được đối chiếu riêng. Bản sao thử đúng lịch Sân 02 ngày 12/12, 12:00–14:00, giá 160.000đ: tạo và trả ví thành công. DB dev không tạo lịch/thu tiền để thử; ví người dùng vẫn 1.700.000đ, 306 lịch đặt và 735 bút toán. Bản sao lưu cuối `.local-artifacts/db-backups/before-develop-upgrade-local-20261211202228.dump`, 625.435 byte, quyền 0600. Chỉ `badminton_db` local được nâng, không thay SQL/hash trong Git, không seed/reset hoặc thao tác máy chủ; `badminton_test` cũ chưa xử lý trong lượt này.
+
+2026-12-12: giữ slot 0057 cho `0057_private_video_media` (media kind VIDEO, metadata/poster key, post_videos); sau 0056 Social author feed. Migration sinh bằng Drizzle; không rename hoặc backfill dữ liệu ảnh cũ. Kiểm thử dùng database badminton_test_video_20261212 riêng; không sửa lịch sử DB test cũ.
+
+0057 đã được kiểm chứng 12/12/2026: backup dev 664.313 byte tại `.local-artifacts/db-backups/before-video-0057-20261212.dump`; phục hồi/diễn tập trên `badminton_video_rehearsal_20261212` trước khi nâng dev local. Hai tên 0049/0050 Matchmaking trong lịch sử thực tế vẫn chưa đổi: chỉ rename thành 0054/0055 khi SHA-256 trùng hoàn toàn, giữ ID/hash/applied_at; sau đó áp dụng 0056/0057. Cả rehearsal và dev, 86 bảng/cột cũ giữ nguyên count/content hash. Không reset/seed dev hoặc tác động server từ xa. `verify:migrations` qua: 58 migrations, không lệch schema.

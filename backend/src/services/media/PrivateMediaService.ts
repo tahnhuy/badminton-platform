@@ -1,3 +1,5 @@
+import { videoConfig } from '../../shared/config/video-config';
+import type { PreparedVideo } from '../../contracts/PrivateMediaService';
 import { createHash } from 'crypto';
 import { db } from '../../db';
 import { AppError } from '../../errors/AppError';
@@ -99,7 +101,30 @@ export class PrivateMediaServiceImpl implements PrivateMediaService {
     return rows.map(row => {
       const index = pool.findIndex(stored => stored.sha256 === row.sha256);
       const [stored] = pool.splice(index, 1);
-      return { ...stored, kind: stored.kind as 'IMAGE' | 'FILE' };
+      return { ...stored, kind: stored.kind as 'IMAGE' | 'FILE' | 'VIDEO' };
+    });
+  }
+
+  async storeVideos(videos: readonly PreparedVideo[], ownerId: number, tx: TransactionContext): Promise<StoredMedia[]> {
+    const keys = this.staged.get(tx);
+    if (!keys) throw new Error('storeVideos requires a media transaction');
+    if (!videos.length) return [];
+    const policy = await videoConfig.assertAllowed(videos.length);
+    if (videos.some(v => v.byteSize > policy.maxMb * 1024 * 1024 || v.durationSeconds > policy.maxMinutes * 60)) {
+      throw new AppError('MEDIA_VIDEO_INVALID', 400, 'Video vượt giới hạn hiện tại của Admin.');
+    }
+    const rows = [];
+    for (const video of videos) {
+      const storageKey = await this.storage.writeFromFile(video.path); keys.push(storageKey);
+      const posterStorageKey = await this.storage.writeFromFile(video.posterPath); keys.push(posterStorageKey);
+      rows.push({ ownerId, kind: 'VIDEO' as const, mimeType: 'video/mp4', byteSize: video.byteSize, sha256: video.sha256,
+        storageKey, posterStorageKey, originalName: null, durationSeconds: video.durationSeconds, width: video.width, height: video.height });
+    }
+    const inserted = await mediaRepository.insertReady(tx, rows);
+    const remaining = [...inserted];
+    return rows.map(row => {
+      const index = remaining.findIndex(stored => stored.sha256 === row.sha256);
+      return { ...remaining.splice(index, 1)[0], kind: 'VIDEO' as const };
     });
   }
 

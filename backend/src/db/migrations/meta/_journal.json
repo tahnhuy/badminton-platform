@@ -393,6 +393,20 @@
       "when": 1796967191764,
       "tag": "0055_matchmaking_precollect_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797030742278,
+      "tag": "0056_social_author_feed_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797048703594,
+      "tag": "0057_private_video_media",
+      "breakpoints": true
     }
   ]
 }

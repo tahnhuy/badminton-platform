@@ -1710,3 +1710,14 @@ document edits await teammate PR review before merge.
 Status: Ready for the Phase 1 business changes in §1.2, §3.12–§3.14, §6, §7 and §8.8–§8.9. The human owner explicitly approved readiness after review and confirmed the final three resolutions: companions only in casual groups; author deletion cancels the active post through its cancellation flow while Admin hiding preserves the post/Match, booking and member management access; the group-chat grace period starts at Match completion or post cancellation/expiry, never recruitment closure. These extensions take precedence over conflicting earlier business requirements. The earlier rules describe the implemented baseline only. This approval does not approve technical design, schema, API, new statuses or technology, and shared documents still require teammate PR review before merge.
 
 Bổ sung C46 (11/12/2026, người dùng đồng ý hướng sửa A): buổi v2 cho chủ đổi sân trước giờ, trong tỉnh/thành đã chọn, giữ lịch/phí đã khóa, thông báo thành viên đã được nhận. Giữ lịch sử liên kết sân cũ; không tự hủy booking cũ. R01: khoản thu trước phải được hiển thị và xác nhận đúng mức/phiên bản tại lúc xin hoặc nhận lời; thiếu xác nhận thì không tự trừ ví. Không đổi giá trị cấu hình 60 phút/3 buổi trong đợt sửa này.
+
+## Video dùng chung — ủy quyền 12/12/2026
+
+| Key (domain social) | Default | Khoảng/ý nghĩa |
+| --- | --- | --- |
+| MEDIA_VIDEO_UPLOAD_ENABLED | true | Bật/tắt video mới đồng thời ở bài viết, tin nhắn, đăng kèo; video cũ vẫn đọc được |
+| MEDIA_VIDEO_MAX_MB | 100 | 1–200, MiB/video (UI ghi MB) |
+| MEDIA_VIDEO_MAX_COUNT | 2 | 1–4 video/nội dung |
+| MEDIA_VIDEO_MAX_MINUTES | 5 | 1–30 phút/video |
+
+Admin bật để chỉnh cả ba giới hạn; policy backend thực thi chung và frontend refresh theo cơ chế config hiện có. Không thêm quota theo ngày. Video MP4 H.264/AAC hoặc không audio; chọn ảnh hoặc video, tin nhắn giữ lựa chọn một tài liệu cũ. Giữ/xóa video cũ không bị chặn bởi công tắc upload hay giới hạn mới hạ xuống.

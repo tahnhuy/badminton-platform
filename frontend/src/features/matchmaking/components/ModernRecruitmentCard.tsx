@@ -1,3 +1,4 @@
+import { VideoGallery } from '@/components/common/PrivateVideo';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, Gauge, MapPin, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -33,6 +34,7 @@ export function ModernRecruitmentCard({ post, skills, detail = false, onChanged,
       </ul>
       <p className="text-xs leading-5 text-muted-foreground">{r.fees?.model === 'ACTUAL' ? 'Quyết toán theo thực chi sau buổi. ' : ''}{r.fees?.collectionMethod === 'WALLET' ? 'Người chơi chủ động thanh toán bằng ví; chốt danh sách không tự trừ tiền.' : 'Chủ tự thu trực tiếp; có thể chủ động trả ví.'}</p>
       {post.body && <p className={detail ? 'whitespace-pre-wrap text-sm leading-7 wrap-anywhere' : 'line-clamp-2 text-sm leading-6 text-muted-foreground'}>{post.body}</p>}
+      {detail && <VideoGallery videos={post.videos} />}
       {detail && !!post.images.length && <div className="grid grid-cols-2 gap-2">{[...post.images].sort((a, b) => a.position - b.position).map((image, i) => <div key={image.id} className="overflow-hidden rounded-lg"><AuthorizedImage src={image.url} alt={`Ảnh buổi chơi ${i + 1}`} expandable /></div>)}</div>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"><AuthorRow person={post.author} subtitle="Chủ buổi chơi" />{!detail && <Button asChild className="min-h-11"><Link to={r.viewerRelation === 'HOST' ? `/matchmaking/requests/${r.requestId}` : `/posts/${post.id}`}>{r.viewerRelation === 'HOST' ? 'Quản lý buổi chơi' : 'Xem lời hẹn'}<ArrowUpRight aria-hidden="true" /></Link></Button>}</div>
       <span className="sr-only">{feeLabel(r)}</span>

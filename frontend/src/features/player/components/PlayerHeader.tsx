@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ban, CalendarDays, KeyRound, Star, UserRound, Wallet } from 'lucide-react';
+import { Ban, CalendarDays, FileText, KeyRound, Star, UserRound, Wallet } from 'lucide-react';
 import { BrandLogo } from '@/components/common/brand-logo';
 import { AccountMenu } from '@/features/auth/account-menu';
 import { getRoleHomePath } from '@/app/role-home';
@@ -13,6 +13,7 @@ import { NotificationsMenu } from '../../notifications/components/NotificationsM
 
 const ACCOUNT_LINKS = [
   { to: '/profile', label: 'Hồ sơ cá nhân', icon: UserRound },
+  { to: '/posts/mine', label: 'Bài viết của tôi', icon: FileText },
   { to: '/wallet', label: 'Ví của tôi', icon: Wallet },
   { to: '/bookings', label: 'Lịch đặt sân của tôi', icon: CalendarDays },
   { to: '/ratings/given', label: 'Đánh giá đã gửi', icon: Star },

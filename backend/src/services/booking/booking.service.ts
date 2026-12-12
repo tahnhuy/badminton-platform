@@ -65,6 +65,10 @@ export interface CreateBookingInput {
 }
 
 export interface MyBookingsInput {
+  sort?: 'created_desc' | 'created_asc' | 'play_asc' | 'play_desc' | 'amount_asc' | 'amount_desc';
+  dateFrom?: string;
+  dateTo?: string;
+  location?: string;
   q?: string;
   status?: string;
   timeScope?: 'UPCOMING' | 'PAST' | 'ALL';
@@ -608,7 +612,11 @@ export class BookingService {
 
   async listMyBookings(playerId: number, input: MyBookingsInput) {
     const { items, total } = await bookingRepository.findBookingsForPlayer(playerId, {
+      sort: input.sort,
       q: input.q,
+      dateFrom: input.dateFrom,
+      dateTo: input.dateTo,
+      location: input.location,
       status: input.status,
       timeScope: input.timeScope,
       page: input.page,

@@ -122,6 +122,7 @@ export class RecruitmentRepository {
         r.flow_version, r.version, r.terms_locked_at, r.recruitment_count, r.recruitment_open, r.province_code, r.ward_code,
         r.fee_model, r.collection_method, r.base_fee, r.surcharge_max, r.surcharge_condition, r.venue_source,
         fb.precollect_enabled, fb.estimate_court, fb.estimate_shuttle, fb.estimate_other, fb.estimate_count,
+        (SELECT paid.amount::text FROM payments paid WHERE paid.booking_id = vb.id AND paid.status = 'SUCCESS' ORDER BY paid.id DESC LIMIT 1) AS booking_paid_amount,
         vb.status AS booking_status, vc.name AS booking_court_name, vf.name AS booking_facility_name, vf.address AS booking_address,
         r.external_court_ward, r.external_court_province_code, r.external_court_ward_code, r.external_court_name, r.external_court_city, r.external_court_district, r.external_court_address,
         r.min_skill_level_id, smin.name AS min_skill_name, r.max_skill_level_id, smax.name AS max_skill_name,

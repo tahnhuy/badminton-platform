@@ -1,6 +1,9 @@
 {
   "$comment": "DS01 (2026-11-18): files rebuilt on the design system. Each batch adds its files here; scripts/check-ui.mjs enforces the rules on them. Exceptions need a reason.",
   "migrated": [
+    "src/components/common/PrivateVideo.tsx",
+    "src/components/common/VideoAttachments.tsx",
+    "src/shared/hooks/use-video-policy.ts",
     "src/components/common/facility-image-policy-notice.tsx",
     "src/components/common/image-slide.tsx",
     "src/app/providers.tsx",
@@ -61,6 +64,7 @@
     "src/features/auth/account-menu.tsx",
     "src/features/player/nav-tabs.ts",
     "src/features/social/pages/FeedPage.tsx",
+    "src/features/social/pages/MyPostsPage.tsx",
     "src/features/social/components/home/*.tsx",
     "src/features/social/components/PostCardSkeleton.tsx",
     "src/features/player/components/PlayerLayout.tsx",
@@ -113,6 +117,7 @@
     "src/shared/hooks/use-return-focus.ts",
     "src/features/matchmaking/pages/MatchmakingPage.tsx",
     "src/features/matchmaking/pages/MatchmakingActivityPage.tsx",
+    "src/features/matchmaking/components/ActivityFilterToolbar.tsx",
     "src/features/matchmaking/components/MatchDiscoveryFilters.tsx",
     "src/features/matchmaking/components/MatchDiscoveryCard.tsx",
     "src/features/matchmaking/components/DiscoveryHero.tsx",

@@ -200,7 +200,7 @@ mutations; global error envelope.
 
 | Method/path | Request | Response / notes |
 | --- | --- | --- |
-| `GET /posts` | `page`, `limit` (≤ 50), `asOf` (ISO, default now; echoed in `meta.asOf`), `type`, `matchType`, `date`, `timeFrom`, `timeTo`, `city`, `district`, `skillLevelId`, `hasOpenSlots`, `includeEnded`, `sort` (`newest` default / `upcoming`) | `{ data: PostCard[], meta: { page, limit, total, totalPages, asOf } }`. `upcoming` orders by recruitment start before pagination; omitted keeps the legacy order. Clients de-duplicate by id: deletions/hides between pages can still shift results. |
+| `GET /posts` | `page`, `limit` (≤ 50), `asOf` (ISO, default now; echoed in `meta.asOf`), `authorId` (positive int; community wall filter — excludes `MATCH_FINDING`, rejects Matchmaking-only filters, respects bidirectional block), `type`, `matchType`, `date`, `timeFrom`, `timeTo`, `city`, `district`, `skillLevelId`, `hasOpenSlots`, `includeEnded`, `sort` (`newest` default / `upcoming`) | `{ data: PostCard[], meta: { page, limit, total, totalPages, asOf } }`. `upcoming` orders by recruitment start before pagination; omitted keeps the legacy order. When `authorId` is provided without `type`, only `FREE` and `TOURNAMENT_RESULT` posts of that author are returned; if `authorId !== viewer.id` and blocked in either direction, returns an empty page (`total: 0`). Clients de-duplicate by id: deletions/hides between pages can still shift results. |
 | `POST /posts` | `multipart/form-data`: `payload` JSON `{ type, body?, title?, clientRequestId, publish?, recruitment? }`, `images[]` | `201 { data: Post }`. Same `clientRequestId` + same content → `200` with the stored post; different content → `409 SOCIAL_CLIENT_ID_CONFLICT`. |
 | `GET /posts/:id` | — | `{ data: PostDetail }` including recruitment projection from `RecruitmentPort` |
 | `PATCH /posts/:id` | multipart: `payload { body?, title?, keepImageIds[] }`, `images[]` | Author only; `409 SOCIAL_POST_NOT_EDITABLE` if deleted/hidden |
@@ -361,3 +361,13 @@ Decision Status: Approved
 Approval needed from: None — human approval recorded 2026-10-31
 Approved decision/reference: §21.1
 ```
+
+## Private video media — triển khai 12/12/2026
+
+Theo kế hoạch 25, `MEDIA_VIDEO_UPLOAD_ENABLED`, `MEDIA_VIDEO_MAX_MB`, `MEDIA_VIDEO_MAX_COUNT`, `MEDIA_VIDEO_MAX_MINUTES` thuộc registry domain social và áp dụng chung toàn hệ thống, mặc định true/100/2/5; khoảng kỹ thuật 1–200 MiB, 1–4 video, 1–30 phút. Config cache/invalidation giữ cơ chế 60 giây hiện có; policy frontend đọc qua `GET /api/v1/media/video-settings` đã authenticate, không trả quyền quản trị.
+
+Multipart Social thêm `videos`, không kết hợp `images`; PATCH thêm `keepVideoIds` (bỏ trống giữ hiện trạng), trả `videos: [{id,url,posterUrl,position,durationSeconds,width,height}]` song song `images` cũ. `post_images` giữ invariant IMAGE, liên kết VIDEO dùng `post_videos`; metadata/poster key nằm trong media_files. Bản nháp/bài ẩn/xóa/chặn dùng postVisibility cũ; report snapshot thu cả video, poster theo quyền media cha. Giữ idempotency ảnh cũ; video hash theo byte upload ban đầu. File đầu vào được stage trên đĩa; probe/remux/poster trước transaction, ghi atomic và dọn file/DB rollback theo cơ chế private media. FFmpeg/ffprobe chỉ mở file local MP4, không transcode; một pipeline/process, hàng chờ hữu hạn và timeout từng lệnh.
+
+`GET /media/:id` với VIDEO trả inline MP4; single Range có 206/Content-Range/Accept-Ranges, range sai/multiple/không thỏa trả 416 sau kiểm tra quyền; HEAD trả metadata và không stream body. `GET /media/:id/poster` kiểm tra cùng media cha, trả JPEG. Cache private/no-store; không public static. Các lỗi mới: MEDIA_VIDEO_DISABLED (403), MEDIA_VIDEO_LIMIT/INVALID (400), MEDIA_VIDEO_BUSY/UNAVAILABLE (503), MEDIA_ATTACHMENT_MIXED (400, Social). Giữ mã lỗi ảnh/tài liệu cũ. Giới hạn được kiểm tra lúc parse và kiểm tra lại trước khi ghi video mới; ảnh và video lịch sử không bị vô hiệu khi tắt hoặc hạ giới hạn.
+
+Nguồn công cụ: [FFprobe](https://ffmpeg.org/ffprobe.html), [FFmpeg streamcopy và tùy chọn](https://ffmpeg.org/ffmpeg.html). Triển khai runtime theo [hướng dẫn video](../../guides/video-runtime.md).

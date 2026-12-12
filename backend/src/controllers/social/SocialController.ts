@@ -1,3 +1,4 @@
+import { uploadedVideos } from '../../middleware/content-media-upload.middleware';
 import { socialConfig } from '../../shared/config/social-config';
 import { Request, Response, NextFunction } from 'express';
 import { AppError, UnauthorizedError } from '../../errors/AppError';
@@ -60,7 +61,7 @@ export class SocialController {
   createPost = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const payload = parsePayload(createPostPayloadSchema, req.body);
-      const result = await this.posts.create(viewerOf(req), payload, uploadedImages(req));
+      const result = await this.posts.create(viewerOf(req), payload, uploadedImages(req), uploadedVideos(req));
       res.status(result.replay ? 200 : 201).json({ data: result.post });
     } catch (err) { forward(res, next, err); }
   };
@@ -68,7 +69,7 @@ export class SocialController {
   editPost = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const payload = parsePayload(editPostPayloadSchema, req.body);
-      res.status(200).json({ data: await this.posts.edit(viewerOf(req), idParam(req), payload, uploadedImages(req)) });
+      res.status(200).json({ data: await this.posts.edit(viewerOf(req), idParam(req), payload, uploadedImages(req), uploadedVideos(req)) });
     } catch (err) { forward(res, next, err); }
   };
 

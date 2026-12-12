@@ -1,3 +1,4 @@
+import { VideoGallery } from '@/components/common/PrivateVideo';
 import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, Gauge, MapPin, Users, Wallet } from 'lucide-react';
@@ -46,6 +47,7 @@ export function MatchPostCard({ post, skills, detail = false, onChanged, onDelet
       {!detail && <Notice><span className="flex items-center gap-2"><Users aria-hidden="true" className="size-4 shrink-0 text-primary" /><strong>{recruitment.filledSlots}/{recruitment.capacity} chỗ · {recruitment.hasOpenSlots ? `Còn ${recruitment.capacity - recruitment.filledSlots} chỗ` : 'Đã ngừng nhận thêm'}</strong></span><small>{recruitment.matchType === 'GROUP' ? `Bao gồm chủ kèo và ${recruitment.companionCount} người đi cùng · Tối thiểu ${recruitment.minPlayers}` : 'Tổng số chỗ bao gồm chủ kèo.'}</small></Notice>}
     </section>}
     {post.body && <div>{detail && <h3 className="mb-2 text-base font-bold">Về buổi chơi</h3>}<p className="whitespace-pre-wrap text-base leading-7">{post.body}</p></div>}
+    <VideoGallery videos={post.videos} />
     {!!images.length && <div className={cn('grid gap-2', images.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>{images.map((image, i) => <div key={`${image.id}-${image.url}`}
       className={cn('min-w-0 overflow-hidden rounded-lg [&>button]:h-full', images.length === 1 ? '[&>button]:max-h-112.5 [&_img]:max-h-112.5 [&_img]:object-contain' : detail ? 'h-40 md:h-65' : 'h-40 md:h-45')}>
       <AuthorizedImage src={image.url} alt={`Ảnh bài kèo ${i + 1}`} expandable />

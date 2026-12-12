@@ -1,7 +1,7 @@
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { createReadStream, ReadStream } from 'fs';
-import { open, readdir, realpath, rename, stat, unlink } from 'fs/promises';
+import { copyFile, open, readdir, realpath, rename, stat, unlink } from 'fs/promises';
 import { env } from '../config/env';
 import { checkPrivateUploadsLayout, PrivateUploadsLayout } from './private-root';
 import { uploadsRoot } from './avatar-storage';
@@ -92,6 +92,22 @@ export class PrivateMediaStorage {
     return storageKey;
   }
 
+  /** Copy a staged video without buffering it in memory, then publish atomically. */
+  async writeFromFile(source: string): Promise<string> {
+    await this.assertLayout();
+    const key = randomUUID();
+    const tmp = path.join(this.tmpDir(), randomUUID());
+    try {
+      await copyFile(source, tmp);
+      const handle = await open(tmp, 'r+');
+      try { await handle.sync(); } finally { await handle.close(); }
+      await this.assertLayout();
+      await rename(tmp, this.pathFor(key));
+      await fsyncDirectory(this.mediaDir());
+      return key;
+    } catch (error) { await unlink(tmp).catch(() => {}); throw error; }
+  }
+
   /** Best-effort delete of a final file (rollback cleanup). */
   async remove(storageKey: string): Promise<void> {
     await this.assertLayout();
@@ -101,13 +117,13 @@ export class PrivateMediaStorage {
   }
 
   /** Opens a final file for streaming; null when it no longer exists. */
-  async openRead(storageKey: string): Promise<{ stream: ReadStream; size: number } | null> {
+  async openRead(storageKey: string, range?: { start: number; end: number }): Promise<{ stream: ReadStream; size: number } | null> {
     const file = this.pathFor(storageKey);
     await this.assertLayout();
     try {
       const info = await stat(file);
       if (!info.isFile()) return null;
-      const stream = createReadStream(file);
+      const stream = createReadStream(file, range);
       await new Promise<void>((resolve, reject) => {
         stream.once('open', () => resolve());
         stream.once('error', reject);

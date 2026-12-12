@@ -11,7 +11,7 @@ import {
 export { listReportsQuerySchema, reportEvidenceMediaParamSchema, reportIdParamSchema, updateReportStatusBodySchema };
 
 function contentDisposition(kind: string, originalName: string | null): string {
-  if (kind === 'IMAGE') return 'inline';
+  if (kind === 'IMAGE' || kind === 'VIDEO') return 'inline';
   const safe = (originalName ?? 'file').replace(/[^\w.\- ]+/g, '_').slice(0, 255) || 'file';
   return `attachment; filename="${safe}"; filename*=UTF-8''${encodeURIComponent(originalName ?? 'file')}`;
 }

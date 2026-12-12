@@ -163,7 +163,7 @@ export function RecruitmentActions({ requestId, published, skills, onChanged, ov
       <DialogContent variant="side" onCloseAutoFocus={event => { event.preventDefault(); inviteButton.current?.focus(); }} aria-describedby={`${peopleId}-candidates-description`}>
         <DialogTitle>Mời người chơi</DialogTitle>
         <p id={`${peopleId}-candidates-description`} className="mb-6 mt-2 text-sm text-muted-foreground">Tìm và mời người chơi phù hợp với kèo. Lời mời không giữ chỗ.</p>
-        <CandidateList requestId={requestId} onInvited={() => { resource.reload(); invitations.reload(); onChanged(); }} />
+        <CandidateList showHeading={false} requestId={requestId} onInvited={() => { resource.reload(); invitations.reload(); onChanged(); }} />
       </DialogContent>
     </Dialog>
   </section>;

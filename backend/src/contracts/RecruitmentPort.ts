@@ -148,7 +148,7 @@ export interface RecruitmentResponseContext extends RecruitmentProjectionBase, P
 }
 
 export interface RecruitmentCardFields extends RecruitmentResponseContext {
-  court?: { kind: string; name: string | null; address: string | null };
+  court?: { kind: string; name: string | null; address: string | null; paidAmount?: string | null };
   acceptedCount: number;
   externalCourt: { name: string; city: string; district: string; ward?: string | null; provinceCode?: string | null; wardCode?: string | null; address: string; verified: false } | null;
   members: RecruitmentMemberCard[];

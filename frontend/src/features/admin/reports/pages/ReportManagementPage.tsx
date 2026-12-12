@@ -1,3 +1,4 @@
+import { PrivateVideo } from '@/components/common/PrivateVideo';
 import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
 import { useAdminTableSort } from '@/features/admin/hooks/use-admin-table-sort';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -407,7 +408,7 @@ export const ReportManagementPage: React.FC = () => {
                       {detail.evidence.media.length > 0 ? (
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                           {detail.evidence.media.map(media => (
-                            media.kind === 'IMAGE' ? (
+                            media.kind === 'VIDEO' ? <div key={media.mediaId} className="col-span-full"><PrivateVideo src={`/api/v1/media/${media.mediaId}`} poster={`/api/v1/media/${media.mediaId}/poster`} label="Video bằng chứng" /></div> : media.kind === 'IMAGE' ? (
                               <a
                                 key={media.mediaId}
                                 className="overflow-hidden rounded-lg border border-border bg-card outline-none transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring"
