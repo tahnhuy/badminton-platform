@@ -201,7 +201,6 @@ export class SocialPostService {
   // ------------------------------------------------------------- create
 
   async create(viewer: SocialViewer, payload: CreatePostPayload, files: readonly UploadedImage[], videos: readonly PreparedVideo[] = []): Promise<{ replay: boolean; post: PostCard }> {
-    if (files.length && videos.length) throw new AppError('MEDIA_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video.');
     if (payload.type === 'MATCH_FINDING') {
       validateBackground(payload.type, payload.background ?? null, null, files.length + videos.length);
       return this.createMatchFinding(viewer, payload, files, videos);
@@ -218,8 +217,10 @@ export class SocialPostService {
     if (!body && files.length + videos.length === 0) throw contentEmpty();
     const background = payload.background ?? null;
     validateBackground(payload.type, background, body, files.length + videos.length);
-    if (files.length && videos.length) throw new AppError('MEDIA_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video.');
-    const creationHash = videos.length ? canonicalHash({ type: 'FREE', body, background, videos: videos.map(v => v.sourceHash) }) : freeCreationHash(body, files.map(file => sha256Hex(file.buffer)), background);
+    const imageHashes = files.map(file => sha256Hex(file.buffer));
+    const creationHash = videos.length
+      ? canonicalHash({ type: 'FREE', body, background, ...(imageHashes.length ? { images: imageHashes } : {}), videos: videos.map(v => v.sourceHash) })
+      : freeCreationHash(body, imageHashes, background);
     const config = await socialConfig.get();
 
     const outcome = await privateMediaService.transaction(async tx => {
@@ -337,7 +338,6 @@ export class SocialPostService {
       if (new Set(keepVideos).size !== keepVideos.length || keepVideos.some(id => !videoIds.includes(id))) {
         throw new ValidationError('Video giữ lại không thuộc bài viết', [{ field: 'keepVideoIds', code: 'invalid_value' }]);
       }
-      if ((keep.length + files.length) && (keepVideos.length + videos.length)) throw new AppError('MEDIA_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video.');
       // Existing videos can be retained even when uploads are disabled or limits lowered.
       if (videos.length) await videoConfig.assertAllowed(keepVideos.length + videos.length);
 

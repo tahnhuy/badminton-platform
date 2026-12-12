@@ -33,6 +33,7 @@ export interface SkillLevel {
 export interface RequestMember {
   playerId: number;
   displayName: string | null;
+  avatarUrl?: string | null;
   skill: SkillInfo | null;
   isOwner: boolean;
 }
@@ -72,6 +73,7 @@ export interface MatchmakingRequestDetail extends MatchmakingRequestSummary {
 export interface Candidate {
   playerId: number;
   displayName: string | null;
+  avatarUrl?: string | null;
   skill: SkillInfo | null;
   skillMismatch: boolean;
 }

@@ -36,7 +36,7 @@ export class RecruitmentFeeService {
   private checkVersion(fees: FeeContext, expectedVersion: number) {
     if (fees.bill.version !== expectedVersion) throw error('Bảng phí đã thay đổi, vui lòng tải lại trước khi xác nhận', 'MATCHMAKING_VERSION_CONFLICT');
   }
-  private active(ctx: LockedRecruitment, share: FeeShare) {
+  private active(ctx: { accepted: { id: number; playerId: number }[] }, share: FeeShare) {
     return share.subjectKind === 'MEMBER' && !share.excludedAt && ctx.accepted.some(m => m.id === share.membershipId && m.playerId === share.playerId);
   }
   private canCharge(ctx: LockedRecruitment, share: FeeShare) {
@@ -50,35 +50,37 @@ export class RecruitmentFeeService {
   }
 
   async read(actorId: number, requestId: number) {
-    return this.withFees(requestId, [actorId], async (_tx, ctx, fees) => {
-      const owner = ctx.request.playerId === actorId;
-      const ownShares = fees.shares.filter(s => s.playerId === actorId && s.subjectKind === 'MEMBER');
-      if (!owner && !ownShares.some(s => s.firstPaidAt || this.active(ctx, s))) throw hidden();
-      const shares = fees.shares.filter(s => (owner || s.playerId === actorId) && (s.subjectKind !== 'MEMBER' || this.active(ctx, s) || s.excludedAt || s.firstPaidAt));
-      return {
-        requestId, version: fees.bill.version, isOwner: owner, model: ctx.request.feeModel, collectionMethod: ctx.request.collectionMethod,
-        baseFee: ctx.request.baseFee, surchargeMax: ctx.request.surchargeMax, surchargeCondition: ctx.request.surchargeCondition,
-        canEditBill: owner && ctx.request.status === 'MATCHED' && !fees.bill.finalizedAt,
-        canFinalize: owner && ctx.request.feeModel === 'ACTUAL' && ctx.request.status === 'MATCHED' && !fees.bill.finalizedAt && new Date(ctx.request.startAt.getTime() + ctx.request.durationMinutes * 60000) <= new Date(),
-        precollectEnabled: fees.bill.precollectEnabled, finalizedAt: fees.bill.finalizedAt,
-        estimate: fees.bill.precollectEnabled ? { court: fees.bill.estimateCourt, shuttle: fees.bill.estimateShuttle, other: fees.bill.estimateOther, count: fees.bill.estimateCount } : null,
-        actual: fees.bill.actualCount !== null ? { court: fees.bill.actualCourt, shuttle: fees.bill.actualShuttle, other: fees.bill.actualOther, count: fees.bill.actualCount } : null,
-        shares: shares.map(share => {
-          const due = dueForShare(ctx.request, fees.bill, share);
-          const paid = netPaid(fees.operations, share.id);
-          const remaining = due === null ? null : due > paid ? due - paid : 0n;
-          const refund = fees.operations.filter(op => op.shareId === share.id && op.operationKind === 'REFUND' && ['PENDING', 'FAILED'].includes(op.status)).reduce((sum, op) => sum + parseFeeDong(op.amount), 0n);
-          return { id: share.id, playerId: share.playerId, membershipId: share.membershipId, kind: share.subjectKind, label: share.displayLabel,
-            quotedAmount: share.quotedAmount, amount: due?.toString() ?? null, paid: paid.toString(), remaining: remaining?.toString() ?? null,
-            refundPending: refund.toString(), excluded: !!share.excludedAt, firstPaidAt: share.firstPaidAt,
-            canPay: share.playerId === actorId && this.active(ctx, share) && ctx.request.status === 'MATCHED' && remaining !== null && remaining > 0n,
-            canRecordReceipt: owner && this.active(ctx, share) && ctx.request.status === 'MATCHED' && remaining !== null && remaining > 0n,
-            operations: fees.operations.filter(op => op.shareId === share.id).map(this.publicOperation),
-          };
-        }),
-        earnings: owner ? this.earnings(ctx, fees) : null,
-      };
-    });
+    const loaded = await repo.readContext(requestId);
+    if (!loaded || loaded.request.flowVersion !== 2) throw hidden();
+    const { request, accepted, fees } = loaded;
+    const ctx = { request, accepted } as LockedRecruitment;
+    const owner = ctx.request.playerId === actorId;
+    const ownShares = fees.shares.filter(s => s.playerId === actorId && s.subjectKind === 'MEMBER');
+    if (!owner && !ownShares.some(s => s.firstPaidAt || this.active(ctx, s))) throw hidden();
+    const shares = fees.shares.filter(s => (owner || s.playerId === actorId) && (s.subjectKind !== 'MEMBER' || this.active(ctx, s) || s.excludedAt || s.firstPaidAt));
+    return {
+      requestId, version: fees.bill.version, isOwner: owner, model: ctx.request.feeModel, collectionMethod: ctx.request.collectionMethod,
+      baseFee: ctx.request.baseFee, surchargeMax: ctx.request.surchargeMax, surchargeCondition: ctx.request.surchargeCondition,
+      canEditBill: owner && ctx.request.status === 'MATCHED' && !fees.bill.finalizedAt,
+      canFinalize: owner && ctx.request.feeModel === 'ACTUAL' && ctx.request.status === 'MATCHED' && !fees.bill.finalizedAt && new Date(ctx.request.startAt.getTime() + ctx.request.durationMinutes * 60000) <= new Date(),
+      precollectEnabled: fees.bill.precollectEnabled, finalizedAt: fees.bill.finalizedAt,
+      estimate: fees.bill.precollectEnabled ? { court: fees.bill.estimateCourt, shuttle: fees.bill.estimateShuttle, other: fees.bill.estimateOther, count: fees.bill.estimateCount } : null,
+      actual: fees.bill.actualCount !== null ? { court: fees.bill.actualCourt, shuttle: fees.bill.actualShuttle, other: fees.bill.actualOther, count: fees.bill.actualCount } : null,
+      shares: shares.map(share => {
+        const due = dueForShare(ctx.request, fees.bill, share);
+        const paid = netPaid(fees.operations, share.id);
+        const remaining = due === null ? null : due > paid ? due - paid : 0n;
+        const refund = fees.operations.filter(op => op.shareId === share.id && op.operationKind === 'REFUND' && ['PENDING', 'FAILED'].includes(op.status)).reduce((sum, op) => sum + parseFeeDong(op.amount), 0n);
+        return { id: share.id, playerId: share.playerId, membershipId: share.membershipId, kind: share.subjectKind, label: share.displayLabel,
+          quotedAmount: share.quotedAmount, amount: due?.toString() ?? null, paid: paid.toString(), remaining: remaining?.toString() ?? null,
+          refundPending: refund.toString(), excluded: !!share.excludedAt, firstPaidAt: share.firstPaidAt,
+          canPay: share.playerId === actorId && this.active(ctx, share) && ctx.request.status === 'MATCHED' && remaining !== null && remaining > 0n,
+          canRecordReceipt: owner && this.active(ctx, share) && ctx.request.status === 'MATCHED' && remaining !== null && remaining > 0n,
+          operations: fees.operations.filter(op => op.shareId === share.id).map(this.publicOperation),
+        };
+      }),
+      earnings: owner ? this.earnings(ctx, fees) : null,
+    };
   }
 
   publicOperation = (op: FeeOperation) => ({ id: op.id, kind: op.operationKind, source: op.source, amount: op.amount, status: op.status, errorCode: op.lastErrorCode, completedAt: op.completedAt, createdAt: op.createdAt });

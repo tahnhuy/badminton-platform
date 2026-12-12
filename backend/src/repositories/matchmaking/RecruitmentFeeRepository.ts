@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-import { db, matchmakingBills, matchmakingFeeShares, matchmakingFeeOperations } from '../../db';
+import { db, matchmakingBills, matchmakingFeeShares, matchmakingFeeOperations, matchmakingInvitations, matchmakingRequests } from '../../db';
 import type { TransactionContext } from '../../contracts/TransactionContext';
 
 export type FeeBill = typeof matchmakingBills.$inferSelect;
@@ -18,6 +18,21 @@ export class RecruitmentFeeRepository {
     if (!bill) return null;
     const shares = await db.select().from(matchmakingFeeShares).where(eq(matchmakingFeeShares.billId, bill.id)).orderBy(asc(matchmakingFeeShares.id));
     return { bill, shares };
+  }
+  async readContext(requestId: number) {
+    const [[request], [bill], accepted] = await Promise.all([
+      db.select().from(matchmakingRequests).where(eq(matchmakingRequests.id, requestId)),
+      db.select().from(matchmakingBills).where(eq(matchmakingBills.requestId, requestId)),
+      db.select({ id: matchmakingInvitations.id, playerId: matchmakingInvitations.playerId })
+        .from(matchmakingInvitations)
+        .where(and(eq(matchmakingInvitations.requestId, requestId), eq(matchmakingInvitations.status, 'ACCEPTED'))),
+    ]);
+    if (!request || !bill) return null;
+    const [shares, operations] = await Promise.all([
+      db.select().from(matchmakingFeeShares).where(eq(matchmakingFeeShares.billId, bill.id)).orderBy(asc(matchmakingFeeShares.id)),
+      db.select().from(matchmakingFeeOperations).where(eq(matchmakingFeeOperations.billId, bill.id)).orderBy(asc(matchmakingFeeOperations.id)),
+    ]);
+    return { request, accepted, fees: { bill, shares, operations } };
   }
   async lock(requestId: number, tx: TransactionContext) {
     const [bill] = await tx.select().from(matchmakingBills).where(eq(matchmakingBills.requestId, requestId)).for('update');

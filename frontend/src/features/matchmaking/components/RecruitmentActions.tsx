@@ -53,7 +53,7 @@ function CourtDialog({ court, setCourt, busy, error, onClose, onSave }: { court:
   </Dialog>;
 }
 
-export function RecruitmentActions({ requestId, published, skills, onChanged, overview }: { overview?: ReactNode; requestId: number; published?: boolean; skills: SkillLevel[]; onChanged: () => void }) {
+export function RecruitmentActions({ requestId, title, published, skills, onChanged, overview }: { overview?: ReactNode; requestId: number; title?: string | null; published?: boolean; skills: SkillLevel[]; onChanged: () => void }) {
   const navigate = useNavigate();
   const resource = useApiResource<{ data: RecruitmentDetail }>(`/api/v1/matchmaking-requests/${requestId}`);
   useVisibilityRefresh(resource.reload);
@@ -78,7 +78,7 @@ export function RecruitmentActions({ requestId, published, skills, onChanged, ov
   const beforeStart = useBeforeInstant(detail?.startAt);
   const active = !!detail && ['OPEN', 'MATCHED'].includes(detail.status) && beforeStart;
   const { filled, progressStyle, canClose } = recruitmentCapacityState(detail);
-  if (detail?.flowVersion === 2) return <ModernRecruitmentActions detail={detail} published={published} skills={skills} overview={overview} onChanged={() => { resource.reload(); onChanged(); }} />;
+  if (detail?.flowVersion === 2) return <ModernRecruitmentActions detail={detail} title={title} published={published} skills={skills} overview={overview} onChanged={() => { resource.reload(); onChanged(); }} />;
   const tabClass = 'relative inline-flex items-center gap-2 min-h-12 shrink-0 border-b-2 border-transparent px-1 text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-primary';
   return <section aria-label="Tham gia và quản lý kèo" className={cn('grid min-w-0 items-start gap-6', overview && 'lg:grid-cols-[minmax(0,1fr)_19rem]')}>
     <RecruitmentPeople
@@ -279,7 +279,7 @@ function RecruitmentPeople({
         </Tabs.List>
         <Tabs.Content value="members" className="min-w-0 p-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:p-6">
           {detail.members && <div><ul className="flex flex-col">{detail.members.map(member => <li key={member.playerId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border py-2 last:border-b-0">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3"><PlayerProfileButton playerId={member.playerId} displayName={member.displayName} showAvatar /><small className="text-xs text-muted-foreground">{member.isOwner ? 'Chủ kèo' : member.skill?.name ?? 'Thành viên'}</small></div>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3"><PlayerProfileButton playerId={member.playerId} displayName={member.displayName} avatarUrl={member.avatarUrl} showAvatar /><small className="text-xs text-muted-foreground">{member.isOwner ? 'Chủ kèo' : member.skill?.name ?? 'Thành viên'}</small></div>
             {detail.access === 'HOST' && active && !member.isOwner && <Button type="button" variant="danger-soft" className="h-11" disabled={busy} onClick={() => { setError(''); setRemoving({ playerId: member.playerId, displayName: member.displayName ?? 'Người chơi' }); }}>Loại khỏi kèo</Button>}
           </li>)}</ul></div>}
           {!detail.members?.length && <p className="text-sm text-muted-foreground">Chưa có người chơi được xác nhận.</p>}

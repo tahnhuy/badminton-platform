@@ -895,6 +895,7 @@ export class MatchmakingRepository {
       .select({
         playerId: users.id,
         displayName: playerProfiles.fullName,
+        avatarUrl: playerProfiles.avatarUrl,
         skillLevelId: playerProfiles.skillLevelId,
         skillRank: skillLevels.rank,
         skillCode: skillLevels.code,
@@ -1112,6 +1113,7 @@ export class MatchmakingRepository {
       .select({
         playerId: users.id,
         displayName: playerProfiles.fullName,
+        avatarUrl: playerProfiles.avatarUrl,
         skillLevelId: playerProfiles.skillLevelId,
         skillRank: skillLevels.rank,
         skillCode: skillLevels.code,

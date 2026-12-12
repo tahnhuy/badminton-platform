@@ -199,7 +199,7 @@ export class MatchmakingRequestService {
         ...limited,
         ...extra,
         ...(pending ? { invitationId: pending.id } : {}),
-        members: publicMembers.map((m: any) => ({ playerId: m.playerId, displayName: m.displayName })),
+        members: publicMembers.map((m: any) => ({ playerId: m.playerId, displayName: m.displayName, avatarUrl: m.avatarUrl ?? null })),
         // Same PUBLIC field set as the Social projection: the declared court, never verified.
         externalCourt: request.externalCourtName
           ? { name: request.externalCourtName, city: request.externalCourtCity, ward: request.externalCourtWard, provinceCode: request.externalCourtProvinceCode, wardCode: request.externalCourtWardCode, district: request.externalCourtDistrict, address: request.externalCourtAddress, verified: false }
@@ -207,8 +207,8 @@ export class MatchmakingRequestService {
       };
     }
 
-    const [chat] = isOwner ? await db.select({ conversationId: matchmakingRequestConversations.conversationId })
-      .from(matchmakingRequestConversations).where(eq(matchmakingRequestConversations.requestId, requestId)) : [];
+    const [chat] = await db.select({ conversationId: matchmakingRequestConversations.conversationId })
+      .from(matchmakingRequestConversations).where(eq(matchmakingRequestConversations.requestId, requestId));
     const members = await matchmakingRepository.findPlayerProfileSummaries([
       request.playerId,
       ...accepted.map((row: any) => row.playerId),
@@ -255,6 +255,7 @@ export class MatchmakingRequestService {
       members: members.map((member: any) => ({
         playerId: member.playerId,
         displayName: member.displayName,
+        avatarUrl: member.avatarUrl ?? null,
         skill: toSkill(member),
         isOwner: member.playerId === request.playerId,
       })),
