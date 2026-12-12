@@ -14,8 +14,12 @@ privateMediaService.registerResolver('report-evidence', reportEvidenceMediaAcces
 privateMediaService.registerResolver('court-standard-evidence', courtStandardEvidenceAccessResolver);
 privateMediaService.registerResolver('facility-image', facilityImageAccessResolver);
 
+import { videoConfig } from '../../shared/config/video-config';
+
 const router = Router();
 router.use(authenticate);
+router.get('/video-settings', async (_req, res, next) => { try { res.json({ data: await videoConfig.get() }); } catch (error) { next(error); } });
+router.get('/:id/poster', validate({ params: mediaIdParamSchema }), mediaController.download);
 router.get('/:id', validate({ params: mediaIdParamSchema }), mediaController.download);
 
 export default router;

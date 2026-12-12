@@ -96,7 +96,7 @@ export function MyPostsPage() {
       <div className="relative h-28 bg-linear-135 from-brand-mint/45 via-accent to-brand-light sm:h-36">
         <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 size-48 rounded-full bg-primary/10 blur-2xl" />
       </div>
-      <div className="flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
+      <div className="relative z-10 flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
         {profile ? <div className="-mt-10 flex min-w-0 flex-col gap-3 sm:-mt-12 sm:flex-row sm:items-end sm:gap-4">
           <ProfileAvatar profile={profile} className="size-20 border-4 border-card text-2xl shadow-md sm:size-24" />
           <div className="min-w-0 pb-0.5">

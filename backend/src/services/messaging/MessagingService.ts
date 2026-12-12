@@ -1,3 +1,6 @@
+import { privateMediaService } from '../media/PrivateMediaService';
+import { videoConfig } from '../../shared/config/video-config';
+import type { PreparedVideo } from '../../contracts/PrivateMediaService';
 import crypto from 'crypto';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import {
@@ -801,21 +804,24 @@ export class MessagingService implements BlockPort {
       text?: string | null;
       parentId?: number | null;
       clientMessageId: string;
+      videos?: readonly PreparedVideo[];
       images: Express.Multer.File[];
       files: Express.Multer.File[];
     }
   ): Promise<{ message: MessageDto; created: boolean }> {
     const cfg = await this.requireEnabled();
 
-    const { images, files, trimmedText } = this.normalizeMessageContent(input);
+    const { images, files, videos, trimmedText } = this.normalizeMessageContent(input);
 
-    const validatedAttachments: ValidatedAttachment[] = [];
+    const validatedAttachments: (ValidatedAttachment | (PreparedVideo & { kind: 'VIDEO'; mimeType: string; originalName: null }))[] = [];
     for (const img of images) {
       validatedAttachments.push(await normalizeMessageImage(img));
     }
     for (const f of files) {
       validatedAttachments.push(await validateMessageFile(f));
     }
+
+    for (const video of videos) validatedAttachments.push({ ...video, kind: 'VIDEO', mimeType: 'video/mp4', originalName: null });
 
     const normalizedParentId = input.parentId ?? null;
     const contentHash = crypto
@@ -826,7 +832,7 @@ export class MessagingService implements BlockPort {
           parentId: normalizedParentId,
           attachments: validatedAttachments.map((a) => ({
             kind: a.kind,
-            sha256: a.sha256,
+            sha256: a.kind === 'VIDEO' ? a.sourceHash : a.sha256,
           })),
         })
       )
@@ -834,10 +840,20 @@ export class MessagingService implements BlockPort {
 
     // Follow §13.9 step 1: write validated files to private storage before inserting rows
     const writtenStorageKeys: string[] = [];
+    const videoStorageKeys: string[] = [];
+    const posterKeys = new Map<number, string>();
+    let committed = false;
     try {
       for (const att of validatedAttachments) {
-        const key = await privateMediaStorage.writeAtomic(att.bytes, att.extension);
-        writtenStorageKeys.push(key);
+        if (att.kind === 'VIDEO') {
+          const key = await privateMediaService.storage.writeFromFile(att.path);
+          writtenStorageKeys.push(key); videoStorageKeys.push(key);
+          const poster = await privateMediaService.storage.writeFromFile(att.posterPath);
+          posterKeys.set(writtenStorageKeys.length - 1, poster); videoStorageKeys.push(poster);
+        } else {
+          const key = await privateMediaStorage.writeAtomic(att.bytes, att.extension);
+          writtenStorageKeys.push(key);
+        }
       }
 
       const txResult = await db.transaction(async (tx) => {
@@ -887,6 +903,11 @@ export class MessagingService implements BlockPort {
 
         // Current send permission check (§7.2)
         await this.assertMessageDestination(conversation, members, actorId, tx, normalizedParentId, conversationId);
+
+        if (videos.length) {
+          const policy = await videoConfig.assertAllowed(videos.length);
+          if (videos.some(v => v.byteSize > policy.maxMb * 1024 * 1024 || v.durationSeconds > policy.maxMinutes * 60)) throw new AppError('MEDIA_VIDEO_INVALID', 400, 'Video vượt giới hạn hiện tại của Admin.');
+        }
 
         // Per-minute message rate limit
         const recentCountRes = await tx.execute(sql`
@@ -951,6 +972,7 @@ export class MessagingService implements BlockPort {
               sha256: att.sha256,
               storageKey,
               originalName: att.originalName,
+              ...(att.kind === 'VIDEO' ? { durationSeconds: att.durationSeconds, width: att.width, height: att.height, posterStorageKey: posterKeys.get(i) } : {}),
               state: 'READY',
               createdAt: now,
             })
@@ -981,7 +1003,9 @@ export class MessagingService implements BlockPort {
         return { message: dto, created: true };
       });
 
+      committed = txResult.created;
       if (!txResult.created) {
+        for (const key of videoStorageKeys) await privateMediaService.storage.remove(key);
         // Replay returned existing message; clean up duplicate disk files written for this retry
         for (const key of writtenStorageKeys) {
           await privateMediaStorage.removeBestEffort(key);
@@ -998,6 +1022,8 @@ export class MessagingService implements BlockPort {
 
       return txResult;
     } catch (err) {
+      if (committed) throw err;
+      for (const key of videoStorageKeys) await privateMediaService.storage.remove(key).catch(() => {});
       for (const key of writtenStorageKeys) {
         await privateMediaStorage.removeBestEffort(key);
       }
@@ -1005,7 +1031,7 @@ export class MessagingService implements BlockPort {
     }
   }
 
-  private normalizeMessageContent(input: { text?: string | null; parentId?: number | null; clientMessageId: string; images: Express.Multer.File[]; files: Express.Multer.File[]; }) {
+  private normalizeMessageContent(input: { text?: string | null; parentId?: number | null; clientMessageId: string; videos?: readonly PreparedVideo[]; images: Express.Multer.File[]; files: Express.Multer.File[]; }) {
     const rawText = typeof input.text === 'string' ? input.text.trim() : '';
     const trimmedText = rawText.length > 0 ? rawText : null;
     if (trimmedText && trimmedText.length > 2000) {
@@ -1018,8 +1044,9 @@ export class MessagingService implements BlockPort {
 
     const images = input.images || [];
     const files = input.files || [];
+    const videos = input.videos ?? [];
 
-    if (images.length > 0 && files.length > 0) {
+    if ([images, files, videos].filter(group => group.length).length > 1) {
       throw new AppError(
         'MESSAGING_ATTACHMENT_MIXED',
         400,
@@ -1035,14 +1062,14 @@ export class MessagingService implements BlockPort {
       );
     }
 
-    if (!trimmedText && images.length === 0 && files.length === 0) {
+    if (!trimmedText && images.length === 0 && files.length === 0 && videos.length === 0) {
       throw new AppError(
         'MESSAGING_CONTENT_EMPTY',
         400,
         'Tin nhắn phải có nội dung văn bản hoặc tệp đính kèm'
       );
     }
-    return { images, files, trimmedText };
+    return { images, files, videos, trimmedText };
   }
 
   private async assertMessageDestination(
@@ -1335,6 +1362,19 @@ export class MessagingService implements BlockPort {
       .onConflictDoNothing();
   }
 
+  async canReadVideo(mediaId: number, actorId: number, role: string): Promise<boolean> {
+    if (role !== 'PLAYER') return false;
+    const [row] = await db.select({ conversationId: messages.conversationId, messageId: messages.id, deletedAt: messages.deletedAt })
+      .from(messageAttachments).innerJoin(messages, eq(messages.id, messageAttachments.messageId))
+      .innerJoin(mediaFiles, eq(mediaFiles.id, messageAttachments.mediaId))
+      .where(and(eq(messageAttachments.mediaId, mediaId), eq(mediaFiles.kind, 'VIDEO'))).limit(1);
+    if (!row || row.deletedAt) return false;
+    try { await this.getConversationAccess(actorId, row.conversationId); } catch (error) { if (error instanceof AppError) return false; throw error; }
+    const [hidden] = await db.select({ id: messageHides.messageId }).from(messageHides)
+      .where(and(eq(messageHides.messageId, row.messageId), eq(messageHides.userId, actorId))).limit(1);
+    return !hidden;
+  }
+
   async downloadMedia(
     actorId: number,
     mediaId: number,
@@ -1361,6 +1401,8 @@ export class MessagingService implements BlockPort {
     if (!row) {
       return null;
     }
+
+    if (row.media.kind === 'VIDEO') return null;
 
     if (actorRole !== 'PLAYER' || row.deletedAt !== null) {
       throw new AppError('MESSAGING_CONVERSATION_NOT_FOUND', 404, 'Media not found');

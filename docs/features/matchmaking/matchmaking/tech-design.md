@@ -1941,3 +1941,7 @@ Frontend dùng Thu qua ví (người chơi tự thanh toán), thông báo chốt
 - Court projection V2 thêm `paidAmount` tùy chọn cho sân `BOOKING`: số tiền dạng chuỗi từ payment `SUCCESS` có ID mới nhất, hoặc `null`; chỉ hiện với booking `CONFIRMED|IN_PROGRESS|COMPLETED`. Giữ các tầng quyền projection hiện có, không đưa ID thanh toán vào dữ liệu công khai. Tiền sân tách khỏi phí tham gia.
 - Form tạo gắn lịch sân lấy và khóa ngày/giờ/khu vực từ booking; bỏ liên kết cho nhập lại. Phí cố định gợi ý bằng phần nguyên tiền sân chia số tuyển thêm cộng chủ, tính lại khi đổi booking/số tuyển hoặc quay về mô hình cố định; vẫn cho chỉnh phí trước khi gửi.
 - Tìm người mời debounce 300ms, bỏ phản hồi cũ, giữ kết quả trong lúc tải và khóa thao tác trên kết quả đang chờ. Mỗi người chỉ có một lần gửi lời mời đang chờ; thất bại cho thử lại, thành công khóa gửi lại. Hộp thoại có vùng cuộn giới hạn và trả focus về nút mở khi đóng.
+
+### 25.24. Video cho bài tìm người — 12/12/2026
+
+Dùng multipart/videos và post_videos của Social, giữ payload recruitment và giao dịch tạo bài/kèo hiện có; video chuẩn bị trước transaction, file final được thu hồi nếu tạo kèo rollback. Form RecruitmentComposer dùng bộ chọn/policy video chung, retry giữ request key khi payload/tệp không đổi. ModernRecruitmentCard/MatchPostCard hiển thị video ở chi tiết; DiscoveryThumbnail lấy poster đầu và nhãn Video, không autoplay. Không thay đổi nghiệp vụ lịch, phí hoặc quyền sửa.

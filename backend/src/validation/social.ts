@@ -49,6 +49,7 @@ export const editPostPayloadSchema = z.object({
   body: z.string().max(20_000).nullable().optional(),
   background: postBackground,
   title: z.string().max(2_000).nullable().optional(),
+  keepVideoIds: z.array(id).max(4).optional(),
   keepImageIds: z.array(id).max(4).optional(),
 }).strict();
 export type EditPostPayload = z.infer<typeof editPostPayloadSchema>;

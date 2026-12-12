@@ -1,3 +1,5 @@
+import { VideoAttachments } from '@/components/common/VideoAttachments';
+import type { VideoMedia } from '@/components/common/PrivateVideo';
 import { type RefObject, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Check, Globe2, ImagePlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -34,6 +36,8 @@ function PostContentComposer({ type, post, onClose, onSaved, initialBackground =
   const [background, setBackground] = useState<PostBackground | null>(post ? post.background ?? null : initialBackground);
   const [body, setBody] = useState(post?.body ?? ''); const [title, setTitle] = useState(post?.title ?? '');
   const [files, setFiles] = useState<File[]>([]); const [kept, setKept] = useState(post?.images ?? []);
+  const [videos, setVideos] = useState<File[]>([]);
+  const [keptVideos, setKeptVideos] = useState<VideoMedia[]>(post?.videos ?? []);
   const [previews, setPreviews] = useState<string[]>([]);
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const submitting = useRef(false);
   const request = useRef<{ signature: string; files: File[]; key: string } | null>(null);
@@ -41,6 +45,7 @@ function PostContentComposer({ type, post, onClose, onSaved, initialBackground =
   const id = useId(); const returnFocus = useReturnFocus();
   useEffect(() => { const urls = files.map(file => URL.createObjectURL(file)); setPreviews(urls); return () => urls.forEach(url => URL.revokeObjectURL(url)); }, [files]);
   const addImages = (incoming: File[]) => {
+    if (videos.length + keptVideos.length) { setError('Bỏ video trước khi thêm ảnh.'); return; }
     if (incoming.length + files.length + kept.length > 4) { setError('Mỗi bài viết có tối đa 4 ảnh.'); return; }
     if (incoming.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) { setError('Chọn ảnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 5MB.'); return; }
     setBackground(null);
@@ -48,25 +53,27 @@ function PostContentComposer({ type, post, onClose, onSaved, initialBackground =
   };
   const save = async (publish: boolean) => {
     if (submitting.current) return;
-    if (type === 'FREE' && !body.trim() && files.length + kept.length === 0) { setError('Nhập nội dung hoặc thêm ảnh trước khi đăng.'); return; }
+    if (type === 'FREE' && !body.trim() && files.length + kept.length + videos.length + keptVideos.length === 0) { setError('Nhập nội dung hoặc thêm ảnh/video trước khi đăng.'); return; }
     submitting.current = true; setBusy(true); setError('');
     try {
-      let saved: PostCard = await persistPostDraft(post, body, type, background, title, kept, files, publish, undefined, request);
+      let saved: PostCard = await persistPostDraft(post, body, type, background, title, kept, files, publish, undefined, request, videos, keptVideos);
       onSaved(saved);
     } catch (reason) { setError(socialError(reason)); }
     finally { submitting.current = false; setBusy(false); }
   };
   const removeButton = 'absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-card text-foreground shadow-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
-    <DialogContent onOpenAutoFocus={event => { if (type === 'FREE') { event.preventDefault(); heading.current?.focus(); } }} closeDisabled={busy} className="max-h-[92dvh] max-w-xl overflow-y-auto p-4 sm:p-6" aria-describedby={undefined} onCloseAutoFocus={returnFocus}>
+    <DialogContent overlayClassName="z-130" onOpenAutoFocus={event => { if (type === 'FREE') { event.preventDefault(); heading.current?.focus(); } }} closeDisabled={busy} className="z-140 max-h-[92dvh] max-w-xl overflow-y-auto p-4 sm:p-6" aria-describedby={undefined} onCloseAutoFocus={returnFocus}>
       <DialogTitle ref={heading} tabIndex={-1} className="mb-5 outline-none">{post ? 'Chỉnh sửa bài viết' : type === 'FREE' ? 'Tạo bài viết' : 'Tạo bài tìm kèo'}</DialogTitle>
       <form className="flex flex-col gap-5" onSubmit={e => { e.preventDefault(); void save(true); }}>
         <fieldset disabled={busy} className="min-w-0 disabled:opacity-75"><div className="min-w-0"><div className="flex min-w-0 flex-col gap-4">
-          {renderPostContentFields(type, profile, id, title, setTitle, background, addImages, body, setBody, setBackground, files, kept, previews, removeButton, setKept, setFiles)}
+          {renderPostContentFields(type, profile, id, title, setTitle, background, addImages, body, setBody, setBackground, files, kept, previews, removeButton, setKept, setFiles, videos.length + keptVideos.length > 0)}
+          {type !== 'TOURNAMENT_RESULT' && <VideoAttachments files={videos} kept={keptVideos} onKeepChange={setKeptVideos} onError={setError} blocked={files.length + kept.length > 0} onChange={next => { setVideos(next); if (next.length) setBackground(null); setError(''); }} />}
         </div></div></fieldset>
         {error && <Notice error>{error}</Notice>}{busy && <p role="status" className="text-sm text-muted-foreground">Đang lưu bài viết…</p>}
         <PostSubmitControls
   type={type}
+  videoCount={videos.length + keptVideos.length}
   busy={busy}
   onClose={onClose}
   creatingMatch={false}
@@ -82,6 +89,7 @@ function PostContentComposer({ type, post, onClose, onSaved, initialBackground =
 }
 
 type PostSubmitControlsProps = {
+  videoCount: number;
   type: string;
   busy: boolean;
   onClose: () => void;
@@ -94,6 +102,7 @@ type PostSubmitControlsProps = {
 };
 
 function PostSubmitControls({
+  videoCount,
   type,
   busy,
   onClose,
@@ -104,7 +113,7 @@ function PostSubmitControls({
   kept,
   post,
 }: PostSubmitControlsProps) {
-  return <div className={cn(type === 'FREE' && '[&>button:last-child]:flex-1', 'flex flex-wrap justify-end gap-2 border-t border-border pt-4')}><Button variant="ghost" className="h-11" type="button" disabled={busy} onClick={onClose}>Hủy</Button>{creatingMatch && <Button variant="outline" className="h-11" type="submit" disabled={busy} onClick={e => { e.preventDefault(); if (e.currentTarget.form?.reportValidity()) void save(false); } }>Tạo kèo chưa công khai</Button>}<Button className="h-11" disabled={busy || (type === 'FREE' && !body.trim() && files.length + kept.length === 0)} type="submit">{busy ? 'Đang lưu…' : post ? 'Lưu thay đổi' : type === 'FREE' ? 'Đăng' : 'Đăng lên bảng tin'}</Button></div>;
+  return <div className={cn(type === 'FREE' && '[&>button:last-child]:flex-1', 'flex flex-wrap justify-end gap-2 border-t border-border pt-4')}><Button variant="ghost" className="h-11" type="button" disabled={busy} onClick={onClose}>Hủy</Button>{creatingMatch && <Button variant="outline" className="h-11" type="submit" disabled={busy} onClick={e => { e.preventDefault(); if (e.currentTarget.form?.reportValidity()) void save(false); } }>Tạo kèo chưa công khai</Button>}<Button className="h-11" disabled={busy || (type === 'FREE' && !body.trim() && files.length + kept.length + videoCount === 0)} type="submit">{busy ? 'Đang lưu…' : post ? 'Lưu thay đổi' : type === 'FREE' ? 'Đăng' : 'Đăng lên bảng tin'}</Button></div>;
 }
 
 function renderPostContentFields(
@@ -124,6 +133,7 @@ function renderPostContentFields(
   removeButton: string,
   setKept: Dispatch<SetStateAction<{ id: number; url: string; position: number; }[]>>,
   setFiles: Dispatch<SetStateAction<File[]>>,
+  hasVideos: boolean,
 
 ) {
   return <section className={cn('flex min-w-0 flex-col gap-4', type === 'MATCH_FINDING' && 'rounded-2xl border border-border p-4 sm:p-5')}>
@@ -141,10 +151,10 @@ function renderPostContentFields(
       {type === 'FREE' && <><div role="group" aria-label="Chọn nền bài viết" className="flex flex-wrap items-center gap-2 p-1">
         <button type="button" aria-label="Không dùng nền" aria-pressed={!background} className={cn('flex size-10 items-center justify-center rounded-lg border-2 bg-card text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring', !background ? 'border-primary' : 'border-border')} onClick={() => setBackground(null)}>Aa</button>
         {postBackgrounds.map(item => <button key={item.id} type="button" aria-label={`Nền ${item.label}`} aria-pressed={background === item.id}
-          disabled={files.length + kept.length > 0 || [...body].length > 300}
+          disabled={hasVideos || files.length + kept.length > 0 || [...body].length > 300}
           className={cn('flex size-10 items-center justify-center rounded-lg border-2 outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35', item.className, background === item.id ? 'border-foreground ring-2 ring-ring' : 'border-transparent')}
           onClick={() => setBackground(item.id)}>{background === item.id ? <Check aria-hidden="true" className="size-5" /> : <span className="text-sm font-bold">Aa</span>}</button>)}
-      </div><small className={hint}>{files.length + kept.length ? 'Bài có ảnh dùng nền thường.' : 'Nền mẫu dành cho bài chữ tối đa 300 ký tự.'}</small></>}
+      </div><small className={hint}>{hasVideos || files.length + kept.length ? 'Bài có ảnh hoặc video dùng nền thường.' : 'Nền mẫu dành cho bài chữ tối đa 300 ký tự.'}</small></>}
       <small className={cn(hint, 'self-end')}>{[...body].length}/{background ? 300 : 2000} ký tự</small>
     </div>
     {(!!kept.length || !!previews.length) && <div className="flex flex-wrap gap-2">
@@ -170,15 +180,17 @@ async function persistPostDraft(
   publish: boolean,
   recruitment: RecruitmentDraft | undefined,
   request: RefObject<{ signature: string; files: File[]; key: string; } | null>,
+  videos: File[],
+  keptVideos: VideoMedia[],
 
 ) {
   let saved: PostCard;
-  if (post) saved = await socialApi.edit(post.id, { body, ...(type === 'FREE' ? { background } : {}), ...(type === 'MATCH_FINDING' ? { title } : {}), keepImageIds: kept.map(image => image.id) }, files);
+  if (post) saved = await socialApi.edit(post.id, { body, ...(type === 'FREE' ? { background } : {}), ...(type === 'MATCH_FINDING' ? { title } : {}), keepImageIds: kept.map(image => image.id), keepVideoIds: keptVideos.map(video => video.id) }, files, videos);
   else {
     const initial = { type, body, ...(type === 'FREE' ? { background } : {}), ...(type === 'MATCH_FINDING' ? { title, publish, recruitment } : {}) };
     const signature = JSON.stringify(initial);
-    if (!request.current || request.current.signature !== signature || request.current.files.length !== files.length || files.some((file, i) => file !== request.current!.files[i])) request.current = { signature, files: [...files], key: crypto.randomUUID() };
-    saved = await socialApi.create({ ...initial, clientRequestId: request.current.key } as PostPayload, files);
+    if (!request.current || request.current.signature !== signature || request.current.files.length !== files.length + videos.length || [...files, ...videos].some((file, i) => file !== request.current!.files[i])) request.current = { signature, files: [...files, ...videos], key: crypto.randomUUID() };
+    saved = await socialApi.create({ ...initial, clientRequestId: request.current.key } as PostPayload, files, videos);
   }
   return saved;
 }

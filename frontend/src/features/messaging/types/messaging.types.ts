@@ -56,7 +56,9 @@ export type MessageReactionType = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'AN
 export interface MessageAttachment {
   id: number;
   mediaId: number;
-  kind: 'IMAGE' | 'FILE';
+  kind: 'IMAGE' | 'FILE' | 'VIDEO';
+  posterUrl?: string;
+  durationSeconds?: number | null;
   mimeType: string;
   byteSize: number;
   originalName: string | null;
@@ -77,6 +79,7 @@ export interface ParentMessageSnippet {
   senderName: string;
   body: string | null;
   hasAttachments: boolean;
+  attachmentKind?: 'VIDEO';
   isRecalled: boolean;
 }
 
@@ -107,6 +110,7 @@ export interface PendingMessageItem {
   parentId?: number | null;
   parentMessage?: ParentMessageSnippet | null;
   images: File[];
+  videos?: File[];
   file: File | null;
   status: 'SENDING' | 'FAILED';
   errorMessage: string | null;

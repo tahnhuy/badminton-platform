@@ -89,7 +89,7 @@ export function FeedPage() {
             </button>
           </div>
           <div className="grid grid-cols-2 gap-2 border-t border-border pt-2">
-            <Button type="button" variant="ghost" className="h-11" onClick={() => openComposer()}><ImagePlus aria-hidden="true" className="text-primary" />Ảnh</Button>
+            <Button type="button" variant="ghost" className="h-11" onClick={() => openComposer()}><ImagePlus aria-hidden="true" className="text-primary" />Ảnh/Video</Button>
             <Button type="button" variant="ghost" className="h-11" onClick={() => openComposer(true)}><Palette aria-hidden="true" className="text-primary" />Bài viết có nền</Button>
           </div>
         </section>

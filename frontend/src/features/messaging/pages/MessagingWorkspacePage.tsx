@@ -170,7 +170,7 @@ export const MessagingWorkspacePage: React.FC = () => {
     });
   }, [conversations, filterTab, listFilterQuery]);
 
-  return <div className="mx-auto grid min-h-0 flex-1 w-full min-w-0 max-w-360 grid-cols-[300px_minmax(0,1fr)] overflow-hidden bg-card min-[1440px]:border-x min-[1440px]:border-border max-[960px]:grid-cols-[270px_minmax(0,1fr)] max-[640px]:grid-cols-1">
+  return <div className="mx-auto grid min-h-0 flex-1 w-full min-w-0 max-w-360 grid-rows-[minmax(0,1fr)] grid-cols-[300px_minmax(0,1fr)] overflow-hidden bg-card min-[1440px]:border-x min-[1440px]:border-border max-[960px]:grid-cols-[270px_minmax(0,1fr)] max-[640px]:grid-cols-1">
     <aside aria-label="Danh sách cuộc trò chuyện" className={cn('flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-border', activeConvId && 'max-[640px]:hidden')}>
       <div className="space-y-2 border-b border-border px-4 py-3">
         <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-bold tracking-tight">Tin nhắn</h1>

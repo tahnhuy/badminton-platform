@@ -51,6 +51,10 @@ export interface EnumConfigDefinition extends ConfigDefinitionBase {
 export type ConfigDefinition = BooleanConfigDefinition | IntegerConfigDefinition | EnumConfigDefinition;
 
 export const configDefinitions = {
+  MEDIA_VIDEO_UPLOAD_ENABLED: { domain: 'social', type: 'boolean', defaultValue: true, description: 'Allow new videos in posts, messages and recruitments; existing videos remain readable' },
+  MEDIA_VIDEO_MAX_MB: { domain: 'social', type: 'integer', defaultValue: 100, min: 1, max: 200, description: 'Maximum video size in MiB across posts, messages and recruitments' },
+  MEDIA_VIDEO_MAX_COUNT: { domain: 'social', type: 'integer', defaultValue: 2, min: 1, max: 4, description: 'Maximum videos per post or message' },
+  MEDIA_VIDEO_MAX_MINUTES: { domain: 'social', type: 'integer', defaultValue: 5, min: 1, max: 30, description: 'Maximum duration of each video in minutes' },
   FACILITY_IMAGE_UPLOAD_ENABLED: {
     domain: 'booking', type: 'boolean', defaultValue: true,
     description: 'Allow new facility photo submissions; existing photos and reviews remain readable',

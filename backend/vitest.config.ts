@@ -31,7 +31,7 @@ export default defineConfig({
     testTimeout: 30000,
     hookTimeout: 20000,
     env: {
-      DATABASE_URL: 'postgres://badminton_user:badminton_password@localhost:5433/badminton_test',
+      DATABASE_URL: process.env.TEST_DATABASE_URL || 'postgres://badminton_user:badminton_password@localhost:5433/badminton_test',
       ALLOW_TEST_AUTH: 'true',
       PAYMENT_PROVIDER: 'MOCK',
       WALLET_AUTO_APPROVE_PAYOUTS: 'false',

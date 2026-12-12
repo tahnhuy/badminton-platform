@@ -717,3 +717,7 @@ Yêu cầu này thay mọi quyền tự thu ví trong luồng tìm người chơ
 Người chơi bấm Thanh toán bằng ví, xem số tiền và xác nhận thì hệ thống mới trừ ví của chính họ. Giữ kiểm tra quyền, phiên bản, số còn phải trả và chống thanh toán lặp. Áp dụng cả phí cố định, thu trước/chia thực tế, tuyển bổ sung và bài cũ. Thu trực tiếp do chủ ghi nhận như hiện tại; bài thu trực tiếp vẫn cho người chơi chủ động trả ví. Chốt không phải xác nhận thanh toán.
 
 Lệnh thu ví cũ còn chờ bị ngừng xử lý, không được chạy tiếp sau cập nhật. Giao dịch đã hoàn tất và lịch sử được giữ; hoàn phí theo nguồn và chủ nhận tiền sau buổi giữ quy tắc hiện hành. Đường đặt sân chia ví cả nhóm cũ cũng ngừng tạo thanh toán mới; chủ đặt sân bằng tài khoản của mình theo luồng đặt sân thông thường. Không thay thanh toán sân/giải đấu do chính người trả xác nhận.
+
+### 16.20. Video đính kèm bài tìm người — ủy quyền 12/12/2026
+
+Đăng kèo cho thêm video theo cùng policy với bài viết và tin nhắn: mặc định 100 MiB/video, 2 video/lần và 5 phút/video, Admin chỉnh được ba số cùng công tắc toàn hệ thống. Chọn ảnh hoặc video, không trộn. Không đổi lịch, phí, tuyển/chốt, quyền xem kèo/bản nháp hoặc quyền sửa. Video hiển thị trong bài và chi tiết; khám phá dùng poster để tránh tự tải/phát video khi cuộn.

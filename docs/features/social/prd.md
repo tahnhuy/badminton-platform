@@ -356,3 +356,7 @@ No open business question. Final technical decisions approved on 2026-10-31 are 
 ## Output Rules
 
 This PRD contains no database schema, API contract, framework, library or file-structure decision.
+
+## Bổ sung video — người dùng cho triển khai 12/12/2026
+
+Bài FREE và MATCH_FINDING nhận văn bản kèm ảnh hoặc video, không trộn hai nhóm. Mặc định 100 MiB/video, 2 video/nội dung, 5 phút/video; Admin bật/tắt và chỉnh cả ba giới hạn trong một nhóm cấu hình chung cho cả bài viết, tin nhắn và đăng kèo. Tắt chỉ chặn video mới; giữ/xóa video và sửa văn bản vẫn theo quyền cũ, video cũ tiếp tục xem được. Đợt đầu MP4 H.264, AAC hoặc không audio; không MOV/HEVC, không tự phát. Bài kết quả giải vẫn chỉ sửa văn bản như quy tắc hiện hành. Chi tiết và thứ tự thực hiện: [kế hoạch 25](../../plans/25_bo-sung-video-bai-viet-tin-nhan-dang-keo.md).

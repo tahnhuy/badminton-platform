@@ -1,3 +1,4 @@
+import { PrivateVideo } from '@/components/common/PrivateVideo';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from '@/components/ui/popover';
 import type { Dispatch, SetStateAction } from 'react';
@@ -55,12 +56,13 @@ function renderMessageContent(
   return <div className={cn('max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-6 [overflow-wrap:anywhere]', isMine ? 'rounded-br-md bg-primary text-primary-foreground' : 'rounded-bl-md bg-muted/70', isRecalled && 'bg-muted text-muted-foreground italic')}>
     {!isRecalled && msg.parentMessage && <div role="button" tabIndex={0} className="mb-2 cursor-pointer rounded-lg border-l-2 border-current bg-card/15 px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onQuote(msg.parentMessage!.id)} onKeyDown={e => { if (e.key === 'Enter') onQuote(msg.parentMessage!.id); }}>
       <span className="block text-xs font-bold">↩ {msg.parentMessage.senderName}</span>
-      <span className="block text-xs">{msg.parentMessage.isRecalled ? 'Tin nhắn đã được thu hồi' : msg.parentMessage.body || (msg.parentMessage.hasAttachments ? '[Đính kèm tệp / ảnh]' : '')}</span>
+      <span className="block text-xs">{msg.parentMessage.isRecalled ? 'Tin nhắn đã được thu hồi' : msg.parentMessage.body || (msg.parentMessage.attachmentKind === 'VIDEO' ? '[Video]' : msg.parentMessage.hasAttachments ? '[Đính kèm tệp / ảnh]' : '')}</span>
     </div>}
     {isRecalled ? <p>{recalledByGroupOwner ? 'Tin nhắn đã bị chủ nhóm thu hồi' : 'Tin nhắn đã được thu hồi'}</p> : <>{msg.body && <div className="whitespace-pre-wrap">{msg.body}</div>}
       {imageAttachments.length > 0 && <div className={cn("mt-2 grid gap-2", imageAttachments.length === 1 ? "grid-cols-1" : "grid-cols-2")}>{imageAttachments.map(att => <button type="button" key={att.id} className="min-w-0 overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Xem ảnh đính kèm" onClick={() => onImage(att.url)}>
         <img src={att.url} alt="Ảnh đính kèm" className="max-h-60 w-full object-cover" />
       </button>)}</div>}
+      {msg.attachments.filter(a => a.kind === 'VIDEO').map(att => <div key={att.id} className="mt-2 min-w-0"><PrivateVideo src={att.url} poster={att.posterUrl} /></div>)}
       {fileAttachments.map(att => <a key={att.id} href={att.url} download={att.originalName || `attachment-${att.mediaId}`} className="mt-2 flex min-h-11 items-center gap-3 rounded-lg border border-current/20 bg-card/10 p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <Paperclip aria-hidden="true" className="size-5 shrink-0" />
         <span className="min-w-0 flex-1">

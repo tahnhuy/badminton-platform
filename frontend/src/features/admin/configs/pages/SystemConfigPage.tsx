@@ -1,3 +1,4 @@
+import { VIDEO_POLICY_KEY } from '@/shared/hooks/use-video-policy';
 import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
 import { useQueryClient } from '@tanstack/react-query';
 import { FACILITY_IMAGE_POLICY_KEY } from '@/shared/hooks/use-facility-image-policy';
@@ -207,6 +208,7 @@ export const SystemConfigPage: React.FC = () => {
     try {
       for (const update of updates) {
         const updated = await adminConfigService.update(update.item.configKey, update.value);
+        if (updated.configKey.startsWith('MEDIA_VIDEO_')) void queryClient.invalidateQueries({ queryKey: VIDEO_POLICY_KEY });
         if (updated.configKey.startsWith('FACILITY_IMAGE_')) void queryClient.invalidateQueries({ queryKey: FACILITY_IMAGE_POLICY_KEY });
         setConfigs(current => current.map(config => (config.configKey === updated.configKey ? updated : config)));
       }

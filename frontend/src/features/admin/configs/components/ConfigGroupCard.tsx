@@ -49,7 +49,7 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
   const byKey = new Map(fields.map(item => [item.configKey, item]));
   const modeItem = group.kind === 'mode-number' ? byKey.get(group.keys[0]) : undefined;
   const firstItem = byKey.get(group.keys[0]);
-  const toggleItem = (group.kind === 'toggle-number' || group.kind === 'toggle-pair') && firstItem?.valueType === 'boolean' ? firstItem : undefined;
+  const toggleItem = (group.kind === 'toggle-number' || group.kind === 'toggle-pair' || group.kind === 'toggle-many') && firstItem?.valueType === 'boolean' ? firstItem : undefined;
   const numberItems = fields.filter(item => item.valueType === 'integer');
 
   const isVisible = (item: ConfigItem): boolean => {
@@ -57,7 +57,7 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
       const mode = drafts[group.keys[0]];
       return item.configKey !== group.keys[0] ? mode === 'LIMITED' : true;
     }
-    if (group.kind === 'toggle-number' || group.kind === 'toggle-pair') {
+    if (group.kind === 'toggle-number' || group.kind === 'toggle-pair' || group.kind === 'toggle-many') {
       const enabled = drafts[group.keys[0]];
       return item.configKey !== group.keys[0] ? enabled === 'true' : true;
     }
@@ -100,7 +100,7 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
       return [...numbers, ...updates.filter(update => update.item.valueType !== 'integer')];
     }
 
-    return updates;
+    return group.kind === 'toggle-many' ? [...updates.filter(u => u.item.valueType === 'integer'), ...updates.filter(u => u.item.valueType !== 'integer')] : updates;
   };
 
   const updateDraft = (key: string, value: string) => {
@@ -205,7 +205,7 @@ export const ConfigGroupCard: React.FC<ConfigGroupCardProps> = ({ group, items, 
           </>
         )}
 
-        {group.kind === 'toggle-number' && toggleItem && (
+        {(group.kind === 'toggle-number' || group.kind === 'toggle-many') && toggleItem && (
           <>
             {renderBoolean(toggleItem, false)}
             {numberItems.map(renderNumber)}

@@ -1,3 +1,5 @@
+import { postVideos } from '../../db/schema/social';
+import { mediaFiles } from '../../db/schema/media';
 import { and, asc, count, desc, eq, inArray, isNull, lte, notInArray, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../db';
 import { posts, postImages, postReactions, postComments, commentReactions } from '../../db/schema/social';
@@ -179,6 +181,20 @@ export class SocialRepository {
       .from(postImages)
       .where(and(inArray(postImages.postId, [...postIds]), isNull(postImages.detachedAt)))
       .orderBy(asc(postImages.postId), asc(postImages.position));
+  }
+
+  async findActiveVideos(postIds: readonly number[], tx: Executor = db): Promise<{ id: number; postId: number; mediaId: number; position: number; durationSeconds: number | null; width: number | null; height: number | null }[]> {
+    if (!postIds.length) return [];
+    return tx.select({ id: postVideos.id, postId: postVideos.postId, mediaId: postVideos.mediaId, position: postVideos.position,
+      durationSeconds: mediaFiles.durationSeconds, width: mediaFiles.width, height: mediaFiles.height })
+      .from(postVideos).innerJoin(mediaFiles, eq(mediaFiles.id, postVideos.mediaId))
+      .where(and(inArray(postVideos.postId, [...postIds]), isNull(postVideos.detachedAt)));
+  }
+  async insertVideos(postId: number, media: readonly { mediaId: number; position: number }[], tx: Executor) {
+    if (media.length) await tx.insert(postVideos).values(media.map(item => ({ ...item, postId })));
+  }
+  async detachVideos(ids: number[], now: Date, tx: Executor) {
+    if (ids.length) await tx.update(postVideos).set({ detachedAt: now }).where(inArray(postVideos.id, ids));
   }
 
   async insertImages(postId: number, mediaIds: readonly { mediaId: number; position: number }[], tx: Executor): Promise<void> {

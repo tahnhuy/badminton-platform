@@ -1,3 +1,4 @@
+import { VideoAttachments } from '@/components/common/VideoAttachments';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -71,6 +72,7 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
     if (count < 1 || count > 2147483647 || !Number.isFinite(chosen.totalAmount) || chosen.totalAmount < 0) return;
     form.setValue('fee', String(Math.floor(chosen.totalAmount / (count + 1))), { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
   }, [chosen, v.bookingId, v.count, v.model, form]);
+  const [videos, setVideos] = useState<File[]>([]);
   const [files, setFiles] = useState<File[]>([]); const [previews, setPreviews] = useState<string[]>([]);
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const pending = useRef(false);
   const request = useRef<{ signature: string; files: File[]; key: string } | null>(null);
@@ -79,6 +81,7 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
   const bind = (key: keyof Values) => ({ ...form.register(key), 'aria-invalid': !!form.formState.errors[key], 'aria-describedby': form.formState.errors[key] ? `${id}-${key}-error` : undefined, className: 'h-11' });
   const field = (key: keyof Values, title: string, options: { readOnly?: boolean; placeholder?: string; inputMode?: 'numeric'; type?: string } = {}) => <Field id={`${id}-${key}`} title={title} error={form.formState.errors[key]?.message}><Input id={`${id}-${key}`} {...bind(key)} {...options} /></Field>;
   const addFiles = (incoming: File[]) => {
+    if (videos.length) { setError('Bỏ video trước khi thêm ảnh.'); return; }
     if (files.length + incoming.length > 4) { setError('Mỗi bài có tối đa 4 ảnh.'); return; }
     if (incoming.some(f => !['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 5 * 1024 * 1024)) { setError('Chọn ảnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 5MB.'); return; }
     setFiles(current => [...current, ...incoming]); setError('');
@@ -101,9 +104,9 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
       precollect: value.model === 'ACTUAL' && value.precollect ? { court: value.courtCost, shuttle: value.shuttleCost, other: value.otherCost, count: Number(value.splitCount) } : null };
     const payload = { type: 'MATCH_FINDING' as const, title: value.title.trim(), body: value.body.trim(), publish, recruitment };
     const signature = JSON.stringify(payload);
-    if (!request.current || request.current.signature !== signature || files.some((f, i) => request.current!.files[i] !== f) || files.length !== request.current.files.length) request.current = { signature, files: [...files], key: crypto.randomUUID() };
+    if (!request.current || request.current.signature !== signature || [...files, ...videos].some((f, i) => request.current!.files[i] !== f) || files.length + videos.length !== request.current.files.length) request.current = { signature, files: [...files, ...videos], key: crypto.randomUUID() };
     pending.current = true; setBusy(true); setError('');
-    try { onSaved(await socialApi.create({ ...payload, clientRequestId: request.current.key }, files)); }
+    try { onSaved(await socialApi.create({ ...payload, clientRequestId: request.current.key }, files, videos)); }
     catch (e) { setError(socialError(e)); }
     finally { pending.current = false; setBusy(false); }
   })();
@@ -141,6 +144,7 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
           </Section>
           <Section number={4} title="Lời nhắn & hình ảnh">{field('title', 'Tên buổi chơi (tùy chọn)', { placeholder: 'Ví dụ: Giao lưu tối thứ sáu' })}<Field id={`${id}-body`} title="Lời nhắn (tùy chọn)"><Textarea id={`${id}-body`} rows={4} maxLength={2000} placeholder="Giới thiệu nhóm, cách liên hệ, lưu ý khi tham gia…" {...form.register('body')} onPaste={e => { const incoming = Array.from(e.clipboardData.files).filter(f => f.type.startsWith('image/')); if (incoming.length) { e.preventDefault(); addFiles(incoming); } }} /></Field>
           <label className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-lg border border-border px-4 text-sm font-semibold hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"><ImagePlus aria-hidden="true" className="size-4" />Thêm ảnh<input className="absolute inset-0 cursor-pointer opacity-0" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} /></label>
+          <VideoAttachments files={videos} blocked={!!files.length} onChange={next => { setVideos(next); setError(''); }} onError={setError} />
           <p className="text-xs text-muted-foreground">Tối đa 4 ảnh, mỗi ảnh 5MB.</p><div className="flex flex-wrap gap-2">{previews.map((url, i) => <div className="relative size-20" key={url}><img src={url} alt={`Ảnh buổi chơi ${i + 1}`} className="size-full rounded-lg object-cover" /><Button type="button" variant="outline" className="absolute right-0 top-0 size-7 rounded-full p-0" aria-label={`Bỏ ảnh ${i + 1}`} onClick={() => setFiles(current => current.filter((_, n) => n !== i))}><X aria-hidden="true" /></Button></div>)}</div></Section>
         </div>
         <aside className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-soft p-5 lg:sticky lg:top-0" aria-label="Xem trước lời hẹn"><p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Xem trước lời hẹn</p><Badge variant="success" className="self-start">Tuyển thêm {v.count || '…'} người</Badge><h3 className="text-lg font-bold wrap-anywhere">{v.title || 'Buổi chơi cùng bạn mới'}</h3><p className="flex gap-2 text-xs"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-primary" />{v.date || 'Chọn ngày'} · {v.start || '…'}–{v.end || '…'}{v.end && v.start && v.end <= v.start && v.end !== v.start ? ' (ngày kế tiếp)' : ''}</p><p className="flex gap-2 text-xs"><MapPin aria-hidden="true" className="size-4 shrink-0 text-primary" /><span className="min-w-0 wrap-anywhere">{(v.bookingId ? chosen?.facility.name : v.address.trim()) || area || 'Chọn khu vực chơi'}</span></p><p className="flex gap-2 text-xs"><Users aria-hidden="true" className="size-4 shrink-0 text-primary" />{skills.find(s => String(s.id) === v.min)?.name ?? 'Chọn trình độ'} – {skills.find(s => String(s.id) === v.max)?.name ?? '…'}</p>

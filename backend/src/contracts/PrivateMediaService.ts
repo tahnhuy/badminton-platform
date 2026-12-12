@@ -10,9 +10,15 @@ export interface UploadedImage {
   mimetype: string;
 }
 
+/** Validated/remuxed private tmp files, prepared before persistence transactions. */
+export interface PreparedVideo {
+  path: string; posterPath: string; sha256: string; sourceHash: string; byteSize: number;
+  durationSeconds: number; width: number; height: number;
+}
+
 export interface StoredMedia {
   id: number;
-  kind: 'IMAGE' | 'FILE';
+  kind: 'IMAGE' | 'FILE' | 'VIDEO';
   mimeType: string;
   byteSize: number;
   sha256: string;
@@ -21,11 +27,12 @@ export interface StoredMedia {
 export interface MediaRecord {
   id: number;
   ownerId: number;
-  kind: 'IMAGE' | 'FILE';
+  kind: 'IMAGE' | 'FILE' | 'VIDEO';
   mimeType: string;
   byteSize: number;
   storageKey: string;
   originalName: string | null;
+  posterStorageKey?: string | null;
   state: 'READY' | 'MISSING';
 }
 
@@ -87,6 +94,9 @@ export interface PrivateMediaService {
     tx: TransactionContext,
     options: StoreImagesOptions,
   ): Promise<StoredImageWithThumbnail[]>;
+
+  /** Copies prepared video/poster files atomically and registers both for rollback cleanup. */
+  storeVideos(videos: readonly PreparedVideo[], ownerId: number, tx: TransactionContext): Promise<StoredMedia[]>;
 
   /** Registers an owning-content resolver (post image, message attachment, report evidence). */
   registerResolver(name: string, resolver: MediaAccessResolver): void;

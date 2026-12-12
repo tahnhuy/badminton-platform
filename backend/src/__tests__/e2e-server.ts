@@ -22,7 +22,7 @@ import { testBlockPort } from './test-block-port';
 
 async function main() {
   const current = await pool.query('SELECT current_database() AS name');
-  if (current.rows[0].name !== 'badminton_test') throw new Error('E2E server requires badminton_test');
+  if (current.rows[0].name !== new URL(process.env.DATABASE_URL!).pathname.slice(1) || !/^badminton_test(?:_[a-z0-9_]+)?$/.test(current.rows[0].name)) throw new Error('E2E server requires an isolated badminton_test database');
   // TEST-ONLY BlockPort double until the Messaging MSG-08 provider is merged (never in index.ts).
   registerBlockPort(testBlockPort);
   await ensureTestDatabase();

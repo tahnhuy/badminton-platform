@@ -1,3 +1,6 @@
+import { AppError } from '../../errors/AppError';
+import { videoConfig } from '../../shared/config/video-config';
+import type { PreparedVideo } from '../../contracts/PrivateMediaService';
 import { db } from '../../db';
 import { posts } from '../../db/schema/social';
 import { TransactionRetryError, ValidationError } from '../../errors/AppError';
@@ -37,6 +40,7 @@ export interface PostCard {
   editedAt: Date | null;
   isEdited: boolean;
   createdAt: Date;
+  videos: { id: number; url: string; posterUrl: string; position: number; durationSeconds: number | null; width: number | null; height: number | null }[];
   images: { id: number; url: string; position: number }[];
   reactions: { counts: Record<string, number>; total: number; viewerReaction: string | null };
   commentCount: number;
@@ -79,9 +83,10 @@ export class SocialPostService {
     const resultCards = resultRows.length > 0
       ? await (tournamentResultCards()?.getCards(resultRows, reader as TransactionContext) ?? Promise.resolve(new Map<number, TournamentResultCard>()))
       : new Map<number, TournamentResultCard>();
-    const [authors, images, counts, mine, comments, recruitment] = await Promise.all([
+    const [authors, images, videos, counts, mine, comments, recruitment] = await Promise.all([
       socialRepository.findAuthors(authorIds, reader),
       socialRepository.findActiveImages(ids, reader),
+      socialRepository.findActiveVideos(ids, reader),
       socialRepository.reactionCounts(ids, reader),
       socialRepository.viewerReactions(ids, viewer.id, reader),
       socialRepository.commentCounts(ids, reader),
@@ -115,6 +120,7 @@ export class SocialPostService {
         images: images
           .filter((image: any) => image.postId === row.id)
           .map((image: any) => ({ id: image.mediaId, url: `/api/v1/media/${image.mediaId}`, position: image.position })),
+        videos: videos.filter(video => video.postId === row.id).map(video => ({ id: video.mediaId, url: `/api/v1/media/${video.mediaId}`, posterUrl: `/api/v1/media/${video.mediaId}/poster`, position: video.position, durationSeconds: video.durationSeconds, width: video.width, height: video.height })),
         reactions: { counts: reactionCounts, total, viewerReaction: mine.find((m: any) => m.postId === row.id)?.type ?? null },
         commentCount: Number(comments.find((c: any) => c.postId === row.id)?.n ?? 0),
         // Tiered by Matchmaking (§24.9); a NONE tier never reaches a card.
@@ -194,10 +200,11 @@ export class SocialPostService {
 
   // ------------------------------------------------------------- create
 
-  async create(viewer: SocialViewer, payload: CreatePostPayload, files: readonly UploadedImage[]): Promise<{ replay: boolean; post: PostCard }> {
+  async create(viewer: SocialViewer, payload: CreatePostPayload, files: readonly UploadedImage[], videos: readonly PreparedVideo[] = []): Promise<{ replay: boolean; post: PostCard }> {
+    if (files.length && videos.length) throw new AppError('MEDIA_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video.');
     if (payload.type === 'MATCH_FINDING') {
-      validateBackground(payload.type, payload.background ?? null, null, files.length);
-      return this.createMatchFinding(viewer, payload, files);
+      validateBackground(payload.type, payload.background ?? null, null, files.length + videos.length);
+      return this.createMatchFinding(viewer, payload, files, videos);
     }
     for (const field of ['title', 'publish', 'recruitment'] as const) {
       if (payload[field] !== undefined && payload[field] !== null) {
@@ -208,10 +215,11 @@ export class SocialPostService {
     const body = trimOrNull(payload.body);
     if (body && charLength(body) > POST_BODY_MAX) throw contentTooLong(POST_BODY_MAX);
     if (files.length > MAX_IMAGES) throw imageLimit();
-    if (!body && files.length === 0) throw contentEmpty();
+    if (!body && files.length + videos.length === 0) throw contentEmpty();
     const background = payload.background ?? null;
-    validateBackground(payload.type, background, body, files.length);
-    const creationHash = freeCreationHash(body, files.map(file => sha256Hex(file.buffer)), background);
+    validateBackground(payload.type, background, body, files.length + videos.length);
+    if (files.length && videos.length) throw new AppError('MEDIA_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video.');
+    const creationHash = videos.length ? canonicalHash({ type: 'FREE', body, background, videos: videos.map(v => v.sourceHash) }) : freeCreationHash(body, files.map(file => sha256Hex(file.buffer)), background);
     const config = await socialConfig.get();
 
     const outcome = await privateMediaService.transaction(async tx => {
@@ -230,10 +238,12 @@ export class SocialPostService {
         throw rateLimited(quota.secondsToReset, `Bạn đã đăng tối đa ${config.freePostsPerDay} bài trong hôm nay`);
       }
       const stored = await privateMediaService.storeImages(files, viewer.id, tx, IMAGE_CODE);
+      const storedVideos = await privateMediaService.storeVideos(videos, viewer.id, tx);
       const postId = await socialRepository.insertPost({
         authorId: viewer.id, type: 'FREE', body, background, clientRequestId: payload.clientRequestId, creationHash,
       }, tx);
       await socialRepository.insertImages(postId, stored.map((media, index) => ({ mediaId: media.id, position: index + 1 })), tx);
+      await socialRepository.insertVideos(postId, storedVideos.map((media, index) => ({ mediaId: media.id, position: index + 1 })), tx);
       return { replay: false, postId };
     });
     return { replay: outcome.replay, post: await this.getPost(viewer, outcome.postId) };
@@ -245,7 +255,7 @@ export class SocialPostService {
    * Post, images and recruitment commit together or not at all; media files are removed on
    * rollback by PrivateMediaService.transaction.
    */
-  private async createMatchFinding(viewer: SocialViewer, payload: CreatePostPayload, files: readonly UploadedImage[]): Promise<{ replay: boolean; post: PostCard }> {
+  private async createMatchFinding(viewer: SocialViewer, payload: CreatePostPayload, files: readonly UploadedImage[], videos: readonly PreparedVideo[] = []): Promise<{ replay: boolean; post: PostCard }> {
     // Gates (§24.10): Social off → SOCIAL_DISABLED here; Matchmaking off → MATCHMAKING_DISABLED
     // from RecruitmentPort.createForPost (replays are resolved before it).
     await assertSocialEnabled();
@@ -262,7 +272,7 @@ export class SocialPostService {
     // Shared validation; time-independent so an identical retry hashes identically later.
     const normalized = await recruitmentPort.validateDraft(viewer.id, draft, undefined, { checkLeadTime: false });
     const creationHash = canonicalHash({
-      v: 1, type: 'MATCH_FINDING', title, body, publish, recruitment: normalized, images: files.map(file => sha256Hex(file.buffer)),
+      v: 1, type: 'MATCH_FINDING', title, body, publish, recruitment: normalized, images: files.map(file => sha256Hex(file.buffer)), ...(videos.length ? { videos: videos.map(v => v.sourceHash) } : {}),
     });
 
     const outcome = await privateMediaService.transaction(async tx => {
@@ -278,6 +288,7 @@ export class SocialPostService {
       }
       if (!normalized.modern) throw new ValidationError('Biểu mẫu tìm người chơi đã thay đổi, vui lòng tải lại trang', [{ field: 'recruitment.modelVersion', code: 'unsupported_version' }]);
       const stored = await privateMediaService.storeImages(files, viewer.id, tx, IMAGE_CODE);
+      const storedVideos = await privateMediaService.storeVideos(videos, viewer.id, tx);
       const postId = await socialRepository.insertMatchFindingPost({
         authorId: viewer.id, title, body, clientRequestId: payload.clientRequestId, creationHash,
       }, tx);
@@ -285,6 +296,7 @@ export class SocialPostService {
       // run here; any failure rolls back post, images and media.
       await recruitmentPort.createForPost({ postId, hostId: viewer.id, draft, publish }, tx);
       await socialRepository.insertImages(postId, stored.map((media, index) => ({ mediaId: media.id, position: index + 1 })), tx);
+      await socialRepository.insertVideos(postId, storedVideos.map((media, index) => ({ mediaId: media.id, position: index + 1 })), tx);
       return { replay: false, postId };
     });
     return { replay: outcome.replay, post: await this.getPost(viewer, outcome.postId) };
@@ -292,7 +304,7 @@ export class SocialPostService {
 
   // --------------------------------------------------------------- edit
 
-  async edit(viewer: SocialViewer, postId: number, payload: EditPostPayload, files: readonly UploadedImage[]): Promise<PostCard> {
+  async edit(viewer: SocialViewer, postId: number, payload: EditPostPayload, files: readonly UploadedImage[], videos: readonly PreparedVideo[] = []): Promise<PostCard> {
     await assertSocialEnabled();
     await privateMediaService.transaction(async tx => {
       // users(10) → posts(100) (§24.7.3). New media_files rows reference the editor's USERS
@@ -308,7 +320,7 @@ export class SocialPostService {
       const body = payload.body === undefined ? post!.body : trimOrNull(payload.body);
       if (body && charLength(body) > POST_BODY_MAX) throw contentTooLong(POST_BODY_MAX);
       // A tournament result post edits only its text; the card comes from the tournament (§4.3b).
-      if (post!.type === 'TOURNAMENT_RESULT' && (files.length > 0 || (payload.keepImageIds?.length ?? 0) > 0 || payload.background)) {
+      if (post!.type === 'TOURNAMENT_RESULT' && (files.length > 0 || videos.length > 0 || (payload.keepVideoIds?.length ?? 0) > 0 || (payload.keepImageIds?.length ?? 0) > 0 || payload.background)) {
         throw new ValidationError('Bài kết quả giải chỉ sửa được nội dung', [{ field: 'body', code: 'invalid_value' }]);
       }
 
@@ -319,19 +331,35 @@ export class SocialPostService {
         throw new ValidationError('Ảnh giữ lại không thuộc bài viết', [{ field: 'keepImageIds', code: 'invalid_value' }]);
       }
       if (keep.length + files.length > MAX_IMAGES) throw imageLimit();
+      const currentVideos = await socialRepository.findActiveVideos([postId], tx);
+      const videoIds = currentVideos.map(v => v.mediaId);
+      const keepVideos = payload.keepVideoIds ?? videoIds;
+      if (new Set(keepVideos).size !== keepVideos.length || keepVideos.some(id => !videoIds.includes(id))) {
+        throw new ValidationError('Video giữ lại không thuộc bài viết', [{ field: 'keepVideoIds', code: 'invalid_value' }]);
+      }
+      if ((keep.length + files.length) && (keepVideos.length + videos.length)) throw new AppError('MEDIA_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video.');
+      // Existing videos can be retained even when uploads are disabled or limits lowered.
+      if (videos.length) await videoConfig.assertAllowed(keepVideos.length + videos.length);
+
       const background = payload.background === undefined ? post!.background ?? null : payload.background;
-      validateBackground(post!.type, background, body, keep.length + files.length);
-      if (post!.type === 'FREE' && !body && keep.length + files.length === 0) throw contentEmpty();
+      validateBackground(post!.type, background, body, keep.length + files.length + keepVideos.length + videos.length);
+      if (post!.type === 'FREE' && !body && keep.length + files.length + keepVideos.length + videos.length === 0) throw contentEmpty();
 
       const stored = await privateMediaService.storeImages(files, viewer.id, tx, IMAGE_CODE);
+      const storedVideos = await privateMediaService.storeVideos(videos, viewer.id, tx);
+      const desiredVideos = [...keepVideos, ...storedVideos.map(v => v.id)].map((mediaId, index) => ({ mediaId, position: index + 1 }));
+      const detachVideos = currentVideos.filter(v => !desiredVideos.some(d => d.mediaId === v.mediaId && d.position === v.position));
+      const insertVideos = desiredVideos.filter(d => !currentVideos.some(v => v.mediaId === d.mediaId && v.position === d.position));
       const desired = [...keep, ...stored.map(media => media.id)].map((mediaId, index) => ({ mediaId, position: index + 1 }));
       // Rows removed or moved are detached (media kept, §13.2); moved/new rows are inserted
       // after the detach so the active-position unique index never conflicts.
       const detach = current.filter((row: any) => !desired.some(d => d.mediaId === row.mediaId && d.position === row.position));
       const insert = desired.filter(d => !current.some((row: any) => row.mediaId === d.mediaId && row.position === d.position));
-      const changed = background !== (post!.background ?? null) || body !== post!.body || title !== post!.title || detach.length > 0 || insert.length > 0;
+      const changed = background !== (post!.background ?? null) || body !== post!.body || title !== post!.title || detach.length > 0 || insert.length > 0 || detachVideos.length > 0 || insertVideos.length > 0;
       if (!changed) return;
       const now = new Date();
+      await socialRepository.detachVideos(detachVideos.map(v => v.id), now, tx);
+      await socialRepository.insertVideos(postId, insertVideos, tx);
       await socialRepository.detachImages(detach.map((row: any) => row.id), now, tx);
       await socialRepository.insertImages(postId, insert, tx);
       // published_at never changes on edit (feed position is kept).

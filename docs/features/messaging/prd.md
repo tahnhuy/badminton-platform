@@ -323,3 +323,7 @@ No open business question. Final technical decisions approved on 2026-10-31 are 
 ## Output Rules
 
 This PRD contains no database schema, API contract, framework, library or file-structure decision.
+
+## Bổ sung video — người dùng cho triển khai 12/12/2026
+
+Một tin nhắn gồm văn bản tùy chọn và một nhóm đính kèm: tối đa 4 ảnh, hoặc 1 tài liệu theo quy tắc cũ, hoặc video theo policy chung. Mặc định video 100 MiB/tệp, 2 tệp/tin, 5 phút/tệp, MP4 H.264/AAC hoặc không audio. Admin chỉnh cả ba giới hạn và công tắc chung tại Cấu hình hệ thống → Cộng đồng, áp dụng cả Social/đăng kèo. Tắt không chặn xem video cũ. Tin video hỗ trợ gửi lại chống trùng, trích dẫn, thu hồi và quyền membership như ảnh; phát do người dùng bấm, không gọi video/livestream.

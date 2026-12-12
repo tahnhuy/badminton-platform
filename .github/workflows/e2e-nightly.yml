@@ -90,6 +90,9 @@ jobs:
           });
           '
 
+      - name: Install video runtime
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
       - name: Install Chrome for Playwright
         working-directory: frontend
         run: npx playwright install --with-deps chrome

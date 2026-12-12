@@ -22,7 +22,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
   const room = /^\/messages\/[^/]+\/?$/.test(pathname);
   const viewportRef = useMessagingViewport(messaging);
   return <NotificationsProvider>
-    <div ref={viewportRef} className={cn('flex min-h-svh flex-col bg-background pb-[calc(4rem+env(safe-area-inset-bottom))] font-sans text-foreground lg:pb-0', messaging && 'h-[var(--messaging-viewport-height,100dvh)] min-h-0 overflow-hidden', room && 'max-[640px]:pb-[env(safe-area-inset-bottom)]')}>
+    <div ref={viewportRef} className={cn('flex min-h-svh flex-col bg-background pb-[calc(4rem+env(safe-area-inset-bottom))] font-sans text-foreground lg:pb-0', messaging && 'fixed inset-x-0 top-[var(--messaging-viewport-top,0px)] h-[var(--messaging-viewport-height,100dvh)] min-h-0 overflow-hidden', room && 'max-[640px]:pb-[env(safe-area-inset-bottom)]')}>
       <SkipLink />
       <PlayerHeader unreadMessages={unreadMessages} activeTab={activeTab} />
       <main id="main-content" tabIndex={-1} className={cn("flex flex-1 flex-col outline-none", messaging && 'min-h-0 overflow-hidden [&>div]:min-h-0')}>{children ?? <RouteTransition transitionKey={messaging ? '/messages' : pathname}><Outlet context={{ setPostNavigation } satisfies PlayerOutletContext} /></RouteTransition>}</main>

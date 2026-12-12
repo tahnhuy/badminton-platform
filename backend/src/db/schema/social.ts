@@ -64,6 +64,18 @@ export const postImages = pgTable('post_images', {
     .where(sql`${t.detachedAt} IS NULL`),
 }));
 
+// Videos keep separate links so historical post_images retain their IMAGE-only invariant.
+export const postVideos = pgTable('post_videos', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity(),
+  postId: bigint('post_id', { mode: 'number' }).notNull().references(() => posts.id),
+  mediaId: bigint('media_id', { mode: 'number' }).notNull().references(() => mediaFiles.id),
+  position: smallint('position').notNull(),
+  detachedAt: timestamp('detached_at', { withTimezone: true }),
+}, t => ({
+  position: check('chk_post_videos_position', sql`${t.position} BETWEEN 1 AND 4`),
+  activePosition: uniqueIndex('uq_post_videos_active_position').on(t.postId, t.position).where(sql`${t.detachedAt} IS NULL`),
+}));
+
 export const postReactions = pgTable('post_reactions', {
   postId: bigint('post_id', { mode: 'number' }).notNull().references(() => posts.id),
   userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id),

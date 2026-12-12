@@ -1,6 +1,9 @@
 {
   "$comment": "DS01 (2026-11-18): files rebuilt on the design system. Each batch adds its files here; scripts/check-ui.mjs enforces the rules on them. Exceptions need a reason.",
   "migrated": [
+    "src/components/common/PrivateVideo.tsx",
+    "src/components/common/VideoAttachments.tsx",
+    "src/shared/hooks/use-video-policy.ts",
     "src/components/common/facility-image-policy-notice.tsx",
     "src/components/common/image-slide.tsx",
     "src/app/providers.tsx",

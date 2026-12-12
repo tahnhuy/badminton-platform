@@ -2611,3 +2611,9 @@ Làm rõ dấu `precollect_consent_at`: ghi nhận quyền tự thu ví trước
 ### Ngừng quyền tự thu phí tìm người chơi — 12/12/2026
 
 Theo yêu cầu người dùng tại Matchmaking PRD §16.19 / Tech Design §25.22: giữ cột precollect_consent_at để bảo toàn lịch sử nhưng ngừng ghi quyền mới và không đọc dấu này làm quyền trừ ví. quoted_amount chỉ là báo giá người chơi đã xem. Không đổi bảng, cột, constraint hoặc migration. Chốt không tạo CHARGE; worker hủy CHARGE đang chờ và chỉ tiếp tục hoàn ví. CHARGE mới qua API payments phải do chính người phải trả xác nhận, có client_request_id/phiên bản/số tiền hiện hành; receipts do chủ xác nhận thu ngoài. Quy tắc này thay ý nghĩa quyền tự thu tại các đoạn lịch sử về cột xác nhận thu trước bên trên; không backfill hoặc xóa lịch sử.
+
+## Bổ sung private video — ủy quyền triển khai 12/12/2026
+
+Migration `0057_private_video_media` mở `media_files.kind` thành IMAGE|FILE|VIDEO; thêm các cột nullable `duration_seconds`, `width`, `height` (integer) và `poster_storage_key` (varchar). Với VIDEO mới, service ghi duration/width/height dương, poster JPEG và MIME video/mp4; ảnh/tài liệu cũ giữ NULL. Poster là tệp private thuộc cùng media, không có media row riêng, dùng quyền của media cha; GC coi cả storage_key và poster_storage_key có row là đang được tham chiếu.
+
+Bảng `post_videos`: id bigint identity PK, post_id → posts.id, media_id → media_files.id, position smallint 1–4, detached_at timestamptz nullable; unique (post_id, position) khi chưa detached. Service chỉ gắn VIDEO, không trộn ảnh/video và kiểm tra giữ media thuộc bài. `post_images` chỉ chứa IMAGE, không rename/backfill ảnh cũ; message_attachments giữ cấu trúc/vị trí 1–4, tham chiếu VIDEO qua media_files. Xóa/bỏ liên kết không xóa tệp evidence. Thay đổi schema/tài liệu dùng chung cần teammate review qua PR trước merge.
