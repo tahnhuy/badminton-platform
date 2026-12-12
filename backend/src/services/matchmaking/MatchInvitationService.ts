@@ -88,6 +88,7 @@ export class MatchInvitationService {
       items: candidates.items.map((row: any) => ({
         playerId: row.playerId,
         displayName: row.displayName,
+        avatarUrl: row.avatarUrl ?? null,
         skill: toSkill(row),
         skillMismatch: row.skillRank < minRank || row.skillRank > maxRank,
       })),

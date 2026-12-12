@@ -279,7 +279,7 @@ function RecruitmentPeople({
         </Tabs.List>
         <Tabs.Content value="members" className="min-w-0 p-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:p-6">
           {detail.members && <div><ul className="flex flex-col">{detail.members.map(member => <li key={member.playerId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border py-2 last:border-b-0">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3"><PlayerProfileButton playerId={member.playerId} displayName={member.displayName} showAvatar /><small className="text-xs text-muted-foreground">{member.isOwner ? 'Chủ kèo' : member.skill?.name ?? 'Thành viên'}</small></div>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3"><PlayerProfileButton playerId={member.playerId} displayName={member.displayName} avatarUrl={member.avatarUrl} showAvatar /><small className="text-xs text-muted-foreground">{member.isOwner ? 'Chủ kèo' : member.skill?.name ?? 'Thành viên'}</small></div>
             {detail.access === 'HOST' && active && !member.isOwner && <Button type="button" variant="danger-soft" className="h-11" disabled={busy} onClick={() => { setError(''); setRemoving({ playerId: member.playerId, displayName: member.displayName ?? 'Người chơi' }); }}>Loại khỏi kèo</Button>}
           </li>)}</ul></div>}
           {!detail.members?.length && <p className="text-sm text-muted-foreground">Chưa có người chơi được xác nhận.</p>}

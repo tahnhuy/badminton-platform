@@ -725,3 +725,7 @@ Lệnh thu ví cũ còn chờ bị ngừng xử lý, không được chạy ti�
 ### 16.21. Phí cố định do chủ tự nhập — người dùng yêu cầu 12/12/2026
 
 Bỏ tự điền và gợi ý phí từ tiền đặt sân hoặc số người cần tuyển thêm. Mức phí chung chỉ do người dùng nhập; chọn/đổi/bỏ liên kết sân, đổi số tuyển hoặc chuyển qua lại cách tính phí không ghi đè giá đã nhập. Ô phí ban đầu trống; chọn phí cố định vẫn phải nhập số tiền hợp lệ trước khi đăng, cho phép 0 khi miễn phí. Tiền sân đã thanh toán vẫn hiển thị riêng; chia thực tế và thanh toán chủ động giữ nguyên. Số tuyển thêm không được suy thành tổng số người chia tiền.
+
+### 16.22. Ảnh đại diện nhất quán — lỗi người dùng báo 12/12/2026
+
+Cùng một người dùng cùng ảnh hồ sơ ở chủ bài, danh sách người chơi và tìm người mời. Chỉ dùng chữ viết tắt khi chưa có ảnh hoặc ảnh không tải được; không luôn thay ảnh thật bằng chữ mặc định ở danh sách. Giữ các tầng quyền xem danh sách và hồ sơ hiện có.

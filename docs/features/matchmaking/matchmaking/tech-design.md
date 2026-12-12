@@ -1945,3 +1945,9 @@ Frontend dùng Thu qua ví (người chơi tự thanh toán), thông báo chốt
 ### 25.24. Video cho bài tìm người — 12/12/2026
 
 Dùng multipart/videos và post_videos của Social, giữ payload recruitment và giao dịch tạo bài/kèo hiện có; video chuẩn bị trước transaction, file final được thu hồi nếu tạo kèo rollback. Form RecruitmentComposer dùng bộ chọn/policy video chung, retry giữ request key khi payload/tệp không đổi. ModernRecruitmentCard/MatchPostCard hiển thị video ở chi tiết; DiscoveryThumbnail lấy poster đầu và nhãn Video, không autoplay. Không thay đổi nghiệp vụ lịch, phí hoặc quyền sửa.
+
+### 25.25. Ảnh đại diện thống nhất trong buổi chơi — sửa lỗi 12/12/2026
+
+GET chi tiết yêu cầu trả thêm members[].avatarUrl nullable ở các tầng FULL/PUBLIC đã cho xem danh sách; tầng INVITEE không công khai vẫn không có danh sách. GET candidates của chủ trả avatarUrl nullable. Lấy cùng player_profiles.avatar_url trong truy vấn đang có; không thêm truy vấn từng người, không thay quyền hoặc roster. Các trường JSON là bổ sung tương thích ngược, không thêm schema.
+
+Chủ bài Social, danh sách người chơi và kết quả tìm người mời dùng chung PersonAvatar: URL hồ sơ hiện hành, ảnh tròn/cắt vừa; thiếu ảnh hoặc tải lỗi dùng chữ đầu tên. Đổi URL sẽ tạo trạng thái tải ảnh mới. PlayerProfileButton nhận avatarUrl tùy chọn, giữ cách mở hồ sơ và các consumer chưa truyền ảnh. Truyền URL ở cả quản lý buổi mới và danh sách legacy, không sửa luồng mời/nhận/thu tiền.

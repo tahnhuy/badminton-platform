@@ -874,3 +874,39 @@ test('invite waits for the pending request and allows retry after failure', asyn
   await expect(dialog.getByRole('button', { name: 'Đã gửi lời mời', exact: true })).toBeDisabled();
   expect(calls).toBe(2);
 });
+
+for (const width of [390, 1280]) test(`profile avatars ${width}: author, members and invitation candidates use the real photo with a consistent fallback`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const hostAvatar = '/avatar-test-host.png'; const guestAvatar = '/avatar-test-guest.png'; const candidateAvatar = '/avatar-test-candidate.png';
+  const profileReads: string[] = [];
+  page.on('request', request => { if (/\/api\/v1\/players\/\d+$/.test(new URL(request.url()).pathname)) profileReads.push(request.url()); });
+  await page.route('**/avatar-test-*.png', route => route.request().url().includes('broken') ? route.fulfill({ status: 404 }) : route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="green"/></svg>' }));
+  const detail = reviewDetail({ access: 'HOST', occupiedCount: 3, recruitmentCount: 4,
+    members: [
+      { playerId: 1, displayName: 'Nguyễn Văn Nam', avatarUrl: hostAvatar, isOwner: true },
+      { playerId: 2, displayName: 'Trần Thị Lan', avatarUrl: guestAvatar, isOwner: false },
+      { playerId: 3, displayName: 'Lê Thị Hằng', avatarUrl: '/avatar-test-broken.png', isOwner: false },
+      { playerId: 4, displayName: 'Phạm Văn Minh', avatarUrl: null, isOwner: false },
+    ], actions: { canInvite: true, canViewFees: false } });
+  await mockReview(page, detail, () => {});
+  await page.route('**/api/v1/posts/10', route => route.fulfill({ json: { data: {
+    id: 10, type: 'MATCH_FINDING', title: 'Buổi chơi có ảnh đại diện', body: null,
+    author: { id: 1, displayName: 'Nguyễn Văn Nam', avatarUrl: hostAvatar, skillLevel: skills[0] }, isAuthor: true,
+    publishedAt: '2026-12-12T01:00:00Z', createdAt: '2026-12-12T01:00:00Z', editedAt: null, isEdited: false,
+    images: [], videos: [], reactions: { counts: {}, total: 0, viewerReaction: null }, commentCount: 0,
+    recruitment: { ...detail, access: 'FULL', requestId: 20, postId: 10, hostId: 1, viewerRelation: 'HOST', skillRange: { min: skills[0], max: skills[1] } },
+  } } }));
+  await page.route('**/api/v1/matchmaking-requests/20/candidates?**', route => route.fulfill({ json: { data: [{ playerId: 5, displayName: 'Đặng Hải Yến', avatarUrl: candidateAvatar, skill: null, skillMismatch: false }], meta: { page: 1, limit: 9, total: 1, totalPages: 1 } } }));
+  await page.goto('/posts/10');
+  const samePhoto = page.locator(`img[src="${hostAvatar}"]`); await expect(samePhoto).toHaveCount(2);
+  for (const photo of await samePhoto.all()) await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Xem hồ sơ Trần Thị Lan', exact: true }).locator('img')).toHaveAttribute('src', guestAvatar);
+  for (const [name, initial] of [['Lê Thị Hằng', 'H'], ['Phạm Văn Minh', 'M']]) {
+    const button = page.getByRole('button', { name: `Xem hồ sơ ${name}`, exact: true });
+    await expect(button.locator('img')).toHaveCount(0); await expect(button.locator('span[aria-hidden="true"]')).toHaveText(initial);
+  }
+  await page.getByRole('button', { name: 'Mời bạn chơi', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Mời thêm bạn chơi' });
+  await expect(dialog.getByRole('button', { name: 'Xem hồ sơ Đặng Hải Yến', exact: true }).locator('img')).toHaveAttribute('src', candidateAvatar);
+  expect(profileReads).toHaveLength(0);
+});

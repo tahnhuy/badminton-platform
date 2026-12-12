@@ -14,6 +14,8 @@
 
 ## 1. Trạng thái hiện tại
 
+**Sửa lỗi riêng 12/12/2026 — ảnh đại diện buổi chơi: DONE.** 23 ca backend, 22 ca trình duyệt liên quan, ảnh thật local 390/1280px và build/lint/check:ui 377 tệp đạt. Đồng bộ URL hồ sơ trong dữ liệu danh sách/candidates và cách hiển thị với tác giả bài; không thay quyền/hành động. Theo [kế hoạch 23 §38](../../../plans/23_thiet-ke-lai-tim-keo.md#38-đồng-bộ-ảnh-đại-diện--12122026), PRD §16.22 và Tech Design §25.25; chỉ local, chưa push.
+
 **Sửa nghiệp vụ form theo yêu cầu riêng 12/12/2026 — phí tự nhập: DONE.** 8 ca trình duyệt, giao diện local thật 390/1280px và build/lint/check:ui 376 tệp đạt. Bỏ tự điền/gợi ý phí theo tiền sân hoặc số tuyển; không thuộc ủy quyền UI-only cũ. Giữ các luồng còn lại; phạm vi và kiểm chứng ở [kế hoạch 23 §37](../../../plans/23_thiet-ke-lai-tim-keo.md#37-bỏ-tự-điền-mức-phí-từ-sân--12122026). Chỉ local, chưa push.
 
 **Đợt nghiệp vụ riêng 12/12/2026 — người chơi chủ động trả phí: DONE.** 60 ca backend, 111 ca trình duyệt (gồm 2 ca API thật trên DB tách biệt), build/lint/check:ui 371 tệp đạt. Người dùng đã yêu cầu sửa cơ chế, không thuộc ủy quyền UI-only lịch sử. Bỏ tự thu ở close/worker và đường trừ ví nhóm cũ; đổi lời hướng dẫn, thông báo và nhãn Chờ thanh toán; giữ xác nhận trả ví có số tiền. Xóa callback/client/types cũ không còn consumer, không thêm CSS/thư viện/schema. Phạm vi, kiểm chứng và bàn giao tại [kế hoạch 23 §36](../../../plans/23_thiet-ke-lai-tim-keo.md#36-chốt-danh-sách-tách-khỏi-thanh-toán--12122026) và [review luồng](../../../plans/23_review-luong-tuyen-nguoi-choi.md). Không thay trạng thái các đợt UI cũ; chỉ local, chưa push.

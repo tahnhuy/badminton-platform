@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Person } from '../types';
 import { PlayerProfileButton } from '../../player/profile/PlayerProfileButton';
-import { AuthorizedImage } from '../../../components/common/AuthorizedImage';
+import { PersonAvatar as SharedPersonAvatar } from '@/components/common/person-avatar';
 import { cn } from '@/shared/utils/cn';
-import { nameInitial } from '@/shared/utils/name-initial';
 
 /** Child `small`/`strong` styling is kept here because unmigrated Social/Matchmaking consumers still pass plain markup. */
 export function Notice({ children, error = false, warning = false }: { children: ReactNode; error?: boolean; warning?: boolean }) {
@@ -14,7 +13,7 @@ export function Notice({ children, error = false, warning = false }: { children:
 }
 /** Round avatar of a person (photo or initials); size through `className` (default 40px). */
 export function PersonAvatar({ person, className }: { person: Person; className?: string }) {
-  return <span className={cn('flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-semibold text-primary-foreground [&_img]:size-full [&_img]:object-cover', className)}>{person.avatarUrl ? <AuthorizedImage key={person.avatarUrl} src={person.avatarUrl} alt="" /> : nameInitial(person.displayName)}</span>;
+  return <SharedPersonAvatar avatarUrl={person.avatarUrl} displayName={person.displayName} className={className} />;
 }
 export function AuthorRow({ person, subtitle, children }: { person: Person; subtitle?: string; children?: ReactNode }) {
   return <div className="flex min-w-0 items-center gap-3">
