@@ -113,6 +113,7 @@
     "src/shared/hooks/use-return-focus.ts",
     "src/features/matchmaking/pages/MatchmakingPage.tsx",
     "src/features/matchmaking/pages/MatchmakingActivityPage.tsx",
+    "src/features/matchmaking/components/ActivityFilterToolbar.tsx",
     "src/features/matchmaking/components/MatchDiscoveryFilters.tsx",
     "src/features/matchmaking/components/MatchDiscoveryCard.tsx",
     "src/features/matchmaking/components/DiscoveryHero.tsx",

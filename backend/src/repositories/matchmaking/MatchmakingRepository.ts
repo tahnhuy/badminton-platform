@@ -67,6 +67,9 @@ export interface CandidateFilter {
 }
 
 export interface RequestListFilter {
+  dateFrom?: string;
+  dateTo?: string;
+  sort?: 'default' | 'play_asc' | 'play_desc' | 'created_desc' | 'created_asc';
   group?: 'action_required' | 'recruiting' | 'upcoming' | 'history';
   status?: string;
   /** Narrows the legacy "host or accepted member" scope to one role, server-side. */
@@ -289,6 +292,16 @@ export class MatchmakingRepository {
       conditions.push(sql`${effectiveRequestStatusSql()} = ${filter.status}`);
     }
 
+    if (filter.dateFrom) conditions.push(sql`(${matchmakingRequests.startAt} AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= ${filter.dateFrom}::date`);
+    if (filter.dateTo) conditions.push(sql`(${matchmakingRequests.startAt} AT TIME ZONE 'Asia/Ho_Chi_Minh')::date <= ${filter.dateTo}::date`);
+    const ordering = filter.sort === 'play_asc' ? [sql`${matchmakingRequests.startAt} ASC NULLS LAST`, asc(matchmakingRequests.id)]
+      : filter.sort === 'play_desc' ? [sql`${matchmakingRequests.startAt} DESC NULLS LAST`, desc(matchmakingRequests.id)]
+      : filter.sort === 'created_asc' ? [asc(matchmakingRequests.createdAt), asc(matchmakingRequests.id)]
+      : filter.sort === 'created_desc' ? [desc(matchmakingRequests.createdAt), desc(matchmakingRequests.id)]
+      : filter.group === 'upcoming' || filter.group === 'recruiting' ? [asc(matchmakingRequests.startAt), asc(matchmakingRequests.id)]
+      : filter.group === 'history' ? [sql`${matchmakingRequests.startAt} DESC NULLS LAST`, desc(matchmakingRequests.id)]
+      : [desc(matchmakingRequests.createdAt), desc(matchmakingRequests.id)];
+
     const [countRow] = await db
       .select({ total: count() })
       .from(matchmakingRequests)
@@ -302,7 +315,7 @@ export class MatchmakingRepository {
       .from(matchmakingRequests)
       .leftJoin(requestHost, eq(matchmakingRequests.playerId, requestHost.userId))
       .where(and(...conditions))
-      .orderBy(...(filter.group === 'upcoming' || filter.group === 'recruiting' ? [asc(matchmakingRequests.startAt), asc(matchmakingRequests.id)] : filter.group === 'history' ? [sql`${matchmakingRequests.startAt} DESC NULLS LAST`, desc(matchmakingRequests.id)] : [desc(matchmakingRequests.createdAt), desc(matchmakingRequests.id)]))
+      .orderBy(...ordering)
       .limit(filter.limit)
       .offset((filter.page - 1) * filter.limit);
 

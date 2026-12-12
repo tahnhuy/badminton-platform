@@ -55,13 +55,16 @@ export const createMatchmakingRequestBodySchema = z.object({
 });
 
 export const listRequestsQuerySchema = z.object({
+  dateFrom: z.string().refine(isRealCalendarDate, 'Ngày không hợp lệ').optional(),
+  dateTo: z.string().refine(isRealCalendarDate, 'Ngày không hợp lệ').optional(),
+  sort: z.enum(['default', 'play_asc', 'play_desc', 'created_desc', 'created_asc']).default('default'),
   group: z.enum(['action_required', 'recruiting', 'upcoming', 'history']).optional(),
   status: z.enum(['OPEN', 'MATCHED', 'CANCELLED', 'EXPIRED']).optional(),
   /** host = own recruitments; member = accepted memberships; omitted = both (legacy). */
   role: z.enum(['host', 'member']).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
-});
+}).refine(value => !value.dateFrom || !value.dateTo || value.dateFrom <= value.dateTo, { path: ['dateTo'], message: 'Ngày kết thúc phải từ ngày bắt đầu trở đi' });
 
 export const candidatesQuerySchema = z.object({
   search: z.string().trim().min(1).optional(),

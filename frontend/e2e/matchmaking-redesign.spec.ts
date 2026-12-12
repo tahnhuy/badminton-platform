@@ -55,7 +55,7 @@ for (const width of [390, 1280]) test(`new composer ${width}: Vietnamese, no cap
 
 for (const width of [390, 1280]) test(`venue form ${width}: manual location, direct booking choice and unlink preserve the draft`, async ({ page }) => {
   const writes: any[] = []; let reads = 0;
-  const booking = { id: 90, bookingDate: '2030-12-14', startTime: '07:00:00', endTime: '09:00:00', court: { name: 'Sân số 2' }, facility: { name: 'Sân đã đặt', address: '99 Đường sân thật', ward: HCM_WARD.name, city: 'Hồ Chí Minh' } };
+  const booking = { id: 90, totalAmount: 280000, bookingDate: '2030-12-14', startTime: '07:00:00', endTime: '09:00:00', court: { name: 'Sân số 2' }, facility: { name: 'Sân đã đặt', address: '99 Đường sân thật', ward: HCM_WARD.name, city: 'Hồ Chí Minh' } };
   await page.setViewportSize({ width, height: 850 });
   await mockAuthApi(page, { user: account(), handlers: {
     '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
@@ -73,14 +73,33 @@ for (const width of [390, 1280]) test(`venue form ${width}: manual location, dir
   await expect.poll(() => writes[0]?.recruitment.court).toEqual({ kind: 'EXTERNAL', name: null, address: 'Sân ngoài, 123 Đường nhóm hẹn' });
   await chooseSelectOption(bookingControl(dialog), '90');
   const card = dialog.getByRole('region', { name: 'Sân đã liên kết' });
+  await expect(card).toContainText('Tiền sân đã thanh toán');
+  await expect(card).toContainText('280.000đ');
   await expect(card).toContainText('Sân đã đặt · Sân số 2'); await expect(card).toContainText('99 Đường sân thật');
   await expect(card).toContainText(HCM_WARD.name); await expect(card).not.toContainText('123 Đường nhóm hẹn');
   await expect(manual).toHaveCount(0);
+  const fee = dialog.getByLabel('Mức phí chung (đồng)');
+  await expect(fee).toHaveValue('70000');
+  await dialog.getByLabel('Số người cần tuyển thêm', { exact: true }).fill('5');
+  await expect(fee).toHaveValue('46666');
+  await fee.fill('50000');
+  await dialog.getByLabel('Tên buổi chơi (tùy chọn)').fill('Giao lưu');
+  await expect(fee).toHaveValue('50000');
+  await dialog.getByLabel('Số người cần tuyển thêm', { exact: true }).fill('3');
+  await expect(fee).toHaveValue('70000');
+  await fee.fill('75000');
+
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('14/12/2030');
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toBeDisabled();
+  await expect(dialog.getByLabel('Bắt đầu', { exact: true })).toHaveValue('07:00');
+  await expect(dialog.getByLabel('Kết thúc', { exact: true })).toHaveValue('09:00');
+  await expect(dialog.getByLabel('Bắt đầu', { exact: true })).toBeDisabled();
+  await expect(dialog.getByLabel('Kết thúc', { exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('combobox', { name: /^Tỉnh/ })).toBeDisabled();
+  await expect(dialog.getByRole('combobox', { name: /^Phường/ })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => writes[1]?.recruitment.court).toEqual({ kind: 'BOOKING', bookingId: 90 });
-  expect(writes[1].recruitment).toMatchObject({ provinceCode: '79', wardCode: HCM_WARD.code, durationMinutes: 120 });
+  expect(writes[1].recruitment).toMatchObject({ provinceCode: '79', wardCode: HCM_WARD.code, durationMinutes: 120, baseFee: '75000' });
   await dialog.getByRole('button', { name: 'Bỏ liên kết', exact: true }).click();
   await expect(manual).toHaveValue('Sân ngoài, 123 Đường nhóm hẹn'); await expect(card).toHaveCount(0);
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('14/12/2030');
@@ -91,7 +110,7 @@ for (const width of [390, 1280]) test(`venue form ${width}: manual location, dir
   await expect.poll(() => writes[2]?.recruitment.court.kind).toBe('EXTERNAL'); expect(writes[2].recruitment.court).not.toHaveProperty('bookingId');
   await manual.fill(''); await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => writes[3]?.recruitment.court).toEqual({ kind: 'NONE' });
-  await expect(dialog.getByLabel('Mức phí chung (đồng)')).toHaveValue('70000');
+  await expect(dialog.getByLabel('Mức phí chung (đồng)')).toHaveValue('75000');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -648,4 +667,195 @@ test('real API: closing only notifies; the participant confirms wallet payment e
     expect(ownFee.data.shares[0]).toMatchObject({ paid: '70000', remaining: '0' });
     expect(ownFee.data.shares[0].operations).toHaveLength(1);
   } finally { await host.close(); await guest.close(); }
+});
+
+for (const width of [320, 390, 768, 1280]) test(`invite dialog responsive ${width}: bounded scroll, long names and reachable actions`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 600 });
+  await mockReview(page, reviewDetail({ access: 'HOST', actions: { canInvite: true } }), () => {});
+  await page.route('**/api/v1/matchmaking-requests/20/candidates?*', route => route.fulfill({ json: {
+    data: Array.from({ length: 9 }, (_, i) => ({ playerId: i + 100, displayName: i === 0 ? 'TênRấtDàiKhôngCóKhoảngTrắng'.repeat(5) : `Người chơi ${i}`, skill: { id: 1, name: 'Trung bình khá', rank: 1 }, skillMismatch: false })),
+    meta: { page: 1, limit: 9, total: 18, totalPages: 2 },
+  } }));
+  await page.goto('/matchmaking/requests/20');
+  const trigger = page.getByRole('button', { name: 'Mời bạn chơi', exact: true });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Mời thêm bạn chơi' });
+  await expect(dialog.getByRole('button', { name: 'Gửi lời mời', exact: true })).toHaveCount(9);
+  const bounds = await dialog.boundingBox();
+  expect(bounds!.y).toBeGreaterThanOrEqual(0);
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(600);
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const scroll = dialog.locator(':scope > div').first();
+  expect(await scroll.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  await dialog.getByRole('button', { name: 'Sau', exact: true }).scrollIntoViewIfNeeded();
+  await expect(dialog.getByRole('button', { name: 'Đóng', exact: true })).toBeInViewport();
+  await page.screenshot({ path: `/tmp/invite-dialog-${width}.png` });
+  await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+for (const width of [390, 1280]) test(`invite search stable ${width}: debounce, retained results and fixed modal bounds`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 700 });
+  await mockReview(page, reviewDetail({ access: 'HOST', actions: { canInvite: true } }), () => {});
+  const searches: string[] = [];
+  let release: (() => void) | undefined;
+  await page.route('**/api/v1/matchmaking-requests/20/candidates?*', async route => {
+    const term = new URL(route.request().url()).searchParams.get('search') ?? '';
+    searches.push(term);
+    if (term) await new Promise<void>(resolve => { release = resolve; });
+    await route.fulfill({ json: { data: term ? [] : Array.from({ length: 9 }, (_, i) => ({ playerId: 100 + i, displayName: `Người chơi ${i}`, skill: null, skillMismatch: false })), meta: { page: 1, totalPages: 1 } } });
+  });
+  await page.goto('/matchmaking/requests/20');
+  await page.getByRole('button', { name: 'Mời bạn chơi', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Mời thêm bạn chơi' });
+  const input = dialog.getByRole('searchbox', { name: 'Tìm theo tên người chơi' });
+  await expect(dialog.getByRole('button', { name: 'Gửi lời mời', exact: true })).toHaveCount(9);
+  await dialog.evaluate(async element => { await Promise.all(element.getAnimations().map(animation => animation.finished)); });
+  const before = await dialog.boundingBox();
+  const inputBefore = await input.boundingBox();
+  await input.fill('Ng'); await input.fill('Nguy'); await input.fill('Nguyễn');
+  await expect.poll(() => searches.filter(Boolean)).toEqual(['Nguyễn']);
+  await expect(dialog.getByRole('button', { name: 'Gửi lời mời', exact: true })).toHaveCount(9);
+  expect(await dialog.boundingBox()).toEqual(before);
+  expect(await input.boundingBox()).toEqual(inputBefore);
+  await expect(input).toBeFocused();
+  release!();
+  await expect(dialog.getByText('Không có người chơi phù hợp', { exact: true })).toBeVisible();
+  expect(await dialog.boundingBox()).toEqual(before);
+  expect(await input.boundingBox()).toEqual(inputBefore);
+  await expect(input).toBeFocused();
+});
+
+test('invalid venue errors stay inside the modal and clear when it closes', async ({ page }) => {
+  const message = 'Lịch đặt sân không phù hợp với chủ kèo, thời gian hoặc khu vực đã chọn';
+  await mockReview(page, reviewDetail({ access: 'HOST', actions: { canEdit: true } }), () => {});
+  await page.route('**/api/v1/matchmaking-requests/20/court', route => route.fulfill({ status: 409, json: { error: { code: 'MATCHMAKING_INVALID_COURT', message } } }));
+  await page.goto('/matchmaking/requests/20');
+  const open = page.getByRole('button', { name: 'Cập nhật sân (tùy chọn)' });
+  await open.click();
+  const dialog = page.getByRole('dialog', { name: 'Cập nhật sân chơi' });
+  await dialog.getByRole('button', { name: 'Lưu thông tin sân' }).click();
+  await expect(dialog.getByText(message, { exact: true })).toBeVisible();
+  await expect(page.getByText(message, { exact: true })).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await expect(page.getByText(message, { exact: true })).toHaveCount(0);
+  await open.click();
+  await expect(dialog.getByText(message, { exact: true })).toHaveCount(0);
+});
+
+for (const width of [320, 390, 768, 1280]) test(`activity filters ${width}: compact toolbar, automatic ranges and mobile sheets`, async ({ page }) => {
+  const reads: URLSearchParams[] = []; const desktop = width >= 768;
+  await page.setViewportSize({ width, height: 900 });
+  await page.clock.setFixedTime(new Date('2030-12-12T18:00:00Z'));
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/matchmaking-requests': route => { reads.push(new URL(route.request().url()).searchParams); return route.fulfill({ json: empty }); },
+  } });
+  await page.goto('/matchmaking/activity?group=history&page=3');
+  await expect.poll(() => reads.at(-1)?.get('sort')).toBe('created_desc');
+  expect(reads.at(-1)?.get('dateFrom')).toBeNull();
+  expect(reads.at(-1)?.get('dateTo')).toBeNull();
+  const toolbar = page.getByRole('region', { name: 'Lọc và sắp xếp buổi chơi' });
+  await expect(toolbar.getByRole('button', { name: /Xóa bộ lọc/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Áp dụng', exact: true })).toHaveCount(0);
+  if (!desktop) await toolbar.getByRole('button', { name: 'Sắp xếp', exact: true }).click();
+  await chooseSelectOption(page.getByRole('combobox', { name: 'Sắp xếp theo' }), 'play_asc');
+  await expect.poll(() => reads.at(-1)?.get('sort')).toBe('play_asc');
+  expect(reads.at(-1)?.get('page')).toBe('1');
+  if (!desktop) { await page.getByRole('dialog').getByRole('button', { name: 'Đóng', exact: true }).click(); await toolbar.getByRole('button', { name: /^Bộ lọc/ }).click(); }
+  await chooseSelectOption(page.getByRole('combobox', { name: 'Vai trò của bạn' }), 'host');
+  await chooseSelectOption(page.getByRole('combobox', { name: 'Trạng thái', exact: true }), 'MATCHED');
+  await expect.poll(() => reads.at(-1)?.get('status')).toBe('MATCHED');
+  if (desktop) await toolbar.getByRole('button', { name: /^Ngày chơi:/ }).click();
+  await page.getByLabel('Từ ngày', { exact: true }).fill('2030-12-01');
+  await page.getByLabel('Đến ngày', { exact: true }).fill('2030-12-31');
+  await expect.poll(() => reads.at(-1)?.get('dateTo')).toBe('2030-12-31');
+  expect(Object.fromEntries(reads.at(-1)!)).toMatchObject({ group: 'history', role: 'host', status: 'MATCHED', sort: 'play_asc', dateFrom: '2030-12-01', page: '1' });
+  await page.getByLabel('Từ ngày', { exact: true }).fill('2031-01-01');
+  await expect(page.getByRole('alert')).toContainText('Ngày kết thúc');
+  expect(reads.at(-1)?.get('dateFrom')).toBe('2030-12-01');
+  await page.getByRole('button', { name: 'Hôm nay', exact: true }).click();
+  await expect.poll(() => reads.at(-1)?.get('dateTo')).toBe('2030-12-13');
+  expect(reads.at(-1)?.get('dateFrom')).toBe('2030-12-13');
+  if (!desktop) await page.getByRole('dialog').getByRole('button', { name: 'Đóng', exact: true }).click();
+  await page.reload();
+  await expect(toolbar.getByRole('button', { name: /Xóa bộ lọc/ })).toHaveText('Xóa bộ lọc (3)');
+  await page.getByRole('button', { name: 'Sắp chơi', exact: true }).click();
+  await expect.poll(() => reads.at(-1)?.get('group')).toBe('upcoming');
+  expect(reads.at(-1)?.get('status')).toBe('MATCHED');
+  await toolbar.getByRole('button', { name: 'Bỏ lọc Tôi là chủ kèo', exact: true }).click();
+  await expect.poll(() => reads.at(-1)?.get('role')).toBeNull();
+  await toolbar.getByRole('button', { name: /Xóa bộ lọc/ }).click();
+  await expect.poll(() => reads.at(-1)?.get('status')).toBeNull();
+  expect(reads.at(-1)?.get('dateFrom')).toBeNull();
+  expect(reads.at(-1)?.get('sort')).toBe('play_asc');
+  await expect(toolbar.getByRole('button', { name: /Xóa bộ lọc/ })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `/tmp/activity-toolbar-${width}.png`, fullPage: true });
+});
+
+for (const width of [390, 1280]) for (const access of ['HOST', 'MEMBER', 'PUBLIC']) test(`linked booking amount ${width} ${access}: visible in detail to every viewer`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await mockReview(page, reviewDetail({ access, court: { kind: 'BOOKING', name: 'Sân đã đặt', address: '245 Thành Thái', paidAmount: '280000.00' } }), () => {});
+  await page.goto('/matchmaking/requests/20');
+  const summary = page.getByRole('complementary', { name: 'Tóm tắt buổi chơi' });
+  await expect(summary.getByText('Tiền sân đã thanh toán', { exact: true })).toBeVisible();
+  await expect(summary.getByText('280.000đ', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('activity legacy created section retains host scope when changing groups', async ({ page }) => {
+  const reads: URLSearchParams[] = [];
+  await mockAuthApi(page, { user: account(), handlers: {
+    '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
+    '/api/v1/matchmaking-requests': route => {
+      reads.push(new URL(route.request().url()).searchParams);
+      return route.fulfill({ json: empty });
+    },
+  } });
+  await page.goto('/matchmaking/activity?section=created&page=3');
+  await expect.poll(() => reads.at(-1)?.get('role')).toBe('host');
+  await page.getByRole('button', { name: 'Sắp chơi', exact: true }).click();
+  await expect.poll(() => reads.at(-1)?.get('group')).toBe('upcoming');
+  expect(reads.at(-1)?.get('role')).toBe('host');
+  expect(reads.at(-1)?.get('page')).toBe('1');
+  expect(new URL(page.url()).searchParams.get('section')).toBeNull();
+  await page.getByRole('button', { name: 'Bỏ lọc Tôi là chủ kèo', exact: true }).click();
+  await expect.poll(() => reads.at(-1)?.get('role')).toBeNull();
+});
+
+test('invite waits for the pending request and allows retry after failure', async ({ page }) => {
+  await mockReview(page, reviewDetail({ access: 'HOST', actions: { canInvite: true } }), () => {});
+  await page.route('**/api/v1/matchmaking-requests/20/candidates?*', route => route.fulfill({ json: {
+    data: [{ playerId: 100, displayName: 'Người được mời', skill: null, skillMismatch: false }],
+    meta: { page: 1, totalPages: 1 },
+  } }));
+  let calls = 0;
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/v1/matchmaking-requests/20/invitations', async route => {
+    calls++;
+    if (calls === 1) {
+      await pending;
+      await route.fulfill({ status: 409, json: { error: { code: 'MATCHMAKING_CONFLICT', message: 'Thử lại lời mời' } } });
+    } else {
+      await route.fulfill({ status: 201, json: { data: { id: 9 } } });
+    }
+  });
+  await page.goto('/matchmaking/requests/20');
+  await page.getByRole('button', { name: 'Mời bạn chơi', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Mời thêm bạn chơi' });
+  await dialog.getByRole('button', { name: 'Gửi lời mời', exact: true }).click();
+  const sending = dialog.getByRole('button', { name: 'Đang gửi…', exact: true });
+  await expect(sending).toBeDisabled();
+  await sending.evaluate(button => { (button as HTMLButtonElement).click(); });
+  expect(calls).toBe(1);
+  release();
+  await expect(dialog.getByRole('alert')).toContainText('Thử lại lời mời');
+  await dialog.getByRole('button', { name: 'Gửi lời mời', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Đã gửi lời mời', exact: true })).toBeDisabled();
+  expect(calls).toBe(2);
 });

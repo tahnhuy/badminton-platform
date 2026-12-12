@@ -436,7 +436,8 @@ errors use `{ error: { code, message, details? } }`.
 - Auth: `authenticate` + `requireRole('PLAYER')`.
 - Query: `status`, `timeScope` (`UPCOMING` | `PAST` | `ALL`), `page`, `limit` (tối đa 50), `q` tùy chọn (trim, tối đa 120 ký tự).
 - Bổ sung theo yêu cầu 11/12/2026: `q` tìm chuỗi không phân biệt hoa/thường hoặc dấu tiếng Việt trong mã đặt sân, tên sân/cơ sở, địa chỉ/khu vực, ngày `dd/mm/yyyy` hoặc ISO và giờ. Lọc trên toàn bộ lịch của người dùng trước khi đếm/phân trang; ký tự `%`/`_` là văn bản thường. Không đổi kiểm tra quyền, trạng thái hoặc phạm vi thời gian.
-- Response: paginated bookings, newest first, including `CANCELLED` and
+- Bổ sung bộ lọc trong working tree được rà soát 12/12/2026: `dateFrom`/`dateTo` tùy chọn là ngày thực `YYYY-MM-DD`, lọc bao gồm hai đầu theo `bookingDate`; từ chối khoảng đảo. `location` trim/tối đa 120 ký tự, tìm không phân biệt dấu/hoa thường trong tên sân/cơ sở và địa chỉ/khu vực. Các điều kiện kết hợp trước khi đếm/phân trang. `sort` nhận `created_desc` (mặc định), `created_asc`, `play_asc`, `play_desc`, `amount_asc`, `amount_desc`; ngày chơi so theo ngày rồi giờ bắt đầu, tổng tiền so theo giá trị số; ID phá hòa ổn định.
+- Response: paginated bookings, newest first by default, including `CANCELLED` and
   `EXPIRED`, each with current status and refund status when applicable.
 - Status: `200`; `400 VALIDATION_FAILED`; `401`; `403`.
 

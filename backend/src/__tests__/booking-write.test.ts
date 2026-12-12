@@ -207,6 +207,11 @@ describe('Player booking write-path (BK-05, BK-07, BK-08)', () => {
     expect(pageOne.status).toBe(200); expect(pageTwo.status).toBe(200);
     expect(pageOne.body.meta).toMatchObject({ total: 2, totalPages: 2, limit: 1 });
     expect(new Set([pageOne.body.data[0].id, pageTwo.body.data[0].id])).toEqual(new Set([first.body.data.id, second.body.data.id]));
+    for (const [sort, expectedId] of [['play_asc', first.body.data.id], ['play_desc', second.body.data.id]] as const) {
+      const sorted = await asPlayer('get', '/api/v1/bookings/my-bookings').query({ q: 'phuc thinh', sort, limit: 1 });
+      expect(sorted.status).toBe(200); expect(sorted.body.meta.total).toBe(2);
+      expect(sorted.body.data[0].id).toBe(expectedId);
+    }
     const code = await read(first.body.data.bookingCode);
     expect(code.body.meta.total).toBe(1); expect(code.body.data[0].id).toBe(first.body.data.id);
     for (const q of ['tan thuan dong', BOOKING_DATE.split('-').reverse().join('/'), 'huynh tan phat']) {
@@ -218,12 +223,22 @@ describe('Player booking write-path (BK-05, BK-07, BK-08)', () => {
     const past = await asPlayer('get', '/api/v1/bookings/my-bookings').query({ q: 'phuc thinh', timeScope: 'PAST' });
     const confirmed = await asPlayer('get', '/api/v1/bookings/my-bookings').query({ q: 'phuc thinh', status: 'CONFIRMED' });
     expect(past.body.meta.total).toBe(0); expect(confirmed.body.meta.total).toBe(0);
+    const filtered = await asPlayer('get', '/api/v1/bookings/my-bookings').query({
+      q: first.body.data.bookingCode, location: 'HUYNH TAN PHAT', dateFrom: BOOKING_DATE, dateTo: BOOKING_DATE, limit: 1,
+    });
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.meta.total).toBe(1);
+    expect(filtered.body.data[0].id).toBe(first.body.data.id);
+    for (const filter of [{ location: 'khong ton tai' }, { dateFrom: '2099-01-01' }, { dateTo: '2000-01-01' }]) {
+      const response = await asPlayer('get', '/api/v1/bookings/my-bookings').query(filter);
+      expect(response.status).toBe(200); expect(response.body.meta.total).toBe(0);
+    }
     const other = await asPlayer('get', '/api/v1/bookings/my-bookings', otherPlayerId).query({ q: 'phuc thinh' });
     expect(other.body.data.map((row: { id: number }) => row.id)).toEqual([outsider.body.data.id]);
   });
 
   it('validates booking search length and keeps the existing page limit', async () => {
-    for (const query of [{ q: 'x'.repeat(121) }, { limit: 100 }]) {
+    for (const query of [{ q: 'x'.repeat(121) }, { sort: 'invalid' }, { limit: 100 }, { location: 'x'.repeat(121) }, { dateFrom: '2030-02-30' }, { dateFrom: '2030-12-14', dateTo: '2030-12-13' }]) {
       const response = await asPlayer('get', '/api/v1/bookings/my-bookings').query(query);
       expect(response.status).toBe(400); expect(response.body.error.code).toBe('VALIDATION_FAILED');
     }

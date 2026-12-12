@@ -24,6 +24,7 @@ export interface RecruitmentV2ProjectionRow {
   external_court_name: string | null;
   external_court_address: string | null;
   booking_status: string | null;
+  booking_paid_amount?: string | null;
   booking_court_name: string | null;
   booking_facility_name: string | null;
   booking_address: string | null;
@@ -47,7 +48,7 @@ export function v2ResponseContext(row: RecruitmentV2ProjectionRow, accepted: num
 
 export function v2CourtProjection(row: RecruitmentV2ProjectionRow) {
   if (row.venue_source === 'BOOKING' && ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(row.booking_status ?? '')) {
-    return { kind: 'BOOKING', name: [row.booking_facility_name, row.booking_court_name].filter(Boolean).join(' · '), address: row.booking_address };
+    return { kind: 'BOOKING', name: [row.booking_facility_name, row.booking_court_name].filter(Boolean).join(' · '), address: row.booking_address, paidAmount: row.booking_paid_amount ?? null };
   }
   if (row.venue_source === 'EXTERNAL' && (row.external_court_name || row.external_court_address)) {
     return { kind: 'EXTERNAL', name: row.external_court_name, address: row.external_court_address };

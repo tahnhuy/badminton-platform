@@ -145,6 +145,10 @@ export interface BookingDetail extends BookingSummary {
 }
 
 export interface MyBookingsParams {
+  sort?: 'created_desc' | 'created_asc' | 'play_asc' | 'play_desc' | 'amount_asc' | 'amount_desc';
+  dateFrom?: string;
+  dateTo?: string;
+  location?: string;
   q?: string;
   status?: BookingStatus;
   timeScope?: 'UPCOMING' | 'PAST' | 'ALL';
