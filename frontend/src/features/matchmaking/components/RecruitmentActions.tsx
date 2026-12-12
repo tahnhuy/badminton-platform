@@ -53,7 +53,7 @@ function CourtDialog({ court, setCourt, busy, error, onClose, onSave }: { court:
   </Dialog>;
 }
 
-export function RecruitmentActions({ requestId, published, skills, onChanged, overview }: { overview?: ReactNode; requestId: number; published?: boolean; skills: SkillLevel[]; onChanged: () => void }) {
+export function RecruitmentActions({ requestId, title, published, skills, onChanged, overview }: { overview?: ReactNode; requestId: number; title?: string | null; published?: boolean; skills: SkillLevel[]; onChanged: () => void }) {
   const navigate = useNavigate();
   const resource = useApiResource<{ data: RecruitmentDetail }>(`/api/v1/matchmaking-requests/${requestId}`);
   useVisibilityRefresh(resource.reload);
@@ -78,7 +78,7 @@ export function RecruitmentActions({ requestId, published, skills, onChanged, ov
   const beforeStart = useBeforeInstant(detail?.startAt);
   const active = !!detail && ['OPEN', 'MATCHED'].includes(detail.status) && beforeStart;
   const { filled, progressStyle, canClose } = recruitmentCapacityState(detail);
-  if (detail?.flowVersion === 2) return <ModernRecruitmentActions detail={detail} published={published} skills={skills} overview={overview} onChanged={() => { resource.reload(); onChanged(); }} />;
+  if (detail?.flowVersion === 2) return <ModernRecruitmentActions detail={detail} title={title} published={published} skills={skills} overview={overview} onChanged={() => { resource.reload(); onChanged(); }} />;
   const tabClass = 'relative inline-flex items-center gap-2 min-h-12 shrink-0 border-b-2 border-transparent px-1 text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-primary';
   return <section aria-label="Tham gia và quản lý kèo" className={cn('grid min-w-0 items-start gap-6', overview && 'lg:grid-cols-[minmax(0,1fr)_19rem]')}>
     <RecruitmentPeople

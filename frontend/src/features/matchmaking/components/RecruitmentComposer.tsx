@@ -1,9 +1,9 @@
-import { VideoAttachments } from '@/components/common/VideoAttachments';
+import { MediaPicker, VideoAttachments } from '@/components/common/VideoAttachments';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowRight, CalendarDays, ImagePlus, Info, MapPin, Users, Wallet, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, Info, MapPin, Users, Wallet, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,7 +36,7 @@ const schema = z.object({
   min: z.string().min(1, 'Chọn trình độ'), max: z.string().min(1, 'Chọn trình độ'),
   bookingId: z.string(), address: z.string().max(200, 'Địa điểm tối đa 200 ký tự'),
   model: z.enum(['FIXED', 'ACTUAL']), collection: z.enum(['WALLET', 'DIRECT']), fee: z.string(),
-  precollect: z.boolean(), courtCost: integer, shuttleCost: integer, otherCost: integer, splitCount: integer,
+  precollect: z.boolean(), courtCost: z.string(), shuttleCost: z.string(), otherCost: z.string(), splitCount: z.string(),
   title: z.string().max(120), body: z.string().max(2000),
 }).superRefine((v, ctx) => {
   const add = (path: keyof typeof v, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
@@ -44,7 +44,12 @@ const schema = z.object({
   if (!recruitmentDateToIso(v.date)) add('date', 'Ngày chơi không hợp lệ');
   if (v.start === v.end) add('end', 'Giờ kết thúc phải khác giờ bắt đầu');
   if (v.model === 'FIXED' && !/^\d{1,12}$/.test(v.fee)) add('fee', 'Nhập mức phí chung, bằng 0 nếu miễn phí');
-  if (v.model === 'ACTUAL' && v.precollect && Number(v.splitCount) < 1) add('splitCount', 'Số người chia phải gồm cả chủ kèo');
+  if (v.model === 'ACTUAL' && v.precollect) {
+    for (const key of ['courtCost', 'shuttleCost', 'otherCost', 'splitCount'] as const) {
+      if (!/^\d{1,12}$/.test(v[key])) add(key, 'Nhập số nguyên không âm');
+    }
+    if (Number(v.splitCount) < 1) add('splitCount', 'Số người chia phải gồm cả chủ kèo');
+  }
 });
 type Values = z.infer<typeof schema>;
 
@@ -75,7 +80,6 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
   const bind = (key: keyof Values) => ({ ...form.register(key), 'aria-invalid': !!form.formState.errors[key], 'aria-describedby': form.formState.errors[key] ? `${id}-${key}-error` : undefined, className: 'h-11' });
   const field = (key: keyof Values, title: string, options: { readOnly?: boolean; placeholder?: string; inputMode?: 'numeric'; type?: string } = {}) => <Field id={`${id}-${key}`} title={title} error={form.formState.errors[key]?.message}><Input id={`${id}-${key}`} {...bind(key)} {...options} /></Field>;
   const addFiles = (incoming: File[]) => {
-    if (videos.length) { setError('Bỏ video trước khi thêm ảnh.'); return; }
     if (files.length + incoming.length > 4) { setError('Mỗi bài có tối đa 4 ảnh.'); return; }
     if (incoming.some(f => !['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 5 * 1024 * 1024)) { setError('Chọn ảnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 5MB.'); return; }
     setFiles(current => [...current, ...incoming]); setError('');
@@ -137,9 +141,9 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
             </div>
           </Section>
           <Section number={4} title="Lời nhắn & hình ảnh">{field('title', 'Tên buổi chơi (tùy chọn)', { placeholder: 'Ví dụ: Giao lưu tối thứ sáu' })}<Field id={`${id}-body`} title="Lời nhắn (tùy chọn)"><Textarea id={`${id}-body`} rows={4} maxLength={2000} placeholder="Giới thiệu nhóm, cách liên hệ, lưu ý khi tham gia…" {...form.register('body')} onPaste={e => { const incoming = Array.from(e.clipboardData.files).filter(f => f.type.startsWith('image/')); if (incoming.length) { e.preventDefault(); addFiles(incoming); } }} /></Field>
-          <label className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-lg border border-border px-4 text-sm font-semibold hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"><ImagePlus aria-hidden="true" className="size-4" />Thêm ảnh<input className="absolute inset-0 cursor-pointer opacity-0" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} /></label>
-          <VideoAttachments files={videos} blocked={!!files.length} onChange={next => { setVideos(next); setError(''); }} onError={setError} />
-          <p className="text-xs text-muted-foreground">Tối đa 4 ảnh, mỗi ảnh 5MB.</p><div className="flex flex-wrap gap-2">{previews.map((url, i) => <div className="relative size-20" key={url}><img src={url} alt={`Ảnh buổi chơi ${i + 1}`} className="size-full rounded-lg object-cover" /><Button type="button" variant="outline" className="absolute right-0 top-0 size-7 rounded-full p-0" aria-label={`Bỏ ảnh ${i + 1}`} onClick={() => setFiles(current => current.filter((_, n) => n !== i))}><X aria-hidden="true" /></Button></div>)}</div></Section>
+          <MediaPicker images={files} onImagesChange={setFiles} videos={videos} onVideosChange={setVideos} onError={setError} />
+          {!!previews.length && <div className="flex flex-wrap gap-2">{previews.map((url, i) => <div className="relative size-20" key={url}><img src={url} alt={`Ảnh buổi chơi ${i + 1}`} className="size-full rounded-lg object-cover" /><Button type="button" variant="outline" className="absolute right-0 top-0 size-7 rounded-full p-0" aria-label={`Bỏ ảnh ${i + 1}`} onClick={() => setFiles(current => current.filter((_, n) => n !== i))}><X aria-hidden="true" /></Button></div>)}</div>}
+          {!!videos.length && <VideoAttachments previewOnly files={videos} onChange={next => { setVideos(next); setError(''); }} onError={setError} />}</Section>
         </div>
         <aside className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-soft p-5 lg:sticky lg:top-0" aria-label="Xem trước lời hẹn"><p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Xem trước lời hẹn</p><Badge variant="success" className="self-start">Tuyển thêm {v.count || '…'} người</Badge><h3 className="text-lg font-bold wrap-anywhere">{v.title || 'Buổi chơi cùng bạn mới'}</h3><p className="flex gap-2 text-xs"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-primary" />{v.date || 'Chọn ngày'} · {v.start || '…'}–{v.end || '…'}{v.end && v.start && v.end <= v.start && v.end !== v.start ? ' (ngày kế tiếp)' : ''}</p><p className="flex gap-2 text-xs"><MapPin aria-hidden="true" className="size-4 shrink-0 text-primary" /><span className="min-w-0 wrap-anywhere">{(v.bookingId ? chosen?.facility.name : v.address.trim()) || area || 'Chọn khu vực chơi'}</span></p><p className="flex gap-2 text-xs"><Users aria-hidden="true" className="size-4 shrink-0 text-primary" />{skills.find(s => String(s.id) === v.min)?.name ?? 'Chọn trình độ'} – {skills.find(s => String(s.id) === v.max)?.name ?? '…'}</p>
           <div className="border-t border-border pt-4"><p className="flex items-center gap-2 text-2xl font-bold"><Wallet aria-hidden="true" className="size-5 text-primary" />{v.model === 'FIXED' ? v.fee ? dong(v.fee) : 'Nhập mức phí' : 'Chia thực tế'}</p><p className="mt-1 text-xs text-muted-foreground">{v.model === 'FIXED' ? '/ người / buổi' : v.precollect ? `Thu trước dự kiến ${dong(Math.floor((Number(v.courtCost) + Number(v.shuttleCost) + Number(v.otherCost)) / Math.max(1, Number(v.splitCount))))} / người` : 'Chưa xác định số tiền'}</p><p className="mt-3 text-xs text-muted-foreground">{v.collection === 'WALLET' ? 'Thu qua ví (người chơi tự thanh toán)' : 'Chủ kèo tự thu trực tiếp'}</p></div>

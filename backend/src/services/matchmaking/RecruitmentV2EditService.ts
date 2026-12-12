@@ -55,7 +55,7 @@ export class RecruitmentV2EditService {
       if (estimateChanged && bill.estimateLockedAt) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Khoản thu trước đã chốt, hãy dùng bảng thực chi để quyết toán chênh lệch');
       if (next.recruitmentCount < ctx.accepted.length) throw conflict('MATCHMAKING_INVALID_CAPACITY', 'Số cần tuyển không được thấp hơn số người đang giữ suất');
       const calendarChanged = before.startAt !== next.startAt || before.durationMinutes !== next.durationMinutes;
-      if (request.bookingId && (calendarChanged || before.provinceCode !== next.provinceCode)) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Lịch chơi và khu vực phải khớp lịch đặt sân đã gắn');
+      if (request.bookingId && (calendarChanged || before.provinceCode !== next.provinceCode || before.wardCode !== next.wardCode)) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Lịch chơi và khu vực phải khớp lịch đặt sân đã gắn');
       await this.assertSkills(next, tx);
       await this.assertSchedule(calendarChanged, next, requestId, [actorId, ...ctx.accepted.map(m => m.playerId)], tx);
       if (calendarChanged && ctx.matchId) {
@@ -68,7 +68,7 @@ export class RecruitmentV2EditService {
         await recruitmentFeeRepository.lock(requestId, tx);
         await recruitmentFeeRepository.revokeAutomaticConsent(bill.id, tx);
       }
-      await recruitmentV2Repository.updateTerms(requestId, next, request.version, tx);
+      await recruitmentV2Repository.updateTerms(requestId, next, request.version, tx, request.venueSource === 'EXTERNAL');
       if (JSON.stringify(before.precollect) !== JSON.stringify(next.precollect) || before.feeModel !== next.feeModel) {
         await recruitmentV2Repository.updateEstimate(bill.id, actorId, next, bill.version, tx);
       }

@@ -45,7 +45,7 @@ export function parseContentMedia(kind: 'social' | 'messaging') {
       const parser = multer({ storage: boundedStorage, limits: { fileSize: Math.max(10, policy.maxMb) * 1024 * 1024, files: 9, fields: 1, parts: 10, fieldSize: 64 * 1024, fieldNameSize: 100 },
         fileFilter: (_req, file, cb) => {
           if (file.fieldname === 'videos' && !policy.enabled) return cb(new AppError('MEDIA_VIDEO_DISABLED', 403, 'Admin đang tạm tắt gửi video.'));
-          if (selectedGroup && selectedGroup !== file.fieldname) return cb(new AppError(kind === 'messaging' ? 'MESSAGING_ATTACHMENT_MIXED' : 'MEDIA_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video hoặc tài liệu.'));
+          if (kind === 'messaging' && selectedGroup && selectedGroup !== file.fieldname) return cb(new AppError('MESSAGING_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video hoặc tài liệu.'));
           selectedGroup = file.fieldname;
           if (file.fieldname === 'videos' && ++videoCount > policy.maxCount) return cb(new AppError('MEDIA_VIDEO_LIMIT', 400, `Tối đa ${policy.maxCount} video mỗi lần gửi.`));
           cb(null, true);
@@ -59,7 +59,7 @@ export function parseContentMedia(kind: 'social' | 'messaging') {
       const fields = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
       const videos = fields.videos ?? [];
       const images = fields.images ?? []; const files = fields.file ?? [];
-      if ([videos, images, files].filter(group => group.length).length > 1) throw new AppError(kind === 'messaging' ? 'MESSAGING_ATTACHMENT_MIXED' : 'MEDIA_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video hoặc tài liệu, không gửi kết hợp.');
+      if (kind === 'messaging' && [videos, images, files].filter(group => group.length).length > 1) throw new AppError('MESSAGING_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video hoặc tài liệu, không gửi kết hợp.');
       if (Object.keys(req.body ?? {}).some(key => key !== 'payload')) throw new AppError('VALIDATION_FAILED', 400, 'Dữ liệu tải lên không hợp lệ.');
       for (const file of [...images, ...files]) {
         const max = file.fieldname === 'images' ? 5 : 10;

@@ -1,7 +1,7 @@
-import { VideoAttachments } from '@/components/common/VideoAttachments';
+import { MediaPicker, VideoAttachments } from '@/components/common/VideoAttachments';
 import type { VideoMedia } from '@/components/common/PrivateVideo';
 import { type RefObject, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { Check, Globe2, ImagePlus, X } from 'lucide-react';
+import { Check, Globe2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -45,7 +45,6 @@ function PostContentComposer({ type, post, onClose, onSaved, initialBackground =
   const id = useId(); const returnFocus = useReturnFocus();
   useEffect(() => { const urls = files.map(file => URL.createObjectURL(file)); setPreviews(urls); return () => urls.forEach(url => URL.revokeObjectURL(url)); }, [files]);
   const addImages = (incoming: File[]) => {
-    if (videos.length + keptVideos.length) { setError('Bỏ video trước khi thêm ảnh.'); return; }
     if (incoming.length + files.length + kept.length > 4) { setError('Mỗi bài viết có tối đa 4 ảnh.'); return; }
     if (incoming.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) { setError('Chọn ảnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 5MB.'); return; }
     setBackground(null);
@@ -68,7 +67,18 @@ function PostContentComposer({ type, post, onClose, onSaved, initialBackground =
       <form className="flex flex-col gap-5" onSubmit={e => { e.preventDefault(); void save(true); }}>
         <fieldset disabled={busy} className="min-w-0 disabled:opacity-75"><div className="min-w-0"><div className="flex min-w-0 flex-col gap-4">
           {renderPostContentFields(type, profile, id, title, setTitle, background, addImages, body, setBody, setBackground, files, kept, previews, removeButton, setKept, setFiles, videos.length + keptVideos.length > 0)}
-          {type !== 'TOURNAMENT_RESULT' && <VideoAttachments files={videos} kept={keptVideos} onKeepChange={setKeptVideos} onError={setError} blocked={files.length + kept.length > 0} onChange={next => { setVideos(next); if (next.length) setBackground(null); setError(''); }} />}
+          {type !== 'TOURNAMENT_RESULT' && <>
+            <MediaPicker
+              images={files}
+              keptImageCount={kept.length}
+              onImagesChange={next => { setFiles(next); if (next.length) setBackground(null); }}
+              videos={videos}
+              keptVideoCount={keptVideos.length}
+              onVideosChange={next => { setVideos(next); if (next.length) setBackground(null); }}
+              onError={setError}
+            />
+            {(!!keptVideos.length || !!videos.length) && <VideoAttachments previewOnly files={videos} kept={keptVideos} onKeepChange={setKeptVideos} onError={setError} onChange={next => { setVideos(next); setError(''); }} />}
+          </>}
         </div></div></fieldset>
         {error && <Notice error>{error}</Notice>}{busy && <p role="status" className="text-sm text-muted-foreground">Đang lưu bài viết…</p>}
         <PostSubmitControls
@@ -161,11 +171,6 @@ function renderPostContentFields(
       {kept.map(image => <div key={image.id} className="relative size-25"><img className="size-full rounded-lg object-cover" src={image.url} alt="Ảnh đã đăng" /><button type="button" className={removeButton} aria-label="Bỏ ảnh đã đăng" onClick={() => setKept(current => current.filter(item => item.id !== image.id))}><X aria-hidden="true" className="size-4" /></button></div>)}
       {previews.map((url, index) => <div key={url} className="relative size-25"><img className="size-full rounded-lg object-cover" src={url} alt={files[index]?.name ?? 'Ảnh mới'} /><button type="button" className={removeButton} aria-label={`Bỏ ảnh ${files[index]?.name}`} onClick={() => setFiles(current => current.filter((_, i) => i !== index))}><X aria-hidden="true" className="size-4" /></button></div>)}
     </div>}
-    <div className="flex flex-col items-start gap-1.5">
-      <label className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"><ImagePlus aria-hidden="true" className="size-4 text-primary" />Thêm ảnh
-        <input type="file" className="absolute inset-0 cursor-pointer opacity-0" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { addImages(Array.from(e.target.files ?? [])); e.target.value = ''; } } /></label>
-      <small className={hint}>Tối đa 4 ảnh JPEG/PNG/WebP, mỗi ảnh ≤ 5MB. Không đính kèm tài liệu.</small>
-    </div>
   </section>;
 }
 

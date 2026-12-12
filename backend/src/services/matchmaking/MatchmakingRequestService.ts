@@ -207,8 +207,8 @@ export class MatchmakingRequestService {
       };
     }
 
-    const [chat] = isOwner ? await db.select({ conversationId: matchmakingRequestConversations.conversationId })
-      .from(matchmakingRequestConversations).where(eq(matchmakingRequestConversations.requestId, requestId)) : [];
+    const [chat] = await db.select({ conversationId: matchmakingRequestConversations.conversationId })
+      .from(matchmakingRequestConversations).where(eq(matchmakingRequestConversations.requestId, requestId));
     const members = await matchmakingRepository.findPlayerProfileSummaries([
       request.playerId,
       ...accepted.map((row: any) => row.playerId),
