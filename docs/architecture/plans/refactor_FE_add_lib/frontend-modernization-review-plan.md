@@ -14,6 +14,8 @@
 
 ## 1. Trạng thái hiện tại
 
+**Yêu cầu riêng 12/12/2026 — thanh toán cá nhân dễ nhận biết: DONE.** 17 ca trình duyệt (2 ca API thật trên DB thử riêng), giao diện local 390/1280px và build/lint/check:ui 378 tệp đạt. Hiển thị ngay khoản phí/trạng thái và nút trả cho người chơi, giữ xác nhận/ví và quyền hiện hành; chủ giữ vùng quản lý thu gọn. Theo PRD §16.23 / Tech Design §25.26 và [kế hoạch 23 §39](../../../plans/23_thiet-ke-lai-tim-keo.md#39-thanh-toán-cá-nhân-hiển-thị-như-theo-dõi-đơn--12122026). Chỉ local, chưa push.
+
 **Sửa lỗi riêng 12/12/2026 — ảnh đại diện buổi chơi: DONE.** 23 ca backend, 22 ca trình duyệt liên quan, ảnh thật local 390/1280px và build/lint/check:ui 377 tệp đạt. Đồng bộ URL hồ sơ trong dữ liệu danh sách/candidates và cách hiển thị với tác giả bài; không thay quyền/hành động. Theo [kế hoạch 23 §38](../../../plans/23_thiet-ke-lai-tim-keo.md#38-đồng-bộ-ảnh-đại-diện--12122026), PRD §16.22 và Tech Design §25.25; chỉ local, chưa push.
 
 **Sửa nghiệp vụ form theo yêu cầu riêng 12/12/2026 — phí tự nhập: DONE.** 8 ca trình duyệt, giao diện local thật 390/1280px và build/lint/check:ui 376 tệp đạt. Bỏ tự điền/gợi ý phí theo tiền sân hoặc số tuyển; không thuộc ủy quyền UI-only cũ. Giữ các luồng còn lại; phạm vi và kiểm chứng ở [kế hoạch 23 §37](../../../plans/23_thiet-ke-lai-tim-keo.md#37-bỏ-tự-điền-mức-phí-từ-sân--12122026). Chỉ local, chưa push.

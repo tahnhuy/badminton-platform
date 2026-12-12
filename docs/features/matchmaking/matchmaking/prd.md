@@ -729,3 +729,9 @@ Bỏ tự điền và gợi ý phí từ tiền đặt sân hoặc số người
 ### 16.22. Ảnh đại diện nhất quán — lỗi người dùng báo 12/12/2026
 
 Cùng một người dùng cùng ảnh hồ sơ ở chủ bài, danh sách người chơi và tìm người mời. Chỉ dùng chữ viết tắt khi chưa có ảnh hoặc ảnh không tải được; không luôn thay ảnh thật bằng chữ mặc định ở danh sách. Giữ các tầng quyền xem danh sách và hồ sơ hiện có.
+
+### 16.23. Người chơi thấy ngay khoản thanh toán — yêu cầu 12/12/2026
+
+Trình bày khoản phí như phần theo dõi một đơn thanh toán trên chi tiết buổi: người có quyền xem phí cá nhân thấy ngay trạng thái, mức phí, đã đóng, còn phải đóng và nút Thanh toán ngay khi được phép. Không cần mở Xem chi phí trước. Bấm nút chỉ mở xác nhận số tiền/nguồn ví; xác nhận thanh toán mới gọi thu. Thành công hiển thị đã thanh toán, thất bại giữ chưa thanh toán; không tự thử lại.
+
+Phân biệt chờ chủ chốt, chưa biết phí, không cần thanh toán, thu trước đã đóng nhưng chưa quyết toán, còn thiếu sau quyết toán và chờ/đã hoàn. Chủ vẫn dùng bảng quản lý thu/hoàn hiện tại; người chơi trả trực tiếp cần chủ ghi nhận. Đây là thay đổi hiển thị trên dữ liệu/quyền hiện có, không thêm đơn hàng, hạn thanh toán hoặc quy tắc tự thu/loại.
