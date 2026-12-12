@@ -61,6 +61,7 @@
     "src/features/auth/account-menu.tsx",
     "src/features/player/nav-tabs.ts",
     "src/features/social/pages/FeedPage.tsx",
+    "src/features/social/pages/MyPostsPage.tsx",
     "src/features/social/components/home/*.tsx",
     "src/features/social/components/PostCardSkeleton.tsx",
     "src/features/player/components/PlayerLayout.tsx",

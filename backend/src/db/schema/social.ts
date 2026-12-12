@@ -44,6 +44,9 @@ export const posts = pgTable('posts', {
   feed: index('posts_feed_idx')
     .on(t.publishedAt.desc(), t.id.desc())
     .where(sql`${t.publishedAt} IS NOT NULL AND ${t.deletedAt} IS NULL AND ${t.hiddenAt} IS NULL`),
+  authorFeed: index('posts_author_published_idx')
+    .on(t.authorId, t.publishedAt.desc(), t.id.desc())
+    .where(sql`${t.publishedAt} IS NOT NULL AND ${t.deletedAt} IS NULL AND ${t.hiddenAt} IS NULL`),
   quota: index('posts_author_type_created_idx').on(t.authorId, t.type, t.createdAt),
 }));
 
