@@ -434,6 +434,7 @@ jobs:
       - name: Send Discord status / incident alert
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALERT_WORKFLOW: 'CI/CD Pipeline'
           ALERT_EVENT: ${{ github.event_name }}
           ALERT_REF: ${{ github.ref_name }}
