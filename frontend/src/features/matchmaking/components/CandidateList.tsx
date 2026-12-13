@@ -100,7 +100,7 @@ export function CandidateList({ requestId, onInvited, showHeading = true }: Cand
       {candidates.map(candidate => {
         const inviteState = invited[candidate.playerId];
         return <li key={candidate.playerId} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card p-4">
-          <div className="min-w-0 [&_button]:w-full [&_button>span:last-child]:min-w-0 [&_button>span:last-child]:[overflow-wrap:anywhere]"><PlayerProfileButton playerId={candidate.playerId} displayName={candidate.displayName} showAvatar /></div>
+          <div className="min-w-0 [&_button]:w-full [&_button>span:last-child]:min-w-0 [&_button>span:last-child]:[overflow-wrap:anywhere]"><PlayerProfileButton playerId={candidate.playerId} displayName={candidate.displayName} avatarUrl={candidate.avatarUrl} showAvatar /></div>
           <span className="-mt-1 wrap-anywhere pl-13 text-xs text-muted-foreground">{candidate.skill?.name ?? 'Chưa xác định trình độ'}</span>
           {candidate.skillMismatch && <span className="flex items-center gap-1.5 text-xs font-semibold text-caution"><TriangleAlert aria-hidden="true" className="size-3.5" />Ngoài khoảng trình độ mong muốn</span>}
           <Button type="button" variant={inviteState === 'sent' ? 'outline' : 'default'} className="mt-auto min-h-11 w-full whitespace-normal" onClick={() => void invite(candidate)} disabled={inviteState === 'pending' || inviteState === 'sent' || status !== 'success' || search.trim() !== query}>{inviteState === 'pending' ? 'Đang gửi…' : inviteState === 'sent' ? 'Đã gửi lời mời' : 'Gửi lời mời'}</Button>

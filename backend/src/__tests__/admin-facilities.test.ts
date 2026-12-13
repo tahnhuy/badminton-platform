@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { app } from '../app';
 import { withFacilityPhotos } from './test-helpers';
-import { db, users, courtOwnerProfiles, playerProfiles, facilities, courts, facilityStatusAudits, pool } from '../db';
+import { db, users, courtOwnerProfiles, playerProfiles, facilities, courts, facilityStatusAudits } from '../db';
 import { eq } from 'drizzle-orm';
 import { hashPassword } from '../utils/password';
 

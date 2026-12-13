@@ -25,7 +25,7 @@ export interface RecruitmentDetail extends Partial<ModernRecruitmentContext> {
   capacity: number; minPlayers: number; companionCount: number; acceptedCount?: number;
   minSkillLevelId: number; maxSkillLevelId: number; costNote: string | null;
   externalCourt?: ExternalCourt | null; cancellationReason?: string | null;
-  members?: { playerId: number; displayName: string | null; isOwner?: boolean; skill?: { name: string | null } }[];
+  members?: { playerId: number; displayName: string | null; avatarUrl?: string | null; isOwner?: boolean; skill?: { name: string | null } }[];
   invitationId?: number | null; matchId?: number | null; conversationId?: number | null;
   pendingApplicationCount?: number; pendingInvitationCount?: number;
 }

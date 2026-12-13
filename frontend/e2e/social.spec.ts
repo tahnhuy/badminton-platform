@@ -227,7 +227,7 @@ test('author edits preserve image IDs and send only Social content fields', asyn
   });
   await page.goto('/posts/10'); await page.getByLabel('Thao tác bài viết').click(); await page.getByRole('menuitem', { name: 'Chỉnh sửa bài viết' }).click(); const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nội dung chia sẻ').fill('Đã cập nhật nội dung.'); await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click(); await expect(dialog).toHaveCount(0); await expect(page.getByText('Đã cập nhật nội dung.', { exact: true })).toBeVisible();
-  expect(payload).toEqual({ body: 'Đã cập nhật nội dung.', background: null, keepImageIds: [5] });
+  expect(payload).toEqual({ body: 'Đã cập nhật nội dung.', background: null, keepImageIds: [5], keepVideoIds: [] });
 });
 
 test('Social gate blocks writes without removing read or author deletion', async ({ page }) => {

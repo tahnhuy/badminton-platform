@@ -58,7 +58,7 @@ export function PostDetailPage() {
     </section>}
     {post && !resource.error && (isMatch
       ? post.recruitment
-        ? <RecruitmentActions key={post.recruitment.requestId} requestId={post.recruitment.requestId} published={!!post.publishedAt} skills={skills.data?.data ?? []} onChanged={resource.reload}
+        ? <RecruitmentActions key={post.recruitment.requestId} requestId={post.recruitment.requestId} title={post.title} published={!!post.publishedAt} skills={skills.data?.data ?? []} onChanged={resource.reload}
           overview={<div className="flex min-w-0 flex-col gap-4"><MatchPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={afterDelete} />{!post.publishedAt && <Notice warning>Bài tìm kèo chưa công khai. Chỉ người có quyền mới xem được nội dung này.</Notice>}</div>} />
         : <MatchPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={afterDelete} />
       : <div className="flex min-w-0 flex-col gap-4">

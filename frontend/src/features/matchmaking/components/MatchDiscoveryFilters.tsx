@@ -74,7 +74,7 @@ export function MatchDiscoveryFilters({ value, skills, onApply }: { value: Disco
           <DialogTitle>Ngày giờ và bộ lọc kèo</DialogTitle>
           <DialogDescription id={`${id}-description`}>Chọn ngày giờ phù hợp với lịch của bạn.</DialogDescription>
           <div className="mt-5 grid gap-4">
-            <Field id={`${id}-date`} label="Ngày chơi"><RecruitmentDateField id={`${id}-date`} value={advanced.date?.split('-').reverse().join('/') ?? ''} onChange={text => changeAdvanced('date', /^\d{2}\/\d{2}\/\d{4}$/.test(text) ? text.split('/').reverse().join('-') : text)} /></Field>
+            <Field id={`${id}-date`} label="Ngày chơi"><RecruitmentDateField id={`${id}-date`} value={advanced.date && /^\d{4}-\d{2}-\d{2}$/.test(advanced.date) ? advanced.date.split('-').reverse().join('/') : advanced.date ?? ''} onChange={text => changeAdvanced('date', /^\d{2}\/\d{2}\/\d{4}$/.test(text) ? text.split('/').reverse().join('-') : text)} /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field id={`${id}-from`} label="Từ giờ"><Input id={`${id}-from`} type="text" placeholder="19:00" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" form={formId} className="h-11" value={advanced.timeFrom ?? ''} onChange={event => changeAdvanced('timeFrom', event.target.value)} /></Field>
         <Field id={`${id}-to`} label="Đến giờ"><Input id={`${id}-to`} type="text" placeholder="19:00" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" form={formId} className="h-11" min={advanced.timeFrom} value={advanced.timeTo ?? ''} onChange={event => changeAdvanced('timeTo', event.target.value)} /></Field>

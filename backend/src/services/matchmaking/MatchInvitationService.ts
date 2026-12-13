@@ -20,11 +20,6 @@ function isPgUniqueViolation(error: unknown): boolean {
   return candidate?.code === '23505' || candidate?.cause?.code === '23505';
 }
 
-function effectiveRequestStatus(status: string, expiresAt: Date | null, now: Date): string {
-  if (status === 'OPEN' && expiresAt && expiresAt.getTime() <= now.getTime()) return 'EXPIRED';
-  return status;
-}
-
 function effectiveInvitationStatus(status: string, expiresAt: Date, now: Date): string {
   if (status === 'PENDING' && expiresAt.getTime() <= now.getTime()) return 'EXPIRED';
   return status;
@@ -88,6 +83,7 @@ export class MatchInvitationService {
       items: candidates.items.map((row: any) => ({
         playerId: row.playerId,
         displayName: row.displayName,
+        avatarUrl: row.avatarUrl ?? null,
         skill: toSkill(row),
         skillMismatch: row.skillRank < minRank || row.skillRank > maxRank,
       })),
@@ -281,7 +277,7 @@ export class MatchInvitationService {
   }
 
   async cancelInvitation(inviterId: number, invitationId: number) {
-    return this.withInvitationGroup(invitationId, async (tx, request, invitation) => {
+    return this.withInvitationGroup(invitationId, async (tx, _request, invitation) => {
       if (!invitation || invitation.createdBy !== inviterId) {
         throw new NotFoundError('Không tìm thấy lời mời', 'MATCHMAKING_INVITATION_NOT_FOUND');
       }

@@ -180,8 +180,9 @@ describe('MM-21 migration on a fresh database', { timeout: 90_000 }, () => {
       c = new Client({ connectionString: urlFor(name) });
       await c.connect();
       for (const file of files) await c.query(readFileSync(join(dir, file), 'utf8'));
+      // 0054 made capacity and min_players column-nullable (enforced per flow_version via CHECK constraints).
       const notNull = (await c.query("SELECT column_name FROM information_schema.columns WHERE table_name='matchmaking_requests' AND is_nullable='NO' AND column_name IN ('post_id','start_at','duration_minutes','capacity','min_players') ORDER BY 1")).rows;
-      expect(notNull.map(r => r.column_name)).toEqual(['capacity', 'duration_minutes', 'min_players', 'post_id', 'start_at']);
+      expect(notNull.map(r => r.column_name)).toEqual(['duration_minutes', 'post_id', 'start_at']);
     } finally {
       await c?.end();
       await admin.query(`DROP DATABASE IF EXISTS "${name}"`);

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
   db, matchmakingRequests, matchmakingInvitations, matchmakingMatches, matches, matchPlayers,
-  matchmakingFeeShares, matchmakingFeeOperations,
+  matchmakingFeeShares, matchmakingFeeOperations, playerProfiles,
 } from '../db';
 import { as, player, setConfig } from './social-fixture';
 import { modernSession } from './matchmaking-v2-fixture';
@@ -29,6 +29,34 @@ async function join(host: number, requestId: number) {
 
 describe('Recruitment v2 membership and host-controlled close (MM-34)', () => {
   beforeEach(async () => { await setConfig('MATCHMAKING_ENABLED', 'true'); await setConfig('SOCIAL_ENABLED', 'true'); });
+
+  it('returns the same current profile avatars for the author, roster and invitation candidates without widening access', async () => {
+    const f = await modernSession(); const guest = await player(); const reader = await player();
+    const hostAvatar = '/uploads/avatars/host.webp'; const guestAvatar = '/uploads/avatars/guest.webp';
+    await db.update(playerProfiles).set({ avatarUrl: hostAvatar }).where(eq(playerProfiles.userId, f.host));
+    await db.update(playerProfiles).set({ avatarUrl: guestAvatar }).where(eq(playerProfiles.userId, guest));
+    const candidates = await as(f.host, 'get', `/api/v1/matchmaking-requests/${f.requestId}/candidates`);
+    expect(candidates.status).toBe(200);
+    expect(candidates.body.data.find((p: {playerId: number}) => p.playerId === guest)?.avatarUrl).toBe(guestAvatar);
+    expect(candidates.body.data.find((p: {playerId: number}) => p.playerId === reader)?.avatarUrl).toBeNull();
+    expect((await as(reader, 'get', `/api/v1/matchmaking-requests/${f.requestId}/candidates`)).status).toBe(404);
+    const membership = await apply(guest, f.requestId); expect((await decide(f.host, membership)).status).toBe(200);
+    for (const viewer of [f.host, guest]) {
+      const detail = await as(viewer, 'get', `/api/v1/matchmaking-requests/${f.requestId}`);
+      expect(detail.status).toBe(200);
+      expect(detail.body.data.members.find((p: {playerId: number}) => p.playerId === f.host)?.avatarUrl).toBe(hostAvatar);
+      expect(detail.body.data.members.find((p: {playerId: number}) => p.playerId === guest)?.avatarUrl).toBe(guestAvatar);
+    }
+    const detail = await as(reader, 'get', `/api/v1/matchmaking-requests/${f.requestId}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.members).toEqual([expect.objectContaining({ playerId: guest, avatarUrl: guestAvatar })]);
+    const post = await as(reader, 'get', `/api/v1/posts/${f.postId}`);
+    expect(post.status).toBe(200); expect(post.body.data.author.avatarUrl).toBe(hostAvatar);
+    expect(post.body.data.recruitment.members[0].avatarUrl).toBe(guestAvatar);
+    await db.update(playerProfiles).set({ avatarUrl: '/uploads/avatars/guest-new.webp' }).where(eq(playerProfiles.userId, guest));
+    const updated = await as(f.host, 'get', `/api/v1/matchmaking-requests/${f.requestId}`);
+    expect(updated.body.data.members.find((p: {playerId: number}) => p.playerId === guest)?.avatarUrl).toBe('/uploads/avatars/guest-new.webp');
+  });
 
   it('pending applications reserve no seat and two approvals cannot win the same last seat', async () => {
     const f = await modernSession({ recruitmentCount: 1, collectionMethod: 'DIRECT' });

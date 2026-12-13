@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,10 +20,21 @@ export function ModernRecruitmentEdit({ detail, skills, onClose, onSaved }: { de
   const local = new Date(new Date(detail.startAt).getTime() + 7 * 3600000).toISOString();
   const [data, setData] = useState({ count: String(detail.recruitmentCount), date: local.slice(0, 10).split('-').reverse().join('/'), time: local.slice(11, 16), duration: String(detail.durationMinutes),
     province: detail.playArea?.provinceCode ?? '', ward: detail.playArea?.wardCode ?? '', min: String(detail.minSkillLevelId), max: String(detail.maxSkillLevelId), fee: detail.fees?.baseFee != null ? String(Number(detail.fees.baseFee)) : '', model: detail.fees?.model ?? 'FIXED', collection: detail.fees?.collectionMethod ?? 'WALLET' });
-  const [precollect, setPrecollect] = useState(false); const [estimate, setEstimate] = useState({ court: '0', shuttle: '0', other: '0', count: String((detail.occupiedCount ?? 0) + 1) });
+  const hadPrecollect = detail.fees?.model === 'ACTUAL' && detail.fees.precollectAmount != null;
+  const [precollect, setPrecollect] = useState(hadPrecollect); const [estimate, setEstimate] = useState({ court: '0', shuttle: '0', other: '0', count: String((detail.occupiedCount ?? 0) + 1) });
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const pending = useRef(false); const catalog = useLocationCatalog();
   const id = useId(); const returnFocus = useReturnFocus();
   const estimateLoaded = useRef(false);
+  useEffect(() => {
+    if (!hadPrecollect || estimateLoaded.current) return;
+    let active = true;
+    void recruitmentApi.fees(detail.id).then(fees => {
+      if (!active) return;
+      if (fees.estimate) setEstimate({ ...fees.estimate, count: String(fees.estimate.count) });
+      estimateLoaded.current = true;
+    }).catch(e => { if (active) setError(socialError(e)); });
+    return () => { active = false; };
+  }, [hadPrecollect, detail.id]);
   const toggleEstimate = async (checked: boolean) => {
     if (!checked || estimateLoaded.current) { setPrecollect(checked); return; }
     setBusy(true); setError('');
@@ -44,7 +55,7 @@ export function ModernRecruitmentEdit({ detail, skills, onClose, onSaved }: { de
       Object.assign(changes, { startAt: date.toISOString(), durationMinutes: Number(data.duration), provinceCode: data.province, collectionMethod: data.collection,
         feeModel: data.model, baseFee: data.model === 'FIXED' ? data.fee : null, ...(data.model === 'ACTUAL' ? { surchargeMax: null, surchargeCondition: null } : {}) });
     }
-    if (!detail.termsLocked && data.model === 'FIXED') changes.precollect = null;
+    if (!detail.termsLocked && (data.model === 'FIXED' || (data.model === 'ACTUAL' && !precollect && hadPrecollect))) changes.precollect = null;
     if (precollect && data.model === 'ACTUAL') changes.precollect = { ...estimate, count: Number(estimate.count) };
     pending.current = true; setBusy(true); setError('');
     try { await recruitmentApi.patchV2(detail.id, detail.version!, changes); onSaved(); }
@@ -53,7 +64,7 @@ export function ModernRecruitmentEdit({ detail, skills, onClose, onSaved }: { de
   };
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}><DialogContent overlayClassName="z-130" closeDisabled={busy} onCloseAutoFocus={returnFocus} className="z-140 max-h-[92dvh] max-w-xl overflow-y-auto" aria-describedby={`${id}-hint`}><DialogTitle>Sửa buổi tìm người chơi</DialogTitle><p id={`${id}-hint`} className="my-4 text-xs leading-5 text-muted-foreground">{detail.termsLocked ? 'Lịch, tỉnh/thành và điều khoản phí đã khóa từ lần nhận người đầu. Bạn vẫn có thể đổi số tuyển và cập nhật thông tin được phép.' : 'Chưa từng nhận người nên bạn có thể điều chỉnh lịch và phí.'}</p><form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); void save(); }}>
     {field('count', 'Số người cần tuyển thêm')}<div className="grid gap-3 sm:grid-cols-2"><div className="flex flex-col gap-2"><Label htmlFor={`${id}-date`} className="text-xs">Ngày chơi</Label><RecruitmentDateField id={`${id}-date`} value={data.date} disabled={detail.termsLocked || busy || !!detail.bookingId} onChange={value => edit('date', value)} /></div><div className="flex min-w-0 flex-col gap-2"><Label htmlFor={`${id}-time`} className="text-xs">Bắt đầu (24 tiếng)</Label><TimeField id={`${id}-time`} label="Bắt đầu (24 tiếng)" value={data.time} disabled={detail.termsLocked || !!detail.bookingId || busy} onChange={value => edit('time', value)} /></div>{field('duration', 'Thời lượng (phút)', detail.termsLocked || !!detail.bookingId)}</div>
-    <div className="grid gap-3 sm:grid-cols-2"><LocationSelect label="Tỉnh / thành phố" required value={data.province} options={catalog.data?.provinces ?? []} disabled={detail.termsLocked || busy || !!detail.bookingId} onChange={value => setData(current => ({ ...current, province: value, ward: '' }))} /><LocationSelect label="Phường / xã (tùy chọn)" value={data.ward} options={catalog.data?.wards.filter(w => w.provinceCode === data.province) ?? []} disabled={busy} onChange={value => edit('ward', value)} /></div>
+    <div className="grid gap-3 sm:grid-cols-2"><LocationSelect label="Tỉnh / thành phố" required value={data.province} options={catalog.data?.provinces ?? []} disabled={detail.termsLocked || busy || !!detail.bookingId} onChange={value => setData(current => ({ ...current, province: value, ward: '' }))} /><LocationSelect label="Phường / xã (tùy chọn)" value={data.ward} options={catalog.data?.wards.filter(w => w.provinceCode === data.province) ?? []} disabled={busy || !!detail.bookingId} onChange={value => edit('ward', value)} /></div>
     <div className="grid gap-3 sm:grid-cols-2">{(['min', 'max'] as const).map(key => <div key={key} className="flex flex-col gap-2"><Label htmlFor={`${id}-${key}`} className="text-xs">{key === 'min' ? 'Từ trình độ' : 'Đến trình độ'}</Label><Select id={`${id}-${key}`} value={data[key]} disabled={busy} onChange={value => edit(key, value)} options={skills.map(s => ({ value: String(s.id), label: s.name }))} /></div>)}</div>
     <div className="flex flex-col gap-2"><Label htmlFor={`${id}-model`} className="text-xs">Cách tính phí</Label><Select id={`${id}-model`} value={data.model} disabled={detail.termsLocked || busy} onChange={value => edit('model', value)} options={[{ value: 'FIXED', label: 'Đã có mức phí mỗi người' }, { value: 'ACTUAL', label: 'Chia theo chi phí thực tế sau buổi' }]} /></div>
     {data.model === 'FIXED' && field('fee', 'Phí chung / người / buổi (đồng)', detail.termsLocked)}

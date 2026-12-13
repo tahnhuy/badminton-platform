@@ -56,11 +56,12 @@ for (const width of [390, 1280]) test(`new composer ${width}: Vietnamese, no cap
 for (const width of [390, 1280]) test(`venue form ${width}: manual location, direct booking choice and unlink preserve the draft`, async ({ page }) => {
   const writes: any[] = []; let reads = 0;
   const booking = { id: 90, totalAmount: 280000, bookingDate: '2030-12-14', startTime: '07:00:00', endTime: '09:00:00', court: { name: 'Sân số 2' }, facility: { name: 'Sân đã đặt', address: '99 Đường sân thật', ward: HCM_WARD.name, city: 'Hồ Chí Minh' } };
+  const otherBooking = { ...booking, id: 91, totalAmount: 450000, court: { name: 'Sân số 3' } };
   await page.setViewportSize({ width, height: 850 });
   await mockAuthApi(page, { user: account(), handlers: {
     '/api/v1/skill-levels': route => route.fulfill({ json: { data: skills } }),
     '/api/v1/posts': route => { if (route.request().method() === 'POST') { writes.push(multipartParts(route.request()).payload); return route.abort(); } return route.fulfill({ json: empty }); },
-    '/api/v1/bookings/my-bookings': route => { reads++; return route.fulfill({ json: { data: [booking], meta: { page: 1, limit: 20, total: 1, totalPages: 1 } } }); },
+    '/api/v1/bookings/my-bookings': route => { reads++; return route.fulfill({ json: { data: [booking, otherBooking], meta: { page: 1, limit: 20, total: 2, totalPages: 1 } } }); },
   } });
   await page.goto('/matchmaking'); await page.getByRole('button', { name: 'Tìm đồng đội' }).first().click();
   const dialog = await fillSession(page); const manual = dialog.getByLabel('Tên sân hoặc địa chỉ (nếu có)', { exact: true });
@@ -71,6 +72,8 @@ for (const width of [390, 1280]) test(`venue form ${width}: manual location, dir
   await expect(dialog.getByLabel('Bắt đầu', { exact: true })).not.toHaveAttribute('readonly');
   await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
   await expect.poll(() => writes[0]?.recruitment.court).toEqual({ kind: 'EXTERNAL', name: null, address: 'Sân ngoài, 123 Đường nhóm hẹn' });
+  const fee = dialog.getByLabel('Mức phí chung (đồng)');
+  await fee.fill('');
   await chooseSelectOption(bookingControl(dialog), '90');
   const card = dialog.getByRole('region', { name: 'Sân đã liên kết' });
   await expect(card).toContainText('Tiền sân đã thanh toán');
@@ -78,16 +81,28 @@ for (const width of [390, 1280]) test(`venue form ${width}: manual location, dir
   await expect(card).toContainText('Sân đã đặt · Sân số 2'); await expect(card).toContainText('99 Đường sân thật');
   await expect(card).toContainText(HCM_WARD.name); await expect(card).not.toContainText('123 Đường nhóm hẹn');
   await expect(manual).toHaveCount(0);
-  const fee = dialog.getByLabel('Mức phí chung (đồng)');
-  await expect(fee).toHaveValue('70000');
+  await expect(fee).toHaveValue('');
+  await expect(dialog.getByText(/Gợi ý từ tiền đặt sân/)).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Đăng tìm người' }).click();
+  await expect(dialog.getByText('Nhập mức phí chung, bằng 0 nếu miễn phí')).toBeVisible();
+  expect(writes).toHaveLength(1);
+  await fee.fill('80000');
   await dialog.getByLabel('Số người cần tuyển thêm', { exact: true }).fill('5');
-  await expect(fee).toHaveValue('46666');
-  await fee.fill('50000');
+  await expect(fee).toHaveValue('80000');
+  await fee.fill('0');
   await dialog.getByLabel('Tên buổi chơi (tùy chọn)').fill('Giao lưu');
-  await expect(fee).toHaveValue('50000');
+  await expect(fee).toHaveValue('0');
   await dialog.getByLabel('Số người cần tuyển thêm', { exact: true }).fill('3');
-  await expect(fee).toHaveValue('70000');
+  await expect(fee).toHaveValue('0');
+  await chooseSelectOption(dialog.getByLabel('Cách tính phí'), 'ACTUAL');
+  await chooseSelectOption(dialog.getByLabel('Cách tính phí'), 'FIXED');
+  await expect(fee).toHaveValue('0');
   await fee.fill('75000');
+  await chooseSelectOption(bookingControl(dialog), '91');
+  await expect(fee).toHaveValue('75000');
+  await expect(card).toContainText('450.000đ');
+  await chooseSelectOption(bookingControl(dialog), '90');
+  await expect(fee).toHaveValue('75000');
 
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toHaveValue('14/12/2030');
   await expect(dialog.getByLabel('Ngày chơi', { exact: true })).toBeDisabled();
@@ -412,7 +427,8 @@ test('real API: create from UI, accept one player, close, record external paymen
     const fee = await apiRequest(guest, 'GET', `/matchmaking-requests/${id}/fees`);
     expect(fee.data.shares[0]).toMatchObject({ excluded: true, refundPending: '70000' });
     const guestPage = await guest.newPage(); await guestPage.goto(`/matchmaking/requests/${id}/fees`);
-    await expect(guestPage.getByText('Chờ hoàn 70.000đ')).toBeVisible();
+    await expect(guestPage.getByLabel('Khoản thanh toán của bạn', { exact: true })).toContainText('Chờ hoàn tiền');
+    await expect(guestPage.getByLabel('Khoản thanh toán của bạn', { exact: true })).toContainText('70.000đ');
     await page.goto('/matchmaking/activity');
     for (const label of ['Cần xử lý', 'Đang tuyển', 'Sắp chơi', 'Lịch sử']) await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
   } finally { await host.close(); await guest.close(); }
@@ -611,15 +627,18 @@ for (const width of [390, 1280]) test(`participant wallet payment ${width}: open
     writes.push(route.request().postDataJSON()); feeView.shares[0].canPay = false; feeView.shares[0].paid = '70000'; feeView.shares[0].remaining = '0';
     return route.fulfill({ json: { data: { id: 10, status: 'SUCCEEDED' } } });
   });
-  await page.goto('/matchmaking/requests/20'); await page.getByRole('button', { name: 'Xem chi phí', exact: true }).click();
-  const pay = page.getByRole('button', { name: 'Thanh toán bằng ví', exact: true }); await pay.click();
+  await page.goto('/matchmaking/requests/20');
+  await expect(page.getByRole('button', { name: 'Xem chi phí', exact: true })).toHaveCount(0);
+  await expect(page.getByText('Chưa thanh toán', { exact: true })).toBeVisible();
+  const pay = page.getByRole('button', { name: 'Thanh toán ngay', exact: true }); await pay.click();
   const dialog = page.getByRole('dialog', { name: 'Thanh toán phí tham gia?' });
   await expect(dialog).toContainText('Trừ 70.000đ từ ví của bạn'); expect(writes).toHaveLength(0);
   await dialog.getByRole('button', { name: 'Quay lại', exact: true }).click(); expect(writes).toHaveLength(0);
-  await pay.click(); await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await pay.click(); await dialog.getByRole('button', { name: 'Xác nhận thanh toán', exact: true }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toMatchObject({ amount: '70000', expectedVersion: 3, clientRequestId: expect.any(String) });
-  await expect(page.getByText('Đã đủ phí', { exact: true })).toBeVisible();
+  await expect(page.getByText('Đã thanh toán', { exact: true })).toBeVisible();
+  await expect(pay).toHaveCount(0);
 });
 
 test('real API: closing only notifies; the participant confirms wallet payment explicitly', async ({ browser }) => {
@@ -654,13 +673,14 @@ test('real API: closing only notifies; the participant confirms wallet payment e
     expect((await apiRequest(guest, 'GET', '/wallet')).data.balance).toBe('100000.00');
     let ownFee = await apiRequest(guest, 'GET', `/matchmaking-requests/${id}/fees`);
     expect(ownFee.data.shares[0]).toMatchObject({ quotedAmount: '70000.00', paid: '0', remaining: '70000' });
-    await guestPage.reload(); await guestPage.getByRole('button', { name: 'Xem chi phí', exact: true }).click();
-    await guestPage.getByRole('button', { name: 'Thanh toán bằng ví', exact: true }).click();
+    await guestPage.reload();
+    await expect(guestPage.getByText('Chưa thanh toán', { exact: true })).toBeVisible();
+    await guestPage.getByRole('button', { name: 'Thanh toán ngay', exact: true }).click();
     const paymentConfirm = guestPage.getByRole('dialog', { name: 'Thanh toán phí tham gia?' });
     await expect(paymentConfirm).toContainText('70.000đ');
     expect((await apiRequest(guest, 'GET', '/wallet')).data.balance).toBe('100000.00');
-    await paymentConfirm.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-    await expect(guestPage.getByText('Đã đủ phí', { exact: true })).toBeVisible();
+    await paymentConfirm.getByRole('button', { name: 'Xác nhận thanh toán', exact: true }).click();
+    await expect(guestPage.getByText('Đã thanh toán khoản thu trước', { exact: true })).toBeVisible();
     await apiRequest(host, 'POST', '/test/run-jobs');
     expect((await apiRequest(guest, 'GET', '/wallet')).data.balance).toBe('30000.00');
     ownFee = await apiRequest(guest, 'GET', `/matchmaking-requests/${id}/fees`);
@@ -858,4 +878,98 @@ test('invite waits for the pending request and allows retry after failure', asyn
   await dialog.getByRole('button', { name: 'Gửi lời mời', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Đã gửi lời mời', exact: true })).toBeDisabled();
   expect(calls).toBe(2);
+});
+
+for (const width of [390, 1280]) test(`profile avatars ${width}: author, members and invitation candidates use the real photo with a consistent fallback`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const hostAvatar = '/avatar-test-host.png'; const guestAvatar = '/avatar-test-guest.png'; const candidateAvatar = '/avatar-test-candidate.png';
+  const profileReads: string[] = [];
+  page.on('request', request => { if (/\/api\/v1\/players\/\d+$/.test(new URL(request.url()).pathname)) profileReads.push(request.url()); });
+  await page.route('**/avatar-test-*.png', route => route.request().url().includes('broken') ? route.fulfill({ status: 404 }) : route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="green"/></svg>' }));
+  const detail = reviewDetail({ access: 'HOST', occupiedCount: 3, recruitmentCount: 4,
+    members: [
+      { playerId: 1, displayName: 'Nguyễn Văn Nam', avatarUrl: hostAvatar, isOwner: true },
+      { playerId: 2, displayName: 'Trần Thị Lan', avatarUrl: guestAvatar, isOwner: false },
+      { playerId: 3, displayName: 'Lê Thị Hằng', avatarUrl: '/avatar-test-broken.png', isOwner: false },
+      { playerId: 4, displayName: 'Phạm Văn Minh', avatarUrl: null, isOwner: false },
+    ], actions: { canInvite: true, canViewFees: false } });
+  await mockReview(page, detail, () => {});
+  await page.route('**/api/v1/posts/10', route => route.fulfill({ json: { data: {
+    id: 10, type: 'MATCH_FINDING', title: 'Buổi chơi có ảnh đại diện', body: null,
+    author: { id: 1, displayName: 'Nguyễn Văn Nam', avatarUrl: hostAvatar, skillLevel: skills[0] }, isAuthor: true,
+    publishedAt: '2026-12-12T01:00:00Z', createdAt: '2026-12-12T01:00:00Z', editedAt: null, isEdited: false,
+    images: [], videos: [], reactions: { counts: {}, total: 0, viewerReaction: null }, commentCount: 0,
+    recruitment: { ...detail, access: 'FULL', requestId: 20, postId: 10, hostId: 1, viewerRelation: 'HOST', skillRange: { min: skills[0], max: skills[1] } },
+  } } }));
+  await page.route('**/api/v1/matchmaking-requests/20/candidates?**', route => route.fulfill({ json: { data: [{ playerId: 5, displayName: 'Đặng Hải Yến', avatarUrl: candidateAvatar, skill: null, skillMismatch: false }], meta: { page: 1, limit: 9, total: 1, totalPages: 1 } } }));
+  await page.goto('/posts/10');
+  const samePhoto = page.locator(`img[src="${hostAvatar}"]`); await expect(samePhoto).toHaveCount(2);
+  for (const photo of await samePhoto.all()) await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Xem hồ sơ Trần Thị Lan', exact: true }).locator('img')).toHaveAttribute('src', guestAvatar);
+  for (const [name, initial] of [['Lê Thị Hằng', 'H'], ['Phạm Văn Minh', 'M']]) {
+    const button = page.getByRole('button', { name: `Xem hồ sơ ${name}`, exact: true });
+    await expect(button.locator('img')).toHaveCount(0); await expect(button.locator('span[aria-hidden="true"]')).toHaveText(initial);
+  }
+  await page.getByRole('button', { name: 'Mời bạn chơi', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Mời thêm bạn chơi' });
+  await expect(dialog.getByRole('button', { name: 'Xem hồ sơ Đặng Hải Yến', exact: true }).locator('img')).toHaveAttribute('src', candidateAvatar);
+  expect(profileReads).toHaveLength(0);
+});
+
+const participantFees = () => ({ requestId: 20, version: 3, isOwner: false, model: 'FIXED', collectionMethod: 'WALLET', baseFee: '70000',
+  canEditBill: false, canFinalize: false, precollectEnabled: false, finalizedAt: null, estimate: null, actual: null, earnings: null,
+  shares: [{ id: 4, playerId: 2, kind: 'MEMBER', label: 'Bạn', amount: '70000', paid: '0', remaining: '70000', refundPending: '0', excluded: false, canPay: true, canRecordReceipt: false, operations: [] as any[] }] });
+
+for (const state of ['before_close', 'unknown', 'free', 'prepaid', 'additional_due', 'refund_pending', 'refunded']) test(`visible participant payment: ${state}`, async ({ page }) => {
+  const view = participantFees(); const share = view.shares[0]; let label = '';
+  if (state === 'before_close') { share.canPay = false; label = 'Chờ chủ chốt danh sách'; }
+  if (state === 'unknown') { Object.assign(view, { model: 'ACTUAL', baseFee: null }); Object.assign(share, { amount: null, remaining: null, canPay: false }); label = 'Chưa xác định phí'; }
+  if (state === 'free') { Object.assign(share, { amount: '0', remaining: '0', canPay: false }); label = 'Không cần thanh toán'; }
+  if (state === 'prepaid') { Object.assign(view, { model: 'ACTUAL', precollectEnabled: true }); Object.assign(share, { paid: '70000', remaining: '0', canPay: false }); label = 'Đã thanh toán khoản thu trước'; }
+  if (state === 'additional_due') { Object.assign(view, { model: 'ACTUAL', finalizedAt: '2026-12-12T01:00:00Z' }); Object.assign(share, { amount: '80000', paid: '70000', remaining: '10000' }); label = 'Còn cần thanh toán'; }
+  if (state.startsWith('refund')) {
+    Object.assign(share, { amount: '0', paid: state === 'refunded' ? '0' : '70000', remaining: '0', refundPending: state === 'refunded' ? '0' : '70000', excluded: true, canPay: false,
+      operations: [{ id: 10, kind: 'REFUND', source: 'WALLET', amount: '70000', status: state === 'refunded' ? 'SUCCEEDED' : 'PENDING' }] });
+    label = state === 'refunded' ? 'Đã hoàn tiền' : 'Chờ hoàn tiền';
+  }
+  await mockReview(page, reviewDetail({ access: 'MEMBER', status: state === 'before_close' ? 'OPEN' : 'MATCHED', actions: { canViewFees: true } }), () => {}, view);
+  await page.goto('/matchmaking/requests/20');
+  const card = page.getByLabel('Khoản thanh toán của bạn', { exact: true });
+  await expect(card.getByText(label, { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thanh toán ngay', exact: true })).toHaveCount(state === 'additional_due' ? 1 : 0);
+  if (state === 'additional_due') await expect(card).toContainText('10.000đ');
+  if (state === 'refunded') { await expect(card.getByText('Đã hoàn', { exact: true })).toBeVisible(); await expect(card).toContainText('70.000đ'); }
+  await expect(page.getByRole('button', { name: 'Xem chi phí', exact: true })).toHaveCount(0);
+});
+
+test('participant payment failure stays unpaid and never retries without a new confirmation', async ({ page }) => {
+  const view = participantFees(); let payments = 0; let reads = 0;
+  await mockReview(page, reviewDetail({ access: 'MEMBER', status: 'MATCHED', actions: { canViewFees: true } }), () => {}, view);
+  await page.route('**/api/v1/matchmaking-requests/20/fees', route => { reads++; return route.fulfill({ json: { data: view } }); });
+  await page.route('**/api/v1/matchmaking-requests/20/fees/4/payments', route => { payments++; return route.fulfill({ json: { data: { id: 10, status: 'FAILED', errorCode: 'WALLET_INSUFFICIENT_BALANCE' } } }); });
+  await page.goto('/matchmaking/requests/20'); await page.getByRole('button', { name: 'Thanh toán ngay', exact: true }).click();
+  expect(payments).toBe(0);
+  await page.getByRole('dialog', { name: 'Thanh toán phí tham gia?' }).getByRole('button', { name: 'Xác nhận thanh toán', exact: true }).click();
+  await expect(page.getByText(/Ví chưa đủ tiền. Suất vẫn được giữ/)).toBeVisible();
+  await expect(page.getByText('Chưa thanh toán', { exact: true })).toBeVisible();
+  await expect.poll(() => reads).toBeGreaterThan(1); expect(payments).toBe(1);
+  await expect(page.getByRole('button', { name: 'Thanh toán ngay', exact: true })).toBeEnabled();
+});
+
+test('payment version conflict refreshes the receipt without another debit or a stale pay button', async ({ page }) => {
+  const view = participantFees(); let payments = 0;
+  await mockReview(page, reviewDetail({ access: 'MEMBER', status: 'MATCHED', actions: { canViewFees: true } }), () => {}, view);
+  await page.route('**/api/v1/matchmaking-requests/20/fees/4/payments', route => {
+    payments++; view.version = 4; Object.assign(view.shares[0], { paid: '70000', remaining: '0', canPay: false,
+      operations: [{ id: 10, kind: 'CHARGE', source: 'DIRECT', amount: '70000', status: 'SUCCEEDED' }] });
+    return route.fulfill({ status: 409, json: { error: { code: 'MATCHMAKING_VERSION_CONFLICT', message: 'Bảng phí đã thay đổi, vui lòng tải lại trước khi xác nhận', details: [] } } });
+  });
+  await page.goto('/matchmaking/requests/20'); await page.getByRole('button', { name: 'Thanh toán ngay', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Thanh toán phí tham gia?' });
+  await dialog.getByRole('button', { name: 'Xác nhận thanh toán', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Quay lại', exact: true }).click();
+  await expect(page.getByText('Đã thanh toán', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thanh toán ngay', exact: true })).toHaveCount(0);
+  expect(payments).toBe(1);
 });

@@ -54,10 +54,17 @@ export class RecruitmentV2Repository {
     }
   }
 
-  async updateTerms(requestId: number, draft: NormalizedRecruitmentV2, version: number, tx: TransactionContext) {
+  async updateTerms(requestId: number, draft: NormalizedRecruitmentV2, version: number, tx: TransactionContext, syncExternalVenue = false) {
+    const externalPatch = syncExternalVenue ? {
+      externalCourtProvinceCode: draft.provinceCode,
+      externalCourtWardCode: draft.wardCode,
+      externalCourtCity: findProvince(draft.provinceCode)?.name ?? null,
+      externalCourtWard: draft.wardCode ? (findWard(draft.wardCode, draft.provinceCode)?.name ?? null) : null,
+    } : {};
     await tx.update(matchmakingRequests).set({
       recruitmentCount: draft.recruitmentCount, startAt: new Date(draft.startAt), expiresAt: new Date(draft.startAt),
       durationMinutes: draft.durationMinutes, provinceCode: draft.provinceCode, wardCode: draft.wardCode,
+      ...externalPatch,
       minSkillLevelId: draft.minSkillLevelId, maxSkillLevelId: draft.maxSkillLevelId,
       feeModel: draft.feeModel, collectionMethod: draft.collectionMethod, baseFee: draft.baseFee,
       surchargeMax: draft.surchargeMax, surchargeCondition: draft.surchargeCondition, version: version + 1, updatedAt: new Date(),

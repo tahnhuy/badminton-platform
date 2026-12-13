@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { db } from '../../db';
 import { withdrawalPins } from '../../db/schema/auth';
 import { AppError } from '../../errors/AppError';

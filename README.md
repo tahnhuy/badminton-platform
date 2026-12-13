@@ -3,7 +3,7 @@
 Nền tảng số hóa hệ sinh thái cầu lông, kết nối người chơi, chủ sân và người tổ chức giải đấu trong cùng một ứng dụng.
 
 [![CI](https://github.com/tahnhuy/badminton-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/tahnhuy/badminton-platform/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-2.0.0-blue)
 
 ## Mục lục
 

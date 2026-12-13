@@ -171,13 +171,13 @@ describe('POST /api/v1/auth/register with skillSurvey', () => {
   describe('answer validation → 400 VALIDATION_FAILED with the question id as field', () => {
     const base = PRD_EXAMPLES[1].answers;
     const cases: Array<[string, Record<string, unknown>, string]> = [
-      ['missing answer', (({ stamina, ...rest }) => rest)(base as Record<string, unknown>), 'stamina'],
+      ['missing answer', (({ stamina: _stamina, ...rest }) => rest)(base as Record<string, unknown>), 'stamina'],
       ['unknown option code', { ...base, rallyConsistency: '100_PLUS' }, 'rallyConsistency'],
       ['skill outside 0–3', { ...base, 'skill.smash': 4 }, 'skill.smash'],
       ['non-integer skill', { ...base, 'skill.smash': 1.5 }, 'skill.smash'],
       ['skill sent as a string', { ...base, 'skill.smash': '2' }, 'skill.smash'],
       ['choice sent as a number', { ...base, coaching: 1 }, 'coaching'],
-      ['item 4 missing while visible', (({ returningAfterBreak, ...rest }) => rest)(base as Record<string, unknown>), 'returningAfterBreak'],
+      ['item 4 missing while visible', (({ returningAfterBreak: _returningAfterBreak, ...rest }) => rest)(base as Record<string, unknown>), 'returningAfterBreak'],
       ['item 4 not boolean', { ...base, returningAfterBreak: 'true' }, 'returningAfterBreak'],
       ['item 4 true with less than 6 months', { ...PRD_EXAMPLES[3].answers, returningAfterBreak: true }, 'returningAfterBreak'],
       ['unknown answer key', { ...base, 'skill.trickShot': 2 }, 'skill.trickShot'],

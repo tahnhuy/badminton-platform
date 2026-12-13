@@ -2,7 +2,7 @@ import { tableOrder, type TableSortQuery } from '../../shared/table-sort';
 import { and, count, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { accentInsensitiveLike } from '../../shared/search';
 import { businessDateBounds } from '../../shared/date-range';
-import { db, courtStandards, courtStandardClaims, courtStandardEvidence, courts, facilities, users } from '../../db';
+import { db, courtStandards, courtStandardClaims, courtStandardEvidence, courts, facilities } from '../../db';
 import { OwnerExecutor, OwnerTransaction } from '../owner/owner-db';
 
 const vnToday = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;

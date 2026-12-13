@@ -721,3 +721,17 @@ Lệnh thu ví cũ còn chờ bị ngừng xử lý, không được chạy ti�
 ### 16.20. Video đính kèm bài tìm người — ủy quyền 12/12/2026
 
 Đăng kèo cho thêm video theo cùng policy với bài viết và tin nhắn: mặc định 100 MiB/video, 2 video/lần và 5 phút/video, Admin chỉnh được ba số cùng công tắc toàn hệ thống. Chọn ảnh hoặc video, không trộn. Không đổi lịch, phí, tuyển/chốt, quyền xem kèo/bản nháp hoặc quyền sửa. Video hiển thị trong bài và chi tiết; khám phá dùng poster để tránh tự tải/phát video khi cuộn.
+
+### 16.21. Phí cố định do chủ tự nhập — người dùng yêu cầu 12/12/2026
+
+Bỏ tự điền và gợi ý phí từ tiền đặt sân hoặc số người cần tuyển thêm. Mức phí chung chỉ do người dùng nhập; chọn/đổi/bỏ liên kết sân, đổi số tuyển hoặc chuyển qua lại cách tính phí không ghi đè giá đã nhập. Ô phí ban đầu trống; chọn phí cố định vẫn phải nhập số tiền hợp lệ trước khi đăng, cho phép 0 khi miễn phí. Tiền sân đã thanh toán vẫn hiển thị riêng; chia thực tế và thanh toán chủ động giữ nguyên. Số tuyển thêm không được suy thành tổng số người chia tiền.
+
+### 16.22. Ảnh đại diện nhất quán — lỗi người dùng báo 12/12/2026
+
+Cùng một người dùng cùng ảnh hồ sơ ở chủ bài, danh sách người chơi và tìm người mời. Chỉ dùng chữ viết tắt khi chưa có ảnh hoặc ảnh không tải được; không luôn thay ảnh thật bằng chữ mặc định ở danh sách. Giữ các tầng quyền xem danh sách và hồ sơ hiện có.
+
+### 16.23. Người chơi thấy ngay khoản thanh toán — yêu cầu 12/12/2026
+
+Trình bày khoản phí như phần theo dõi một đơn thanh toán trên chi tiết buổi: người có quyền xem phí cá nhân thấy ngay trạng thái, mức phí, đã đóng, còn phải đóng và nút Thanh toán ngay khi được phép. Không cần mở Xem chi phí trước. Bấm nút chỉ mở xác nhận số tiền/nguồn ví; xác nhận thanh toán mới gọi thu. Thành công hiển thị đã thanh toán, thất bại giữ chưa thanh toán; không tự thử lại.
+
+Phân biệt chờ chủ chốt, chưa biết phí, không cần thanh toán, thu trước đã đóng nhưng chưa quyết toán, còn thiếu sau quyết toán và chờ/đã hoàn. Chủ vẫn dùng bảng quản lý thu/hoàn hiện tại; người chơi trả trực tiếp cần chủ ghi nhận. Đây là thay đổi hiển thị trên dữ liệu/quyền hiện có, không thêm đơn hàng, hạn thanh toán hoặc quy tắc tự thu/loại.

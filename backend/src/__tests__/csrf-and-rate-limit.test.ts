@@ -11,7 +11,7 @@ describe('CSRF & JSON Guard (AUTH-08)', () => {
     });
 
     // Add a generic POST endpoint under /api/v1 for CSRF testing
-    app.post('/api/v1/csrf-test', (req, res) => {
+    app.post('/api/v1/csrf-test', (_req, res) => {
       res.status(200).json({ ok: true });
     });
   });

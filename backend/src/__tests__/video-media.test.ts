@@ -62,14 +62,16 @@ describe('private video uploads and shared Admin policy', () => {
     expect((await as(owner, 'get', video.posterUrl)).status).toBe(404);
   });
 
-  it('applies count changes, rejects mixed/fake uploads, and leaves images usable while disabled', async () => {
+  it('applies count changes, allows mixed image+video posts, rejects fake uploads, and leaves images usable while disabled', async () => {
     const owner = await player();
     const policy = await as(owner, 'get', '/api/v1/media/video-settings');
     expect(policy.status).toBe(200); expect(policy.body.data).toEqual({ enabled: true, maxMb: 100, maxCount: 2, maxMinutes: 5 });
     await setConfig('MEDIA_VIDEO_MAX_COUNT', '1');
     expect((await post(owner, 2)).body.error.code).toBe('MEDIA_VIDEO_LIMIT');
     const mixed = await post(owner).attach('images', await png(), { filename: 'image.png', contentType: 'image/png' });
-    expect(mixed.status).toBe(400);
+    expect(mixed.status, JSON.stringify(mixed.body)).toBe(201);
+    expect(mixed.body.data.images).toHaveLength(1);
+    expect(mixed.body.data.videos).toHaveLength(1);
     const fake = await as(owner, 'post', '/api/v1/posts').field('payload', JSON.stringify({ type: 'FREE', clientRequestId: randomUUID() })).attach('videos', Buffer.from('not a movie'), { filename: 'fake.mp4', contentType: 'video/mp4' });
     expect(fake.body.error.code).toBe('MEDIA_VIDEO_INVALID');
     const background = await post(owner, 1, { body: 'Nền', background: 'forest' });

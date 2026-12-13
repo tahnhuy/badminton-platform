@@ -1,6 +1,6 @@
 import { db } from '../../db';
 import { paymentRefunds, payments } from '../../db/schema/bookings';
-import { and, count, desc, eq, sql } from 'drizzle-orm';
+import { count, desc, eq, sql } from 'drizzle-orm';
 
 type Executor = any;
 

@@ -1845,7 +1845,6 @@ export class MessagingService implements BlockPort {
       }
 
       const nextActivityVersion = lockedConv.activityVersion + 1;
-      const now = new Date();
 
       await tx
         .delete(messageReactions)

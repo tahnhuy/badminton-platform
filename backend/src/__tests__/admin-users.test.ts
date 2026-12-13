@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { app } from '../app';
-import { db, users, playerProfiles, courtOwnerProfiles, skillLevels, pool } from '../db';
+import { db, users, playerProfiles, courtOwnerProfiles, skillLevels } from '../db';
 import { cleanTestDatabase } from './test-db';
 import { eq } from 'drizzle-orm';
 import { AdminUserService } from '../services/admin/AdminUserService';

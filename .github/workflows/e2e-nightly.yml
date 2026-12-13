@@ -19,9 +19,13 @@ env:
 
 jobs:
   e2e:
-    name: e2e
+    name: e2e (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
 
     services:
       postgres:
@@ -90,30 +94,71 @@ jobs:
           });
           '
 
-      - name: Install video runtime
+      - name: Install video runtime (FFmpeg)
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Install Chrome for Playwright
         working-directory: frontend
         run: npx playwright install --with-deps chrome
 
-      - name: Run Playwright E2E
+      - name: Run Playwright E2E shard ${{ matrix.shard }}/2
         working-directory: frontend
-        run: npm run test:e2e -- --reporter=list,html --trace=retain-on-failure --output=../docs/reports/testing/artifacts/e2e-results
+        run: >-
+          npm run test:e2e --
+          --shard=${{ matrix.shard }}/2
+          --reporter=list,html
+          --trace=retain-on-failure
+          --output=../docs/reports/testing/artifacts/e2e-results-shard-${{ matrix.shard }}
         env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: ../docs/reports/testing/artifacts/playwright-report
+          PLAYWRIGHT_HTML_OUTPUT_DIR: ../docs/reports/testing/artifacts/playwright-report-shard-${{ matrix.shard }}
 
-      - name: Run live tournament separately
+      - name: Run live tournament suite (shard 2 only)
+        if: matrix.shard == 2
         working-directory: frontend
-        run: npm run test:e2e:tournament -- --reporter=list,html --trace=retain-on-failure --output=../docs/reports/testing/artifacts/tournament-results
+        run: >-
+          npm run test:e2e:tournament --
+          --reporter=list,html
+          --trace=retain-on-failure
+          --output=../docs/reports/testing/artifacts/tournament-results
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: ../docs/reports/testing/artifacts/playwright-report-tournament
 
-      - name: Upload Playwright report
+      - name: Upload Playwright report (shard ${{ matrix.shard }})
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-shard-${{ matrix.shard }}
           path: docs/reports/testing/artifacts
           retention-days: 90
           if-no-files-found: ignore
+
+  notify:
+    name: notify-discord
+    needs: [e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout alert script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Send Discord E2E Nightly alert
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ALERT_WORKFLOW: 'E2E Nightly'
+          ALERT_STATUS: ${{ needs.e2e.result }}
+          ALERT_EVENT: ${{ github.event_name }}
+          ALERT_REF: ${{ github.ref_name }}
+          ALERT_SHA: ${{ github.sha }}
+          ALERT_ACTOR: ${{ github.actor }}
+          ALERT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ALERT_DETAILS: 'e2e-shards=${{ needs.e2e.result }}'
+        run: node scripts/send-discord-alert.mjs

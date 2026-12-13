@@ -1,13 +1,10 @@
 import { tableOrder, userNameOrder, type TableSortQuery } from '../../shared/table-sort';
 import { and, count, desc, eq, gte, lte, sql, SQL } from 'drizzle-orm';
 import { db } from '../../db';
-import { bookings, paymentRefunds, payments, paymentRefunds as refunds } from '../../db/schema/bookings';
-import { courts, facilities } from '../../db/schema/facilities';
+import { bookings, payments, paymentRefunds as refunds } from '../../db/schema/bookings';
 import { users } from '../../db/schema/users';
 import { walletAccounts, walletHolds, walletLedgerEntries, walletPayoutRequests, walletTopUps } from '../../db/schema/wallet';
 import { FinanceBounds } from '../../services/finance/finance-range';
-
-type Executor = any;
 
 export type FinanceTransactionSource = 'ledger' | 'top-up' | 'payout' | 'refund';
 export type FinanceTransactionStatus =

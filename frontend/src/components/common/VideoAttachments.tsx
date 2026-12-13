@@ -1,8 +1,101 @@
 import { useEffect, useState } from 'react';
-import { Video, X } from 'lucide-react';
+import { ImagePlus, Video, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useVideoPolicy, validateVideoSelection, validateVideoMetadata } from '@/shared/hooks/use-video-policy';
 import { PrivateVideo, type VideoMedia } from './PrivateVideo';
+
+const IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const isVideoFile = (file: File) => file.type === 'video/mp4' || file.name.toLowerCase().endsWith('.mp4');
+
+export function MediaPicker({
+  images, onImagesChange, keptImageCount = 0,
+  videos, onVideosChange, keptVideoCount = 0,
+  onError, onSelected,
+}: {
+  images: File[]; onImagesChange: (files: File[]) => void; keptImageCount?: number;
+  videos: File[]; onVideosChange: (files: File[]) => void; keptVideoCount?: number;
+  onError: (message: string) => void; onSelected?: () => void;
+}) {
+  const policy = useVideoPolicy();
+  const [checking, setChecking] = useState(false);
+  const videoEnabled = Boolean(policy.data?.enabled);
+
+  const handleSelect = async (incoming: File[]) => {
+    if (!incoming.length) return;
+    const incomingImages: File[] = [];
+    const incomingVideos: File[] = [];
+    for (const file of incoming) {
+      if (IMAGE_MIME_TYPES.has(file.type)) incomingImages.push(file);
+      else if (isVideoFile(file)) incomingVideos.push(file);
+      else {
+        onError(videoEnabled
+          ? 'Chỉ hỗ trợ ảnh JPEG, PNG, WebP (tối đa 5MB) hoặc video MP4.'
+          : 'Chọn ảnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 5MB.');
+        return;
+      }
+    }
+
+    if (incomingImages.length) {
+      if (keptImageCount + images.length + incomingImages.length > 4) {
+        onError('Mỗi bài viết có tối đa 4 ảnh.');
+        return;
+      }
+      if (incomingImages.some(file => file.size > 5 * 1024 * 1024)) {
+        onError('Chọn ảnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 5MB.');
+        return;
+      }
+    }
+
+    if (incomingVideos.length) {
+      if (!videoEnabled || !policy.data) {
+        onError('Admin đang tạm tắt gửi video.');
+        return;
+      }
+      const message = validateVideoSelection([...videos, ...incomingVideos], policy.data, keptVideoCount);
+      if (message) { onError(message); return; }
+      setChecking(true);
+      try {
+        const metaError = await validateVideoMetadata(incomingVideos, policy.data);
+        if (metaError) { onError(metaError); return; }
+      } finally {
+        setChecking(false);
+      }
+    }
+
+    if (incomingImages.length) onImagesChange([...images, ...incomingImages]);
+    if (incomingVideos.length) onVideosChange([...videos, ...incomingVideos]);
+    onError('');
+    onSelected?.();
+  };
+
+  return <div className="flex flex-col items-start gap-1.5">
+    <label className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+      <ImagePlus aria-hidden="true" className="size-4 text-primary" />
+      {videoEnabled ? 'Thêm ảnh / video' : 'Thêm ảnh'}
+      <input
+        aria-label={videoEnabled ? 'Chọn ảnh hoặc video' : 'Chọn ảnh'}
+        type="file"
+        accept={videoEnabled ? 'image/jpeg,image/png,image/webp,video/mp4,.mp4' : 'image/jpeg,image/png,image/webp'}
+        multiple
+        disabled={checking}
+        className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
+        onChange={event => {
+          const selected = Array.from(event.target.files ?? []);
+          event.target.value = '';
+          void handleSelect(selected);
+        }}
+      />
+    </label>
+    {checking && <p role="status" className="text-xs text-muted-foreground">Đang kiểm tra video…</p>}
+    <p className="text-xs leading-5 text-muted-foreground">
+      {policy.data
+        ? policy.data.enabled
+          ? `Tối đa 4 ảnh (≤ 5 MB/ảnh) và ${policy.data.maxCount} video MP4 H.264 (≤ ${policy.data.maxMb} MB, ${policy.data.maxMinutes} phút/video).`
+          : 'Tối đa 4 ảnh JPEG/PNG/WebP (≤ 5 MB/ảnh). Admin đang tạm tắt gửi video.'
+        : 'Tối đa 4 ảnh JPEG/PNG/WebP, mỗi ảnh ≤ 5 MB.'}
+    </p>
+  </div>;
+}
 
 export function VideoAttachments({ files, onChange, kept = [], onKeepChange, blocked = false, onError, previewOnly = false }: {
   files: File[]; onChange: (files: File[]) => void; kept?: VideoMedia[]; onKeepChange?: (items: VideoMedia[]) => void;
