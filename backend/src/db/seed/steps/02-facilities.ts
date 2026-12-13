@@ -69,6 +69,68 @@ async function seedImageChangeReviews(ctx: SeedContext): Promise<void> {
   await db.update(courtOwnerReviews).set({ reviewedAt: decidedAt }).where(eq(courtOwnerReviews.id, rejected.reviewId));
 }
 
+type SeedCourtRow = { spec: DemoFacility['courts'][number]; row: { id: number } };
+
+async function applyFacilityReview(
+  ctx: SeedContext,
+  spec: DemoFacility,
+  facilityId: number,
+  courtRows: SeedCourtRow[],
+  reviewedAt: Date,
+): Promise<void> {
+  if (spec.review === 'PENDING') return;
+  const approve = spec.review === 'APPROVED';
+  await stampAt(reviewedAt, async () => {
+    const reviewId = await pendingReview({ facilityId });
+    await facilityReviewService.decide(ctx.adminId, facilityId, reviewId, approve, 'ONBOARDING', spec.rejectionReason);
+    for (const { row } of courtRows) {
+      const courtReviewId = await pendingReview({ courtId: row.id });
+      await facilityReviewService.decide(ctx.adminId, facilityId, courtReviewId, approve, 'ONBOARDING', spec.rejectionReason, row.id);
+    }
+  });
+  const courtIdsSql = courtRows.length ? sql`(${sql.join(courtRows.map(c => sql`${c.row.id}`), sql`, `)})` : sql`(NULL)`;
+  await db.update(courtOwnerReviews).set({ reviewedAt }).where(sql`${courtOwnerReviews.facilityId} = ${facilityId} OR ${courtOwnerReviews.courtId} IN ${courtIdsSql}`);
+  await db.update(facilities).set({ updatedAt: reviewedAt }).where(eq(facilities.id, facilityId));
+  if (courtRows.length) await db.update(courts).set({ updatedAt: reviewedAt }).where(inArray(courts.id, courtRows.map(c => c.row.id)));
+}
+
+async function configureFacilityCourts(
+  ctx: SeedContext,
+  ownerId: number,
+  spec: DemoFacility,
+  courtRows: SeedCourtRow[],
+  submittedAt: Date,
+  setupAt: Date,
+): Promise<void> {
+  const validFrom = ctx.clock.date(-spec.createdDaysAgo);
+  if (spec.review === 'APPROVED') {
+    await stampAt(setupAt, async () => {
+      for (const { spec: court, row } of courtRows) {
+        await ownerCourtProfileService.update(ownerId, row.id, {
+          profileVersion: 0,
+          surfaceType: court.surfaceType,
+          ...(court.surfaceBrand ? { surfaceBrand: court.surfaceBrand } : {}),
+          ...(court.surfaceThicknessMm !== undefined ? { surfaceThicknessMm: court.surfaceThicknessMm } : {}),
+          condition: court.condition ?? 'NORMAL',
+          ...(court.conditionNote ? { conditionNote: court.conditionNote } : {}),
+        });
+        for (const price of spec.prices) {
+          await ownerPricingService.save(ownerId, row.id, { startTime: price.start, endTime: price.end, pricePerHour: price.price, validFrom, validTo: null });
+        }
+      }
+    });
+    if (courtRows.length) await db.update(courts).set({ updatedAt: setupAt }).where(inArray(courts.id, courtRows.map(c => c.row.id)));
+  } else if (spec.review === 'PENDING') {
+    await stampAt(submittedAt, async () => {
+      for (const { row } of courtRows) {
+        for (const price of spec.prices) {
+          await ownerPricingService.save(ownerId, row.id, { startTime: price.start, endTime: price.end, pricePerHour: price.price, validFrom, validTo: null });
+        }
+      }
+    });
+  }
+}
+
 async function seedFacility(ctx: SeedContext, spec: DemoFacility): Promise<SeedFacility> {
   const ownerId = ctx.owners.get(spec.ownerKey);
   if (!ownerId) throw new Error(`Unknown owner ${spec.ownerKey}`);
@@ -84,55 +146,13 @@ async function seedFacility(ctx: SeedContext, spec: DemoFacility): Promise<SeedF
     openingTime: spec.openingTime, closingTime: spec.closingTime,
     amenities: seedFacilityAmenities(index), rules: seedFacilityRules(index),
   }, seedFacilityPhotos(index)));
-  const courtRows: Array<{ spec: DemoFacility['courts'][number]; row: { id: number } }> = [];
+  const courtRows: SeedCourtRow[] = [];
   for (const court of spec.courts) {
     courtRows.push({ spec: court, row: await stampAt(submittedAt, () => ownerCourtService.create(ownerId, facility.id, { name: court.name })) });
   }
 
-  if (spec.review !== 'PENDING') {
-    const approve = spec.review === 'APPROVED';
-    await stampAt(reviewedAt, async () => {
-      const reviewId = await pendingReview({ facilityId: facility.id });
-      await facilityReviewService.decide(ctx.adminId, facility.id, reviewId, approve, 'ONBOARDING', spec.rejectionReason);
-      for (const { row } of courtRows) {
-        const courtReviewId = await pendingReview({ courtId: row.id });
-        await facilityReviewService.decide(ctx.adminId, facility.id, courtReviewId, approve, 'ONBOARDING', spec.rejectionReason, row.id);
-      }
-    });
-    // decide() UPDATES the existing review/facility/court rows with now(): move them to the review time.
-    await db.update(courtOwnerReviews).set({ reviewedAt })
-      .where(sql`${courtOwnerReviews.facilityId} = ${facility.id} OR ${courtOwnerReviews.courtId} IN ${courtRows.length ? sql`(${sql.join(courtRows.map(c => sql`${c.row.id}`), sql`, `)})` : sql`(NULL)`}`);
-    await db.update(facilities).set({ updatedAt: reviewedAt }).where(eq(facilities.id, facility.id));
-    if (courtRows.length) await db.update(courts).set({ updatedAt: reviewedAt }).where(inArray(courts.id, courtRows.map(c => c.row.id)));
-  }
-
-  if (spec.review === 'APPROVED') {
-    await stampAt(setupAt, async () => {
-      for (const { spec: court, row } of courtRows) {
-        await ownerCourtProfileService.update(ownerId, row.id, {
-          profileVersion: 0,
-          surfaceType: court.surfaceType,
-          ...(court.surfaceBrand ? { surfaceBrand: court.surfaceBrand } : {}),
-          ...(court.surfaceThicknessMm !== undefined ? { surfaceThicknessMm: court.surfaceThicknessMm } : {}),
-          condition: court.condition ?? 'NORMAL',
-          ...(court.conditionNote ? { conditionNote: court.conditionNote } : {}),
-        });
-        for (const price of spec.prices) {
-          await ownerPricingService.save(ownerId, row.id, {
-            startTime: price.start, endTime: price.end, pricePerHour: price.price, validFrom: ctx.clock.date(-spec.createdDaysAgo), validTo: null,
-          });
-        }
-      }
-    });
-    if (courtRows.length) await db.update(courts).set({ updatedAt: setupAt }).where(inArray(courts.id, courtRows.map(c => c.row.id)));
-  } else if (spec.review === 'PENDING') {
-    // Prices are part of a complete submission; the owner can set them before approval.
-    await stampAt(submittedAt, async () => {
-      for (const { row } of courtRows) for (const price of spec.prices) {
-        await ownerPricingService.save(ownerId, row.id, { startTime: price.start, endTime: price.end, pricePerHour: price.price, validFrom: ctx.clock.date(-spec.createdDaysAgo), validTo: null });
-      }
-    });
-  }
+  await applyFacilityReview(ctx, spec, facility.id, courtRows, reviewedAt);
+  await configureFacilityCourts(ctx, ownerId, spec, courtRows, submittedAt, setupAt);
 
   const [stored] = await db.select({ status: facilities.status }).from(facilities).where(eq(facilities.id, facility.id));
   const expected = spec.review === 'APPROVED' ? 'ACTIVE' : spec.review === 'PENDING' ? 'PENDING_APPROVAL' : 'REJECTED';

@@ -42,69 +42,80 @@ export const PLANS: Plan[] = [
   { key: 'h9', name: 'Giải đôi cuối tháng 1 (bản nháp)', organizer: FEATURED_PLAYER_KEY, type: 'DOUBLES', fee: 100_000, limit: 16, regStart: -1, regEnd: 45, start: 47, end: 48, entries: 0, status: 'DRAFT', venue: PHUC_THINH },
 ];
 
-export async function seedHorizonTournaments(ctx: SeedContext): Promise<void> {
+const HORIZON_TEAM_NAMES = ['Đội Sấm Sét', 'Đội Gió Lốc', 'Đội Mây Trắng', 'Đội Bình Minh', 'Đội Cầu Vồng', 'Đội Sao Băng'];
+
+async function seedOpenHorizonEntrants(
+  ctx: SeedContext,
+  plan: (typeof PLANS)[number],
+  spec: Spec,
+  id: number,
+  picked: Array<ReturnType<SeedContext['players']['get']> & object>,
+): Promise<void> {
   const { clock } = ctx;
-  const days = horizonDays(clock);
+  const joinedAt = (index: number, count: number) => {
+    const from = spec.regStart.getTime();
+    const to = Math.min(spec.regEnd.getTime(), clock.now.getTime() - 4 * 3_600_000);
+    return new Date(from + ((index + 1) * (to - from)) / (count + 1));
+  };
+  if (plan.type === 'SINGLES') {
+    for (const [index, player] of picked.entries()) await registerSingles(ctx, spec, id, player, joinedAt(index, picked.length));
+    return;
+  }
+  const teams = Math.floor(picked.length / 2);
+  for (let team = 0; team < teams; team += 1) {
+    const register = !(teams >= 3 && team === teams - 1);
+    await registerTeam(ctx, spec, id, picked[team * 2], picked[team * 2 + 1], HORIZON_TEAM_NAMES[(team + Number(plan.key.slice(1))) % HORIZON_TEAM_NAMES.length], joinedAt(team, teams), register);
+  }
+}
+
+async function seedSingleHorizonTournament(
+  ctx: SeedContext,
+  plan: (typeof PLANS)[number],
+  days: number,
+  random: ReturnType<typeof createRandom>,
+  community: Array<ReturnType<SeedContext['players']['get']> & object>,
+): Promise<string> {
+  if (plan.status !== 'DRAFT' && plan.end > days) return `${plan.key} bỏ qua (quá ${HORIZON_END_DATE})`;
+  const { clock } = ctx;
+  const organizer = ctx.players.get(plan.organizer)!;
+  const levelBounds = plan.levels ? await levelIds(plan.levels) : null;
+  const spec: Spec = {
+    key: plan.key, name: plan.name, organizer, type: plan.type, fee: plan.fee, limit: plan.limit,
+    description: 'Thể thức loại trực tiếp. Mỗi trận 3 set, set 21 điểm. Có giải thưởng cho Vô địch và Á quân. Vui lòng có mặt trước giờ thi đấu 15 phút.',
+    venue: plan.venue,
+    createdAt: clock.at(plan.regStart - 1, '20:00'),
+    regStart: clock.at(plan.regStart, '08:00'), regEnd: clock.at(plan.regEnd, '20:00'),
+    start: clock.at(plan.start, '08:00'), end: clock.at(plan.end, '18:00'),
+    minLevelId: levelBounds?.[0] ?? null, maxLevelId: levelBounds?.[1] ?? null,
+  };
+  if (plan.status === 'DRAFT') {
+    await stampAt(spec.createdAt, () => tournamentService.create(VIEW(organizer), createInput(spec)));
+    return `${plan.key} bản nháp`;
+  }
+  const pool = (plan.levels ? community.filter(p => ['AVERAGE', 'AVERAGE_PLUS', 'GOOD'].includes(p.level)) : community)
+    .filter(p => p.id !== organizer.id && p.joinedAt.getTime() < spec.regStart.getTime());
+  const required = (plan.include ?? []).map(key => ctx.players.get(key)!).filter(p => p.id !== organizer.id && p.joinedAt.getTime() < spec.regStart.getTime());
+  const entrants = plan.type === 'SINGLES' ? plan.entries : plan.entries * 2;
+  const picked = [...required, ...random.sample(pool.filter(p => !required.includes(p)), Math.max(0, entrants - required.length))];
+
+  if (plan.status === 'DRAWN') {
+    await prepareDrawn(ctx, spec, picked.map(p => [p]));
+    return `${plan.key} đã bốc thăm`;
+  }
+  const id = await createAndOpen(ctx, spec);
+  await seedOpenHorizonEntrants(ctx, plan, spec, id, picked);
+  return `${plan.key} mở đăng ký (${plan.type === 'SINGLES' ? `${picked.length} người` : `${Math.floor(picked.length / 2)} đội`})`;
+}
+
+export async function seedHorizonTournaments(ctx: SeedContext): Promise<void> {
+  const days = horizonDays(ctx.clock);
   const random = createRandom(20270203);
   const blocker = ctx.players.get('player36')!;
   const community = [...ctx.players.values()].filter(p => p.active && ![MAIN_PLAYER_KEY, EMPTY_WALLET_KEY, FEATURED_PLAYER_KEY].includes(p.key) && p.id !== blocker.id);
   const summary: string[] = [];
 
   for (const plan of PLANS) {
-    // A later run date shortens the timeline: leave out what no longer fits before the horizon.
-    if (plan.status !== 'DRAFT' && plan.end > days) {
-      summary.push(`${plan.key} bỏ qua (quá ${HORIZON_END_DATE})`);
-      continue;
-    }
-    const organizer = ctx.players.get(plan.organizer)!;
-    const levelBounds = plan.levels ? await levelIds(plan.levels) : null;
-    const spec: Spec = {
-      key: plan.key, name: plan.name, organizer, type: plan.type, fee: plan.fee, limit: plan.limit,
-      description: 'Thể thức loại trực tiếp. Mỗi trận 3 set, set 21 điểm. Có giải thưởng cho Vô địch và Á quân. Vui lòng có mặt trước giờ thi đấu 15 phút.',
-      venue: plan.venue,
-      createdAt: clock.at(plan.regStart - 1, '20:00'),
-      regStart: clock.at(plan.regStart, '08:00'), regEnd: clock.at(plan.regEnd, '20:00'),
-      start: clock.at(plan.start, '08:00'), end: clock.at(plan.end, '18:00'),
-      minLevelId: levelBounds?.[0] ?? null, maxLevelId: levelBounds?.[1] ?? null,
-    };
-
-    if (plan.status === 'DRAFT') {
-      await stampAt(spec.createdAt, () => tournamentService.create(VIEW(organizer), createInput(spec)));
-      summary.push(`${plan.key} bản nháp`);
-      continue;
-    }
-
-    const pool = (plan.levels ? community.filter(p => ['AVERAGE', 'AVERAGE_PLUS', 'GOOD'].includes(p.level)) : community)
-      .filter(p => p.id !== organizer.id && p.joinedAt.getTime() < spec.regStart.getTime());
-    const required = (plan.include ?? []).map(key => ctx.players.get(key)!).filter(p => p.id !== organizer.id && p.joinedAt.getTime() < spec.regStart.getTime());
-    const entrants = plan.type === 'SINGLES' ? plan.entries : plan.entries * 2;
-    const picked = [...required, ...random.sample(pool.filter(p => !required.includes(p)), Math.max(0, entrants - required.length))];
-
-    if (plan.status === 'DRAWN') {
-      await prepareDrawn(ctx, spec, picked.map(p => [p]));
-      summary.push(`${plan.key} đã bốc thăm`);
-      continue;
-    }
-
-    const id = await createAndOpen(ctx, spec);
-    const joinedAt = (index: number, count: number) => {
-      const from = spec.regStart.getTime();
-      // Team registration and payment happen up to 90 minutes after the first step: stay clear of "now".
-      const to = Math.min(spec.regEnd.getTime(), clock.now.getTime() - 4 * 3_600_000);
-      return new Date(from + ((index + 1) * (to - from)) / (count + 1));
-    };
-    if (plan.type === 'SINGLES') {
-      for (const [index, player] of picked.entries()) await registerSingles(ctx, spec, id, player, joinedAt(index, picked.length));
-    } else {
-      const teams = Math.floor(picked.length / 2);
-      const names = ['Đội Sấm Sét', 'Đội Gió Lốc', 'Đội Mây Trắng', 'Đội Bình Minh', 'Đội Cầu Vồng', 'Đội Sao Băng'];
-      for (let team = 0; team < teams; team += 1) {
-        // The last team is still forming (partner accepted, captain has not paid yet) when there are 3+ teams.
-        const register = !(teams >= 3 && team === teams - 1);
-        await registerTeam(ctx, spec, id, picked[team * 2], picked[team * 2 + 1], names[(team + Number(plan.key.slice(1))) % names.length], joinedAt(team, teams), register);
-      }
-    }
-    summary.push(`${plan.key} mở đăng ký (${plan.type === 'SINGLES' ? `${picked.length} người` : `${Math.floor(picked.length / 2)} đội`})`);
+    summary.push(await seedSingleHorizonTournament(ctx, plan, days, random, community));
   }
   ctx.log(`Giải đấu tương lai: ${summary.join('; ')}`);
 }

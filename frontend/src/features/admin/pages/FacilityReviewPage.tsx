@@ -21,6 +21,15 @@ import { AdminSidebar } from '../components/AdminSidebar';
 import { AdminMain } from '../components/AdminMain';
 import type { Court, Facility } from '../types/facility';
 
+function reviewHeading(kind: FacilityReview['kind']) {
+  switch (kind) {
+    case 'COURT_DELETION': return 'Yêu cầu xóa sân';
+    case 'ADDRESS_CHANGE': return 'Đề xuất thay đổi địa chỉ';
+    case 'IMAGE_CHANGE': return 'Đề xuất đổi ảnh cơ sở';
+    default: return 'Hồ sơ đăng ký';
+  }
+}
+
 function ReviewAttempt({ review, facilityId, courtId, changed, facility }: { review: FacilityReview; facilityId: number; courtId?: number; changed: () => void; facility: Facility }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,7 +43,7 @@ function ReviewAttempt({ review, facilityId, courtId, changed, facility }: { rev
   }
   return <article className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-base font-bold">{review.kind === 'COURT_DELETION' ? 'Yêu cầu xóa sân' : review.kind === 'ADDRESS_CHANGE' ? 'Đề xuất thay đổi địa chỉ' : review.kind === 'IMAGE_CHANGE' ? 'Đề xuất đổi ảnh cơ sở' : 'Hồ sơ đăng ký'}</h3>
+      <h3 className="text-base font-bold">{reviewHeading(review.kind)}</h3>
       <Badge variant={review.status === 'APPROVED' ? 'success' : 'neutral'}>{review.status === 'PENDING' ? 'Chờ duyệt' : review.status === 'APPROVED' ? 'Đã duyệt' : 'Bị từ chối'}</Badge>
     </div>
     <p className="text-xs text-muted-foreground">Gửi lúc: {formatDate(review.submittedAt)}{review.reviewedAt ? ` · Xử lý lúc: ${formatDate(review.reviewedAt)}` : ''}</p>

@@ -36,6 +36,12 @@ function ResumeBanner({ wizard }: { wizard: RegisterWizard }) {
   </div>;
 }
 
+function nextStepLabel(onAccount: boolean, skillsLeft: number, step: number, accountStep: number) {
+  if (onAccount) return 'Tạo tài khoản';
+  if (skillsLeft > 0) return 'Kỹ năng tiếp theo';
+  return step === accountStep - 1 ? 'Đến bước cuối' : 'Tiếp tục';
+}
+
 function Stage({ wizard }: { wizard: RegisterWizard }) {
   const { survey, questions, step, accountStep, answers, direction } = wizard;
   const reduce = useReducedMotion();
@@ -46,7 +52,7 @@ function Stage({ wizard }: { wizard: RegisterWizard }) {
   // On the skill step one pair of buttons walks the skills, then moves on once all are answered.
   const onSkills = !onAccount && isSkillStep(survey, step, questions);
   const skillsLeft = onSkills ? wizard.skillIds.filter(id => answers[id] === undefined).length : 0;
-  const nextLabel = onAccount ? 'Tạo tài khoản' : skillsLeft > 0 ? 'Kỹ năng tiếp theo' : step === accountStep - 1 ? 'Đến bước cuối' : 'Tiếp tục';
+  const nextLabel = nextStepLabel(onAccount, skillsLeft, step, accountStep);
   const backLabel = onSkills && wizard.skillIndex > 0 ? 'Kỹ năng trước' : 'Quay lại';
   const onNext = onAccount ? () => void wizard.submit() : onSkills ? wizard.nextSkill : wizard.next;
   const onBack = onSkills ? wizard.previousSkill : wizard.back;

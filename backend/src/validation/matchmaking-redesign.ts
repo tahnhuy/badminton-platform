@@ -36,18 +36,47 @@ export const recruitmentV2DraftSchema = z.object({
   court: court.nullable().optional().transform(value => value ?? { kind: 'NONE' as const }),
   precollect: estimate.nullable().optional().default(null),
 }).strict().superRefine((value, ctx) => {
+  refineDraftLocation(value, ctx);
+  refineDraftFees(value, ctx);
+});
+
+function refineDraftLocation(value: { provinceCode: string; wardCode: string | null }, ctx: z.RefinementCtx) {
   if (!findProvince(value.provinceCode)) ctx.addIssue({ code: 'custom', path: ['provinceCode'], message: 'Chọn tỉnh/thành hợp lệ' });
   if (value.wardCode && !findWard(value.wardCode, value.provinceCode)) ctx.addIssue({ code: 'custom', path: ['wardCode'], message: 'Phường/xã không thuộc tỉnh/thành đã chọn' });
-  if (value.feeModel === 'FIXED' && value.baseFee === null) ctx.addIssue({ code: 'custom', path: ['baseFee'], message: 'Vui lòng nhập mức phí chung' });
-  if (value.feeModel === 'FIXED' && value.baseFee !== null && BigInt(value.baseFee) + BigInt(value.surchargeMax ?? '0') > 999_999_999_999n) ctx.addIssue({ code: 'custom', path: ['surchargeMax'], message: 'Phí và phụ thu vượt giới hạn lưu trữ' });
-  if (value.feeModel === 'ACTUAL' && (value.baseFee !== null || value.surchargeMax !== null || value.surchargeCondition !== null)) ctx.addIssue({ code: 'custom', path: ['baseFee'], message: 'Chia thực tế không dùng mức phí chung hoặc phụ thu cố định' });
-  if (value.surchargeMax !== null && BigInt(value.surchargeMax) > 0n && !value.surchargeCondition) ctx.addIssue({ code: 'custom', path: ['surchargeCondition'], message: 'Vui lòng ghi điều kiện phát sinh phụ thu' });
-  if (value.feeModel !== 'ACTUAL' && value.precollect) ctx.addIssue({ code: 'custom', path: ['precollect'], message: 'Công cụ thu trước dành cho cách chia chi phí thực tế' });
-  if (value.precollect) {
-    const total = BigInt(value.precollect.court) + BigInt(value.precollect.shuttle) + BigInt(value.precollect.other);
-    if (total > 999_999_999_999n) ctx.addIssue({ code: 'custom', path: ['precollect'], message: 'Tổng chi phí vượt giới hạn lưu trữ' });
+}
+
+type DraftFeeInput = {
+  feeModel: 'FIXED' | 'ACTUAL';
+  baseFee: string | null;
+  surchargeMax: string | null;
+  surchargeCondition: string | null;
+  precollect: { court: string; shuttle: string; other: string } | null;
+};
+
+function refineFixedFee(value: DraftFeeInput, ctx: z.RefinementCtx) {
+  if (value.baseFee === null) ctx.addIssue({ code: 'custom', path: ['baseFee'], message: 'Vui lòng nhập mức phí chung' });
+  else if (BigInt(value.baseFee) + BigInt(value.surchargeMax ?? '0') > 999_999_999_999n) {
+    ctx.addIssue({ code: 'custom', path: ['surchargeMax'], message: 'Phí và phụ thu vượt giới hạn lưu trữ' });
   }
-});
+  if (value.precollect) ctx.addIssue({ code: 'custom', path: ['precollect'], message: 'Công cụ thu trước dành cho cách chia chi phí thực tế' });
+}
+
+function refineActualFee(value: DraftFeeInput, ctx: z.RefinementCtx) {
+  if (value.baseFee !== null || value.surchargeMax !== null || value.surchargeCondition !== null) {
+    ctx.addIssue({ code: 'custom', path: ['baseFee'], message: 'Chia thực tế không dùng mức phí chung hoặc phụ thu cố định' });
+  }
+  if (!value.precollect) return;
+  const total = BigInt(value.precollect.court) + BigInt(value.precollect.shuttle) + BigInt(value.precollect.other);
+  if (total > 999_999_999_999n) ctx.addIssue({ code: 'custom', path: ['precollect'], message: 'Tổng chi phí vượt giới hạn lưu trữ' });
+}
+
+function refineDraftFees(value: DraftFeeInput, ctx: z.RefinementCtx) {
+  if (value.feeModel === 'FIXED') refineFixedFee(value, ctx);
+  else refineActualFee(value, ctx);
+  if (value.surchargeMax !== null && BigInt(value.surchargeMax) > 0n && !value.surchargeCondition) {
+    ctx.addIssue({ code: 'custom', path: ['surchargeCondition'], message: 'Vui lòng ghi điều kiện phát sinh phụ thu' });
+  }
+}
 
 export function parseRecruitmentV2(value: unknown): NormalizedRecruitmentV2 {
   return recruitmentV2CreateSchema.parse(value);

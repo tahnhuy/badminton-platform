@@ -17,6 +17,11 @@ import { PostComments } from '../components/PostComments';
 import { Notice } from '../components/SocialUi';
 import { PostCardSkeleton } from '../components/PostCardSkeleton';
 
+function postDetailTitle(post: PostCard | undefined, isMatch: boolean) {
+  if (isMatch) return post?.title || 'Chi tiết kèo';
+  return post ? `Bài viết của ${post.author.displayName}` : 'Bài viết';
+}
+
 /**
  * Canonical post link. Presentation and interaction branch by post.type.
  * One column under a compact back bar (no page header): "Quay lại" returns to where the viewer came from
@@ -40,7 +45,7 @@ export function PostDetailPage() {
   // "default" is the key of the first history entry of the app: nothing in-app to go back to.
   const goBack = () => { if (location.key !== 'default') navigate(-1); else navigate(backTo); };
   const afterDelete = () => navigate(isMatch ? '/matchmaking/activity?section=created' : '/feed', { replace: true });
-  const title = isMatch ? post?.title || 'Chi tiết kèo' : post ? `Bài viết của ${post.author.displayName}` : 'Bài viết';
+  const title = postDetailTitle(post, isMatch);
   const wide = isMatch && !!post?.recruitment;
   // Focus requests for the comment box: a #comments link (old shared links) asks once; "Bình luận" on the card asks again.
   const [focusKey, setFocusKey] = useState(location.hash === '#comments' ? 1 : 0);

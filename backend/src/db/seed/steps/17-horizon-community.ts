@@ -26,6 +26,35 @@ const FEED_DAYS = 44;
  * - Announcement posts of the upcoming tournaments, by organisers and entrants.
  * - Chats of the second featured account, plus two group chats that talk every day.
  */
+type PublishFn = (author: SeedPlayer, body: string, background: string | undefined, postedAt: Date, key: string, heavy?: boolean) => Promise<void>;
+
+async function seedEmptyDayPosts(
+  ctx: SeedContext,
+  random: Random,
+  people: SeedPlayer[],
+  covered: Set<string>,
+  main: SeedPlayer,
+  featured: SeedPlayer,
+  publish: PublishFn,
+): Promise<void> {
+  const { clock } = ctx;
+  const featuredDays = new Set([-20, -13, -8, -2]);
+  const mainDays = new Set([-35, -27, -16, -6]);
+  let next = 0;
+  for (let day = -FEED_DAYS; day <= 0; day += 1) {
+    const postedAt = day === 0
+      ? clock.minutesFromNow(-random.int(25, 200))
+      : pastAt(clock, day, `${String(random.int(7, 22)).padStart(2, '0')}:${random.pick(['10', '25', '45', '55'])}`);
+    const preferred = featuredDays.has(day) ? featured : mainDays.has(day) ? main : undefined;
+    if (covered.has(clock.date(day)) && !preferred) continue;
+    const author = pickAuthor(random, people, postedAt, preferred);
+    if (!author) continue;
+    const post = EXTRA_POSTS[next % EXTRA_POSTS.length];
+    next += 1;
+    await publish(author, post.body, post.background, postedAt, `gap-${day}`);
+  }
+}
+
 export async function seedHorizonCommunity(ctx: SeedContext): Promise<void> {
   const { clock } = ctx;
   const random = createRandom(20270204);
@@ -44,7 +73,7 @@ export async function seedHorizonCommunity(ctx: SeedContext): Promise<void> {
   let posts = 0;
   let comments = 0;
   let reactions = 0;
-  const publish = async (author: SeedPlayer, body: string, background: string | undefined, postedAt: Date, key: string, heavy = false) => {
+  const publish: PublishFn = async (author, body, background, postedAt, key, heavy = false) => {
     const created = await stampAt(postedAt, () => socialPostService.create({ id: author.id, role: 'PLAYER' }, {
       type: 'FREE', body, background: background ?? null, clientRequestId: uuidFor(`hz-post-${key}`),
     } as never, []));
@@ -57,20 +86,7 @@ export async function seedHorizonCommunity(ctx: SeedContext): Promise<void> {
     reactions += result.reactions;
   };
 
-  // ---------------------------------------------------------------- one post on every empty day
-  const featuredDays = new Set([-20, -13, -8, -2]);
-  const mainDays = new Set([-35, -27, -16, -6]);
-  let next = 0;
-  for (let day = -FEED_DAYS; day <= 0; day += 1) {
-    const postedAt = day === 0 ? clock.minutesFromNow(-random.int(25, 200)) : pastAt(clock, day, `${String(random.int(7, 22)).padStart(2, '0')}:${random.pick(['10', '25', '45', '55'])}`);
-    const extra = featuredDays.has(day) || mainDays.has(day);
-    if (covered.has(clock.date(day)) && !extra) continue;
-    const author = pickAuthor(random, people, postedAt, featuredDays.has(day) ? featured : mainDays.has(day) ? main : undefined);
-    if (!author) continue;
-    const post = EXTRA_POSTS[next % EXTRA_POSTS.length];
-    next += 1;
-    await publish(author, post.body, post.background, postedAt, `gap-${day}`);
-  }
+  await seedEmptyDayPosts(ctx, random, people, covered, main, featured, publish);
 
   // ---------------------------------------------------------------- announcements of what is coming
   const dateOf = (key: string) => {

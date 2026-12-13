@@ -17,7 +17,7 @@ let pool: SeedPhoto[] | null = null;
 
 function photoPool(): SeedPhoto[] {
   if (pool) return pool;
-  pool = readdirSync(PHOTO_DIR).filter(name => name.endsWith('.jpg')).sort().map(name => {
+  pool = readdirSync(PHOTO_DIR).filter(name => name.endsWith('.jpg')).sort((a, b) => a.localeCompare(b)).map(name => {
     const buffer = readFileSync(path.join(PHOTO_DIR, name));
     return { name, buffer, landscape: isLandscapeJpeg(buffer) };
   });

@@ -641,6 +641,7 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
     }
   };
 
+  // Drag & Drop + Clipboard Paste handlers
   const attachIncomingVideos = async (incomingVideos: File[]) => {
     const error = validateVideoSelection([...selectedVideos, ...incomingVideos], videoPolicy.data);
     if (error) { setActionBanner(error); return; }
@@ -656,7 +657,6 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
     setSelectedVideos(prev => [...prev, ...incomingVideos]);
   };
 
-  // Drag & Drop + Clipboard Paste handlers
   const attachIncomingFiles = async (fileList: File[]) => {
     if (!activeConversation?.canSend || editingMessage || validatingDropRef.current) return;
     const incomingVideos = fileList.filter(file => file.type === 'video/mp4' || file.name.toLowerCase().endsWith('.mp4'));
