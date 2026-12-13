@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 export interface VideoMedia { id: number; url: string; posterUrl?: string; durationSeconds?: number | null; position?: number }
 /** Native same-origin requests carry the session cookie, including seek and poster reads. */
-export function PrivateVideo({ src, poster, label = 'Video đính kèm' }: { src: string; poster?: string; label?: string }) {
+export function PrivateVideo({ src, poster, label = 'Video đính kèm', fitContent = false }: { src: string; poster?: string; label?: string; fitContent?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -12,8 +12,8 @@ export function PrivateVideo({ src, poster, label = 'Video đính kèm' }: { src
     return () => { if (video) { video.pause(); video.removeAttribute('src'); video.load(); } };
   }, [src]);
   if (failed) return <p role="status" className="rounded-lg bg-muted p-4 text-sm text-muted-foreground">Video không khả dụng. Hãy tải lại nội dung để thử lại.</p>;
-  return <video ref={ref} src={src} poster={poster} controls playsInline preload="none" aria-label={label}
-    className="block max-h-112 w-full min-w-0 rounded-lg bg-muted object-contain" onError={() => setFailed(true)} />;
+  return <video ref={ref} src={src} poster={poster} controls playsInline preload="metadata" aria-label={label}
+    className={fitContent ? 'block max-h-96 max-w-full rounded-2xl object-contain' : 'block max-h-112 w-full min-w-0 rounded-lg bg-muted object-contain'} onError={() => setFailed(true)} />;
 }
 export function VideoGallery({ videos }: { videos?: VideoMedia[] }) {
   if (!videos?.length) return null;

@@ -1,9 +1,9 @@
-import { MediaPicker, VideoAttachments } from '@/components/common/VideoAttachments';
+import { MediaPicker, MediaPreviewStrip } from '@/components/common/VideoAttachments';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowRight, CalendarDays, Info, MapPin, Users, Wallet, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, Info, MapPin, Users, Wallet } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -146,9 +146,15 @@ export function RecruitmentComposer({ skills, onClose, onSaved }: { skills: Skil
             </div>
           </Section>
           <Section number={4} title="Lời nhắn & hình ảnh">{field('title', 'Tên buổi chơi (tùy chọn)', { placeholder: 'Ví dụ: Giao lưu tối thứ sáu' })}<Field id={`${id}-body`} title="Lời nhắn (tùy chọn)"><Textarea id={`${id}-body`} rows={4} maxLength={2000} placeholder="Giới thiệu nhóm, cách liên hệ, lưu ý khi tham gia…" {...form.register('body')} onPaste={e => { const incoming = Array.from(e.clipboardData.files).filter(f => f.type.startsWith('image/')); if (incoming.length) { e.preventDefault(); addFiles(incoming); } }} /></Field>
-          <MediaPicker images={files} onImagesChange={setFiles} videos={videos} onVideosChange={setVideos} onError={setError} />
-          {!!previews.length && <div className="flex flex-wrap gap-2">{previews.map((url, i) => <div className="relative size-20" key={url}><img src={url} alt={`Ảnh buổi chơi ${i + 1}`} className="size-full rounded-lg object-cover" /><Button type="button" variant="outline" className="absolute right-0 top-0 size-7 rounded-full p-0" aria-label={`Bỏ ảnh ${i + 1}`} onClick={() => setFiles(current => current.filter((_, n) => n !== i))}><X aria-hidden="true" /></Button></div>)}</div>}
-          {!!videos.length && <VideoAttachments previewOnly files={videos} onChange={next => { setVideos(next); setError(''); }} onError={setError} />}</Section>
+          <MediaPreviewStrip
+            images={files}
+            imagePreviewUrls={previews}
+            onRemoveImage={index => setFiles(current => current.filter((_, n) => n !== index))}
+            videos={videos}
+            onRemoveVideo={index => { setVideos(current => current.filter((_, n) => n !== index)); setError(''); }}
+            tileClassName="size-20"
+          />
+          <MediaPicker images={files} onImagesChange={setFiles} videos={videos} onVideosChange={setVideos} onError={setError} /></Section>
         </div>
         {renderRecruitmentPreview()}
       </fieldset>{error && <div className="mt-4"><Notice error>{error}</Notice></div>}{Object.keys(form.formState.errors).length > 0 && <p role="alert" className="mt-4 text-sm text-danger">Kiểm tra các mục đang báo lỗi trước khi đăng.</p>}</div>

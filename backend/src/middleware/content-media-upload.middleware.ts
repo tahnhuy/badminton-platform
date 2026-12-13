@@ -61,10 +61,11 @@ function createContentMediaParser(kind: MediaKind, tmp: string, tempFiles: strin
       if (file.fieldname === 'videos' && !policy.enabled) {
         return cb(new AppError('MEDIA_VIDEO_DISABLED', 403, 'Admin đang tạm tắt gửi video.'));
       }
-      if (kind === 'messaging' && selectedGroup && selectedGroup !== file.fieldname) {
-        return cb(new AppError('MESSAGING_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video hoặc tài liệu.'));
+      const group = file.fieldname === 'file' ? 'file' : 'media';
+      if (kind === 'messaging' && selectedGroup && selectedGroup !== group) {
+        return cb(new AppError('MESSAGING_ATTACHMENT_MIXED', 400, 'Không thể gửi đồng thời ảnh/video và tệp tài liệu.'));
       }
-      selectedGroup = file.fieldname;
+      selectedGroup = group;
       if (file.fieldname === 'videos' && ++videoCount > policy.maxCount) {
         return cb(new AppError('MEDIA_VIDEO_LIMIT', 400, `Tối đa ${policy.maxCount} video mỗi lần gửi.`));
       }
@@ -109,7 +110,6 @@ export function parseContentMedia(kind: MediaKind) {
       const tmp = path.join(env.PRIVATE_UPLOADS_DIR, 'tmp');
       await mkdir(tmp, { recursive: true, mode: 0o700 });
       const parser = createContentMediaParser(kind, tmp, tempFiles, policy);
-
       // finish/close handles success, service error and client disconnect. The finally
       // path handles a disconnect that happens while multer/probe is still running.
       let closed = false;
@@ -120,8 +120,8 @@ export function parseContentMedia(kind: MediaKind) {
       const videos = fields.videos ?? [];
       const images = fields.images ?? [];
       const files = fields.file ?? [];
-      if (kind === 'messaging' && [videos, images, files].filter(group => group.length).length > 1) {
-        throw new AppError('MESSAGING_ATTACHMENT_MIXED', 400, 'Chọn ảnh hoặc video hoặc tài liệu, không gửi kết hợp.');
+      if (kind === 'messaging' && (videos.length > 0 || images.length > 0) && files.length > 0) {
+        throw new AppError('MESSAGING_ATTACHMENT_MIXED', 400, 'Không thể gửi đồng thời ảnh/video và tệp tài liệu trong một tin nhắn.');
       }
       if (Object.keys(req.body ?? {}).some(key => key !== 'payload')) {
         throw new AppError('VALIDATION_FAILED', 400, 'Dữ liệu tải lên không hợp lệ.');
