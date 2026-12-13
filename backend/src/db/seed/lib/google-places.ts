@@ -300,6 +300,20 @@ export async function findExisting(place: ImportedFacility) {
   return match ? { row: match, legacy: match.sourceRef === null } : null;
 }
 
+async function reconcileLegacyPlace(
+  existing: NonNullable<Awaited<ReturnType<typeof findExisting>>>,
+  place: ImportedFacility,
+  dryRun: boolean,
+): Promise<boolean> {
+  if (!existing.legacy || !place.placeId || existing.row.confirmedAt !== null) return false;
+  if (!dryRun) {
+    await db.update(facilities)
+      .set({ sourceRef: place.placeId })
+      .where(and(eq(facilities.id, existing.row.id), isNull(facilities.confirmedAt), isNull(facilities.sourceRef), eq(facilities.dataSource, 'GOOGLE_PLACES_IMPORT')));
+  }
+  return true;
+}
+
 export async function seedGooglePlacesFacilities(options: GooglePlacesSeedOptions = {}): Promise<GooglePlacesSeedReport> {
   if (!fs.existsSync(DATASET_PATH)) {
     throw new Error(`Google Places dataset not found at ${DATASET_PATH}`);
@@ -319,12 +333,7 @@ export async function seedGooglePlacesFacilities(options: GooglePlacesSeedOption
     const existing = await findExisting(place);
     if (existing) {
       skipped += 1;
-      if (existing.legacy && place.placeId && existing.row.confirmedAt === null) {
-        legacyMatched += 1;
-        if (!options.dryRun) {
-          await db.update(facilities).set({ sourceRef: place.placeId }).where(and(eq(facilities.id, existing.row.id), isNull(facilities.confirmedAt), isNull(facilities.sourceRef), eq(facilities.dataSource, 'GOOGLE_PLACES_IMPORT')));
-        }
-      }
+      if (await reconcileLegacyPlace(existing, place, Boolean(options.dryRun))) legacyMatched += 1;
       continue;
     }
     if (!options.dryRun) await createFacilityWithInventory(ownerId, place);

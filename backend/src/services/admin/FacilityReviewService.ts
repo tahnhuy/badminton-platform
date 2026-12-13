@@ -70,6 +70,33 @@ export const facilityReviewService = {
   },
 };
 
+async function applyCourtDeletionDecision(
+  court: { id: number } | null,
+  facilityOwnerId: number,
+  courtId: number | undefined,
+  approve: boolean,
+  submittedBy: number,
+  tx: TransactionContext,
+) {
+  if (!court || courtId === undefined) missing();
+  if (!approve) return;
+  if (submittedBy !== facilityOwnerId) throw new AppError('COURT_DELETION_STALE', 409, 'Chủ sở hữu sân đã thay đổi.');
+  if (!(await repo.deleteCourt(courtId, tx))) {
+    throw new AppError('COURT_DELETION_ACTIVE_BOOKINGS', 409, 'Sân còn booking sắp diễn ra hoặc đang chơi. Vui lòng xử lý lịch trước khi duyệt xóa.');
+  }
+}
+
+async function applyLocationChangeDecision(
+  facilityId: number,
+  values: Record<string, unknown>,
+  tx: TransactionContext,
+) {
+  const proposed = ownerLocationBody.parse({ address: values.address, ward: values.ward, district: values.district, city: values.city });
+  const codes = typeof values.provinceCode === 'string' && typeof values.wardCode === 'string'
+    ? { provinceCode: values.provinceCode, wardCode: values.wardCode } : { provinceCode: null, wardCode: null };
+  await repo.location(facilityId, { ...proposed, district: proposed.district ?? '', ...codes }, tx);
+}
+
 async function applyReviewDecision(
   kind: string,
   court: { id: number; facilityId: number; name: string; status: string; description: string | null; surfaceType: string | null; surfaceBrand: string | null; surfaceModel: string | null; surfaceThicknessMm: string | null; condition: string | null; conditionNote: string | null; profileVersion: number; dataSource: string | null; sourceRef: string | null; confirmedAt: Date | null; confirmedBy: number | null; deletedAt: Date | null; createdAt: Date; updatedAt: Date; } | null,
@@ -81,26 +108,21 @@ async function applyReviewDecision(
   review: { id: number; facilityId: number | null; courtId: number | null; kind: string; submittedValues: Record<string, unknown>; status: string; submittedBy: number; reviewedBy: number | null; rejectionReason: string | null; createdAt: Date; reviewedAt: Date | null; },
 ) {
   if (kind === 'COURT_DELETION') {
-    if (!court || courtId === undefined) missing();
-    if (approve) {
-      if (review.submittedBy !== facility.ownerId) throw new AppError('COURT_DELETION_STALE', 409, 'Chủ sở hữu sân đã thay đổi.');
-      if (!await repo.deleteCourt(courtId, tx)) throw new AppError('COURT_DELETION_ACTIVE_BOOKINGS', 409, 'Sân còn booking sắp diễn ra hoặc đang chơi. Vui lòng xử lý lịch trước khi duyệt xóa.');
-    }
-  } else if (kind === 'IMAGE_CHANGE') {
-    // Plan 20: the approved set stays live until approval; approval replaces it whole.
-    if (approve) await facilityImageService.replace(facilityId, proposedImagesOf(review.submittedValues), tx);
-  } else if (kind === 'ONBOARDING') {
-    if ((court ?? facility).status !== 'PENDING_APPROVAL') conflict();
-    if (courtId === undefined) await repo.facilityStatus(facilityId, approve ? 'ACTIVE' : 'REJECTED', tx);
-    else await repo.courtStatus(courtId, approve ? 'ACTIVE' : 'REJECTED', tx);
-  } else if (approve) {
-    const values = review.submittedValues;
-    const proposed = ownerLocationBody.parse({ address: values.address, ward: values.ward, district: values.district, city: values.city });
-    // Historical pending reviews retain their original geography; current proposals carry catalog codes.
-    const codes = typeof values.provinceCode === 'string' && typeof values.wardCode === 'string'
-      ? { provinceCode: values.provinceCode, wardCode: values.wardCode } : { provinceCode: null, wardCode: null };
-    await repo.location(facilityId, { ...proposed, district: proposed.district ?? '', ...codes }, tx);
+    await applyCourtDeletionDecision(court, facility.ownerId, courtId, approve, review.submittedBy, tx);
+    return;
   }
+  if (kind === 'IMAGE_CHANGE') {
+    if (approve) await facilityImageService.replace(facilityId, proposedImagesOf(review.submittedValues), tx);
+    return;
+  }
+  if (kind === 'ONBOARDING') {
+    if ((court ?? facility).status !== 'PENDING_APPROVAL') conflict();
+    const nextStatus = approve ? 'ACTIVE' : 'REJECTED';
+    if (courtId === undefined) await repo.facilityStatus(facilityId, nextStatus, tx);
+    else await repo.courtStatus(courtId, nextStatus, tx);
+    return;
+  }
+  if (approve) await applyLocationChangeDecision(facilityId, review.submittedValues, tx);
 }
 
 async function notifyReviewDecision(
@@ -115,20 +137,26 @@ async function notifyReviewDecision(
   reviewId: number,
   court: { id: number; facilityId: number; name: string; status: string; description: string | null; surfaceType: string | null; surfaceBrand: string | null; surfaceModel: string | null; surfaceThicknessMm: string | null; condition: string | null; conditionNote: string | null; profileVersion: number; dataSource: string | null; sourceRef: string | null; confirmedAt: Date | null; confirmedBy: number | null; deletedAt: Date | null; createdAt: Date; updatedAt: Date; } | null,
 ) {
+  const suffix = cleanReason ? `: ${cleanReason}` : '.';
+  const courtReviewType = approve ? 'OWNER_COURT_REVIEW_APPROVED' : 'OWNER_COURT_REVIEW_REJECTED';
   if (kind === 'COURT_DELETION' && court) {
     await notifyFacilityOwner(tx, facilityId, facility.ownerId, {
-      type: approve ? 'OWNER_COURT_REVIEW_APPROVED' : 'OWNER_COURT_REVIEW_REJECTED',
+      type: courtReviewType,
       title: approve ? 'Yêu cầu xóa sân đã được duyệt' : 'Yêu cầu xóa sân bị từ chối',
-      content: `Yêu cầu xóa sân "${court.name}" ${result}${cleanReason ? `: ${cleanReason}` : '.'}`,
+      content: `Yêu cầu xóa sân "${court.name}" ${result}${suffix}`,
       resource: { type: 'OWNER_FACILITY', id: facilityId }, dedupKey: `owner-court-deletion:${reviewId}`,
     });
-  } else if (courtId === undefined) {
+    return;
+  }
+  if (courtId === undefined) {
     await notifyFacilityReviewDecision(kind, tx, facilityId, facility, approve, result, cleanReason, reviewId);
-  } else if (court) {
+    return;
+  }
+  if (court) {
     await notifyCourtOwner(tx, court.id, facility.ownerId, {
-      type: approve ? 'OWNER_COURT_REVIEW_APPROVED' : 'OWNER_COURT_REVIEW_REJECTED',
+      type: courtReviewType,
       title: approve ? 'Sân đã được duyệt' : 'Sân bị từ chối',
-      content: `Hồ sơ sân "${court.name}" của cơ sở "${facility.name}" ${result}${cleanReason ? `: ${cleanReason}` : '.'}`,
+      content: `Hồ sơ sân "${court.name}" của cơ sở "${facility.name}" ${result}${suffix}`,
       resource: { type: 'OWNER_COURT', id: court.id },
       dedupKey: `owner-court-review:${reviewId}`,
     });

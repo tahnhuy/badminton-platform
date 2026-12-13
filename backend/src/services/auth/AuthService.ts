@@ -163,11 +163,11 @@ const TEMPLATE_BY_PURPOSE = {
  * resent, and the new code never outlives the session. Other purposes have no session: resend only while the
  * current code is valid.
  */
-async function resendChallenge(
+function assertChallengeResendable(
   challenge: ChallengeRecord,
-  config: { resendSeconds: number; maxSendsPerHour: number; ttlMinutes: number; sessionExpiresAt?: Date }
-): Promise<ReturnType<typeof challengeResponse>> {
-  const now = new Date();
+  config: { maxSendsPerHour: number; sessionExpiresAt?: Date },
+  now: Date,
+): void {
   if (challenge.consumedAt) throw otpInvalid();
   if (config.sessionExpiresAt) {
     if (config.sessionExpiresAt <= now) throw registrationExpired();
@@ -176,6 +176,14 @@ async function resendChallenge(
   }
   if (challenge.resendAvailableAt > now) throw tooSoon(challenge.resendAvailableAt);
   if (challenge.sendCount >= config.maxSendsPerHour) throw rateLimited();
+}
+
+async function resendChallenge(
+  challenge: ChallengeRecord,
+  config: { resendSeconds: number; maxSendsPerHour: number; ttlMinutes: number; sessionExpiresAt?: Date }
+): Promise<ReturnType<typeof challengeResponse>> {
+  const now = new Date();
+  assertChallengeResendable(challenge, config, now);
   const renewed = new Date(now.getTime() + config.ttlMinutes * 60_000);
   const expiresAt = config.sessionExpiresAt && config.sessionExpiresAt < renewed ? config.sessionExpiresAt : renewed;
 

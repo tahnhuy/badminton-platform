@@ -256,25 +256,43 @@ export class MatchmakingRepository {
     return rows[0] ?? null;
   }
 
-  async findRequestsForPlayer(playerId: number, filter: RequestListFilter) {
-    const hostCondition = sql`${matchmakingRequests.playerId} = ${playerId}`;
-    const memberCondition = sql`EXISTS (
-      SELECT 1 FROM ${matchmakingInvitations} my_membership
-      WHERE my_membership.request_id = ${matchmakingRequests.id}
-        AND my_membership.player_id = ${playerId} AND my_membership.status = 'ACCEPTED'
-    )`;
-    const invited = sql`EXISTS (SELECT 1 FROM matchmaking_invitations ai WHERE ai.request_id = ${matchmakingRequests.id} AND ai.player_id = ${playerId} AND ai.status = 'PENDING' AND ai.expires_at > now())`;
-    const formerMember = sql`EXISTS (SELECT 1 FROM matchmaking_invitations hi WHERE hi.request_id = ${matchmakingRequests.id} AND hi.player_id = ${playerId} AND (hi.status IN ('WITHDRAWN', 'DECLINED', 'CANCELLED', 'EXPIRED') OR (hi.status='PENDING' AND hi.expires_at <= now())))`;
-    const memberScope = filter.group === 'action_required' || filter.group === 'recruiting' ? sql`(${memberCondition} OR ${invited})` : filter.group === 'history' ? sql`(${memberCondition} OR ${formerMember})` : memberCondition;
-    const conditions: any[] = [
-      filter.role === 'host' ? hostCondition : filter.role === 'member' ? (filter.group === 'action_required' ? sql`(${memberScope} OR ${formerMember})` : memberScope)
-        : sql`(${hostCondition} OR ${memberScope} ${filter.group === 'action_required' ? sql`OR ${formerMember}` : sql``})`,
-    ];
-    const ended = sql`${matchmakingRequests.startAt} + make_interval(mins => ${matchmakingRequests.durationMinutes}) <= now()`;
-    if (filter.group === 'recruiting') conditions.push(sql`${matchmakingRequests.startAt} > now() AND ((${matchmakingRequests.flowVersion} = 2 AND ${matchmakingRequests.recruitmentOpen} AND ${matchmakingRequests.status} IN ('OPEN', 'MATCHED')) OR (${matchmakingRequests.flowVersion} = 1 AND ${effectiveRequestStatusSql()} = 'OPEN'))`);
-    if (filter.group === 'upcoming') conditions.push(sql`${matchmakingRequests.status} = 'MATCHED' AND NOT (${ended}) AND NOT (${matchmakingRequests.flowVersion} = 2 AND ${matchmakingRequests.recruitmentOpen} AND ${matchmakingRequests.startAt} > now())`);
-    if (filter.group === 'history') conditions.push(sql`(${effectiveRequestStatusSql()} IN ('CANCELLED', 'EXPIRED') OR ${ended} OR (${formerMember} AND NOT ${memberCondition} AND NOT ${invited} AND NOT ${hostCondition}))`);
-    if (filter.group === 'action_required') conditions.push(sql`(
+  private buildPlayerScopeCondition(
+    filter: RequestListFilter,
+    hostCondition: ReturnType<typeof sql>,
+    memberCondition: ReturnType<typeof sql>,
+    invited: ReturnType<typeof sql>,
+    formerMember: ReturnType<typeof sql>,
+  ) {
+    let memberScope = memberCondition;
+    if (filter.group === 'action_required' || filter.group === 'recruiting') memberScope = sql`(${memberCondition} OR ${invited})`;
+    else if (filter.group === 'history') memberScope = sql`(${memberCondition} OR ${formerMember})`;
+
+    if (filter.role === 'host') return hostCondition;
+    const includeFormer = filter.group === 'action_required';
+    if (filter.role === 'member') return includeFormer ? sql`(${memberScope} OR ${formerMember})` : memberScope;
+    return includeFormer ? sql`(${hostCondition} OR ${memberScope} OR ${formerMember})` : sql`(${hostCondition} OR ${memberScope})`;
+  }
+
+  private buildGroupCondition(
+    playerId: number,
+    group: RequestListFilter['group'],
+    hostCondition: ReturnType<typeof sql>,
+    memberCondition: ReturnType<typeof sql>,
+    invited: ReturnType<typeof sql>,
+    formerMember: ReturnType<typeof sql>,
+    ended: ReturnType<typeof sql>,
+  ) {
+    if (group === 'recruiting') {
+      return sql`${matchmakingRequests.startAt} > now() AND ((${matchmakingRequests.flowVersion} = 2 AND ${matchmakingRequests.recruitmentOpen} AND ${matchmakingRequests.status} IN ('OPEN', 'MATCHED')) OR (${matchmakingRequests.flowVersion} = 1 AND ${effectiveRequestStatusSql()} = 'OPEN'))`;
+    }
+    if (group === 'upcoming') {
+      return sql`${matchmakingRequests.status} = 'MATCHED' AND NOT (${ended}) AND NOT (${matchmakingRequests.flowVersion} = 2 AND ${matchmakingRequests.recruitmentOpen} AND ${matchmakingRequests.startAt} > now())`;
+    }
+    if (group === 'history') {
+      return sql`(${effectiveRequestStatusSql()} IN ('CANCELLED', 'EXPIRED') OR ${ended} OR (${formerMember} AND NOT ${memberCondition} AND NOT ${invited} AND NOT ${hostCondition}))`;
+    }
+    if (group !== 'action_required') return null;
+    return sql`(
       (${invited} AND ${matchmakingRequests.startAt} > now() AND ${matchmakingRequests.status} IN ('OPEN', 'MATCHED'))
       OR (${hostCondition} AND ${matchmakingRequests.startAt} > now() AND (${matchmakingRequests.status} = 'OPEN' OR (${matchmakingRequests.flowVersion} = 2 AND ${matchmakingRequests.status} = 'MATCHED' AND ${matchmakingRequests.recruitmentOpen})))
       OR EXISTS (SELECT 1 FROM matchmaking_bills ab JOIN matchmaking_fee_shares fs ON fs.bill_id = ab.id
@@ -287,20 +305,37 @@ export class MatchmakingRepository {
         ))
       OR (${hostCondition} AND ${matchmakingRequests.status} = 'MATCHED' AND ${ended} AND EXISTS (SELECT 1 FROM matchmaking_bills eb WHERE eb.request_id = ${matchmakingRequests.id} AND (${matchmakingRequests.feeModel} = 'FIXED' OR eb.finalized_at IS NOT NULL)
         AND COALESCE((SELECT sum(CASE WHEN eo.operation_kind = 'CHARGE' AND eo.status = 'SUCCEEDED' THEN eo.amount WHEN eo.operation_kind IN ('REFUND', 'PAYOUT') AND eo.status IN ('SUCCEEDED', 'PENDING', 'FAILED') THEN -eo.amount ELSE 0 END) FROM matchmaking_fee_operations eo WHERE eo.bill_id = eb.id AND eo.source = 'WALLET'), 0) > 0))
-    )`);
-    if (filter.status) {
-      conditions.push(sql`${effectiveRequestStatusSql()} = ${filter.status}`);
-    }
+    )`;
+  }
 
+  private resolveRequestOrdering(filter: RequestListFilter) {
+    if (filter.sort === 'play_asc') return [sql`${matchmakingRequests.startAt} ASC NULLS LAST`, asc(matchmakingRequests.id)];
+    if (filter.sort === 'play_desc') return [sql`${matchmakingRequests.startAt} DESC NULLS LAST`, desc(matchmakingRequests.id)];
+    if (filter.sort === 'created_asc') return [asc(matchmakingRequests.createdAt), asc(matchmakingRequests.id)];
+    if (filter.sort === 'created_desc') return [desc(matchmakingRequests.createdAt), desc(matchmakingRequests.id)];
+    if (filter.group === 'upcoming' || filter.group === 'recruiting') return [asc(matchmakingRequests.startAt), asc(matchmakingRequests.id)];
+    if (filter.group === 'history') return [sql`${matchmakingRequests.startAt} DESC NULLS LAST`, desc(matchmakingRequests.id)];
+    return [desc(matchmakingRequests.createdAt), desc(matchmakingRequests.id)];
+  }
+
+  async findRequestsForPlayer(playerId: number, filter: RequestListFilter) {
+    const hostCondition = sql`${matchmakingRequests.playerId} = ${playerId}`;
+    const memberCondition = sql`EXISTS (
+      SELECT 1 FROM ${matchmakingInvitations} my_membership
+      WHERE my_membership.request_id = ${matchmakingRequests.id}
+        AND my_membership.player_id = ${playerId} AND my_membership.status = 'ACCEPTED'
+    )`;
+    const invited = sql`EXISTS (SELECT 1 FROM matchmaking_invitations ai WHERE ai.request_id = ${matchmakingRequests.id} AND ai.player_id = ${playerId} AND ai.status = 'PENDING' AND ai.expires_at > now())`;
+    const formerMember = sql`EXISTS (SELECT 1 FROM matchmaking_invitations hi WHERE hi.request_id = ${matchmakingRequests.id} AND hi.player_id = ${playerId} AND (hi.status IN ('WITHDRAWN', 'DECLINED', 'CANCELLED', 'EXPIRED') OR (hi.status='PENDING' AND hi.expires_at <= now())))`;
+    const ended = sql`${matchmakingRequests.startAt} + make_interval(mins => ${matchmakingRequests.durationMinutes}) <= now()`;
+
+    const conditions: any[] = [this.buildPlayerScopeCondition(filter, hostCondition, memberCondition, invited, formerMember)];
+    const groupCondition = this.buildGroupCondition(playerId, filter.group, hostCondition, memberCondition, invited, formerMember, ended);
+    if (groupCondition) conditions.push(groupCondition);
+    if (filter.status) conditions.push(sql`${effectiveRequestStatusSql()} = ${filter.status}`);
     if (filter.dateFrom) conditions.push(sql`(${matchmakingRequests.startAt} AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= ${filter.dateFrom}::date`);
     if (filter.dateTo) conditions.push(sql`(${matchmakingRequests.startAt} AT TIME ZONE 'Asia/Ho_Chi_Minh')::date <= ${filter.dateTo}::date`);
-    const ordering = filter.sort === 'play_asc' ? [sql`${matchmakingRequests.startAt} ASC NULLS LAST`, asc(matchmakingRequests.id)]
-      : filter.sort === 'play_desc' ? [sql`${matchmakingRequests.startAt} DESC NULLS LAST`, desc(matchmakingRequests.id)]
-      : filter.sort === 'created_asc' ? [asc(matchmakingRequests.createdAt), asc(matchmakingRequests.id)]
-      : filter.sort === 'created_desc' ? [desc(matchmakingRequests.createdAt), desc(matchmakingRequests.id)]
-      : filter.group === 'upcoming' || filter.group === 'recruiting' ? [asc(matchmakingRequests.startAt), asc(matchmakingRequests.id)]
-      : filter.group === 'history' ? [sql`${matchmakingRequests.startAt} DESC NULLS LAST`, desc(matchmakingRequests.id)]
-      : [desc(matchmakingRequests.createdAt), desc(matchmakingRequests.id)];
+    const ordering = this.resolveRequestOrdering(filter);
 
     const [countRow] = await db
       .select({ total: count() })

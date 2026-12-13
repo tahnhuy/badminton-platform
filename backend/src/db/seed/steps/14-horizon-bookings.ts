@@ -25,6 +25,72 @@ const RESERVED_FOR_CANCELLATIONS = 6;
  * - Owners block courts for maintenance and club events across the same period.
  * - The two featured accounts get bookings of their own, plus past games for the second one.
  */
+type HorizonPlanInput = {
+  player: SeedPlayer;
+  dayOffset: number;
+  outcome: Outcome;
+  facility?: SeedFacility;
+  start?: string;
+  duration?: number;
+  leadHours?: number;
+  cancelAfterHours?: number;
+};
+
+function resolveHorizonCancelAt(
+  clockNowMs: number,
+  random: Random,
+  outcome: Outcome,
+  createdAt: Date,
+  startAt: Date,
+  cancelAfterHours?: number,
+): Date | null | undefined {
+  if (outcome !== 'CANCELLED_BY_PLAYER' && outcome !== 'CANCELLED_BY_OWNER') return undefined;
+  const paidDay = new Date(createdAt.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+  const endOfPaidDay = new Date(`${paidDay}T23:59:59.999+07:00`).getTime();
+  const latest = Math.min(clockNowMs - 30 * 60_000, startAt.getTime() - 3_600_000, endOfPaidDay);
+  const cancelAt = new Date(Math.min(latest, createdAt.getTime() + (cancelAfterHours ?? random.int(2, 30)) * 3_600_000));
+  return cancelAt.getTime() <= createdAt.getTime() ? null : cancelAt;
+}
+
+function createHorizonPlanner(params: {
+  clock: SeedContext['clock'];
+  random: Random;
+  venues: SeedFacility[];
+  days: number;
+  reserve: (courtId: number, date: string, start: number, end: number) => boolean;
+  room: (player: SeedPlayer) => number;
+  planned: Map<number, number>;
+  plans: Plan[];
+}) {
+  const { clock, random, venues, days, reserve, room, planned, plans } = params;
+  return (input: HorizonPlanInput): boolean => {
+    const future = input.dayOffset > 0;
+    if (input.dayOffset > days || (future && room(input.player) <= 0)) return false;
+    const facility = input.facility ?? random.pick(venues);
+    const duration = input.duration ?? random.pick([60, 60, 90, 90, 120]);
+    const open = toMin(facility.openingTime);
+    const close = toMin(facility.closingTime);
+    const start = input.start ? toMin(input.start) : pickStart(random, isWeekend(clock, input.dayOffset), open, close, duration);
+    if (start === null || start < open || start + duration > close) return false;
+    const end = start + duration;
+    const date = clock.date(input.dayOffset);
+    const startAt = clock.at(input.dayOffset, toHhmm(start));
+    let createdAt = new Date(startAt.getTime() - (input.leadHours ?? random.int(3, 72)) * 3_600_000);
+    if (future) createdAt = new Date(Math.min(createdAt.getTime(), clock.now.getTime() - random.int(1, 72) * 3_600_000));
+    if (createdAt.getTime() <= input.player.joinedAt.getTime() + 2 * 3_600_000) return false;
+    const court = random.shuffle(facility.courtIds).find(courtId => reserve(courtId, date, start, end));
+    if (court === undefined) return false;
+    const cancelAt = resolveHorizonCancelAt(clock.now.getTime(), random, input.outcome, createdAt, startAt, input.cancelAfterHours);
+    if (cancelAt === null) return false;
+    if (future) planned.set(input.player.id, (planned.get(input.player.id) ?? 0) + 1);
+    plans.push({
+      player: input.player, facility, courtId: court, dayOffset: input.dayOffset, date, start: toHhmm(start), duration,
+      amount: priceOfBooking(facility, start, end), createdAt, outcome: input.outcome, cancelAt,
+    });
+    return true;
+  };
+}
+
 export async function seedHorizonBookings(ctx: SeedContext): Promise<void> {
   const { clock } = ctx;
   const days = horizonDays(clock);
@@ -56,44 +122,7 @@ export async function seedHorizonBookings(ctx: SeedContext): Promise<void> {
   const planned = new Map<number, number>();
   const room = (player: SeedPlayer) => PLANNED_PER_PLAYER - (active.get(player.id) ?? 0) - (planned.get(player.id) ?? 0);
   const plans: Plan[] = [];
-
-  const tryPlan = (input: { player: SeedPlayer; dayOffset: number; outcome: Outcome; facility?: SeedFacility; start?: string; duration?: number; leadHours?: number; cancelAfterHours?: number }): boolean => {
-    const future = input.dayOffset > 0;
-    // The service rejects dates beyond the advance window, which ends at the horizon.
-    if (input.dayOffset > days) return false;
-    if (future && room(input.player) <= 0) return false;
-    const facility = input.facility ?? random.pick(venues);
-    const duration = input.duration ?? random.pick([60, 60, 90, 90, 120]);
-    const open = toMin(facility.openingTime);
-    const close = toMin(facility.closingTime);
-    const start = input.start ? toMin(input.start) : pickStart(random, isWeekend(clock, input.dayOffset), open, close, duration);
-    if (start === null) return false;
-    const end = start + duration;
-    if (start < open || end > close) return false;
-    const date = clock.date(input.dayOffset);
-    const startAt = clock.at(input.dayOffset, toHhmm(start));
-    let createdAt = new Date(startAt.getTime() - (input.leadHours ?? random.int(3, 72)) * 3_600_000);
-    // A booking is made in the past: far-ahead games were booked within the last three days.
-    if (future) createdAt = new Date(Math.min(createdAt.getTime(), clock.now.getTime() - random.int(1, 72) * 3_600_000));
-    if (createdAt.getTime() <= input.player.joinedAt.getTime() + 2 * 3_600_000) return false;
-    const court = random.shuffle(facility.courtIds).find(courtId => reserve(courtId, date, start, end));
-    if (court === undefined) return false;
-    let cancelAt: Date | undefined;
-    if (input.outcome === 'CANCELLED_BY_PLAYER' || input.outcome === 'CANCELLED_BY_OWNER') {
-      // Same Vietnam day as the payment, so the earning and its reversal net to zero per day.
-      const paidDay = new Date(createdAt.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
-      const endOfPaidDay = new Date(`${paidDay}T23:59:59.999+07:00`).getTime();
-      const latest = Math.min(clock.now.getTime() - 30 * 60_000, startAt.getTime() - 3_600_000, endOfPaidDay);
-      cancelAt = new Date(Math.min(latest, createdAt.getTime() + (input.cancelAfterHours ?? random.int(2, 30)) * 3_600_000));
-      if (cancelAt.getTime() <= createdAt.getTime()) return false;
-    }
-    if (future) planned.set(input.player.id, (planned.get(input.player.id) ?? 0) + 1);
-    plans.push({
-      player: input.player, facility, courtId: court, dayOffset: input.dayOffset, date, start: toHhmm(start), duration,
-      amount: priceOfBooking(facility, start, end), createdAt, outcome: input.outcome, cancelAt,
-    });
-    return true;
-  };
+  const tryPlan = createHorizonPlanner({ clock, random, venues, days, reserve, room, planned, plans });
 
   // The second featured account: three finished games, upcoming games spread over the period, one cancellation.
   const [f1, f2, f3] = venues;
@@ -111,6 +140,23 @@ export async function seedHorizonBookings(ctx: SeedContext): Promise<void> {
 
   // Everyone else: a daily quota that follows what the 5-active-bookings limit still allows.
   const community = [...ctx.players.values()].filter(p => p.active && ![MAIN_PLAYER_KEY, EMPTY_WALLET_KEY, FEATURED_PLAYER_KEY].includes(p.key));
+  planCommunityHorizonDays(clock, random, community, days, room, tryPlan);
+  planCommunityHorizonCancellations(random, community, days, room, tryPlan);
+
+  await executePlans(plans, { manualFrom: Infinity });
+  const swept = await runStateSweep();
+  const counts = plans.reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.outcome]: (acc[p.outcome] ?? 0) + 1 }), {});
+  ctx.log(`Đặt sân tương lai: cửa sổ đặt sân ${days} ngày (đến ${HORIZON_END_DATE}), ${plans.length} lượt (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')}), ${blocks} khoá sân; chuyển trạng thái ${swept}`);
+}
+
+function planCommunityHorizonDays(
+  clock: SeedContext['clock'],
+  random: Random,
+  community: SeedPlayer[],
+  days: number,
+  room: (player: SeedPlayer) => number,
+  tryPlan: (input: HorizonPlanInput) => boolean,
+): void {
   const capacity = community.reduce((sum, p) => sum + Math.max(0, room(p)), 0);
   const farDays = Array.from({ length: days - 7 }, (_, i) => i + 8);
   const weight = (day: number) => (isWeekend(clock, day) ? 1.7 : 1);
@@ -124,7 +170,15 @@ export async function seedHorizonBookings(ctx: SeedContext): Promise<void> {
       if (tryPlan({ player: random.pick(candidates), dayOffset: day, outcome: 'UPCOMING' })) made += 1;
     }
   }
-  // A few cancellations with a refund (players) and two by owners, on players who still have a free slot.
+}
+
+function planCommunityHorizonCancellations(
+  random: Random,
+  community: SeedPlayer[],
+  days: number,
+  room: (player: SeedPlayer) => number,
+  tryPlan: (input: HorizonPlanInput) => boolean,
+): void {
   for (const [outcome, count] of [['CANCELLED_BY_PLAYER', 4], ['CANCELLED_BY_OWNER', 2]] as const) {
     for (let made = 0, attempts = 0; made < count && attempts < 60; attempts += 1) {
       const candidates = community.filter(p => room(p) > 0);
@@ -132,11 +186,6 @@ export async function seedHorizonBookings(ctx: SeedContext): Promise<void> {
       if (tryPlan({ player: random.pick(candidates), dayOffset: random.int(9, days - 1), outcome })) made += 1;
     }
   }
-
-  await executePlans(plans, { manualFrom: Infinity });
-  const swept = await runStateSweep();
-  const counts = plans.reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.outcome]: (acc[p.outcome] ?? 0) + 1 }), {});
-  ctx.log(`Đặt sân tương lai: cửa sổ đặt sân ${days} ngày (đến ${HORIZON_END_DATE}), ${plans.length} lượt (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')}), ${blocks} khoá sân; chuyển trạng thái ${swept}`);
 }
 
 /** Start time on the 30-minute grid: evenings for most games, mornings and afternoons for the rest. */

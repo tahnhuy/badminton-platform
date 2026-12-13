@@ -797,6 +797,39 @@ export class MessagingService implements BlockPort {
     };
   }
 
+  private async validateMessageAttachments(
+    images: Express.Multer.File[],
+    files: Express.Multer.File[],
+    videos: readonly PreparedVideo[],
+  ): Promise<(ValidatedAttachment | (PreparedVideo & { kind: 'VIDEO'; mimeType: string; originalName: null }))[]> {
+    const validated: (ValidatedAttachment | (PreparedVideo & { kind: 'VIDEO'; mimeType: string; originalName: null }))[] = [];
+    for (const img of images) validated.push(await normalizeMessageImage(img));
+    for (const f of files) validated.push(await validateMessageFile(f));
+    for (const video of videos) validated.push({ ...video, kind: 'VIDEO', mimeType: 'video/mp4', originalName: null });
+    return validated;
+  }
+
+  private async writeValidatedAttachments(
+    validatedAttachments: (ValidatedAttachment | (PreparedVideo & { kind: 'VIDEO'; mimeType: string; originalName: null }))[],
+    writtenStorageKeys: string[],
+    videoStorageKeys: string[],
+    posterKeys: Map<number, string>,
+  ): Promise<void> {
+    for (const att of validatedAttachments) {
+      if (att.kind === 'VIDEO') {
+        const key = await privateMediaService.storage.writeFromFile(att.path);
+        writtenStorageKeys.push(key);
+        videoStorageKeys.push(key);
+        const poster = await privateMediaService.storage.writeFromFile(att.posterPath);
+        posterKeys.set(writtenStorageKeys.length - 1, poster);
+        videoStorageKeys.push(poster);
+      } else {
+        const key = await privateMediaStorage.writeAtomic(att.bytes, att.extension);
+        writtenStorageKeys.push(key);
+      }
+    }
+  }
+
   async sendMessage(
     actorId: number,
     conversationId: number,
@@ -812,16 +845,7 @@ export class MessagingService implements BlockPort {
     const cfg = await this.requireEnabled();
 
     const { images, files, videos, trimmedText } = this.normalizeMessageContent(input);
-
-    const validatedAttachments: (ValidatedAttachment | (PreparedVideo & { kind: 'VIDEO'; mimeType: string; originalName: null }))[] = [];
-    for (const img of images) {
-      validatedAttachments.push(await normalizeMessageImage(img));
-    }
-    for (const f of files) {
-      validatedAttachments.push(await validateMessageFile(f));
-    }
-
-    for (const video of videos) validatedAttachments.push({ ...video, kind: 'VIDEO', mimeType: 'video/mp4', originalName: null });
+    const validatedAttachments = await this.validateMessageAttachments(images, files, videos);
 
     const normalizedParentId = input.parentId ?? null;
     const contentHash = crypto
@@ -844,17 +868,7 @@ export class MessagingService implements BlockPort {
     const posterKeys = new Map<number, string>();
     let committed = false;
     try {
-      for (const att of validatedAttachments) {
-        if (att.kind === 'VIDEO') {
-          const key = await privateMediaService.storage.writeFromFile(att.path);
-          writtenStorageKeys.push(key); videoStorageKeys.push(key);
-          const poster = await privateMediaService.storage.writeFromFile(att.posterPath);
-          posterKeys.set(writtenStorageKeys.length - 1, poster); videoStorageKeys.push(poster);
-        } else {
-          const key = await privateMediaStorage.writeAtomic(att.bytes, att.extension);
-          writtenStorageKeys.push(key);
-        }
-      }
+      await this.writeValidatedAttachments(validatedAttachments, writtenStorageKeys, videoStorageKeys, posterKeys);
 
       const txResult = await db.transaction(async (tx) => {
         // Lock order: USERS -> CONVERSATIONS (Tech Design §7.4)

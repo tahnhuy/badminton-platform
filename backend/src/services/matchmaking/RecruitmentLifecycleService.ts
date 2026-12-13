@@ -193,6 +193,34 @@ export class RecruitmentLifecycleService {
     return { id: invitationId, status: 'WITHDRAWN' };
   }
 
+  private async withdrawV2Locked(tx: Executor, ctx: LockedRecruitment, rowId: number, remaining: number[], actorId: number, removalActorId: number): Promise<WithdrawResult> {
+    const { request } = ctx;
+    if (!['OPEN', 'MATCHED'].includes(request.status)) throw notWithdrawable();
+    await matchmakingRepository.withdrawMembership(rowId, tx);
+    if (ctx.matchId) {
+      const match = await matchModule.lockMatch(ctx.matchId, tx);
+      if (!match || match.status !== 'CONFIRMED') throw notWithdrawable();
+      await matchModule.markPlayerLeft({ matchId: ctx.matchId, playerId: actorId }, tx);
+    }
+    if (removalActorId === actorId) await recruitmentFeeService.assertSelfWithdrawal(tx, request.id, rowId);
+    await recruitmentFeeService.exclude(tx, ctx, [rowId]);
+    await notify.membershipChanged(tx, request.id, rowId, 'WITHDRAWN', [request.playerId, ...remaining], actorId);
+    await this.finalizeMemberDeparture(tx, ctx, actorId, removalActorId);
+    return this.withdrawResult(tx, request.id, rowId, ctx.matchId);
+  }
+
+  private async withdrawOpenLegacyLocked(tx: Executor, ctx: LockedRecruitment, rowId: number, remaining: number[], actorId: number, removalActorId: number): Promise<WithdrawResult> {
+    const { request } = ctx;
+    await matchmakingRepository.withdrawMembership(rowId, tx);
+    if (ctx.matchId) {
+      await matchModule.lockMatch(ctx.matchId, tx);
+      await matchModule.markPlayerLeft({ matchId: ctx.matchId, playerId: actorId }, tx);
+    }
+    await notify.membershipChanged(tx, request.id, rowId, 'WITHDRAWN', [request.playerId, ...remaining], actorId);
+    await this.finalizeMemberDeparture(tx, ctx, actorId, removalActorId);
+    return this.withdrawResult(tx, request.id, rowId, ctx.matchId);
+  }
+
   private async withdrawLocked(tx: Executor, ctx: LockedRecruitment, actorId: number, rowId: number | null, removalActorId = actorId): Promise<WithdrawResult> {
     const { request } = ctx;
     if (request.playerId === actorId && rowId === null) {
@@ -206,31 +234,9 @@ export class RecruitmentLifecycleService {
     if (request.startAt.getTime() <= now.getTime()) throw notWithdrawable('Kèo đã bắt đầu, không thể rút');
     const remaining = ctx.accepted.filter(m => m.id !== row.id).map(m => m.playerId);
 
-    if (request.flowVersion === 2) {
-      if (!['OPEN', 'MATCHED'].includes(request.status)) throw notWithdrawable();
-      await matchmakingRepository.withdrawMembership(row.id, tx);
-      if (ctx.matchId) {
-        const match = await matchModule.lockMatch(ctx.matchId, tx);
-        if (!match || match.status !== 'CONFIRMED') throw notWithdrawable();
-        await matchModule.markPlayerLeft({ matchId: ctx.matchId, playerId: actorId }, tx);
-      }
-      if (removalActorId === actorId) await recruitmentFeeService.assertSelfWithdrawal(tx, request.id, row.id);
-      await recruitmentFeeService.exclude(tx, ctx, [row.id]);
-      await notify.membershipChanged(tx, request.id, row.id, 'WITHDRAWN', [request.playerId, ...remaining], actorId);
-      await this.finalizeMemberDeparture(tx, ctx, actorId, removalActorId);
-      return this.withdrawResult(tx, request.id, row.id, ctx.matchId);
-    }
-
+    if (request.flowVersion === 2) return this.withdrawV2Locked(tx, ctx, row.id, remaining, actorId, removalActorId);
     if (request.status === 'OPEN' && (!request.expiresAt || request.expiresAt.getTime() > now.getTime())) {
-      // Before full: the slot is released (§24.4). A reopened GROUP also leaves its Match roster.
-      await matchmakingRepository.withdrawMembership(row.id, tx);
-      if (ctx.matchId) {
-        await matchModule.lockMatch(ctx.matchId, tx);
-        await matchModule.markPlayerLeft({ matchId: ctx.matchId, playerId: actorId }, tx);
-      }
-      await notify.membershipChanged(tx, request.id, row.id, 'WITHDRAWN', [request.playerId, ...remaining], actorId);
-      await this.finalizeMemberDeparture(tx, ctx, actorId, removalActorId);
-      return this.withdrawResult(tx, request.id, row.id, ctx.matchId);
+      return this.withdrawOpenLegacyLocked(tx, ctx, row.id, remaining, actorId, removalActorId);
     }
     if (request.status !== 'MATCHED' || !ctx.matchId) throw notWithdrawable();
     const snapshot = await matchModule.getMatchRow(ctx.matchId, tx);
@@ -473,6 +479,15 @@ export class RecruitmentLifecycleService {
     return { id: request.id, status: 'CANCELLED', cancelled: true };
   }
 
+  private async cancelActiveMatchIfPresent(matchId: number | null, tx: any, leaverId?: number) {
+    if (!matchId) return null;
+    const locked = await matchModule.lockMatch(matchId, tx);
+    if (!locked || !(ACTIVE_MATCH as readonly string[]).includes(locked.status)) return null;
+    if (leaverId) await matchModule.markPlayerLeft({ matchId: locked.id, playerId: leaverId }, tx);
+    await matchModule.transitionStatus({ matchId: locked.id, from: locked.status as any, to: 'CANCELLED', cancellationReason: MATCH_REASON_PLAYERS }, tx);
+    return locked;
+  }
+
   private async cancelRecruitmentMatch(
     ctx: LockedRecruitment,
     tx: any,
@@ -481,31 +496,18 @@ export class RecruitmentLifecycleService {
     bookingAction: string,
   ) {
     if (request.flowVersion === 2) {
-      if (ctx.matchId) {
-        const match = await matchModule.lockMatch(ctx.matchId, tx);
-        if (match && (ACTIVE_MATCH as readonly string[]).includes(match.status)) {
-          await matchModule.transitionStatus({ matchId: match.id, from: match.status as any, to: 'CANCELLED', cancellationReason: MATCH_REASON_PLAYERS }, tx);
-        }
-      }
+      await this.cancelActiveMatchIfPresent(ctx.matchId, tx);
       await recruitmentFeeService.exclude(tx, ctx, ctx.accepted.map(m => m.id));
       if (bookingAction === 'CANCEL' && request.bookingId) await matchmakingRepository.insertCancellationJob(ctx.matchId, request.bookingId, tx);
       return;
     }
-    if (ctx.matchId) {
-      const locked = await matchModule.lockMatch(ctx.matchId, tx);
-      if (locked && (ACTIVE_MATCH as readonly string[]).includes(locked.status)) {
-        if (options.leaverId) await matchModule.markPlayerLeft({ matchId: locked.id, playerId: options.leaverId }, tx);
-        await matchModule.transitionStatus({ matchId: locked.id, from: locked.status as any, to: 'CANCELLED', cancellationReason: MATCH_REASON_PLAYERS }, tx);
-        const bookingIds = [...new Set([request.bookingId, locked.bookingId].filter((id): id is number => id != null))];
-        // A split booking was paid by every member: keeping it after the post is
-        // cancelled would charge members for a match that no longer exists.
-        const splitBooking = await this.hasSplitCostShares(bookingIds, tx);
-        if (bookingAction === 'CANCEL' || splitBooking) {
-          for (const bookingId of bookingIds) {
-            await matchmakingRepository.insertCancellationJob(locked.id, bookingId, tx);
-          }
-        }
-      }
+    const locked = await this.cancelActiveMatchIfPresent(ctx.matchId, tx, options.leaverId);
+    if (!locked) return;
+    const bookingIds = [...new Set([request.bookingId, locked.bookingId].filter((id): id is number => id != null))];
+    const splitBooking = await this.hasSplitCostShares(bookingIds, tx);
+    if (bookingAction !== 'CANCEL' && !splitBooking) return;
+    for (const bookingId of bookingIds) {
+      await matchmakingRepository.insertCancellationJob(locked.id, bookingId, tx);
     }
   }
 
@@ -558,40 +560,36 @@ export class RecruitmentLifecycleService {
    * MM-27 start-time processing of one due recruitment (§24.4 start rows, §24.8), in its own
    * transaction with the §24.7 order. Idempotent: the state is re-read under the locks.
    */
+  private async processV2Start(tx: Executor, ctx: LockedRecruitment, now: Date): Promise<StartOutcome | 'START_MATCHED' | 'NOOP'> {
+    const { request } = ctx;
+    if (!['OPEN', 'MATCHED'].includes(request.status)) return 'NOOP';
+    await matchmakingRepository.closePendingForRequest(request.id, 'EXPIRED', 'POST_STARTED', tx);
+    await tx.update(matchmakingRequests).set({ recruitmentOpen: false, updatedAt: now }).where(eq(matchmakingRequests.id, request.id));
+    if (request.status === 'OPEN') {
+      await matchmakingRepository.updateRequestStatus(request.id, 'EXPIRED', tx);
+      return 'EXPIRE';
+    }
+    if (!ctx.matchId) return 'NOOP';
+    const match = await matchModule.lockMatch(ctx.matchId, tx);
+    if (!match || !['CONFIRMED', 'PENDING_COURT'].includes(match.status)) return 'NOOP';
+    await this.startMatch(tx, match.id, request.startAt);
+    return 'START_MATCHED';
+  }
+
+  private async processLegacyOpenStart(tx: Executor, ctx: LockedRecruitment): Promise<'EXPIRE'> {
+    await matchmakingRepository.closePendingForRequest(ctx.request.id, 'EXPIRED', 'POST_STARTED', tx);
+    await matchmakingRepository.updateRequestStatus(ctx.request.id, 'EXPIRED', tx);
+    await this.cancelActiveMatchIfPresent(ctx.matchId, tx);
+    return 'EXPIRE';
+  }
+
   async processStart(requestId: number): Promise<StartOutcome | 'START_MATCHED' | 'NOOP'> {
     return runLocked(requestId, [], async (tx, ctx) => {
       const { request } = ctx;
       const now = new Date();
       if (request.startAt.getTime() > now.getTime()) return 'NOOP';
-      if (request.flowVersion === 2) {
-        if (!['OPEN', 'MATCHED'].includes(request.status)) return 'NOOP';
-        // Close only pending requests. Accepted newcomers keep their seat and quote;
-        // reaching the scheduled start is neither host confirmation nor payment consent.
-        await matchmakingRepository.closePendingForRequest(request.id, 'EXPIRED', 'POST_STARTED', tx);
-        await tx.update(matchmakingRequests).set({ recruitmentOpen: false, updatedAt: now })
-          .where(eq(matchmakingRequests.id, request.id));
-        if (request.status === 'OPEN') {
-          await matchmakingRepository.updateRequestStatus(request.id, 'EXPIRED', tx);
-          return 'EXPIRE';
-        }
-        if (!ctx.matchId) return 'NOOP';
-        const match = await matchModule.lockMatch(ctx.matchId, tx);
-        if (!match || !['CONFIRMED', 'PENDING_COURT'].includes(match.status)) return 'NOOP';
-        await this.startMatch(tx, match.id, request.startAt);
-        return 'START_MATCHED';
-      }
-      if (request.status === 'OPEN') {
-        // A roster left OPEN was never confirmed (or was reopened after a departure).
-        await matchmakingRepository.closePendingForRequest(request.id, 'EXPIRED', 'POST_STARTED', tx);
-        await matchmakingRepository.updateRequestStatus(request.id, 'EXPIRED', tx);
-        if (ctx.matchId) {
-          const match = await matchModule.lockMatch(ctx.matchId, tx);
-          if (match && (ACTIVE_MATCH as readonly string[]).includes(match.status)) {
-            await matchModule.transitionStatus({ matchId: match.id, from: match.status as any, to: 'CANCELLED', cancellationReason: MATCH_REASON_PLAYERS }, tx);
-          }
-        }
-        return 'EXPIRE';
-      }
+      if (request.flowVersion === 2) return this.processV2Start(tx, ctx, now);
+      if (request.status === 'OPEN') return this.processLegacyOpenStart(tx, ctx);
       if (request.status !== 'MATCHED' || !ctx.matchId) return 'NOOP';
       const match = await matchModule.lockMatch(ctx.matchId, tx);
       if (!match || match.bookingId) return 'NOOP';
