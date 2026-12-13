@@ -76,7 +76,7 @@ export class PartnershipRequestService {
   }
 
   async list(query: z.infer<typeof ownerRequestListQuerySchema>) {
-    const [{ rows, total }, counts] = await Promise.all([repo.list(query), repo.countsByStatus()]);
+    const [{ rows, total }, counts] = await Promise.all([repo.list(query), repo.countsByStatus(query)]);
     return {
       data: rows,
       meta: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit), counts },

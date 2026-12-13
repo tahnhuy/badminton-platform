@@ -1,3 +1,6 @@
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { BankAccountList } from '@/features/wallet/components/BankAccountList';
+import { InitialWithdrawalPinFields } from '@/features/wallet/components/InitialWithdrawalPinFields';
 import { MoneyPreview } from '@/components/common/money-preview';
 import { Banknote, Building2, Copy, KeyRound, Plus, RefreshCw, Wallet } from 'lucide-react';
 import { PageHeader } from '@/components/common/page-layout';
@@ -57,6 +60,8 @@ export function OwnerWalletPage() {
   const [accountNumber, setAccountNumber] = useState('');
   const [accountName, setAccountName] = useState('');
   const [savingBank, setSavingBank] = useState(false);
+  const [bankPin, setBankPin] = useState('');
+  const [bankPinConfirm, setBankPinConfirm] = useState('');
   const [addingBank, setAddingBank] = useState(false);
 
   const load = useCallback(async () => {
@@ -208,6 +213,11 @@ export function OwnerWalletPage() {
   };
 
   const saveBankAccount = async () => {
+    if (savingBank) return;
+    if (!pinStatus) { setError('Chưa tải được trạng thái PIN. Vui lòng làm mới trang.'); return; }
+    if (!pinStatus.hasPin && (!/^\d{6}$/.test(bankPin) || bankPin !== bankPinConfirm)) {
+      setError('Mã PIN phải gồm 6 chữ số và xác nhận phải khớp.'); return;
+    }
     setSavingBank(true);
     setError(null);
     try {
@@ -216,15 +226,18 @@ export function OwnerWalletPage() {
         accountNumber: accountNumber.trim(),
         accountName: accountName.trim(),
         isDefault: bankAccounts.length === 0,
+        ...(!pinStatus.hasPin ? { withdrawalPin: bankPin, withdrawalPinConfirm: bankPinConfirm } : {}),
       });
-      setBankAccounts(current => [...current, account]);
+      if (!pinStatus.hasPin) setPinStatus({ hasPin: true, lockedUntil: null });
+      setBankPin(''); setBankPinConfirm('');
+      setBankAccounts(await walletApi.getBankAccounts());
       setSelectedBankId(account.id);
       setAccountNumber('');
       setAccountName('');
       setNotice('Đã thêm tài khoản nhận tiền.');
       setAddingBank(false);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Không thể thêm tài khoản nhận tiền.');
+      setError(err instanceof ApiError ? (err.code.startsWith('WALLET_PIN_') ? pinErrorMessage(err) : err.message) : 'Không thể thêm tài khoản nhận tiền.');
     } finally {
       setSavingBank(false);
     }
@@ -252,7 +265,7 @@ export function OwnerWalletPage() {
         <form className="flex flex-col gap-5" onSubmit={event => { event.preventDefault(); void createWithdrawal(); }}>
           <label className="flex flex-col gap-2 text-sm font-semibold"><span>Số tiền rút</span><Input className="h-11 bg-card" inputMode="numeric" required value={withdrawAmount} onChange={event => setWithdrawAmount(event.target.value.replace(/[^\d]/g, ''))} placeholder="50000" /></label>
           <MoneyPreview value={withdrawAmount} />
-          <label className="flex flex-col gap-2 text-sm font-semibold"><span>Tài khoản nhận tiền</span><Select aria-label="Tài khoản nhận tiền" value={selectedBankId === '' ? '' : String(selectedBankId)} onChange={value => setSelectedBankId(value ? Number(value) : '')} options={[{ value: '', label: 'Chọn tài khoản' }, ...bankAccounts.map(account => ({ value: String(account.id), label: `${account.bankCode} · •••• ${account.accountNumber.slice(-4)} · ${account.accountName}` }))]} /></label>
+          <label className="flex flex-col gap-2 text-sm font-semibold"><span>Tài khoản nhận tiền</span><Select placeholder="Chưa có tài khoản nhận" disabled={!bankAccounts.length} aria-label="Tài khoản nhận tiền" value={selectedBankId === '' ? '' : String(selectedBankId)} onChange={value => setSelectedBankId(value ? Number(value) : '')} options={[...bankAccounts.map(account => ({ value: String(account.id), label: `${account.bankCode} · •••• ${account.accountNumber.slice(-4)} · ${account.accountName}` }))]} /></label>
           {selectedBank && <p className="break-words text-sm text-muted-foreground">Chuyển tới {selectedBank.bankCode} · •••• {selectedBank.accountNumber.slice(-4)} · {selectedBank.accountName}</p>}
           {!bankAccounts.length && <p className="text-sm text-muted-foreground">Thêm tài khoản ngân hàng để nhận tiền.</p>}
           <label className="flex flex-col gap-2 text-sm font-semibold"><span>Mã PIN rút tiền</span><Input className="h-11 bg-card" type="password" inputMode="numeric" maxLength={6} required value={withdrawPin} onChange={event => setWithdrawPin(event.target.value.replace(/[^\d]/g, '').slice(0, 6))} placeholder="6 chữ số" /></label>
@@ -261,7 +274,7 @@ export function OwnerWalletPage() {
           <div className="border-t border-border pt-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-muted-foreground">{pinStatus?.hasPin ? 'Mã PIN rút tiền đã thiết lập.' : 'Bạn chưa thiết lập mã PIN rút tiền.'}</p>
-              <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onClick={() => void startPinReset()} disabled={pinBusy}>{pinStatus?.hasPin ? 'Quên mã PIN?' : 'Thiết lập mã PIN'}</Button>
+              <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onClick={() => { if (!pinStatus?.hasPin && bankAccounts.length === 0) { setAddingBank(true); } else void startPinReset(); }} disabled={pinBusy}>{pinStatus?.hasPin ? 'Quên mã PIN?' : bankAccounts.length === 0 ? 'Thêm ngân hàng và tạo PIN' : 'Thiết lập mã PIN'}</Button>
             </div>
             {pinError && <p className="mt-2 font-semibold text-destructive" role="alert">{pinError}</p>}
             {pinNotice && <p className="mt-2 font-semibold text-primary" role="status">{pinNotice}</p>}
@@ -279,15 +292,26 @@ export function OwnerWalletPage() {
         </form>
       </ContentPanel>
       <ContentPanel>
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold tracking-tight">Tài khoản ngân hàng</h2><Button type="button" variant="ghost" className="h-11 text-primary" aria-expanded={addingBank || !bankAccounts.length} aria-controls="owner-bank-form" onClick={() => setAddingBank(value => !value)}><Plus aria-hidden="true" />{addingBank ? 'Đóng' : 'Thêm'}</Button></div>
+        <Dialog open={addingBank} onOpenChange={open => { if (!savingBank) { setAddingBank(open); setBankPin(''); setBankPinConfirm(''); setError(null); } }}>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-bold tracking-tight">Tài khoản ngân hàng</h2><p className="mt-1 text-sm text-muted-foreground">{bankAccounts.length} tài khoản đã lưu</p></div><DialogTrigger asChild><Button type="button" variant="outline" className="h-11 text-primary"><Plus aria-hidden="true" />Thêm tài khoản</Button></DialogTrigger></div>
         {!bankAccounts.length && <p className="text-sm text-muted-foreground">Chưa có tài khoản nhận tiền.</p>}
-        <ul className="flex flex-col gap-4">{bankAccounts.map(account => <li key={account.id} className="flex min-w-0 flex-col items-start gap-2 rounded-2xl border border-border p-4"><span className="flex size-11 items-center justify-center rounded-lg bg-success-bg text-primary"><Building2 aria-hidden="true" className="size-5" /></span><h3 className="break-all text-base font-bold">{account.bankCode}</h3><p className="text-sm text-muted-foreground">•••• •••• {account.accountNumber.slice(-4)}</p><p className="break-all text-sm font-medium">{account.accountName}</p>{account.isDefault && <Badge variant="success">Tài khoản mặc định</Badge>}</li>)}</ul>
-        {(addingBank || !bankAccounts.length) && <form id="owner-bank-form" className="flex flex-col gap-4 border-t border-border pt-4" onSubmit={event => { event.preventDefault(); void saveBankAccount(); }}>
-          <label className="flex flex-col gap-2 text-sm font-semibold"><span>Ngân hàng</span><Input className="h-11 bg-card" required value={bankCode} onChange={event => setBankCode(event.target.value)} placeholder="MBBank" /></label>
-          <label className="flex flex-col gap-2 text-sm font-semibold"><span>Số tài khoản</span><Input className="h-11 bg-card" required inputMode="numeric" value={accountNumber} onChange={event => setAccountNumber(event.target.value)} placeholder="0123456789" /></label>
-          <label className="flex flex-col gap-2 text-sm font-semibold"><span>Tên chủ tài khoản</span><Input className="h-11 bg-card" required value={accountName} onChange={event => setAccountName(event.target.value)} placeholder="NGUYEN VAN A" /></label>
-          <Button type="submit" variant="outline" className="h-11 self-start" disabled={savingBank || !bankCode.trim() || !accountNumber.trim() || !accountName.trim()}>{savingBank ? 'Đang lưu…' : 'Thêm tài khoản'}</Button>
-        </form>}
+        <BankAccountList accounts={bankAccounts} onChange={accounts => {
+                setBankAccounts(accounts);
+                setSelectedBankId(current => accounts.some(account => account.id === current) ? current : accounts[0]?.id ?? '');
+              }} />
+        <DialogContent closeDisabled={savingBank} className="max-h-[90svh] overflow-y-auto p-5 sm:p-6" onInteractOutside={event => { if (savingBank) event.preventDefault(); }} onEscapeKeyDown={event => { if (savingBank) event.preventDefault(); }}>
+          <DialogTitle>Thêm tài khoản nhận tiền</DialogTitle>
+          <DialogDescription>Nhập thông tin ngân hàng để nhận tiền rút từ ví.</DialogDescription>
+          {error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+<form id="owner-bank-form" className="mt-5 flex flex-col gap-4" onSubmit={event => { event.preventDefault(); void saveBankAccount(); }}>
+          <label className="flex flex-col gap-2 text-sm font-semibold"><span>Ngân hàng</span><Input className="h-11 bg-card" required value={bankCode} disabled={savingBank} onChange={event => setBankCode(event.target.value)} placeholder="MBBank" /></label>
+          <label className="flex flex-col gap-2 text-sm font-semibold"><span>Số tài khoản</span><Input className="h-11 bg-card" required inputMode="numeric" value={accountNumber} disabled={savingBank} onChange={event => setAccountNumber(event.target.value)} placeholder="0123456789" /></label>
+          <label className="flex flex-col gap-2 text-sm font-semibold"><span>Tên chủ tài khoản</span><Input className="h-11 bg-card" required value={accountName} disabled={savingBank} onChange={event => setAccountName(event.target.value)} placeholder="NGUYEN VAN A" /></label>
+          {pinStatus && !pinStatus.hasPin && <InitialWithdrawalPinFields pin={bankPin} confirmation={bankPinConfirm} onPinChange={setBankPin} onConfirmationChange={setBankPinConfirm} disabled={savingBank} />}
+          <Button type="submit" variant="outline" className="h-11 self-start" disabled={savingBank || !pinStatus || (!pinStatus.hasPin && (bankPin.length !== 6 || bankPin !== bankPinConfirm)) || !bankCode.trim() || !accountNumber.trim() || !accountName.trim()}>{savingBank ? 'Đang lưu…' : 'Lưu tài khoản'}</Button>
+        </form>
+        </DialogContent>
+        </Dialog>
       </ContentPanel>
     </div>
     <ContentPanel title="Lịch sử yêu cầu rút tiền">
@@ -295,7 +319,7 @@ export function OwnerWalletPage() {
         { key: 'code', header: 'Mã yêu cầu', minWidth: 220, render: row => <div className="flex items-center gap-2"><strong className="font-mono text-sm">{payoutTransferContent(row.id)}</strong><Button type="button" variant="ghost" size="icon" className="size-11" aria-label={`Sao chép ${payoutTransferContent(row.id)}`} onClick={() => void copyText(payoutTransferContent(row.id), 'nội dung chuyển khoản')}><Copy aria-hidden="true" /></Button></div> },
         { key: 'date', header: 'Ngày gửi', minWidth: 180, render: row => formatDate(row.createdAt) },
         { key: 'amount', header: 'Số tiền', minWidth: 160, render: row => <strong>{formatVnd(row.amount)}</strong> },
-        { key: 'bank', header: 'Ngân hàng', minWidth: 180, render: row => { const bank = bankAccounts.find(account => account.id === row.bankAccountId); return bank ? `${bank.bankCode} · •••• ${bank.accountNumber.slice(-4)}` : '—'; } },
+        { key: 'bank', header: 'Ngân hàng', minWidth: 180, render: row => { const bank = row.bankAccount ?? bankAccounts.find(account => account.id === row.bankAccountId); return bank ? `${bank.bankCode} · •••• ${bank.accountNumber.slice(-4)}` : '—'; } },
         { key: 'status', header: 'Trạng thái', minWidth: 240, render: row => <Badge className={row.status === 'REJECTED' || row.status === 'FAILED' ? 'bg-danger-bg text-danger' : undefined} variant={row.status === 'PAID' ? 'success' : row.status === 'REJECTED' || row.status === 'FAILED' ? 'neutral' : 'caution'}>{PAYOUT_LABELS[row.status]}</Badge> },
         { key: 'paidAt', header: 'Đã chuyển', minWidth: 180, render: row => formatDate(row.paidAt) },
         { key: 'note', header: 'Ghi chú Admin', minWidth: 200, render: row => row.adminNote || '—' },

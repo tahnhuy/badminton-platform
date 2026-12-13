@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import type { PlayerOutletContext } from '@/features/player/nav-tabs';
 import { ArrowLeft, FileX2 } from 'lucide-react';
 import { PageContainer } from '@/components/common/page-layout';
 import { cn } from '@/shared/utils/cn';
@@ -28,6 +29,12 @@ export function PostDetailPage() {
   const resource = useApiResource<{ data: PostCard }>(valid ? `/api/v1/posts/${postId}` : null);
   const skills = useApiResource<{ data: SkillLevel[] }>('/api/v1/skill-levels'); useVisibilityRefresh(resource.reload);
   const post = resource.data?.data;
+  const { setPostNavigation } = useOutletContext<PlayerOutletContext>();
+  useEffect(() => {
+    const pathname = location.pathname;
+    setPostNavigation({ pathname, type: resource.error ? null : post?.type ?? null });
+    return () => setPostNavigation(previous => previous?.pathname === pathname ? null : previous);
+  }, [location.pathname, post?.type, resource.error, setPostNavigation]);
   const isMatch = post?.type === 'MATCH_FINDING';
   const backTo = isMatch ? '/matchmaking' : '/feed';
   // "default" is the key of the first history entry of the app: nothing in-app to go back to.
@@ -51,7 +58,7 @@ export function PostDetailPage() {
     </section>}
     {post && !resource.error && (isMatch
       ? post.recruitment
-        ? <RecruitmentActions key={post.recruitment.requestId} requestId={post.recruitment.requestId} published={!!post.publishedAt} skills={skills.data?.data ?? []} onChanged={resource.reload}
+        ? <RecruitmentActions key={post.recruitment.requestId} requestId={post.recruitment.requestId} title={post.title} published={!!post.publishedAt} skills={skills.data?.data ?? []} onChanged={resource.reload}
           overview={<div className="flex min-w-0 flex-col gap-4"><MatchPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={afterDelete} />{!post.publishedAt && <Notice warning>Bài tìm kèo chưa công khai. Chỉ người có quyền mới xem được nội dung này.</Notice>}</div>} />
         : <MatchPostCard post={post} skills={skills.data?.data ?? []} detail onChanged={resource.reload} onDeleted={afterDelete} />
       : <div className="flex min-w-0 flex-col gap-4">

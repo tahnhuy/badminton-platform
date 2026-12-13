@@ -1,3 +1,5 @@
+import { isRecruitmentOpen, isFull } from './recruitment-state';
+import { assertRecruitmentTermsVersion, recruitmentFeeMembershipService } from './RecruitmentFeeMembershipService';
 import { db } from '../../db';
 import { AppError, NotFoundError } from '../../errors/AppError';
 import { matchmakingRepository } from '../../repositories/matchmaking/MatchmakingRepository';
@@ -48,12 +50,6 @@ function intervalOf(request: { startAt: Date; durationMinutes: number }) {
   return { start: request.startAt, end: addMinutes(request.startAt, request.durationMinutes) };
 }
 
-function isRecruitmentOpen(request: any, now: Date): boolean {
-  if (request.status !== 'OPEN') return false;
-  if (request.expiresAt && request.expiresAt.getTime() <= now.getTime()) return false;
-  return request.startAt.getTime() > now.getTime();
-}
-
 /** Overlapping PENDING row of another recruitment to close on confirmed participation (MM-26). */
 interface ClosableRow {
   rowId: number;
@@ -63,9 +59,9 @@ interface ClosableRow {
 }
 
 export class MembershipService {
-  async acceptMembership(rowId: number, actorId: number): Promise<AcceptResult> {
+  async acceptMembership(rowId: number, actorId: number, expectedVersion?: number, acceptedPrecollectAmount?: string | null): Promise<AcceptResult> {
     for (;;) {
-      const outcome = await this.attempt(rowId, actorId);
+      const outcome = await this.attempt(rowId, actorId, expectedVersion, acceptedPrecollectAmount);
       if (outcome === 'retry') continue;
       if (outcome instanceof CommitThenFail) throw outcome.error;
       return outcome;
@@ -77,7 +73,7 @@ export class MembershipService {
    * The required rank-40 set is derived from the snapshot interval; under the request lock
    * it is recomputed from the locked recruitment's interval (never from the snapshot).
    */
-  private async attempt(rowId: number, actorId: number): Promise<AcceptResult | CommitThenFail | 'retry'> {
+  private async attempt(rowId: number, actorId: number, expectedVersion?: number, acceptedPrecollectAmount?: string | null): Promise<AcceptResult | CommitThenFail | 'retry'> {
     const row = await matchmakingRepository.findInvitationById(rowId);
     if (!row) throw new NotFoundError('Không tìm thấy lời mời', 'MATCHMAKING_INVITATION_NOT_FOUND');
     const request = await matchmakingRepository.findRequestById(row.requestId);
@@ -111,6 +107,7 @@ export class MembershipService {
       // Replay: an ACCEPTED row closes nothing, so the overlap set is irrelevant.
       if (target.status === 'ACCEPTED') return this.replayAccepted(tx, target);
       if (target.status !== 'PENDING') return this.decide(tx, lockedRequest, target, actorId, []);
+      if (target.kind === 'INVITE') assertRecruitmentTermsVersion(lockedRequest, expectedVersion);
       // The recruitment interval may have changed while waiting for the locks: the
       // snapshot-derived lock set is no longer trustworthy, so retry with a new snapshot.
       const lockedInterval = intervalOf(lockedRequest);
@@ -123,7 +120,7 @@ export class MembershipService {
       const closable = locked
         .filter((candidate: any) => candidate.id !== rowId && currentOverlap.includes(candidate.id))
         .map((candidate: any) => ({ rowId: candidate.id, requestId: candidate.requestId, playerId: candidate.playerId, applyHostId: applyHostByRow.get(candidate.id) ?? null }));
-      return this.decide(tx, lockedRequest, target, actorId, closable);
+      return this.decide(tx, lockedRequest, target, actorId, closable, acceptedPrecollectAmount);
     });
   }
 
@@ -138,13 +135,13 @@ export class MembershipService {
     return { rowId: row.id, requestId: row.requestId, status: 'ACCEPTED', matchId: link?.matchId ?? null };
   }
 
-  private async decide(tx: Executor, request: any, row: any, actorId: number, overlapping: ClosableRow[]): Promise<AcceptResult | CommitThenFail> {
+  private async decide(tx: Executor, request: any, row: any, actorId: number, overlapping: ClosableRow[], acceptedPrecollectAmount?: string | null): Promise<AcceptResult | CommitThenFail> {
     this.authorize(request, row, actorId);
     if (row.status === 'ACCEPTED') return this.replayAccepted(tx, row);
     const persisted = await this.closeIfNoLongerAcceptable(tx, request, row);
     if (persisted) return persisted;
     await this.assertAcceptable(tx, request, row);
-    return this.applyAcceptance(tx, request, row, actorId, overlapping);
+    return this.applyAcceptance(tx, request, row, actorId, overlapping, acceptedPrecollectAmount);
   }
 
   /** Expired row or closed recruitment: persist the closure (commit), then report the error. */
@@ -173,7 +170,7 @@ export class MembershipService {
       throw conflict('MATCHMAKING_ACTION_NOT_AVAILABLE', 'Không thể thực hiện thao tác này');
     }
     const accepted = await matchmakingRepository.findAcceptedInvitees(request.id, tx);
-    if (1 + request.companionCount + accepted.length >= request.capacity) {
+    if (isFull(request, accepted.length)) {
       throw conflict('MATCHMAKING_REQUEST_FULL', 'Kèo đã đủ người');
     }
     const { start, end } = intervalOf(request);
@@ -192,7 +189,7 @@ export class MembershipService {
   }
 
   /** §24.5 steps 4–7. */
-  private async applyAcceptance(tx: Executor, request: any, row: any, actorId: number, overlapping: ClosableRow[]): Promise<AcceptResult> {
+  private async applyAcceptance(tx: Executor, request: any, row: any, actorId: number, overlapping: ClosableRow[], acceptedPrecollectAmount?: string | null): Promise<AcceptResult> {
     const accepted = await matchmakingRepository.updateInvitationStatus(row.id, 'ACCEPTED', new Date(), 'PENDING', tx, { decidedBy: actorId });
     if (!accepted) throw membershipError(row, 'NOT_PENDING');
     // MM-26: confirmed participation closes the joiner's overlapping pending rows.
@@ -205,6 +202,8 @@ export class MembershipService {
     const matchId: number | null = link?.matchId ?? null;
     // Acceptance reserves a seat. Only the host's close action seals the roster.
     if (link) await matchModule.activateGroupPlayer({ matchId: link.matchId, playerId: row.playerId }, tx);
+
+    await recruitmentFeeMembershipService.accepted(request, row.id, row.playerId, tx, acceptedPrecollectAmount);
 
     // §24.5 step 7 (MM-31): inserts only, same transaction; recipients locked in attempt().
     await notify.pendingClosedByConflict(tx, overlapping.filter(r => closedIds.includes(r.rowId)));

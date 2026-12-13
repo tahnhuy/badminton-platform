@@ -1,6 +1,8 @@
+import { postVideos } from '../../db/schema/social';
+import { mediaFiles } from '../../db/schema/media';
 import { and, asc, count, desc, eq, inArray, isNull, lte, notInArray, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../db';
-import { posts, postImages, postReactions, postComments } from '../../db/schema/social';
+import { posts, postImages, postReactions, postComments, commentReactions } from '../../db/schema/social';
 import { users, playerProfiles, skillLevels } from '../../db/schema/users';
 
 // Social persistence (database-schema.md §13.2). Lock ranks (Matchmaking Tech Design
@@ -37,6 +39,7 @@ export type PostRow = {
 
 export const commentColumns = {
   id: postComments.id,
+  replyToId: postComments.replyToId,
   postId: postComments.postId,
   authorId: postComments.authorId,
   body: postComments.body,
@@ -47,12 +50,14 @@ export const commentColumns = {
   createdAt: postComments.createdAt,
 };
 export type CommentRow = {
-  id: number; postId: number; authorId: number; body: string; clientRequestId: string | null;
+  replyToId: number | null; id: number; postId: number; authorId: number; body: string; clientRequestId: string | null;
   creationHash: string; deletedAt: Date | null; hiddenAt: Date | null; createdAt: Date;
 };
 
 export interface FeedPageQuery {
   asOf: Date;
+  authorId?: number;
+  excludeMatchFinding?: boolean;
   type?: 'FREE' | 'MATCH_FINDING' | 'TOURNAMENT_RESULT';
   /** Condition restricting match-finding posts (RecruitmentPort.feedFilterSql). */
   recruitmentCondition: SQL;
@@ -178,6 +183,20 @@ export class SocialRepository {
       .orderBy(asc(postImages.postId), asc(postImages.position));
   }
 
+  async findActiveVideos(postIds: readonly number[], tx: Executor = db): Promise<{ id: number; postId: number; mediaId: number; position: number; durationSeconds: number | null; width: number | null; height: number | null }[]> {
+    if (!postIds.length) return [];
+    return tx.select({ id: postVideos.id, postId: postVideos.postId, mediaId: postVideos.mediaId, position: postVideos.position,
+      durationSeconds: mediaFiles.durationSeconds, width: mediaFiles.width, height: mediaFiles.height })
+      .from(postVideos).innerJoin(mediaFiles, eq(mediaFiles.id, postVideos.mediaId))
+      .where(and(inArray(postVideos.postId, [...postIds]), isNull(postVideos.detachedAt)));
+  }
+  async insertVideos(postId: number, media: readonly { mediaId: number; position: number }[], tx: Executor) {
+    if (media.length) await tx.insert(postVideos).values(media.map(item => ({ ...item, postId })));
+  }
+  async detachVideos(ids: number[], now: Date, tx: Executor) {
+    if (ids.length) await tx.update(postVideos).set({ detachedAt: now }).where(inArray(postVideos.id, ids));
+  }
+
   async insertImages(postId: number, mediaIds: readonly { mediaId: number; position: number }[], tx: Executor): Promise<void> {
     if (mediaIds.length === 0) return;
     await tx.insert(postImages).values(mediaIds.map(m => ({ postId, mediaId: m.mediaId, position: m.position })));
@@ -192,14 +211,17 @@ export class SocialRepository {
 
   /** Published, not deleted/hidden, published_at ≤ asOf; published_at DESC, id DESC. */
   async findFeedPage(query: FeedPageQuery): Promise<{ rows: PostRow[]; total: number }> {
-    const typeCondition = query.recruitmentFilterActive
-      ? sql`${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}`
-      : sql`(${posts.type} IN ('FREE', 'TOURNAMENT_RESULT') OR (${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}))`;
+    const typeCondition = query.excludeMatchFinding
+      ? sql`${posts.type} IN ('FREE', 'TOURNAMENT_RESULT')`
+      : query.recruitmentFilterActive
+        ? sql`${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}`
+        : sql`(${posts.type} IN ('FREE', 'TOURNAMENT_RESULT') OR (${posts.type} = 'MATCH_FINDING' AND ${query.recruitmentCondition}))`;
     const where = and(
       sql`${posts.publishedAt} IS NOT NULL`,
       lte(posts.publishedAt, query.asOf),
       isNull(posts.deletedAt),
       isNull(posts.hiddenAt),
+      query.authorId !== undefined ? eq(posts.authorId, query.authorId) : undefined,
       query.type ? eq(posts.type, query.type) : undefined,
       typeCondition,
       query.excludeAuthorIds && query.excludeAuthorIds.length > 0
@@ -277,6 +299,26 @@ export class SocialRepository {
 
   // --------------------------------------------------------------- comments
 
+  async commentReactionRows(ids: number[]) {
+    if (!ids.length) return [];
+    return db.select().from(commentReactions).where(inArray(commentReactions.commentId, ids));
+  }
+
+  async setCommentReaction(commentId: number, userId: number, type: string | null, tx: Executor) {
+    if (type === null) {
+      await tx.delete(commentReactions).where(and(eq(commentReactions.commentId, commentId), eq(commentReactions.userId, userId)));
+    } else {
+      await tx.insert(commentReactions).values({ commentId, userId, type }).onConflictDoUpdate({
+        target: [commentReactions.commentId, commentReactions.userId], set: { type },
+      });
+    }
+  }
+
+  async findCommentsByIds(ids: readonly number[], executor: Executor = db): Promise<CommentRow[]> {
+    if (!ids.length) return [];
+    return executor.select(commentColumns).from(postComments).where(inArray(postComments.id, [...ids]));
+  }
+
   async findComment(commentId: number, executor: Executor = db): Promise<CommentRow | null> {
     const rows = await executor.select(commentColumns).from(postComments).where(eq(postComments.id, commentId)).limit(1);
     return rows[0] ?? null;
@@ -300,7 +342,7 @@ export class SocialRepository {
     return { used: Number(row.used), secondsToReset: Math.max(1, Number(row.seconds ?? 1)) };
   }
 
-  async insertComment(values: { postId: number; authorId: number; body: string; clientRequestId: string; creationHash: string }, tx: Executor): Promise<CommentRow> {
+  async insertComment(values: { replyToId?: number | null; postId: number; authorId: number; body: string; clientRequestId: string; creationHash: string }, tx: Executor): Promise<CommentRow> {
     const [row] = await tx.insert(postComments).values(values).returning(commentColumns);
     return row;
   }

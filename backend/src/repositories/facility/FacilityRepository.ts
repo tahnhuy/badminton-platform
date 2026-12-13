@@ -1,3 +1,4 @@
+import { tableOrder, type TableSortQuery } from '../../shared/table-sort';
 import { findProvince } from '../../shared/locations/catalog';
 import { accentInsensitiveLike } from '../../shared/search';
 import { AppError } from '../../errors/AppError';
@@ -17,7 +18,7 @@ export interface FacilityStatsData {
   unconfirmedSampleFacilities: number;
 }
 
-export interface FacilityFilterOptions {
+export interface FacilityFilterOptions extends TableSortQuery {
   page: number;
   limit: number;
   search?: string;
@@ -270,7 +271,9 @@ export class FacilityRepository {
       .where(whereClause);
 
     // Sorting
-    switch (sort) {
+    if (options.sortBy) {
+      query.orderBy(...tableOrder(options, { facility: facilities.name, owner: sql`COALESCE(${playerProfiles.fullName}, ${courtOwnerProfiles.businessName}, ${users.email})`, scale: sql`(SELECT COUNT(*) FROM ${courts} c WHERE c.facility_id = ${facilities.id} AND c.deleted_at IS NULL)`, status: facilities.status }, [asc(facilities.id)]));
+    } else switch (sort) {
       case 'oldest':
         query.orderBy(asc(facilities.createdAt));
         break;

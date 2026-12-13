@@ -1,3 +1,4 @@
+import { VideoGallery } from '@/components/common/PrivateVideo';
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { RollingNumber } from '@/components/common/rolling-number';
@@ -72,6 +73,7 @@ export function SocialPostCard({ post, skills, detail = false, onChanged, onDele
     </AuthorRow>
     {post.type === 'TOURNAMENT_RESULT' && post.tournamentResult && <ResultPostCard data={post.tournamentResult} />}
     {post.body && <div className={cn(backgroundClass(post.background) && !images.length && 'flex min-h-72 items-center justify-center rounded-2xl px-6 py-12 sm:min-h-80', !images.length && backgroundClass(post.background))}><p className={cn('whitespace-pre-wrap break-words text-base leading-7 [overflow-wrap:anywhere]', backgroundClass(post.background) && !images.length && 'text-center text-2xl font-bold leading-relaxed sm:text-3xl')}>{post.body}</p></div>}
+    <VideoGallery videos={post.videos} />
     {!!images.length && <div className={cn('grid gap-2', images.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>{images.map((image, i) => <div key={`${image.id}-${image.url}`}
       className={cn('min-w-0 overflow-hidden rounded-lg [&>button]:h-full', images.length === 1 ? '[&>button]:max-h-112.5 [&_img]:max-h-112.5 [&_img]:object-contain' : detail ? 'h-40 md:h-65' : 'h-40 md:h-45')}>
       <AuthorizedImage src={image.url} alt={`Ảnh bài viết ${i + 1}`} expandable />

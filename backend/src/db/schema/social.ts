@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
-  pgTable, bigint, varchar, text, smallint, char, uuid, timestamp, check, index, uniqueIndex, primaryKey,
+  type AnyPgColumn, pgTable, bigint, varchar, text, smallint, char, uuid, timestamp, check, index, uniqueIndex, primaryKey,
 } from 'drizzle-orm/pg-core';
 import { users } from './users';
 import { mediaFiles } from './media';
@@ -44,6 +44,9 @@ export const posts = pgTable('posts', {
   feed: index('posts_feed_idx')
     .on(t.publishedAt.desc(), t.id.desc())
     .where(sql`${t.publishedAt} IS NOT NULL AND ${t.deletedAt} IS NULL AND ${t.hiddenAt} IS NULL`),
+  authorFeed: index('posts_author_published_idx')
+    .on(t.authorId, t.publishedAt.desc(), t.id.desc())
+    .where(sql`${t.publishedAt} IS NOT NULL AND ${t.deletedAt} IS NULL AND ${t.hiddenAt} IS NULL`),
   quota: index('posts_author_type_created_idx').on(t.authorId, t.type, t.createdAt),
 }));
 
@@ -61,6 +64,18 @@ export const postImages = pgTable('post_images', {
     .where(sql`${t.detachedAt} IS NULL`),
 }));
 
+// Videos keep separate links so historical post_images retain their IMAGE-only invariant.
+export const postVideos = pgTable('post_videos', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity(),
+  postId: bigint('post_id', { mode: 'number' }).notNull().references(() => posts.id),
+  mediaId: bigint('media_id', { mode: 'number' }).notNull().references(() => mediaFiles.id),
+  position: smallint('position').notNull(),
+  detachedAt: timestamp('detached_at', { withTimezone: true }),
+}, t => ({
+  position: check('chk_post_videos_position', sql`${t.position} BETWEEN 1 AND 4`),
+  activePosition: uniqueIndex('uq_post_videos_active_position').on(t.postId, t.position).where(sql`${t.detachedAt} IS NULL`),
+}));
+
 export const postReactions = pgTable('post_reactions', {
   postId: bigint('post_id', { mode: 'number' }).notNull().references(() => posts.id),
   userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id),
@@ -73,6 +88,7 @@ export const postReactions = pgTable('post_reactions', {
 }));
 
 export const postComments = pgTable('post_comments', {
+  replyToId: bigint('reply_to_id', { mode: 'number' }).references((): AnyPgColumn => postComments.id),
   id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity(),
   postId: bigint('post_id', { mode: 'number' }).notNull().references(() => posts.id),
   authorId: bigint('author_id', { mode: 'number' }).notNull().references(() => users.id),
@@ -87,8 +103,19 @@ export const postComments = pgTable('post_comments', {
 }, t => ({
   body: check('chk_post_comments_body', sql`char_length(btrim(${t.body})) BETWEEN 1 AND 500`),
   byPost: index('post_comments_post_created_idx').on(t.postId, t.createdAt, t.id),
+  byReply: index('post_comments_reply_to_idx').on(t.replyToId),
   byAuthor: index('post_comments_author_created_idx').on(t.authorId, t.createdAt),
   clientRequest: uniqueIndex('uq_post_comments_author_client_request')
     .on(t.authorId, t.clientRequestId)
     .where(sql`${t.clientRequestId} IS NOT NULL`),
+}));
+
+export const commentReactions = pgTable('comment_reactions', {
+  commentId: bigint('comment_id', { mode: 'number' }).notNull().references(() => postComments.id),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id),
+  type: varchar('type').notNull(),
+}, t => ({
+  pk: primaryKey({ columns: [t.commentId, t.userId] }),
+  byUser: index('comment_reactions_user_idx').on(t.userId),
+  type: check('chk_comment_reactions_type', sql`${t.type} IN ('LIKE', 'LOVE', 'HAHA', 'WOW', 'SAD', 'ANGRY')`),
 }));

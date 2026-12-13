@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronRight, MessagesSquare, Swords, Trophy, Medal, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronRight, FileText, MessagesSquare, Swords, Trophy, Medal, type LucideIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ProfileAvatar } from '@/features/player/profile/ProfileAvatar';
 import type { PlayerProfile } from '@/features/player/profile/profile-api';
@@ -34,9 +34,14 @@ export function FeedProfileRail({ profile, loading }: { profile: PlayerProfile |
             <div className="rounded-lg bg-soft px-2 py-2"><dt className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Trận</dt><dd className="text-lg font-extrabold tabular-nums">{profile.stats.matchesPlayed}</dd></div>
             <div className="rounded-lg bg-soft px-2 py-2"><dt className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Thắng</dt><dd className="text-lg font-extrabold tabular-nums">{profile.stats.wins}</dd></div>
           </dl>}
-          <Link to="/profile" className="mt-4 flex min-h-11 items-center justify-between rounded-lg px-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Xem hồ sơ<ChevronRight aria-hidden="true" className="size-4" />
-          </Link>
+          <div className="mt-4 flex flex-col border-t border-border/70 pt-2">
+            <Link to="/posts/mine" className="flex min-h-11 items-center justify-between rounded-lg px-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="inline-flex items-center gap-2"><FileText aria-hidden="true" className="size-4" />Bài viết của tôi</span><ChevronRight aria-hidden="true" className="size-4" />
+            </Link>
+            <Link to="/profile" className="flex min-h-11 items-center justify-between rounded-lg px-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Xem hồ sơ<ChevronRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
         </>
         : loading
           ? <div role="status" className="flex items-center gap-3"><Skeleton className="size-12 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-1/3" /></div><span className="sr-only">Đang tải hồ sơ…</span></div>

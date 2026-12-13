@@ -1,5 +1,7 @@
+import { chooseTimeRangePreset, resetTimeRange } from './e2e-helpers';
+import { expectAdminColumnSorting } from './admin-table-sorting-helpers';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { chooseSelectOption } from './e2e-helpers';
+import { chooseSelectOption, openFilterPanel } from './e2e-helpers';
 import { account, errorBody, mockAuthApi } from './auth-ui-mocks';
 import type { FacilityReviewQueueItem } from '../src/features/admin/services/facility-review-service';
 
@@ -84,7 +86,13 @@ test.describe('admin approvals desktop', () => {
     await expect(row(page, 'CLB Alpha')).toHaveCount(0);
     await expect.poll(() => log.queue.at(-1)!.get('status')).toBe('APPROVED');
 
-    await chooseSelectOption(page.getByLabel('Lọc theo loại hồ sơ'), 'COURT');
+    await chooseSelectOption(page.getByLabel('Lọc theo loại hồ sơ'), 'COURT_ONBOARDING');
+    await expect.poll(() => log.queue.at(-1)!.get('target')).toBe('COURT');
+    expect(log.queue.at(-1)!.get('kind')).toBe('ONBOARDING');
+    await chooseSelectOption(page.getByLabel('Lọc theo loại hồ sơ'), 'ADDRESS_CHANGE');
+    await expect.poll(() => log.queue.at(-1)!.get('kind')).toBe('ADDRESS_CHANGE');
+    expect(log.queue.at(-1)!.get('target')).toBeNull();
+    await chooseSelectOption(page.getByLabel('Lọc theo loại hồ sơ'), 'COURT_ONBOARDING');
     await expect.poll(() => log.queue.at(-1)!.get('target')).toBe('COURT');
     await chooseSelectOption(page.getByLabel('Lọc theo trạng thái yêu cầu'), '');
     await expect(page.getByRole('row')).toHaveCount(2);
@@ -95,7 +103,7 @@ test.describe('admin approvals desktop', () => {
     await expect(row(page, 'CLB Beta')).toBeVisible();
     await expect(row(page, 'CLB Alpha')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Xóa tất cả' }).click();
+    await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
     await expect(search(page)).toHaveValue('');
     await expect(page.getByRole('row')).toHaveCount(5);
   });
@@ -139,25 +147,52 @@ test.describe('admin approvals desktop', () => {
     await expect(page.getByText('Tổng hồ sơ · Tất cả trạng thái')).toBeVisible();
   });
 
-  test('custom time range expands without moving the other filters', async ({ page }) => {
+  test('custom time range opens in a popover without moving the other filters', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await openApprovals(page);
+    const log = await openApprovals(page);
     const controls = [
       search(page),
       page.getByLabel('Lọc theo trạng thái yêu cầu'),
       page.getByLabel('Lọc theo loại hồ sơ'),
     ];
     const before = await Promise.all(controls.map(control => control.boundingBox()));
-    await page.getByTestId('time-range-filter').getByRole('button', { name: 'Khoảng thời gian' }).click();
+    const range = page.getByTestId('time-range-filter');
+    await expect(range.locator('[data-range="custom"]')).toContainText('Tháng này');
+    await range.locator('[data-range="custom"]').click();
     await expect(page.getByLabel('Từ ngày')).toBeVisible();
     const after = await Promise.all(controls.map(control => control.boundingBox()));
     for (const [index, box] of after.entries()) {
       expect(Math.abs(box!.y - before[index]!.y)).toBeLessThanOrEqual(1);
       expect(Math.abs(box!.width - before[index]!.width)).toBeLessThanOrEqual(1);
     }
+    // A single day is a valid range.
+    await page.getByLabel('Từ ngày').fill('2026-11-05');
+    await page.getByLabel('Đến ngày').fill('2026-11-05');
+    await page.getByRole('button', { name: 'Áp dụng' }).click();
+    await expect.poll(() => log.queue.at(-1)!.get('range')).toBe('custom');
+    expect(log.queue.at(-1)!.get('startDate')).toBe('2026-11-05');
+    expect(log.queue.at(-1)!.get('endDate')).toBe('2026-11-05');
+    await expect(page.getByTestId('filter-summary')).toContainText('bộ lọc đang áp dụng');
+    // The chip returns to the page default and "Xóa bộ lọc" resets the range too.
+    await resetTimeRange(page);
+    await expect.poll(() => log.queue.at(-1)!.get('range')).toBe('month');
+    await chooseTimeRangePreset(page, 'Tuần này');
+    await expect.poll(() => log.queue.at(-1)!.get('range')).toBe('week');
+    await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
+    await expect.poll(() => log.queue.at(-1)!.get('range')).toBe('month');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
-
+  test('loads the pending queue from a notification link', async ({ page }) => {
+    const log: Log = { queue: [], approved: [] };
+    await mockAuthApi(page, { user: { ...account('ADMIN'), email: 'approvals.admin@example.test' }, handlers: {
+      '/api/v1/admin/facilities/reviews': queueApi(log),
+      '/api/v1/admin/facilities/reviews/pending-count': route => route.fulfill({ json: { data: { total: 2 } } }),
+      '/api/v1/admin/reports': route => route.fulfill({ json: { data: [], meta: { page: 1, limit: 1, total: 0, totalPages: 0 } } }),
+    } });
+    await page.goto('/admin/approvals?status=PENDING');
+    await expect.poll(() => log.queue.at(-1)?.get('status')).toBe('PENDING');
+    await expect(page.getByText('Tổng hồ sơ · Chờ duyệt')).toBeVisible();
+  });
   test('has no horizontal overflow and keeps the table scrollable', async ({ page }) => {
     await openApprovals(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
@@ -181,6 +216,7 @@ test.describe('admin approvals mobile', () => {
 for (const width of [390, 1280]) test(`sorting approvals keeps filters and fits ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   const log = await openApprovals(page);
+  await openFilterPanel(page);
   const sort = page.getByLabel('Sắp xếp hồ sơ', { exact: true });
   await expect(sort).toHaveAttribute('data-value', 'newest');
   await chooseSelectOption(sort, 'oldest');
@@ -190,4 +226,9 @@ for (const width of [390, 1280]) test(`sorting approvals keeps filters and fits 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   await chooseSelectOption(sort, 'newest');
   await expect.poll(() => log.queue.at(-1)?.get('sort')).toBe('newest');
+});
+
+test('approval data columns support server sorting', async ({ page }) => {
+  const log = await openApprovals(page);
+  await expectAdminColumnSorting(page, ['review', 'kind', 'status', 'submittedAt', 'reviewedAt'], () => log.queue.at(-1));
 });

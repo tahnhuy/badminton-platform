@@ -93,7 +93,7 @@ export function FacilityScheduleStrip({ date, today, now, courts, data, loading,
               <p id="timeline-help" className="text-xs text-muted-foreground">Click để chọn {initialDuration} phút. Kéo trên lịch để chọn khoảng giờ; kéo khung để di chuyển, kéo hai đầu để đổi thời lượng ({policy?.minDurationMinutes}–{policy?.maxDurationMinutes} phút). Bước {step} phút. Dùng ← → và Enter để chọn bằng bàn phím.</p>
               <ScheduleZoom zoom={zoom} onChange={setZoom} />
             </div>
-            <div ref={viewport} role="region" aria-label="Bảng lịch sân" tabIndex={0} className="max-w-full overflow-x-auto rounded-2xl border border-border focus-visible:ring-2 focus-visible:ring-ring">
+            <div ref={viewport} role="region" aria-label="Bảng lịch sân" tabIndex={0} className="relative isolate max-w-full overflow-x-auto rounded-2xl border border-border focus-visible:ring-2 focus-visible:ring-ring">
               <div style={trackStyle}>
                 <ScheduleTimeAxis start={start} end={end} zoom={zoom} />
                 {data.courts.map(schedule => {

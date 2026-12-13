@@ -15,7 +15,7 @@ export function matchTimeRange(match: MatchDetail) {
 }
 export const cancellationReasons: Record<string, string> = {
   COURT_NOT_BOOKED: 'Chưa đặt được sân trước giờ chơi.',
-  BOOKING_CANCELLED: 'Booking sân đã bị hủy.',
+  BOOKING_CANCELLED: 'Lịch đặt sân đã bị hủy.',
   INSUFFICIENT_PLAYERS: 'Một thành viên đã rời trận.',
 };
 export const matchStatusDescriptions: Record<MatchDetail['status'], string> = {
@@ -35,14 +35,14 @@ export function matchActionError(reason: unknown): string {
 export function matchLeaveImpact(match: Pick<MatchDetail, 'isOwner' | 'matchType'>) {
   if (match.isOwner) return {
     summary: 'Bạn là chủ kèo. Rời trận sẽ hủy kèo cho cả nhóm.',
-    detail: 'Những người còn lại cần tạo yêu cầu mới. Booking đã liên kết vẫn được giữ; việc hủy booking được thực hiện riêng.',
+    detail: 'Những người còn lại cần tạo yêu cầu mới. Lịch đặt sân đã liên kết vẫn được giữ; việc hủy lịch đặt sân được thực hiện riêng.',
   };
   if (match.matchType === 'GROUP') return {
     summary: 'Bạn sẽ rời nhóm. Trận giao lưu vẫn được giữ.',
-    detail: 'Chỗ của bạn được trả lại để chủ kèo tuyển người thay thế. Booking đã liên kết không bị hủy bởi thao tác này. Bạn chỉ có thể rời trước giờ chơi và trước khi booking thanh toán thành công.',
+    detail: 'Chỗ của bạn được trả lại để chủ kèo tuyển người thay thế. Lịch đặt sân đã liên kết không bị hủy bởi thao tác này. Bạn chỉ có thể rời trước giờ chơi và trước khi lịch đặt sân được thanh toán thành công.',
   };
   return {
     summary: 'Rời trận sẽ hủy kèo cho cả nhóm.',
-    detail: 'Những người còn lại cần tạo yêu cầu mới. Booking đã liên kết sẽ được yêu cầu hủy theo chính sách; việc hoàn tiền được xử lý riêng. Bạn chỉ có thể rời trước giờ chơi và trước khi booking thanh toán thành công.',
+    detail: 'Những người còn lại cần tạo yêu cầu mới. Lịch đặt sân đã liên kết sẽ được yêu cầu hủy theo chính sách; việc hoàn tiền được xử lý riêng. Bạn chỉ có thể rời trước giờ chơi và trước khi lịch đặt sân được thanh toán thành công.',
   };
 }

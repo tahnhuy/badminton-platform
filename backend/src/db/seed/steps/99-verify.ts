@@ -13,6 +13,7 @@ import type { SeedContext } from '../context';
 import { existsSync } from 'fs';
 import { FACILITY_IMAGE_MAX, FACILITY_IMAGE_MIN } from '../../schema/facilities';
 import { privateMediaService } from '../../../services/media/PrivateMediaService';
+import { PLANS as tournamentPlans } from './16-horizon-tournaments';
 
 /** Final fix-ups and checks. Any problem fails the seed: a broken demo dataset is worse than none. */
 export async function finalizeAndVerify(ctx: SeedContext): Promise<void> {
@@ -90,10 +91,12 @@ export async function finalizeAndVerify(ctx: SeedContext): Promise<void> {
   const byStatus = new Map((imageReviews.rows as { status: string; n: number }[]).map(row => [row.status, row.n]));
   if (byStatus.get('PENDING') !== 1 || byStatus.get('REJECTED') !== 1) problems.push(`photo review demo: expected 1 pending and 1 rejected IMAGE_CHANGE, got ${JSON.stringify(Object.fromEntries(byStatus))}`);
 
+  const matchmakingCount = await db.execute(sql`SELECT (SELECT count(*) FROM matchmaking_requests) + (SELECT count(*) FROM posts WHERE type = 'MATCH_FINDING') AS n`);
+  if (Number(matchmakingCount.rows[0].n) !== 0) problems.push('matchmaking must be empty: use the application to create sessions');
   problems.push(...await horizonProblems(ctx));
 
   if (problems.length > 0) throw new Error(`Seed verification failed:\n  - ${problems.join('\n  - ')}`);
-  ctx.log(`Kiểm tra: sổ ví khớp số dư (${resequenced} dòng sắp lại theo thời gian), đối soát Tài chính 0 chỗ lệch, không gửi email, đăng nhập được, mỗi cơ sở đủ ảnh, dữ liệu liên tục đến ${HORIZON_END_DATE}`);
+  ctx.log(`Kiểm tra: sổ ví khớp số dư (${resequenced} dòng sắp lại theo thời gian), đối soát Tài chính 0 chỗ lệch, không gửi email, đăng nhập được, mỗi cơ sở đủ ảnh, lịch đặt sân liên tục đến ${HORIZON_END_DATE}; không tạo kèo mẫu, giữ nguyên lịch mẫu giải đấu`);
 }
 
 export async function printSummary(): Promise<void> {
@@ -135,19 +138,12 @@ async function horizonProblems(ctx: SeedContext): Promise<string[]> {
   if (days > 0) {
     const bookingDate = sql`b.booking_date`;
     report('bookings', await emptyDays(ctx, 1, days, async day => sql`SELECT 1 FROM bookings b WHERE ${bookingDate} = ${day}::date AND b.status IN ('PENDING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS')`));
-    const startDay = (await timeZoneColumns()).has('matchmaking_requests.start_at') ? sql`((r.start_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)` : sql`((r.start_at + interval '7 hours')::date)`;
-    // A game can be found within 3 days from any day: no gap between recruitment start dates is wider.
-    const starts = (await db.execute(sql`SELECT DISTINCT ${startDay}::text AS d FROM matchmaking_requests r WHERE r.status NOT IN ('CANCELLED', 'EXPIRED') ORDER BY 1`)).rows as Array<{ d: string }>;
-    const dates = [ctx.clock.date(0), ...starts.map(r => r.d).filter(d => d > ctx.clock.date(0) && d <= HORIZON_END_DATE), HORIZON_END_DATE];
-    for (let i = 1; i < dates.length; i += 1) {
-      const gap = (Date.parse(dates[i]) - Date.parse(dates[i - 1])) / 86_400_000;
-      if (gap > 3) problems.push(`matchmaking: no recruitment between ${dates[i - 1]} and ${dates[i]}`);
-    }
-    const open = (await db.execute(sql`SELECT COUNT(*)::int AS n FROM matchmaking_requests WHERE status = 'OPEN' AND start_at > now() + interval '40 days'`)).rows[0] as { n: number };
-    if (days > 45 && open.n === 0) problems.push('matchmaking: no open recruitment more than 40 days ahead');
     const regStart = await localDate('tournaments', 'registration_start');
     const end = await localDate('tournaments', 'tournament_end');
-    report('tournaments', await emptyDays(ctx, 0, days, async day => sql`SELECT 1 FROM tournaments WHERE deleted_at IS NULL
+    // Tournament plans are deliberately unchanged. Later execution dates omit
+    // plans that no longer fit the fixed horizon, so check only their actual span.
+    const tournamentDays = Math.min(days, Math.max(0, ...tournamentPlans.filter(p => p.status !== 'DRAFT' && p.end <= days).map(p => p.end)));
+    report('tournaments', await emptyDays(ctx, 0, tournamentDays, async day => sql`SELECT 1 FROM tournaments WHERE deleted_at IS NULL
       AND status IN ('OPEN_FOR_REGISTRATION', 'REGISTRATION_CLOSED', 'READY', 'IN_PROGRESS') AND ${regStart} <= ${day}::date AND ${end} >= ${day}::date`));
     const [window] = (await db.execute(sql`SELECT config_value FROM system_configs WHERE config_key = 'BOOKING_ADVANCE_WINDOW_DAYS'`)).rows as Array<{ config_value: string }>;
     if (!window || Number(window.config_value) < days) problems.push(`BOOKING_ADVANCE_WINDOW_DAYS (${window?.config_value ?? 'default 7'}) does not reach ${HORIZON_END_DATE} (${days} days)`);
@@ -157,8 +153,6 @@ async function horizonProblems(ctx: SeedContext): Promise<string[]> {
   report('posts', await emptyDays(ctx, -44, -1, async day => sql`SELECT 1 FROM posts WHERE published_at IS NOT NULL AND deleted_at IS NULL AND hidden_at IS NULL AND ${postDay} = ${day}::date`));
   const messageDay = await localDate('messages', 'created_at');
   report('messages', await emptyDays(ctx, -26, -1, async day => sql`SELECT 1 FROM messages WHERE ${messageDay} = ${day}::date`));
-  const playedDay = await localDate('matches', 'scheduled_at');
-  report('completed games', await emptyDays(ctx, -41, -1, async day => sql`SELECT 1 FROM matches WHERE status = 'COMPLETED' AND ${playedDay} = ${day}::date`));
   const bookedDay = sql`b.booking_date`;
   report('played bookings', await emptyDays(ctx, -40, -1, async day => sql`SELECT 1 FROM bookings b WHERE ${bookedDay} = ${day}::date AND b.status = 'COMPLETED'`));
 
@@ -181,7 +175,6 @@ async function horizonProblems(ctx: SeedContext): Promise<string[]> {
     if (own.tournaments < 2) problems.push(`${FEATURED_PLAYER.email}: only ${own.tournaments} tournament registrations`);
   }
   if (own.played < 2) problems.push(`${FEATURED_PLAYER.email}: only ${own.played} played bookings`);
-  if (own.games < 2) problems.push(`${FEATURED_PLAYER.email}: only ${own.games} games`);
   if (own.posts < 2) problems.push(`${FEATURED_PLAYER.email}: only ${own.posts} posts`);
   if (own.chats < 3) problems.push(`${FEATURED_PLAYER.email}: only ${own.chats} chats`);
   return problems;

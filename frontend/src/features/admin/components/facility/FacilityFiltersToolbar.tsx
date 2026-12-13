@@ -21,6 +21,38 @@ interface FacilityFiltersToolbarProps {
   totalCount?: number;
 }
 
+/** Review states ("Chờ duyệt", "Bị từ chối") live in the approvals queue, so they are not offered here. */
+const STATUS_LABELS: Partial<Record<FacilityStatusFilter, string>> = {
+  ACTIVE: 'Đang hoạt động',
+  SUSPENDED: 'Tạm đình chỉ',
+  DISABLED: 'Đã vô hiệu hóa',
+};
+
+const CONDITION_LABELS: Record<string, string> = {
+  NORMAL: 'Bình thường',
+  NEEDS_MAINTENANCE: 'Cần bảo trì',
+  UNDER_MAINTENANCE: 'Đang bảo trì',
+  UNSPECIFIED: 'Chưa khai báo',
+};
+
+const SURFACE_LABELS: Record<string, string> = {
+  PVC: 'PVC',
+  WOOD: 'Gỗ',
+  PU_ACRYLIC: 'PU / Acrylic',
+  OTHER: 'Khác',
+};
+
+const SORT_OPTIONS: Array<{ value: FacilitySortOption; label: string }> = [
+  { value: 'courtCount_desc', label: 'Số sân giảm dần' },
+  { value: 'courtCount_asc', label: 'Số sân tăng dần' },
+  { value: 'newest', label: 'Mới nhất' },
+  { value: 'oldest', label: 'Cũ nhất' },
+  { value: 'name_asc', label: 'Tên cơ sở A → Z' },
+];
+
+const toOptions = (labels: Record<string, string | undefined>) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label: label ?? value }));
+
 export const FacilityFiltersToolbar: React.FC<FacilityFiltersToolbarProps> = ({
   search,
   onSearchChange,
@@ -38,142 +70,62 @@ export const FacilityFiltersToolbar: React.FC<FacilityFiltersToolbarProps> = ({
   totalCount,
 }) => {
   const catalog = useLocationCatalog();
-  const getStatusLabel = (s: FacilityStatusFilter | '') => {
-    switch (s) {
-      case 'PENDING_APPROVAL': return 'Chờ duyệt';
-      case 'REJECTED': return 'Bị từ chối';
-      case 'ACTIVE':
-        return 'Trạng thái: Hoạt động (ACTIVE)';
-      case 'SUSPENDED':
-        return 'Trạng thái: Tạm đình chỉ (SUSPENDED)';
-      case 'DISABLED':
-        return 'Trạng thái: Đã vô hiệu hóa';
-      default:
-        return '';
-    }
-  };
-
-  const getSortLabel = (s: FacilitySortOption | '') => {
-    switch (s) {
-      case 'courtCount_desc':
-        return 'Sắp xếp: Quy mô số sân giảm dần';
-      case 'courtCount_asc':
-        return 'Sắp xếp: Quy mô số sân tăng dần';
-      case 'newest':
-        return 'Sắp xếp: Mới nhất';
-      case 'oldest':
-        return 'Sắp xếp: Cũ nhất';
-      case 'name_asc':
-        return 'Sắp xếp: Tên cơ sở A - Z';
-      default:
-        return '';
-    }
-  };
 
   const filters: FilterSelectConfig[] = [
     {
       id: 'city',
+      label: 'Tỉnh / thành',
       value: city,
       placeholder: 'Tất cả tỉnh / thành',
       ariaLabel: 'Lọc theo tỉnh thành',
       options: (catalog.data?.provinces ?? []).map(p => ({ value: p.code, label: p.name })),
-      onChange: (val) => onCityChange(val),
+      onChange: onCityChange,
     },
     {
       id: 'status',
+      label: 'Trạng thái',
       value: status,
       placeholder: 'Tất cả trạng thái',
       ariaLabel: 'Lọc theo trạng thái',
-      options: [
-        { value: 'ACTIVE', label: 'Đang hoạt động (ACTIVE)' },
-        { value: 'SUSPENDED', label: 'Tạm đình chỉ (SUSPENDED)' },
-        { value: 'PENDING_APPROVAL', label: 'Chờ duyệt' },
-        { value: 'REJECTED', label: 'Bị từ chối' },
-        { value: 'DISABLED', label: 'Đã vô hiệu hóa' },
-      ],
+      options: toOptions(STATUS_LABELS),
       onChange: (val) => onStatusChange(val as FacilityStatusFilter | ''),
     },
     {
       id: 'condition',
+      label: 'Tình trạng sân',
       value: condition,
       placeholder: 'Tất cả tình trạng sân',
       ariaLabel: 'Lọc theo tình trạng sân',
-      options: [
-        { value: 'NORMAL', label: 'Bình thường' },
-        { value: 'NEEDS_MAINTENANCE', label: 'Cần bảo trì' },
-        { value: 'UNDER_MAINTENANCE', label: 'Đang bảo trì' },
-        { value: 'UNSPECIFIED', label: 'Chưa khai báo' },
-      ],
-      onChange: (val) => onConditionChange(val),
+      options: toOptions(CONDITION_LABELS),
+      onChange: onConditionChange,
     },
     {
       id: 'surfaceType',
+      label: 'Mặt sân',
       value: surfaceType,
       placeholder: 'Tất cả mặt sân',
       ariaLabel: 'Lọc theo vật liệu mặt sân',
-      options: [
-        { value: 'PVC', label: 'PVC' },
-        { value: 'WOOD', label: 'Gỗ' },
-        { value: 'PU_ACRYLIC', label: 'PU / Acrylic' },
-        { value: 'OTHER', label: 'Khác' },
-      ],
-      onChange: (val) => onSurfaceTypeChange(val),
-    },
-    {
-      id: 'sort',
-      value: sort || 'courtCount_desc',
-      ariaLabel: 'Sắp xếp danh sách',
-      options: [
-        { value: 'courtCount_desc', label: 'Quy mô số sân giảm dần' },
-        { value: 'courtCount_asc', label: 'Quy mô số sân tăng dần' },
-        { value: 'newest', label: 'Mới nhất' },
-        { value: 'oldest', label: 'Cũ nhất' },
-        { value: 'name_asc', label: 'Tên cơ sở (A - Z)' },
-      ],
-      onChange: (val) => onSortChange(val as FacilitySortOption | ''),
+      options: toOptions(SURFACE_LABELS),
+      onChange: onSurfaceTypeChange,
     },
   ];
 
   const activeChips: ActiveFilterChip[] = [];
-
   if (city) {
     activeChips.push({
       id: 'city',
-      label: `Khu vực: ${catalog.data?.provinces.find(p => p.code === city)?.name ?? city}`,
+      label: `Tỉnh / thành: ${catalog.data?.provinces.find(p => p.code === city)?.name ?? city}`,
       onRemove: () => onCityChange(''),
     });
   }
-
   if (status) {
-    activeChips.push({
-      id: 'status',
-      label: getStatusLabel(status),
-      onRemove: () => onStatusChange(''),
-    });
+    activeChips.push({ id: 'status', label: `Trạng thái: ${STATUS_LABELS[status] ?? status}`, onRemove: () => onStatusChange('') });
   }
-
   if (condition) {
-    activeChips.push({
-      id: 'condition',
-      label: `Tình trạng sân: ${condition === 'NORMAL' ? 'Bình thường' : condition === 'NEEDS_MAINTENANCE' ? 'Cần bảo trì' : condition === 'UNDER_MAINTENANCE' ? 'Đang bảo trì' : 'Chưa khai báo'}`,
-      onRemove: () => onConditionChange(''),
-    });
+    activeChips.push({ id: 'condition', label: `Tình trạng sân: ${CONDITION_LABELS[condition] ?? condition}`, onRemove: () => onConditionChange('') });
   }
-
   if (surfaceType) {
-    activeChips.push({
-      id: 'surfaceType',
-      label: `Mặt sân: ${surfaceType}`,
-      onRemove: () => onSurfaceTypeChange(''),
-    });
-  }
-
-  if (sort && sort !== 'courtCount_desc') {
-    activeChips.push({
-      id: 'sort',
-      label: getSortLabel(sort),
-      onRemove: () => onSortChange('courtCount_desc'),
-    });
+    activeChips.push({ id: 'surfaceType', label: `Mặt sân: ${SURFACE_LABELS[surfaceType] ?? surfaceType}`, onRemove: () => onSurfaceTypeChange('') });
   }
 
   return (
@@ -184,6 +136,12 @@ export const FacilityFiltersToolbar: React.FC<FacilityFiltersToolbarProps> = ({
         placeholder: 'Tìm tên CLB, người đại diện, địa chỉ, mã (FAC-)...',
       }}
       filters={filters}
+      sort={{
+        value: sort || 'courtCount_desc',
+        ariaLabel: 'Sắp xếp danh sách',
+        options: SORT_OPTIONS,
+        onChange: (val) => onSortChange(val as FacilitySortOption | ''),
+      }}
       activeChips={activeChips}
       totalCount={totalCount}
       totalCountLabel="cơ sở phù hợp"

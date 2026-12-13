@@ -98,7 +98,7 @@ describe('Admin notifications', () => {
   it('notifies Admins when a payout is pending, but not when it is auto-approved', async () => {
     await setAutoApprove(false);
     await walletService.credit({ userId: player, amount: '100000', entryType: 'TOP_UP' });
-    const bank = await walletPayoutService.createBankAccount(player, {
+    const bank = await walletPayoutService.createBankAccount(player, { withdrawalPin: '284691', withdrawalPinConfirm: '284691',
       bankCode: 'MBBank', accountNumber: '0123456789', accountName: 'NGUYEN VAN A',
     });
     await ensureWithdrawalPin(player);
@@ -273,7 +273,7 @@ describe('Admin notifications', () => {
 
       const detail = await asUser(adminId).get(`/api/v1/notifications/${notification!.id}`);
       expect(detail.status).toBe(200);
-      expect(detail.body.data.resourcePath).toBe('/admin/courts?status=PENDING_APPROVAL');
+      expect(detail.body.data.resourcePath).toBe('/admin/approvals?status=PENDING');
     }
 
     expect(await adminNotification(player, 'ADMIN_FACILITY_SUBMITTED')).toBeNull();

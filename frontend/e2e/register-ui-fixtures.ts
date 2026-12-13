@@ -116,13 +116,11 @@ export async function answerSurvey(page: Page, answers: Record<string, string | 
   await expect(page.getByRole('heading', { level: 1, name: 'Tạo tài khoản SmashPro' })).toBeVisible();
 }
 
-export async function fillAccount(page: Page, values: { email: string; password?: string; fullName?: string; phone?: string; pin?: string }) {
+export async function fillAccount(page: Page, values: { email: string; password?: string; fullName?: string; phone?: string }) {
   await page.getByLabel('Email', { exact: true }).fill(values.email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(values.password ?? 'ValidPassword123!');
+  await page.getByLabel('Nhập lại mật khẩu', { exact: true }).fill(values.password ?? 'ValidPassword123!');
   await page.getByLabel('Họ và tên', { exact: true }).fill(values.fullName ?? 'Nguyễn Minh Khoa');
-  const pin = values.pin ?? '284691';
-  await page.getByLabel('Mã PIN rút tiền', { exact: true }).fill(pin);
-  await page.getByLabel('Nhập lại mã PIN', { exact: true }).fill(pin);
   if (values.phone !== undefined) await page.getByLabel('Số điện thoại (không bắt buộc)').fill(values.phone);
 }
 

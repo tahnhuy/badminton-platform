@@ -117,6 +117,7 @@ export interface FacilityListResponse {
 }
 
 export interface FacilityFilterParams {
+  sortBy?: string; sortDirection?: 'asc' | 'desc';
   page?: number;
   limit?: number;
   search?: string;

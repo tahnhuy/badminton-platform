@@ -263,3 +263,22 @@ describe('Admin configuration API', () => {
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
   });
 });
+
+describe('Social comment display configuration', () => {
+  it('uses defaults, validates changes and exposes only display settings to players', async () => {
+    const admin = (await createTestUser({ role: 'ADMIN' })).id;
+    const player = (await createTestUser({ role: 'PLAYER' })).id;
+    await db.delete(systemConfigs).where(inArray(systemConfigs.configKey, ['SOCIAL_COMMENT_PREVIEW_LIMIT', 'SOCIAL_COMMENT_REPLIES_EXPANDED']));
+    clearConfigCache();
+    const read = () => request(app).get('/api/v1/posts/comment-settings').set('x-user-id', String(player));
+    expect((await read()).body.data).toEqual({ previewLimit: 3, repliesExpanded: false });
+    const patch = (key: string, value: number | boolean) => request(app).patch(`/api/v1/admin/configs/${key}`).set('x-user-id', String(admin)).send({ value });
+    expect((await patch('SOCIAL_COMMENT_PREVIEW_LIMIT', 0)).status).toBe(400);
+    expect((await patch('SOCIAL_COMMENT_PREVIEW_LIMIT', 21)).status).toBe(400);
+    expect((await patch('SOCIAL_COMMENT_PREVIEW_LIMIT', 5)).status).toBe(200);
+    expect((await patch('SOCIAL_COMMENT_REPLIES_EXPANDED', true)).status).toBe(200);
+    expect((await read()).body.data).toEqual({ previewLimit: 5, repliesExpanded: true });
+    const list = await request(app).get('/api/v1/admin/configs?domain=social').set('x-user-id', String(admin));
+    expect(list.body.data.find((item: { configKey: string }) => item.configKey === 'SOCIAL_COMMENT_REPLIES_EXPANDED')).toMatchObject({ valueType: 'boolean', configValue: 'true', editable: true });
+  });
+});

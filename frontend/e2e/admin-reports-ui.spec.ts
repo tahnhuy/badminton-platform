@@ -1,5 +1,7 @@
+import { chooseTimeRangePreset } from './e2e-helpers';
+import { expectAdminColumnSorting } from './admin-table-sorting-helpers';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { chooseSelectOption } from './e2e-helpers';
+import { chooseSelectOption, openFilterPanel } from './e2e-helpers';
 import { account, errorBody, mockAuthApi } from './auth-ui-mocks';
 import type { AdminReport, AdminReportDetail, ReportPageMeta } from '../src/features/admin/reports/types/report';
 
@@ -93,7 +95,7 @@ test.describe('admin reports desktop', () => {
     await chooseSelectOption(page.getByLabel('Lọc theo trạng thái'), 'OPEN');
     await expect.poll(() => log.list.at(-1)!.get('status')).toBe('OPEN');
     await expect(page.getByText('Chưa có báo cáo phù hợp')).toBeVisible();
-    await page.getByRole('button', { name: 'Xóa tất cả' }).click();
+    await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
     await expect(page.getByRole('row')).toHaveCount(4);
   });
 
@@ -142,36 +144,58 @@ test.describe('admin reports desktop', () => {
     await expect(page.getByRole('row')).toHaveCount(4);
   });
 
-  test('custom time range opens horizontally without moving the other filters', async ({ page }) => {
+  test('custom time range uses a popover without moving the filters', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await openReports(page);
+    const log = await openReports(page);
     const target = page.getByLabel('Lọc theo loại đối tượng');
     const status = page.getByLabel('Lọc theo trạng thái');
     const before = await Promise.all([target.boundingBox(), status.boundingBox()]);
     const range = page.getByTestId('time-range-filter');
-    await range.getByRole('button', { name: 'Khoảng thời gian' }).click();
-    const fromDate = page.getByLabel('Từ ngày');
-    await expect(fromDate).toBeVisible();
-
+    await range.locator('[data-range="custom"]').click();
+    const popup = page.getByRole('dialog', { name: 'Chọn khoảng ngày', exact: true });
+    await expect(popup).toBeVisible();
+    const fromDate = popup.getByLabel('Từ ngày');
+    const toDate = popup.getByLabel('Đến ngày');
     const after = await Promise.all([target.boundingBox(), status.boundingBox()]);
     for (const [index, box] of after.entries()) {
       expect(Math.abs(box!.y - before[index]!.y)).toBeLessThanOrEqual(1);
       expect(Math.abs(box!.width - before[index]!.width)).toBeLessThanOrEqual(1);
     }
-
-    const root = (await range.boundingBox())!;
-    const fromBox = (await fromDate.boundingBox())!;
-    const presetLabel = (await range.locator('span').first().boundingBox())!;
-    const presetGroup = (await range.getByRole('group').boundingBox())!;
-    expect(root.height).toBeLessThanOrEqual(70);
-    expect(fromBox.y).toBeGreaterThanOrEqual(root.y);
-    expect(fromBox.y + fromBox.height).toBeLessThanOrEqual(root.y + root.height + 1);
-    expect(Math.abs(fromBox.y - presetGroup.y)).toBeLessThanOrEqual(1);
-    const fromLabel = (await range.locator('label > span').first().boundingBox())!;
-    expect(Math.abs(presetLabel.y - fromLabel.y)).toBeLessThanOrEqual(1);
+    // Moving a date past the other drags the other along, so the range stays valid.
+    await fromDate.fill('2026-11-20');
+    await toDate.fill('2026-11-01');
+    await expect(fromDate).toHaveValue('2026-11-01');
+    await expect(popup.getByRole('status')).toContainText('Ngày bắt đầu được đặt bằng ngày kết thúc.');
+    await expect(popup.getByRole('button', { name: 'Áp dụng' })).toBeEnabled();
+    // A range ending in the future, or longer than 366 days, cannot be applied.
+    await toDate.fill('2099-01-01');
+    await expect(popup.getByRole('alert')).toContainText('Không thể chọn ngày trong tương lai.');
+    await expect(popup.getByRole('button', { name: 'Áp dụng' })).toBeDisabled();
+    await fromDate.fill('2024-01-01');
+    await toDate.fill('2026-11-20');
+    await expect(popup.getByRole('alert')).toContainText('Khoảng ngày tối đa 366 ngày');
+    await expect(popup.getByRole('button', { name: 'Áp dụng' })).toBeDisabled();
+    await fromDate.fill('2026-11-01');
+    await expect(popup.getByRole('alert')).toHaveCount(0);
+    await popup.getByRole('button', { name: 'Áp dụng' }).click();
+    await expect(popup).toHaveCount(0);
+    await expect.poll(() => log.list.at(-1)?.get('startDate')).toBe('2026-11-01');
+    await expect.poll(() => log.list.at(-1)?.get('endDate')).toBe('2026-11-20');
+    await expect(range.locator('[data-range="custom"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(range.locator('[data-range="custom"]')).toContainText('01/11/2026 – 20/11/2026');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
-
+  test('filters by reason code, shows a chip and clears every filter including the range', async ({ page }) => {
+    const log = await openReports(page);
+    await chooseSelectOption(page.getByLabel('Lọc theo lý do báo cáo'), 'SPAM');
+    await expect.poll(() => log.list.at(-1)?.get('reasonCode')).toBe('SPAM');
+    await expect(page.getByTestId('filter-summary')).toContainText('bộ lọc đang áp dụng');
+    await chooseTimeRangePreset(page, 'Tuần này');
+    await expect(page.getByTestId('filter-summary')).toContainText('bộ lọc đang áp dụng');
+    await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
+    await expect.poll(() => log.list.at(-1)?.has('reasonCode')).toBe(false);
+    await expect(page.getByTestId('time-range-filter').locator('[data-range=\"custom\"]')).toContainText('Tháng này');
+  });
   test('has no horizontal overflow', async ({ page }) => {
     await openReports(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
@@ -193,6 +217,7 @@ test.describe('admin reports mobile', () => {
 for (const width of [390, 1280]) test(`sorting reports keeps filters and fits ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   const log = await openReports(page);
+  await openFilterPanel(page);
   const sort = page.getByLabel('Sắp xếp báo cáo', { exact: true });
   await expect(sort).toHaveAttribute('data-value', 'newest');
   await chooseSelectOption(sort, 'oldest');
@@ -232,3 +257,70 @@ for (const width of [320, 390, 768, 1280]) {
     expect(await dialog(page).evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   });
 }
+
+for (const width of [320, 390, 768, 1280, 1440]) test(`report filter bar keeps its layout at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1000 });
+  const log = await openReports(page);
+  await openFilterPanel(page);
+  const target = (await page.getByLabel('Lọc theo loại đối tượng').boundingBox())!;
+  const status = (await page.getByLabel('Lọc theo trạng thái').boundingBox())!;
+  const reason = (await page.getByLabel('Lọc theo lý do báo cáo').boundingBox())!;
+  // Every select has the same width and the same left edge on a given row; none overlaps another.
+  for (const box of [status, reason]) expect(box.width).toBeCloseTo(target.width, 0);
+  expect(status.y >= target.y + target.height || status.x >= target.x + target.width).toBe(true);
+  const range = page.getByTestId('time-range-filter');
+  for (const [name, preset] of [['Ngày này', 'day'], ['Tuần này', 'week'], ['Năm này', 'year'], ['Tháng này', 'month']]) {
+    await chooseTimeRangePreset(page, name);
+    await expect(range.locator('[data-range="custom"]')).toContainText(name);
+    await expect.poll(() => log.list.at(-1)?.get('startDate')).toBeTruthy();
+    expect(['day', 'week', 'month', 'year']).toContain(preset);
+  }
+  // Choosing options never moves the other selects, whatever the label length.
+  const selects = [page.getByLabel('Lọc theo loại đối tượng'), page.getByLabel('Lọc theo trạng thái'), page.getByLabel('Lọc theo lý do báo cáo')];
+  const positions = async () => Promise.all(selects.map(async control => { const box = (await control.boundingBox())!; return [Math.round(box.x), Math.round(box.y), Math.round(box.width)]; }));
+  const initial = await positions();
+  await chooseSelectOption(page.getByLabel('Lọc theo lý do báo cáo'), 'PRIVACY_VIOLATION');
+  await chooseSelectOption(page.getByLabel('Lọc theo loại đối tượng'), 'TOURNAMENT');
+  expect(await positions()).toEqual(initial);
+  const filterBefore = (await page.getByTestId('time-range-filter').boundingBox())!;
+  const trigger = range.locator('[data-range="custom"]');
+  await trigger.click();
+  const popup = page.getByRole('dialog', { name: 'Chọn khoảng ngày', exact: true });
+  await expect(popup).toBeVisible();
+  const box = (await popup.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(width);
+  expect((await page.getByTestId('time-range-filter').boundingBox())!.height).toBeCloseTo(filterBefore.height, 0);
+  await page.keyboard.press('Escape');
+  await expect(popup).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(page.getByTestId('time-range-filter').locator('[data-range=\"custom\"]')).toContainText('Tháng này');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+for (const width of [390, 1280]) test(`admin column sorting keeps query and layout at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 950 });
+  const log = await openReports(page);
+  await expectAdminColumnSorting(page, ['id', 'target', 'reason', 'status', 'createdAt'], () => log.list.at(-1));
+});
+
+for (const width of [320, 390, 768, 1440]) test(`custom date calendar controls respond at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await openReports(page); await openFilterPanel(page);
+  await page.evaluate(() => {
+    (window as any).openedDatePickers = [];
+    HTMLInputElement.prototype.showPicker = function () { (window as any).openedDatePickers.push(this.getAttribute('aria-label')); };
+  });
+  await page.getByTestId('time-range-filter').locator('[data-range="custom"]').click();
+  const popup = page.getByRole('dialog', { name: 'Chọn khoảng ngày', exact: true });
+  for (const label of ['Từ ngày', 'Đến ngày']) {
+    await popup.getByRole('button', { name: label === 'Từ ngày' ? 'Mở lịch bắt đầu' : 'Mở lịch kết thúc', exact: true }).click();
+    await expect(popup).toBeVisible();
+    await expect(popup.getByLabel(label, { exact: true })).toBeFocused();
+    await popup.getByLabel(label, { exact: true }).click();
+  }
+  expect(await page.evaluate(() => (window as any).openedDatePickers)).toEqual(['Từ ngày', 'Từ ngày', 'Đến ngày', 'Đến ngày']);
+  await popup.getByLabel('Từ ngày', { exact: true }).fill('2026-11-01');
+  await popup.getByLabel('Đến ngày', { exact: true }).fill('2026-11-20');
+  await popup.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await expect(popup).toHaveCount(0);
+});

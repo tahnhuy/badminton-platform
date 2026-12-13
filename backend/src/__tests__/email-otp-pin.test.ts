@@ -45,7 +45,7 @@ describe('Email OTP registration (email-otp plan §3.1)', () => {
     expect(user.email).toBe(payload.email.toLowerCase());
     expect(user.emailVerifiedAt).not.toBeNull();
     const [pin] = await db.select().from(withdrawalPins).where(eq(withdrawalPins.userId, user.id));
-    expect(pin).toBeDefined();
+    expect(pin).toBeUndefined();
   });
 
   it('rejects wrong OTP, counts the attempt and then accepts the right one', async () => {

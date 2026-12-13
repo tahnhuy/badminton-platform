@@ -1,3 +1,4 @@
+import type { TableSortQuery } from '../../shared/table-sort';
 import { attachFinanceIdentity } from './finance-identities';
 import { db } from '../../db';
 import type { TransactionContext } from '../../contracts/TransactionContext';
@@ -414,7 +415,7 @@ export class OwnerEarningService {
     });
   }
 
-  async listSettlements(filter: {
+  async listSettlements(filter: TableSortQuery & {
     status?: 'PENDING' | 'CREDITED' | 'REJECTED';
     ownerId?: number;
     from?: Date;

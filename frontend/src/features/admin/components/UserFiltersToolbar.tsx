@@ -1,6 +1,7 @@
 import React from 'react';
 import { FilterToolbar } from '@/components/common/filter-toolbar';
 import type { FilterSelectConfig, ActiveFilterChip } from '@/components/common/filter-toolbar';
+import type { TimeRangeValue } from '@/shared/time-range';
 import type { UserRole, UserStatus, UserSortOption } from '../types/user';
 
 interface UserFiltersToolbarProps {
@@ -12,9 +13,31 @@ interface UserFiltersToolbarProps {
   onStatusChange: (value: UserStatus | '') => void;
   sort: UserSortOption | '';
   onSortChange: (value: UserSortOption | '') => void;
+  /** Joined-date filter; `null` means every user. */
+  joinedRange: TimeRangeValue | null;
+  onJoinedRangeChange: (value: TimeRangeValue | null) => void;
   totalCount: number;
   onClearFilters: () => void;
 }
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  PLAYER: 'Người chơi',
+  COURT_OWNER: 'Chủ sân',
+  ADMIN: 'Quản trị viên',
+};
+
+const STATUS_LABELS: Record<UserStatus, string> = {
+  ACTIVE: 'Hoạt động',
+  SUSPENDED: 'Tạm đình chỉ',
+  DEACTIVATED: 'Đã vô hiệu hóa',
+};
+
+const SORT_OPTIONS: Array<{ value: UserSortOption; label: string }> = [
+  { value: 'newest', label: 'Mới tham gia nhất' },
+  { value: 'oldest', label: 'Tham gia sớm nhất' },
+  { value: 'name_asc', label: 'Tên A → Z' },
+  { value: 'name_desc', label: 'Tên Z → A' },
+];
 
 export const UserFiltersToolbar: React.FC<UserFiltersToolbarProps> = ({
   search,
@@ -25,110 +48,38 @@ export const UserFiltersToolbar: React.FC<UserFiltersToolbarProps> = ({
   onStatusChange,
   sort,
   onSortChange,
+  joinedRange,
+  onJoinedRangeChange,
   totalCount,
   onClearFilters,
 }) => {
-  const getRoleLabel = (r: UserRole | '') => {
-    switch (r) {
-      case 'PLAYER':
-        return 'Vai trò: VĐV (Player)';
-      case 'COURT_OWNER':
-        return 'Vai trò: Chủ sân (Court Owner)';
-      case 'ADMIN':
-        return 'Vai trò: Quản trị viên (Admin)';
-      default:
-        return '';
-    }
-  };
-
-  const getStatusLabel = (s: UserStatus | '') => {
-    switch (s) {
-      case 'ACTIVE':
-        return 'Trạng thái: Hoạt động (ACTIVE)';
-      case 'SUSPENDED':
-        return 'Trạng thái: Tạm đình chỉ (SUSPENDED)';
-      case 'DEACTIVATED':
-        return 'Trạng thái: Đã vô hiệu hóa (DEACTIVATED)';
-      default:
-        return '';
-    }
-  };
-
-  const getSortLabel = (s: UserSortOption | '') => {
-    switch (s) {
-      case 'newest':
-        return 'Sắp xếp: Mới gia nhập nhất';
-      case 'oldest':
-        return 'Sắp xếp: Gia nhập sớm nhất';
-      case 'name_asc':
-        return 'Sắp xếp: Tên A - Z';
-      case 'name_desc':
-        return 'Sắp xếp: Tên Z - A';
-      default:
-        return '';
-    }
-  };
-
   const filters: FilterSelectConfig[] = [
     {
       id: 'role',
+      label: 'Vai trò',
       value: role,
       placeholder: 'Tất cả vai trò',
       ariaLabel: 'Lọc theo vai trò',
-      options: [
-        { value: 'PLAYER', label: 'VĐV (Player)' },
-        { value: 'COURT_OWNER', label: 'Chủ sân (Court Owner)' },
-        { value: 'ADMIN', label: 'Quản trị viên (Admin)' },
-      ],
+      options: (Object.keys(ROLE_LABELS) as UserRole[]).map(value => ({ value, label: ROLE_LABELS[value] })),
       onChange: (val) => onRoleChange(val as UserRole | ''),
     },
     {
       id: 'status',
+      label: 'Trạng thái',
       value: status,
       placeholder: 'Tất cả trạng thái',
       ariaLabel: 'Lọc theo trạng thái',
-      options: [
-        { value: 'ACTIVE', label: 'Hoạt động (ACTIVE)' },
-        { value: 'SUSPENDED', label: 'Tạm đình chỉ (SUSPENDED)' },
-        { value: 'DEACTIVATED', label: 'Đã vô hiệu hóa (DEACTIVATED)' },
-      ],
+      options: (Object.keys(STATUS_LABELS) as UserStatus[]).map(value => ({ value, label: STATUS_LABELS[value] })),
       onChange: (val) => onStatusChange(val as UserStatus | ''),
-    },
-    {
-      id: 'sort',
-      value: sort || 'newest',
-      ariaLabel: 'Sắp xếp danh sách',
-      options: [
-        { value: 'newest', label: 'Mới gia nhập nhất' },
-        { value: 'oldest', label: 'Gia nhập sớm nhất' },
-        { value: 'name_asc', label: 'Tên A - Z' },
-        { value: 'name_desc', label: 'Tên Z - A' },
-      ],
-      onChange: (val) => onSortChange(val as UserSortOption | ''),
     },
   ];
 
   const activeChips: ActiveFilterChip[] = [];
   if (role) {
-    activeChips.push({
-      id: 'role',
-      label: getRoleLabel(role),
-      onRemove: () => onRoleChange(''),
-    });
+    activeChips.push({ id: 'role', label: `Vai trò: ${ROLE_LABELS[role]}`, onRemove: () => onRoleChange('') });
   }
   if (status) {
-    activeChips.push({
-      id: 'status',
-      label: getStatusLabel(status),
-      onRemove: () => onStatusChange(''),
-    });
-  }
-  if (sort && sort !== 'newest') {
-    activeChips.push({
-      id: 'sort',
-      label: getSortLabel(sort),
-      onRemove: () => onSortChange('newest'),
-    });
+    activeChips.push({ id: 'status', label: `Trạng thái: ${STATUS_LABELS[status]}`, onRemove: () => onStatusChange('') });
   }
 
   return (
@@ -136,13 +87,26 @@ export const UserFiltersToolbar: React.FC<UserFiltersToolbarProps> = ({
       search={{
         value: search,
         onChange: onSearchChange,
-        placeholder: 'Tìm theo họ tên, email, SĐT, mã định danh...',
+        placeholder: 'Tìm theo họ tên, tên doanh nghiệp hoặc email…',
       }}
       filters={filters}
+      sort={{
+        value: sort || 'newest',
+        ariaLabel: 'Sắp xếp danh sách',
+        options: SORT_OPTIONS,
+        onChange: (val) => onSortChange(val as UserSortOption | ''),
+      }}
+      timeRange={{
+        label: 'Ngày tham gia',
+        value: joinedRange,
+        defaultValue: null,
+        onChange: onJoinedRangeChange,
+        onReset: () => onJoinedRangeChange(null),
+      }}
       activeChips={activeChips}
       totalCount={totalCount}
       totalCountLabel="người dùng"
-      onClearAll={activeChips.length > 0 || search ? onClearFilters : undefined}
+      onClearAll={activeChips.length > 0 || search || joinedRange ? onClearFilters : undefined}
     />
   );
 };

@@ -1,0 +1,17 @@
+# Triaged false-positive fingerprints documented in docs/reports/Bao_Cao_Chat_Luong_Ma_Nguon_TC2_4.md §3.2.
+# Scoped strictly by commit+file+rule+line fingerprint so any new secret in any file still fails CI.
+
+# 1. Empty template variable followed by next key name in backend/.env.example
+73e97e6f1432de71e7514b2f31853e32c0c259a4:backend/.env.example:generic-api-key:56
+
+# 2. Mock temporary password fixture in UI E2E test
+73e97e6f1432de71e7514b2f31853e32c0c259a4:frontend/e2e/admin-users-ui.spec.ts:generic-api-key:10
+
+# 3. Deterministic test idempotency key in wallet unit/integration test
+764969d1f6d45e261851ab50bff59c4e39496b4f:backend/src/__tests__/wallet-top-up.test.ts:generic-api-key:119
+
+# 4. Deterministic storage object key fixture in migration test
+ab137f7f14a21413b2dd9707c78e805ac5bfec4b:backend/src/__tests__/social-step1-migrations.test.ts:generic-api-key:174
+
+# 5. Figma design document identifier (not an API access token)
+7da493efce65ec84f9d08765f35edeabd61393bc:docs/architecture/frontend.md:generic-api-key:5

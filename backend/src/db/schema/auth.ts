@@ -30,8 +30,9 @@ export const authSessions = pgTable(
 );
 
 /**
- * Temporary registration data (email OTP plan §4). The password and withdrawal
- * PIN are stored already hashed; no user or session exists until the OTP is verified.
+ * Temporary registration data (email OTP plan §4). The password is already hashed;
+ * pinHash is nullable for new registrations and retained for legacy pending sign-ups.
+ * No user or session exists until the OTP is verified.
  * Multiple rows per email are allowed (§3.1).
  */
 export const pendingRegistrations = pgTable(
@@ -40,7 +41,7 @@ export const pendingRegistrations = pgTable(
     id: varchar('id', { length: 64 }).primaryKey(),
     email: varchar('email').notNull(),
     passwordHash: varchar('password_hash').notNull(),
-    pinHash: varchar('pin_hash').notNull(),
+    pinHash: varchar('pin_hash'),
     fullName: varchar('full_name').notNull(),
     phone: varchar('phone', { length: 20 }),
     skillLevelId: bigint('skill_level_id', { mode: 'number' })

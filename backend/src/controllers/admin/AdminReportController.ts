@@ -11,7 +11,7 @@ import {
 export { listReportsQuerySchema, reportEvidenceMediaParamSchema, reportIdParamSchema, updateReportStatusBodySchema };
 
 function contentDisposition(kind: string, originalName: string | null): string {
-  if (kind === 'IMAGE') return 'inline';
+  if (kind === 'IMAGE' || kind === 'VIDEO') return 'inline';
   const safe = (originalName ?? 'file').replace(/[^\w.\- ]+/g, '_').slice(0, 255) || 'file';
   return `attachment; filename="${safe}"; filename*=UTF-8''${encodeURIComponent(originalName ?? 'file')}`;
 }
@@ -26,8 +26,10 @@ export class AdminReportController {
         page: query.page,
         limit: query.limit,
         sort: query.sort,
+        sortBy: query.sortBy, sortDirection: query.sortDirection,
         targetType: query.targetType,
         status: query.status,
+        reasonCode: query.reasonCode,
         startDate: query.startDate,
         endDate: query.endDate,
       });

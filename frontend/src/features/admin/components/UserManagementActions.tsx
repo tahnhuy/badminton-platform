@@ -13,7 +13,7 @@ export function UserManagementActions({ selectedCount, onExport, onBulkStatus, o
   ];
   return <div className="flex flex-wrap gap-2">
     <Button variant="outline" onClick={onExport}>
-      <Download aria-hidden="true" />Xuất Excel (.xls)</Button>
+      <Download aria-hidden="true" />Xuất Excel (.xlsx)</Button>
     <DropdownMenu open={isBulkMenuOpen} onOpenChange={setIsBulkMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant={hasSelection ? 'brand' : 'outline'}>

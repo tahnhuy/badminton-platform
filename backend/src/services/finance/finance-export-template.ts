@@ -12,7 +12,7 @@ const LABELS: Record<string, string> = {
   WALLET: 'Ví', TOURNAMENT: 'Giải đấu', SUCCESS: 'Thành công', POSTED: 'Đã ghi sổ', PAID: 'Đã chi', PENDING: 'Chờ xử lý',
   PROCESSING: 'Đang xử lý', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối', FAILED: 'Thất bại', EXPIRED: 'Hết hạn', REFUNDED: 'Đã hoàn tiền',
   REFUND_PENDING: 'Chờ hoàn tiền', REFUND_FAILED: 'Hoàn tiền thất bại', SEPAY: 'SePay', MOCK: 'Mô phỏng',
-  day: 'Theo ngày', source: 'Theo nguồn', owner: 'Theo chủ sân', today: 'Hôm nay', '7d': '7 ngày', '30d': '30 ngày', this_month: 'Tháng này', custom: 'Tùy chọn',
+  day: 'Theo ngày', source: 'Theo nguồn', owner: 'Theo chủ sân', today: 'Hôm nay', week: 'Tuần này', year: 'Năm này', '7d': '7 ngày', '30d': '30 ngày', this_month: 'Tháng này', custom: 'Tùy chọn',
   TOP_UP_TOTAL: 'Tổng nạp tiền', PAYMENT_TOTAL: 'Tổng thanh toán', REFUND_TOTAL: 'Tổng hoàn tiền', PAYOUT_TOTAL: 'Tổng chi trả',
   OWNER_EARNING_TOTAL: 'Tổng thu nhập chủ sân', TOURNAMENT_EARNING_TOTAL: 'Tổng thu nhập giải đấu', WALLET_BALANCE: 'Số dư ví',
   TOP_UP_MISSING_LEDGER: 'Nạp tiền thiếu bút toán', PAYMENT_MISSING_LEDGER: 'Thanh toán thiếu bút toán', REFUND_MISSING_LEDGER: 'Hoàn tiền thiếu bút toán',
@@ -143,7 +143,7 @@ export function formatFinanceDataSheet(sheet: ExcelJS.Worksheet, ctx: FinanceTem
       if(value instanceof Date) {cell.numFmt='dd/mm/yyyy hh:mm';cell.font=font(9);cell.alignment={vertical:'middle',horizontal:'left',shrinkToFit:true};}
       if(col===config.status) {const code=String(raw);const bad=['FAILED','REJECTED','REFUND_FAILED'].includes(code);const wait=['PENDING','PROCESSING','APPROVED','REFUND_PENDING'].includes(code);cell.fill=fill(bad?COLOR.red:wait?COLOR.amber:COLOR.pale);cell.font=font(10,true,bad?COLOR.redInk:wait?COLOR.amberInk:COLOR.green);cell.alignment.horizontal='center';}
     });
-    row.height = Math.min(150, Math.max(44, ...values.map((value, index) => {
+    row.height = Math.min(150, Math.max(44, ...values.map((_value, index) => {
       const text = String(row.getCell(index+1).text);
       const lines = text.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / Math.max(8, config.widths[index]-4))), 0);
       return lines * 13 + 12;

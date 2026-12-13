@@ -64,7 +64,7 @@ export class AdminFinanceController {
     try {
       const { userId } = req.params as unknown as { userId: number };
       const { page, limit } = req.query as unknown as { page: number; limit: number };
-      res.status(200).json(await financeQueryService.walletEntries(userId, page, limit));
+      res.status(200).json(await financeQueryService.walletEntries(userId, page, limit, req.query as never));
     } catch (err) { next(err); }
   };
 
@@ -72,7 +72,7 @@ export class AdminFinanceController {
     try {
       const { userId } = req.params as unknown as { userId: number };
       const { page, limit, status } = req.query as unknown as { page: number; limit: number; status?: string };
-      res.status(200).json(await financeQueryService.walletHolds(userId, status, page, limit));
+      res.status(200).json(await financeQueryService.walletHolds(userId, status, page, limit, req.query as never));
     } catch (err) { next(err); }
   };
 
@@ -261,6 +261,7 @@ export class AdminFinanceController {
     try {
       const query = req.query as any;
       const { rows, total } = await ownerEarningService.listSettlements({
+        sortBy: query.sortBy, sortDirection: query.sortDirection,
         status: query.status,
         ownerId: query.ownerId,
         from: dayStart(query.from),
@@ -351,6 +352,7 @@ export class AdminFinanceController {
     try {
       const query = req.query as any;
       const result = await financeAuditService.list({
+        sortBy: query.sortBy, sortDirection: query.sortDirection,
         action: query.action,
         actorId: query.actorId,
         entityType: query.entityType,

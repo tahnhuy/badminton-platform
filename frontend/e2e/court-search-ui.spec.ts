@@ -453,3 +453,20 @@ for (const count of [0, 1, 2, 10]) test(`facility slide handles ${count} photos 
     await expect(slide.getByRole('button', { name: 'Ảnh sau' })).toHaveCount(0);
   }
 });
+
+for (const width of [390, 768, 1280, 1800]) test(`court banner ${width}: artwork loads without covering search and preserves match context`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCourts(page, '/courts?matchId=12');
+  const hero = page.getByRole('region', { name: 'Tìm sân cầu lông', exact: true });
+  const image = hero.locator('img:visible');
+  await expect(image).toHaveCount(1);
+  await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0)).toBe(true);
+  await expect(page.getByRole('complementary', { name: 'Ngữ cảnh đặt sân cho trận' })).toBeVisible();
+  await expect(field(page, 'Tên sân hoặc cơ sở')).toBeVisible();
+  const top = (await hero.boundingBox())!;
+  expect((await field(page, 'Tên sân hoặc cơ sở').boundingBox())!.y).toBeGreaterThanOrEqual(top.y + top.height);
+  await expect(facilityCard(page, 'CLB Alpha Quận 7').getByRole('link', { name: /^Đặt sân/ })).toHaveAttribute('href', new RegExp('matchId=12#dat-san$'));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `/tmp/courts-hero-context-${width}.png`, animations: 'disabled' });
+});

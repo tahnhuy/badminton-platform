@@ -5,6 +5,8 @@ const LABELS: Record<string, string> = {
   'ledger TOP_UP entry': 'Bút toán nạp tiền', 'ledger WITHDRAWAL/PAYOUT entry': 'Bút toán rút tiền / chi trả',
   'ledger REFUND entry': 'Bút toán hoàn tiền', 'ledger PAYMENT entry': 'Bút toán thanh toán',
   'OWNER_EARNING ledger or settlement': 'Bút toán hoặc quyết toán thu nhập chủ sân',
+  MATCHMAKING_FEE_LEDGER_MISMATCH: 'Chi phí buổi chơi không khớp sổ ví', MATCHMAKING_FEE_ORPHAN_LEDGER: 'Bút toán phí buổi chơi thiếu giao dịch gốc', MATCHMAKING_FEE_HELD_MISMATCH: 'Tiền phí buổi chơi đang giữ bị âm',
+  MATCHMAKING_EARNING: 'Thu nhập từ kèo', MATCHMAKING_FEE: 'Phí tham gia kèo',
   TOP_UP_TOTAL: 'Chênh lệch tổng nạp tiền', PAYMENT_TOTAL: 'Chênh lệch tổng thanh toán',
   REFUND_TOTAL: 'Chênh lệch tổng hoàn tiền', PAYOUT_TOTAL: 'Chênh lệch tổng chi trả',
   OWNER_EARNING_TOTAL: 'Chênh lệch tổng thu nhập chủ sân',
@@ -50,6 +52,9 @@ export function financeText(value: string | null | undefined, translateCode = tr
 }
 export function discrepancyMessage(row: { type: string; entityId: string | null; message: string }): string {
   const messages: Record<string, string> = {
+    MATCHMAKING_FEE_LEDGER_MISMATCH: 'Khoản thu, hoàn hoặc nhận phí buổi chơi không khớp người, số tiền hoặc bút toán ví.',
+    MATCHMAKING_FEE_ORPHAN_LEDGER: 'Bút toán phí buổi chơi không có giao dịch thành công tương ứng.',
+    MATCHMAKING_FEE_HELD_MISMATCH: 'Tổng hoàn và nhận vượt số tiền phí buổi chơi đã thu qua ví.',
     OWNER_EARNING_REVERSAL_PENDING: 'Đặt sân đã hoàn tiền nhưng chưa thu hồi được thu nhập chủ sân. Có thể thử lại khi ví chủ sân đủ số dư.',
     TOP_UP_TOTAL: 'Tổng nạp tiền thành công không khớp tổng bút toán nạp tiền.',
     PAYMENT_TOTAL: 'Tổng thanh toán thành công không khớp tổng bút toán thanh toán.',

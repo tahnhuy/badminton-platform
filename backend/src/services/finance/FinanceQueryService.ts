@@ -1,3 +1,4 @@
+import type { TableSortQuery } from '../../shared/table-sort';
 import { attachFinanceIdentity } from './finance-identities';
 import { AppError } from '../../errors/AppError';
 import {
@@ -80,7 +81,7 @@ export class FinanceQueryService {
     };
   }
 
-  async transactions(filter: {
+  async transactions(filter: TableSortQuery & {
     source?: FinanceTransactionSource;
     status?: string;
     userId?: number;
@@ -147,17 +148,17 @@ export class FinanceQueryService {
     };
   }
 
-  async walletEntries(userId: number, page: number, limit: number) {
-    const { rows, total } = await this.repository.walletEntries(userId, page, limit);
+  async walletEntries(userId: number, page: number, limit: number, sorting: TableSortQuery = {}) {
+    const { rows, total } = await this.repository.walletEntries(userId, page, limit, sorting);
     return { data: await attachFinanceIdentity(rows, row => row.createdBy, 'actor'), meta: meta(page, limit, total) };
   }
 
-  async walletHolds(userId: number, status: string | undefined, page: number, limit: number) {
-    const { rows, total } = await this.repository.walletHolds(userId, status, page, limit);
+  async walletHolds(userId: number, status: string | undefined, page: number, limit: number, sorting: TableSortQuery = {}) {
+    const { rows, total } = await this.repository.walletHolds(userId, status, page, limit, sorting);
     return { data: rows, meta: meta(page, limit, total) };
   }
 
-  async topUps(filter: {
+  async topUps(filter: TableSortQuery & {
     status?: string; provider?: string; userId?: number; from?: string; to?: string; page: number; limit: number;
   }) {
     const { rows, total } = await this.repository.topUps({
@@ -174,7 +175,7 @@ export class FinanceQueryService {
     return row;
   }
 
-  async payouts(filter: {
+  async payouts(filter: TableSortQuery & {
     status?: string; requestType?: string; userId?: number; from?: string; to?: string; page: number; limit: number;
   }) {
     const { rows, total } = await this.repository.payouts({
@@ -202,7 +203,7 @@ export class FinanceQueryService {
     };
   }
 
-  async refunds(filter: {
+  async refunds(filter: TableSortQuery & {
     status?: string; paymentId?: number; userId?: number; from?: string; to?: string; page: number; limit: number;
   }) {
     const { rows, total } = await this.repository.refunds({
@@ -219,7 +220,7 @@ export class FinanceQueryService {
     return row;
   }
 
-  async ownerEarnings(filter: { ownerId?: number; from?: string; to?: string; page: number; limit: number }) {
+  async ownerEarnings(filter: TableSortQuery & { ownerId?: number; from?: string; to?: string; page: number; limit: number }) {
     const { rows, total } = await this.repository.ownerEarnings({
       ...filter,
       from: startOfDate(filter.from),

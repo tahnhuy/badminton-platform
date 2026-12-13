@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm';
 async function register(phone?: string) {
   const agent = request.agent(app);
   const email = `phone_${Date.now()}_${Math.random()}@example.com`;
-  const pending = await agent.post('/api/v1/auth/register').send({ email, password: 'ValidPassword123!', fullName: 'Contact Player', withdrawalPin: '284691', withdrawalPinConfirm: '284691', skillSurvey: surveyBody(), ...(phone === undefined ? {} : { phone }) });
+  const pending = await agent.post('/api/v1/auth/register').send({ email, password: 'ValidPassword123!', fullName: 'Contact Player',skillSurvey: surveyBody(), ...(phone === undefined ? {} : { phone }) });
   expect(pending.status).toBe(202);
   await flushEmailOutbox();
   const otp = await latestOtp(email, 'REGISTER_OTP');

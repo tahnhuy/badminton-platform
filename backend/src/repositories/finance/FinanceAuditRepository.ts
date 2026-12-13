@@ -1,4 +1,5 @@
-import { and, count, desc, eq, gte, lte, SQL } from 'drizzle-orm';
+import { tableOrder, userNameOrder, type TableSortQuery } from '../../shared/table-sort';
+import { and, count, desc, eq, gte, lte, sql, SQL } from 'drizzle-orm';
 import { db } from '../../db';
 import { financeAuditEvents } from '../../db/schema/finance';
 
@@ -22,7 +23,7 @@ export interface CreateFinanceAuditInput {
   metadata?: Record<string, unknown> | null;
 }
 
-export interface FinanceAuditListFilter {
+export interface FinanceAuditListFilter extends TableSortQuery {
   action?: string;
   actorId?: number;
   entityType?: string;
@@ -62,7 +63,7 @@ export class FinanceAuditRepository {
       .select()
       .from(financeAuditEvents)
       .where(where)
-      .orderBy(desc(financeAuditEvents.createdAt), desc(financeAuditEvents.id))
+      .orderBy(...tableOrder(filter, { time: financeAuditEvents.createdAt, actor: userNameOrder(financeAuditEvents.actorId), action: financeAuditEvents.action, entity: sql`concat(${financeAuditEvents.entityType}, ${financeAuditEvents.entityId})`, metadata: sql`${financeAuditEvents.metadata}::text` }, [desc(financeAuditEvents.createdAt), desc(financeAuditEvents.id)]))
       .limit(filter.limit)
       .offset((filter.page - 1) * filter.limit);
 

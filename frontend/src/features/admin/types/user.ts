@@ -58,12 +58,16 @@ export interface UserDetailResponse {
 }
 
 export interface UserFilterParams {
+  sortBy?: string; sortDirection?: 'asc' | 'desc';
   page?: number;
   limit?: number;
   search?: string;
   role?: UserRole | '';
   status?: UserStatus | '';
   sort?: UserSortOption | '';
+  /** Inclusive joined-date range (YYYY-MM-DD). */
+  startDate?: string;
+  endDate?: string;
 }
 
 /** Roles an Admin may create. Players register themselves with the skill survey (AUTH-33). */

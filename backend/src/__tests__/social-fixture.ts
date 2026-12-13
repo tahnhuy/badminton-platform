@@ -8,7 +8,7 @@ import { createTestUser } from './test-helpers';
 import { clearConfigCache } from '../shared/config/config-registry';
 import { recruitmentPort } from '../services/matchmaking/RecruitmentService';
 import { socialRepository } from '../repositories/social/SocialRepository';
-import type { RecruitmentDraftInput } from '../contracts/RecruitmentPort';
+import type { LegacyRecruitmentDraftInput as RecruitmentDraftInput } from '../contracts/RecruitmentPort';
 
 // Shared fixtures for SOC-03/05/06/07 and MM-23 tests (test database only).
 

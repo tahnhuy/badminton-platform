@@ -76,7 +76,7 @@ Following the approved REST conventions:
 
 - **List Users**:
   - HTTP method/path: `GET /api/v1/admin/users`
-  - Request contract: Query params `?page=1&limit=20&search=email&role=PLAYER&status=ACTIVE`
+  - Request contract: Query params `?page=1&limit=20&search=email&role=PLAYER&status=ACTIVE&startDate=2026-12-01&endDate=2026-12-09`. `startDate`/`endDate` (optional, added 2026-12-09) filter `users.created_at` by inclusive `Asia/Ho_Chi_Minh` calendar days; `endDate >= startDate` (a single day is valid) and at most 366 days, otherwise `400 VALIDATION_FAILED`.
   - Response contract: `{ data: [UserObject], meta: { page, limit, total, totalPages } }`, sorted stably by `id ASC` (global pagination convention, `docs/architecture/conventions.md`).
   - Authentication/authorization boundary: opaque session cookie (`sid`) enforced by `authenticate` + `requireRole('ADMIN')`, with `X-CSRF-Token` on state-changing requests. No Bearer token (`docs/architecture/tech-stack.md`, Auth Tech Design Decision #2).
   - Follow-up (tracked): the backend `AdminUserService` and the frontend `adminUserService`/`types/user.ts` currently use the `pagination` key; they must be updated to `meta`. Tracked by `docs/features/admin/frontend-consolidation/tasks.md` AF-01.

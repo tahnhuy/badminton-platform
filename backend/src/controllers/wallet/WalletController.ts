@@ -36,6 +36,16 @@ export class WalletController {
     }
   };
 
+  updateBankAccount = async (req: Request, res: Response, next: NextFunction) => {
+    try { res.json({ data: await walletPayoutService.manageBankAccount(this.actorId(req), Number(req.params.id), 'edit', req.body) }); } catch (err) { next(err); }
+  };
+  deleteBankAccount = async (req: Request, res: Response, next: NextFunction) => {
+    try { res.json({ data: await walletPayoutService.manageBankAccount(this.actorId(req), Number(req.params.id), 'delete') }); } catch (err) { next(err); }
+  };
+  defaultBankAccount = async (req: Request, res: Response, next: NextFunction) => {
+    try { res.json({ data: await walletPayoutService.manageBankAccount(this.actorId(req), Number(req.params.id), 'default') }); } catch (err) { next(err); }
+  };
+
   bankAccounts = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       res.status(200).json({ data: await walletPayoutService.listBankAccounts(this.actorId(req)) });
@@ -46,7 +56,7 @@ export class WalletController {
 
   createBankAccount = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const body = req.body as { bankCode: string; accountNumber: string; accountName: string; isDefault?: boolean };
+      const body = req.body as { bankCode: string; accountNumber: string; accountName: string; isDefault?: boolean; withdrawalPin?: string; withdrawalPinConfirm?: string };
       res.status(201).json({ data: await walletPayoutService.createBankAccount(this.actorId(req), body) });
     } catch (err) {
       next(err);

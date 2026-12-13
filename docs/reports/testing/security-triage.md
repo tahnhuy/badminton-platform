@@ -88,3 +88,15 @@ Có thể tái tạo audit bằng `npm audit --json --prefix backend`, `npm audi
 - Giữ SEC-02/SEC-03 mở và phân công người theo dõi upstream; nếu phát hiện đường khai thác mới thì triage lại tác động thực tế.
 - Chạy full gate CI trên SHA cuối sau review/commit theo yêu cầu riêng; giữ artifact, package/lock hash và link workflow.
 - Audit và review backlog lại trước bảo vệ, sau khi đổi dependencies/cấu hình proxy/upload/export hoặc sau advisory mới. Chỉ tiếp tục xác nhận 0 Critical/Blocker khi có bằng chứng tương ứng.
+
+---
+
+## 7. Cập nhật tự động hóa cổng bảo mật CI (`CICD-04` — 12/12/2026)
+
+Khi đưa chặng quét phụ thuộc tự động vào pipeline CI (`scripts/check-security-audit.mjs` + job `security` trong `.github/workflows/ci.yml`), đợt quét ngày 12/12/2026 phát hiện các advisory High mới công bố sau ngày 28/11/2026 và xử lý như sau:
+
+| Hạng mục | Advisory | Xử lý ngày 12/12/2026 | Trạng thái |
+| --- | --- | --- | --- |
+| `ws` (Backend) | `GHSA-37g9-w4hg-h9qr` (High — Memory exhaustion DoS qua automatic pong) | Nâng `ws` từ `8.22.1` lên **`8.23.2`** trong `backend/package.json` và lockfile | **Closed (Patched)** |
+| `react-router` / `react-router-dom` (Frontend) | `GHSA-2rq8-3rm6-2w8f`, `GHSA-qhgm-jj2j-75wj` (High) | Nâng `react-router-dom` lên **`^7.18.7`** trong `frontend/package.json` và lockfile | **Closed (Patched)** |
+| `SEC-04` — `unzipper` (`<=0.12.4`, transitive qua `exceljs@4.4.0`) | `GHSA-2756-j7rr-9464` (High — Zip Slip khi giải nén file ra đĩa bằng `unzipper`) | Không chạy `npm audit fix --force` vì sẽ hạ cấp `exceljs` xuống `1.7.0` (breaking change). Mã nguồn production chỉ dùng `ExcelJS` để **xuất (write)** báo cáo XLSX; luồng kiểm tra tệp DOCX/XLSX tải lên dùng `yauzl@3.4.0` không giải nén. Script `scripts/check-security-audit.mjs` tự động quét chặn mọi lệnh import `unzipper` hoặc gọi `.xlsx.load/.read/.readFile` trong mã nguồn production trên mỗi lượt chạy CI | **Open — Triaged & Guarded by CI** |

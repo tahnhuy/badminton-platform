@@ -1,13 +1,14 @@
+import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
+import { useAdminTableSort } from '@/features/admin/hooks/use-admin-table-sort';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CircleAlert, ClipboardCheck, Inbox, RefreshCw } from 'lucide-react';
-import { TimeRangeFilter } from '../../../components/common/TimeRangeFilter';
 import { useApiResource } from '../../../shared/hooks/useApiResource';
 import { AdminHeader } from '../components/AdminHeader';
 import { AdminSidebar } from '../components/AdminSidebar';
 import { AdminMain } from '../components/AdminMain';
 import { PageHeader } from '@/components/common/page-layout';
-import { DataTable, type ColumnDef } from '@/components/common/data-table';
+import { AdminDataTable as DataTable, type ColumnDef } from '@/features/admin/components/AdminDataTable';
 import { EmptyState } from '@/components/common/empty-state';
 import { FilterToolbar, type ActiveFilterChip, type FilterSelectConfig } from '@/components/common/filter-toolbar';
 import { Badge } from '@/components/ui/badge';
@@ -16,13 +17,15 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { Textarea } from '@/components/ui/textarea';
 import { TablePagination } from '@/components/common/table-pagination';
 import { ToastContainer, type ToastMessage } from '../components/Toast';
-import { useAdminTimeRange } from '../contexts/admin-time-range-context';
+import type { TimeRangeValue } from '../../../shared/time-range';
 import {
   facilityReviewQueuePath,
   facilityReviewService,
   type FacilityReviewQueueItem,
   type FacilityReviewQueuePage,
+  type FacilityReviewKind,
   type FacilityReviewStatus,
+  type FacilityReviewTarget,
 } from '../services/facility-review-service';
 
 const FIELD_LABELS: Record<string, string> = {
@@ -49,13 +52,28 @@ const STATUS_TONES: Record<string, string> = {
   REJECTED: 'bg-danger-bg text-danger',
 };
 
-type ApprovalFilter = 'ALL' | 'FACILITY' | 'COURT';
+/** "Loại hồ sơ" options. Each maps to the API's `target` (facility or court) and/or `kind` filters. */
+type ApprovalFilter = 'ALL' | 'FACILITY_ONBOARDING' | 'COURT_ONBOARDING' | 'ADDRESS_CHANGE' | 'IMAGE_CHANGE' | 'COURT_DELETION';
 
 const TARGET_LABELS: Record<ApprovalFilter, string> = {
   ALL: 'Tất cả loại hồ sơ',
-  FACILITY: 'Cơ sở, đổi địa chỉ & đổi ảnh',
-  COURT: 'Sân',
+  FACILITY_ONBOARDING: 'Hồ sơ cơ sở',
+  COURT_ONBOARDING: 'Hồ sơ sân',
+  ADDRESS_CHANGE: 'Đổi địa chỉ',
+  IMAGE_CHANGE: 'Đổi ảnh',
+  COURT_DELETION: 'Xóa sân',
 };
+
+const TARGET_QUERY: Record<ApprovalFilter, { target?: FacilityReviewTarget; kind?: FacilityReviewKind }> = {
+  ALL: {},
+  FACILITY_ONBOARDING: { target: 'FACILITY', kind: 'ONBOARDING' },
+  COURT_ONBOARDING: { target: 'COURT', kind: 'ONBOARDING' },
+  ADDRESS_CHANGE: { kind: 'ADDRESS_CHANGE' },
+  IMAGE_CHANGE: { kind: 'IMAGE_CHANGE' },
+  COURT_DELETION: { kind: 'COURT_DELETION' },
+};
+
+const DEFAULT_RANGE: TimeRangeValue = { preset: 'month' };
 
 function reviewLabel(review: FacilityReviewQueueItem): string {
   if (review.kind === 'COURT_DELETION') return 'Yêu cầu xóa sân';
@@ -137,19 +155,35 @@ function ReviewDetail({ review, onDecided, notify }: {
   </div>;
 }
 
+const STATUS_FILTERS: FacilityReviewStatus[] = ['PENDING', 'APPROVED', 'REJECTED'];
+
 export function FacilityApprovalPage() {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [searchParams] = useSearchParams();
+  const statusParam = searchParams.get('status');
+  const [isCollapsed, setIsCollapsed] = useAdminSidebar();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [page, setPage] = useState(1);
+  const tableSort = useAdminTableSort(setPage);
   const [limit, setLimit] = useState(10);
   const [filter, setFilter] = useState<ApprovalFilter>('ALL');
-  const [status, setStatus] = useState<FacilityReviewStatus | ''>('');
+  // `?status=PENDING` comes from the admin notification about a new submission.
+  const [status, setStatus] = useState<FacilityReviewStatus | ''>(
+    STATUS_FILTERS.includes(statusParam as FacilityReviewStatus) ? statusParam as FacilityReviewStatus : '',
+  );
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const { range, setRange } = useAdminTimeRange();
+  const [range, setRange] = useState<TimeRangeValue>(DEFAULT_RANGE);
+
+  // Follow the query string when a notification opens this page while it is already mounted.
+  const [seenStatusParam, setSeenStatusParam] = useState(statusParam);
+  if (statusParam !== seenStatusParam) {
+    setSeenStatusParam(statusParam);
+    setStatus(STATUS_FILTERS.includes(statusParam as FacilityReviewStatus) ? statusParam as FacilityReviewStatus : '');
+    setPage(1);
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -160,13 +194,13 @@ export function FacilityApprovalPage() {
   }, [search]);
 
   const resource = useApiResource<FacilityReviewQueuePage>(
-    facilityReviewQueuePath({
+    facilityReviewQueuePath({ ...tableSort.query,
       page,
       limit,
       sort,
       search: debouncedSearch || undefined,
       status: status || undefined,
-      target: filter === 'ALL' ? undefined : filter,
+      ...TARGET_QUERY[filter],
       range,
     }),
   );
@@ -201,36 +235,28 @@ export function FacilityApprovalPage() {
     setSearch('');
     setStatus('');
     setFilter('ALL');
+    setRange(DEFAULT_RANGE);
     setPage(1);
   };
 
   const summaryLabel = status ? STATUS_LABELS[status] : 'Tất cả trạng thái';
   const filters: FilterSelectConfig[] = [
-    { id: 'sort', value: sort, ariaLabel: 'Sắp xếp hồ sơ', options: [
-      { value: 'newest', label: 'Mới nhất trước' },
-      { value: 'oldest', label: 'Cũ nhất trước' },
-    ], onChange: value => { setSort(value as 'newest' | 'oldest'); setPage(1); } },
     {
       id: 'status',
+      label: 'Trạng thái',
       value: status,
       placeholder: 'Tất cả trạng thái',
       ariaLabel: 'Lọc theo trạng thái yêu cầu',
-      options: [
-        { value: 'PENDING', label: 'Chờ duyệt' },
-        { value: 'APPROVED', label: 'Đã duyệt' },
-        { value: 'REJECTED', label: 'Bị từ chối' },
-      ],
+      options: STATUS_FILTERS.map(value => ({ value, label: STATUS_LABELS[value] })),
       onChange: value => { setStatus(value as FacilityReviewStatus | ''); setPage(1); },
     },
     {
       id: 'target',
+      label: 'Loại hồ sơ',
       value: filter === 'ALL' ? '' : filter,
-      placeholder: 'Tất cả loại hồ sơ',
+      placeholder: TARGET_LABELS.ALL,
       ariaLabel: 'Lọc theo loại hồ sơ',
-      options: [
-        { value: 'FACILITY', label: 'Cơ sở & đổi địa chỉ' },
-        { value: 'COURT', label: 'Sân' },
-      ],
+      options: (Object.keys(TARGET_LABELS) as ApprovalFilter[]).filter(value => value !== 'ALL').map(value => ({ value, label: TARGET_LABELS[value] })),
       onChange: value => { setFilter((value || 'ALL') as ApprovalFilter); setPage(1); },
     },
   ];
@@ -307,7 +333,7 @@ export function FacilityApprovalPage() {
           className="mx-auto flex w-full min-w-0 max-w-360 flex-col gap-6 px-4 pb-16 pt-24 sm:px-6">
           <PageHeader
             title="Duyệt cơ sở & sân"
-            description="Xử lý hồ sơ đăng ký cơ sở, đăng ký sân và đề xuất đổi địa chỉ. Bộ lọc thời gian dùng chung với Bảng điều khiển."
+            description="Xử lý hồ sơ đăng ký cơ sở, đăng ký sân, đề xuất đổi địa chỉ, đổi ảnh và yêu cầu xóa sân."
             actions={<Button type="button" variant="outline" onClick={resource.reload} disabled={resource.loading}>
               <RefreshCw aria-hidden="true" />
               Làm mới
@@ -333,8 +359,23 @@ export function FacilityApprovalPage() {
           <FilterToolbar
             search={{ value: search, onChange: setSearch, placeholder: 'Tìm theo tên cơ sở hoặc sân' }}
             filters={filters}
-            rightActions={<div className="col-span-full min-w-0 xl:w-full xl:basis-full"><TimeRangeFilter layout="inline" value={range} onChange={value => { setRange(value); setPage(1); }}
-              disabled={resource.loading} label="Thời gian gửi" /></div>}
+            sort={{
+              value: sort,
+              ariaLabel: 'Sắp xếp hồ sơ',
+              options: [
+                { value: 'newest', label: 'Mới nhất trước' },
+                { value: 'oldest', label: 'Cũ nhất trước' },
+              ],
+              onChange: value => { tableSort.clearSort(); setSort(value as 'newest' | 'oldest'); setPage(1); },
+            }}
+            timeRange={{
+              label: 'Thời gian gửi',
+              value: range,
+              defaultValue: DEFAULT_RANGE,
+              onChange: value => { setRange(value); setPage(1); },
+              onReset: () => { setRange(DEFAULT_RANGE); setPage(1); },
+              disabled: resource.loading,
+            }}
             activeChips={activeChips}
             totalCount={total}
             totalCountLabel="hồ sơ"
@@ -348,7 +389,7 @@ export function FacilityApprovalPage() {
               <EmptyState role="alert" icon={CircleAlert} title="Không tải được hồ sơ"
                 description={resource.error} action={{ label: 'Thử lại', onClick: resource.reload }} />
             ) : (
-              <DataTable
+              <DataTable sorting={tableSort.sorting} onSortChange={tableSort.onSortChange}
                 data={items}
                 columns={columns}
                 keyExtractor={review => review.id}

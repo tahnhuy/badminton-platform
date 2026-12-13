@@ -83,14 +83,12 @@ export async function latestOtp(email: string, template: 'REGISTER_OTP' | 'PASSW
   return otp;
 }
 
-/** Registration payload with valid defaults (including a strong withdrawal PIN). */
+/** Registration payload with valid defaults (without a withdrawal PIN). */
 export function registerPayload(overrides: Record<string, unknown> = {}) {
   return {
     email: `player_${Date.now()}_${Math.random().toString(36).slice(2, 8)}@example.com`,
     password: 'ValidPassword123!',
     fullName: 'Nguyen Van A',
-    withdrawalPin: '284691',
-    withdrawalPinConfirm: '284691',
     skillSurvey: surveyBody(),
     ...overrides,
   };

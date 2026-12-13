@@ -15,6 +15,10 @@ export const bankAccountBodySchema = z.object({
   accountNumber: z.string().trim().min(4).max(50),
   accountName: z.string().trim().min(1).max(120),
   isDefault: z.boolean().optional(),
+  withdrawalPin: z.string().regex(/^\d{6}$/, 'Withdrawal PIN must be 6 digits').optional(),
+  withdrawalPinConfirm: z.string().optional(),
+}).refine(data => data.withdrawalPin === data.withdrawalPinConfirm, {
+  message: 'Withdrawal PIN confirmation does not match', path: ['withdrawalPinConfirm'],
 });
 
 export const payoutRequestBodySchema = z.object({
@@ -65,3 +69,9 @@ export const walletEntriesQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
+
+export const updateBankAccountBodySchema = z.object({
+  bankCode: z.string().trim().min(1).max(50),
+  accountNumber: z.string().trim().min(4).max(50),
+  accountName: z.string().trim().min(1).max(120),
+}).strict();

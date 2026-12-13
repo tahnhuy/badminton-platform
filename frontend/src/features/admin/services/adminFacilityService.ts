@@ -57,6 +57,8 @@ export const adminFacilityService = {
     if (params.condition) query.set('condition', params.condition);
     if (params.surfaceType) query.set('surfaceType', params.surfaceType);
     if (params.sort) query.set('sort', params.sort);
+    if (params.sortBy) query.set('sortBy', params.sortBy);
+    if (params.sortDirection) query.set('sortDirection', params.sortDirection);
 
     const url = `${BASE_URL}?${query.toString()}`;
     const res = await fetch(url, {

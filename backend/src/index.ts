@@ -5,6 +5,7 @@ import { app } from './app';
 import { logger } from './shared/logging/logger';
 import { startBookingStateWorker } from './jobs/booking-state.job';
 import { startMatchmakingScheduler } from './jobs/matchmakingScheduler';
+import { startMatchmakingFeeWorker } from './jobs/matchmaking-fees.job';
 import { startPrivateMediaCleanup } from './jobs/private-media-cleanup.job';
 import { startRefundWorker } from './jobs/refund.job';
 import { startOwnerEarningWorker } from './jobs/owner-earning.job';
@@ -23,6 +24,7 @@ const server = app.listen(port, () => {
   startAvatarCleanup();
   startBookingStateWorker();
   startMatchmakingScheduler();
+  startMatchmakingFeeWorker();
   startPrivateMediaCleanup();
   startRefundWorker();
   startWalletRequestExpiryWorker();

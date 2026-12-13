@@ -37,16 +37,16 @@ export function MatchPostMenu({ post, skills, onChanged, onDeleted }: { post: Po
         if (action === 'edit') setEditing(true); else if (action === 'delete') setDeleting(true); else if (action === 'report') setReporting(true);
       }}>
         {post.isAuthor ? <>
-          <DropdownMenuItem disabled={busy} onSelect={() => { nextAction.current = 'edit'; }}><Pencil aria-hidden="true" />Chỉnh sửa kèo</DropdownMenuItem>
+          <DropdownMenuItem disabled={busy} onSelect={() => { nextAction.current = 'edit'; }}><Pencil aria-hidden="true" />Chỉnh sửa lời nhắn, ảnh</DropdownMenuItem>
           <DropdownMenuItem disabled={busy} className="text-danger focus:bg-danger-bg focus:text-danger" onSelect={() => { nextAction.current = 'delete'; }}><Trash2 aria-hidden="true" />Xóa bài kèo</DropdownMenuItem>
         </> : <DropdownMenuItem disabled={busy} onSelect={() => { nextAction.current = 'report'; }}><Flag aria-hidden="true" />Báo cáo bài kèo</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
     {editing && <PostComposer post={post} type="MATCH_FINDING" skills={skills} onClose={() => setEditing(false)} onSaved={saved => { onChanged(saved); setEditing(false); }} />}
     <Dialog open={deleting} onOpenChange={open => { if (!open && !busy) setDeleting(false); }}>
-      <DialogContent onCloseAutoFocus={event => { event.preventDefault(); menuTrigger.current?.focus(); }}>
+      <DialogContent className="z-140" overlayClassName="z-130" onCloseAutoFocus={event => { event.preventDefault(); menuTrigger.current?.focus(); }}>
         <DialogTitle>Xóa bài tìm kèo?</DialogTitle>
-        <DialogDescription className="mt-3 leading-6">{startedActive ? 'Chỉ xóa được khi kèo đã kết thúc. Kèo đang diễn ra không thể xóa. Booking được giữ nguyên.' : 'Xóa bài đang hoạt động sẽ hủy kèo và đóng các lời mời đang chờ. Thành viên bị ảnh hưởng sẽ được thông báo. Booking được giữ nguyên; bạn tự quản lý booking riêng.'}</DialogDescription>
+        <DialogDescription className="mt-3 leading-6">{startedActive ? 'Chỉ xóa được khi kèo đã kết thúc. Kèo đang diễn ra không thể xóa. Lịch đặt sân được giữ nguyên.' : 'Xóa bài đang hoạt động sẽ hủy kèo và đóng các lời mời đang chờ. Thành viên bị ảnh hưởng sẽ được thông báo. Lịch đặt sân được giữ nguyên; bạn quản lý lịch sân riêng.'}</DialogDescription>
         {error && <div className="mt-4"><Notice error>{error}</Notice></div>}
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => setDeleting(false)}>Giữ bài kèo</Button>

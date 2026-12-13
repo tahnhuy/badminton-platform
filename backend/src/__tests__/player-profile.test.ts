@@ -199,7 +199,7 @@ describe('Mounted identity-first production API', () => {
   it('uses real session cookies and enforces CSRF for name changes', async () => {
     const { app } = await import('../app');
     const pending = await request(app).post('/api/v1/auth/register').send({
-      email: 'profile-real-session@example.test', password: 'ValidPassword123!', fullName: 'Tên đăng ký', withdrawalPin: '284691', withdrawalPinConfirm: '284691', skillSurvey: surveyBody(),
+      email: 'profile-real-session@example.test', password: 'ValidPassword123!', fullName: 'Tên đăng ký',skillSurvey: surveyBody(),
     });
     expect(pending.status).toBe(202);
     await flushEmailOutbox();

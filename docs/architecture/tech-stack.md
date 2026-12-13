@@ -374,3 +374,7 @@ The user authorized TC2.5 defect/security remediation in this session. This main
 - Backend transitive security fixes in the lockfile include body-parser 2.4.0, proxy-addr 2.0.8, brace-expansion 1.1.22, qs 6.17.1 and ip-address 10.7.7; backend Vitest resolves Vite 8.4.0.
 - esbuild 0.18.20 in Drizzle's legacy loader and uuid 8.3.2 in ExcelJS remain tracked Moderate advisories. No cross-major override, downgrade or forced audit fix was introduced. Their actual call paths, limits and follow-up are recorded in `docs/reports/testing/security-triage.md`; this is not a blanket risk acceptance.
 - Preserve the committed lockfiles and use `npm ci` for CI/deployment. The dated audit/regression evidence lives in ignored `docs/reports/testing/artifacts/security/`; final full CI on a published SHA remains a separate gate.
+
+## Private video runtime — 12/12/2026
+
+Người dùng cho triển khai video theo kế hoạch 25. Backend cần FFmpeg/ffprobe để kiểm tra MP4 H.264/AAC, stream-copy bỏ metadata và tạo poster JPEG, không chuyển mã. Gọi binary bằng execFile/argument array, có timeout và giới hạn xử lý; không thêm npm package. `FFMPEG_PATH`/`FFPROBE_PATH` tùy chọn, mặc định tìm `ffmpeg`/`ffprobe` trên PATH. Hướng dẫn cài/chạy và proxy: [video-runtime.md](../guides/video-runtime.md).

@@ -1,0 +1,47 @@
+#!/bin/bash
+# ==============================================================================
+# SmashPro Privileged Backup & Auto-Retention Script (CICD-09)
+# Target path on VPS: /usr/local/sbin/smashpro-backup (owner: root:root, 0750)
+# Invoked without arguments via /etc/sudoers.d/smashpro-cd
+# ==============================================================================
+set -euo pipefail
+umask 077
+[ "$#" = 0 ] || { echo 'This command accepts no arguments' >&2; exit 1; }
+
+KEEP_BACKUPS=5
+backup_root="/srv/smashpro-backups"
+backup_dir="${backup_root}/$(date +%Y%m%d-%H%M%S)-$$"
+
+[ ! -L "$backup_root" ] || { echo 'Backup root must not be a symlink' >&2; exit 1; }
+mkdir -p "$backup_root"
+[ ! -L "$backup_root" ] && [ "$(readlink -f "$backup_root")" = "$backup_root" ] || { echo 'Backup root must be a real directory' >&2; exit 1; }
+mkdir "$backup_dir"
+cd /srv/smashpro-infra
+/usr/bin/docker compose exec -T postgres pg_dump -U smashpro -d smashpro -Fc > "$backup_dir/database.dump"
+test -s "$backup_dir/database.dump"
+
+tar -czf "$backup_dir/uploads.tar.gz" -C /srv/smashpro/shared uploads
+tar -czf "$backup_dir/private-uploads.tar.gz" -C /srv/smashpro-data private-uploads
+cp /srv/smashpro/shared/backend.env "$backup_dir/backend.env"
+cp /srv/smashpro-infra/.env "$backup_dir/database.env"
+for file in database.dump uploads.tar.gz private-uploads.tar.gz backend.env database.env; do
+  test -s "$backup_dir/$file"
+done
+touch "$backup_dir/COMPLETE"
+
+printf 'Backup saved: %s\n' "$backup_dir"
+
+# Auto-prune older backup snapshots beyond KEEP_BACKUPS to protect 20 GB VPS SSD
+count=0
+while IFS= read -r -d '' name; do
+  [[ "$name" =~ ^[0-9]{8}-[0-9]{6}-[0-9]+$ ]] || continue
+  dir="$backup_root/$name"
+  [ -d "$dir" ] && [ ! -L "$dir" ] && [ "$(readlink -f "$dir")" = "$dir" ] || continue
+  # Old snapshots lack COMPLETE: keep them until inspected by an operator.
+  [ -f "$dir/COMPLETE" ] || continue
+  count=$((count + 1))
+  if [ "$dir" != "$backup_dir" ] && [ "$count" -gt "$KEEP_BACKUPS" ]; then
+    printf 'Pruning old backup snapshot: %s\n' "$dir"
+    rm -rf -- "$dir"
+  fi
+done < <(find "$backup_root" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\0' | sort -z -nr | cut -z -d ' ' -f 2-)

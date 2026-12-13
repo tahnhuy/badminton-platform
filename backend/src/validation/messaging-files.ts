@@ -38,6 +38,7 @@ const XLSX_MAIN_CONTENT_TYPE =
 export function sanitizeFileName(rawName: string | undefined, fallbackExt: string): string {
   const base = path.basename(rawName || `attachment.${fallbackExt}`);
   const cleaned = base
+    // oxlint-disable-next-line no-control-regex -- intentionally strips ASCII control bytes from uploaded filenames
     .replace(/[\x00-\x1f\x7f"\\/:*?<>|]/g, '_')
     .trim();
   if (!cleaned) {

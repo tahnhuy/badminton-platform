@@ -409,3 +409,7 @@ Decision Status: Approved
 Approval needed from: None — human approval recorded 2026-10-31
 Approved decision/reference: §21.1
 ```
+
+## VIDEO attachments — 12/12/2026
+
+Send multipart thêm `videos`, không trộn với images/file; policy chung từ registry Media Video thuộc social. Mặc định 100 MiB, 2 tệp, 5 phút; Admin chỉnh qua group cấu hình chung. Chuẩn bị video trên đĩa trước transaction, content hash dùng sourceHash để retry ổn định; lưu media kind VIDEO và poster key, DTO thêm posterUrl/durationSeconds. Realtime chỉ phát metadata sau commit; lỗi broadcast sau commit không xóa media đã được ghi. Download VIDEO đi qua private media streaming/Range và resolver kiểm tra membership hiện tại, nhóm active, tin chưa thu hồi và không bị ẩn với người xem. Report evidence giữ video/poster cho Admin. Legacy IMAGE/FILE download và mã lỗi MESSAGING_ATTACHMENT_MIXED được giữ. Frontend dùng cùng renderer và composer ở trang Tin nhắn và chat nổi; drag/drop video, gửi lại giữ clientMessageId.

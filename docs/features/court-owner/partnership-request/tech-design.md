@@ -110,7 +110,7 @@ can show the switched-off state before the visitor fills the form.
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /admin/owner-requests?status=&q=&page=&limit=` | List, newest first; `meta.counts` per status for the tabs |
+| `GET /admin/owner-requests?status=&q=&city=&startDate=&endDate=&page=&limit=` | List, newest first; `meta.counts` per status for the tabs. `city` (added 2026-12-09) is a province code or name; `startDate`/`endDate` are inclusive `Asia/Ho_Chi_Minh` days on the submission time (`endDate >= startDate`, at most 366 days). `meta.counts` follows `q`, `city` and the dates but ignores `status`. |
 | `GET /admin/owner-requests/:id` | Detail, including processor email and linked account |
 | `PATCH /admin/owner-requests/:id/note` `{ adminNote }` | Save note (≤ 2000); open requests only |
 | `POST /admin/owner-requests/:id/contact` | PENDING → CONTACTED |

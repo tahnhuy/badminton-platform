@@ -49,6 +49,10 @@ export const adminUserService = {
     if (params.role) query.set('role', params.role);
     if (params.status) query.set('status', params.status);
     if (params.sort) query.set('sort', params.sort);
+    if (params.startDate) query.set('startDate', params.startDate);
+    if (params.endDate) query.set('endDate', params.endDate);
+    if (params.sortBy) query.set('sortBy', params.sortBy);
+    if (params.sortDirection) query.set('sortDirection', params.sortDirection);
 
     const url = `${BASE_URL}?${query.toString()}`;
     const res = await fetch(url, {

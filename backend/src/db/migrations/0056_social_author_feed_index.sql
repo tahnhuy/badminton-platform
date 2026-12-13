@@ -1,0 +1,1 @@
+CREATE INDEX "posts_author_published_idx" ON "posts" USING btree ("author_id","published_at" DESC NULLS LAST,"id" DESC NULLS LAST) WHERE "posts"."published_at" IS NOT NULL AND "posts"."deleted_at" IS NULL AND "posts"."hidden_at" IS NULL;

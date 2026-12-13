@@ -2,6 +2,7 @@ import { matchmakingRepository } from '../../repositories/matchmaking/Matchmakin
 import { recruitmentLifecycleService } from './RecruitmentLifecycleService';
 import { matchBookingCancellationService } from './MatchBookingCancellationService';
 import { logger } from '../../shared/logging/logger';
+import { recruitmentFeeService } from './RecruitmentFeeService';
 
 export const MATCHMAKING_BATCH_SIZE = 200;
 
@@ -73,6 +74,7 @@ export class MatchmakingExpiryService {
     const matchesStarted = (await matchmakingRepository.advanceConfirmedToInProgress(batchSize)).length + due.started;
     const matchesCompleted = (await matchmakingRepository.advanceInProgressToCompleted(batchSize)).length
       + (await matchmakingRepository.completeRecruitmentMatches(batchSize)).length;
+    await recruitmentFeeService.processPending(batchSize);
     return {
       requestsExpired,
       invitationsExpired,

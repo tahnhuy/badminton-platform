@@ -23,6 +23,10 @@ export const DOMAIN_DESCRIPTIONS: Record<ConfigDomain, string> = {
 };
 
 const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
+  MEDIA_VIDEO_UPLOAD_ENABLED: { label: 'Cho phép gửi video', description: 'Bật/tắt gửi video ở bài viết, tin nhắn và đăng kèo; video đã gửi vẫn xem được.', booleanLabels: { true: 'Cho phép gửi video', false: 'Tạm tắt gửi video' } },
+  MEDIA_VIDEO_MAX_MB: { label: 'Dung lượng mỗi video', description: 'Giới hạn mỗi video, tính theo MiB (1 MB trên giao diện = 1.048.576 byte).', unit: 'MB' },
+  MEDIA_VIDEO_MAX_COUNT: { label: 'Số video mỗi lần gửi', description: 'Áp dụng cho mỗi bài viết, kèo hoặc tin nhắn.', unit: 'video' },
+  MEDIA_VIDEO_MAX_MINUTES: { label: 'Thời lượng mỗi video', description: 'Thời lượng tối đa của từng video.', unit: 'phút' },
   FACILITY_IMAGE_UPLOAD_ENABLED: {
     label: 'Cho phép thêm và thay đổi ảnh cơ sở',
     description: 'Khi tắt, cơ sở mới có thể tạo không ảnh. Ảnh hiện tại vẫn xem được và hồ sơ đã gửi vẫn duyệt được.',
@@ -372,6 +376,16 @@ const CONFIG_UI_META: Record<string, ConfigUiMeta> = {
     label: 'Số kèo mở tối đa mỗi người',
     description: 'Mỗi người chỉ được mở tối đa số kèo này cùng lúc.',
     unit: 'kèo',
+  },
+  SOCIAL_COMMENT_PREVIEW_LIMIT: {
+    label: 'Số bình luận tối đa hiển thị dưới bài viết',
+    description: 'Chỉ tính bình luận gốc trên bảng tin, không bao gồm các phản hồi. Mặc định 3.',
+    unit: 'bình luận',
+  },
+  SOCIAL_COMMENT_REPLIES_EXPANDED: {
+    label: 'Các phản hồi bình luận',
+    description: 'Trạng thái mặc định của các phản hồi trong danh sách tất cả bình luận.',
+    booleanLabels: { true: 'Hiện phản hồi', false: 'Ẩn phản hồi' },
   },
   SOCIAL_FEED_ENABLED: {
     label: 'Bật bảng tin cộng đồng',

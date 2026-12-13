@@ -1,4 +1,9 @@
 import { CalendarCheck, MessageCircle, Star, Swords, Trophy, UsersRound, type LucideIcon } from 'lucide-react';
+import type { Dispatch, SetStateAction } from 'react';
+import type { PostCard } from '@/features/social/types';
+
+export interface PlayerPostNavigation { pathname: string; type: PostCard['type'] | null }
+export interface PlayerOutletContext { setPostNavigation: Dispatch<SetStateAction<PlayerPostNavigation | null>> }
 
 export interface PlayerNavTab {
   key: string;
@@ -10,9 +15,14 @@ export interface PlayerNavTab {
 }
 
 export function isPlayerTabActive(pathname: string, tab: PlayerNavTab) {
-  if (tab.key === 'social' && pathname.startsWith('/posts/')) return true;
   if (tab.key === 'courts' && pathname.startsWith('/facilities/')) return true;
   return pathname === tab.path || pathname.startsWith(`${tab.path}/`);
+}
+
+/** The canonical post route belongs to the loaded post's area, independent of its entry link. */
+export function resolvePlayerActiveTab(pathname: string, postType?: PostCard['type'] | null) {
+  if (pathname.startsWith('/posts/')) return postType ? postType === 'MATCH_FINDING' ? 'matchmaking' : 'social' : undefined;
+  return PLAYER_NAV_TABS.find(tab => isPlayerTabActive(pathname, tab))?.key;
 }
 
 /** Primary player areas, shared by desktop, mobile and footer navigation. */

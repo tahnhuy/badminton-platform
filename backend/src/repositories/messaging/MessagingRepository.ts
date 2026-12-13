@@ -39,10 +39,12 @@ export type MessageReactionType = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'AN
 export interface MessageAttachmentDto {
   id: number;
   mediaId: number;
-  kind: 'IMAGE' | 'FILE';
+  kind: 'IMAGE' | 'FILE' | 'VIDEO';
   mimeType: string;
   byteSize: number;
   originalName: string | null;
+  durationSeconds?: number | null;
+  posterUrl?: string;
   position: number;
   url: string;
 }
@@ -60,6 +62,7 @@ export interface ParentMessageSnippetDto {
   senderName: string;
   body: string | null;
   hasAttachments: boolean;
+  attachmentKind?: 'VIDEO';
   isRecalled: boolean;
 }
 
@@ -523,6 +526,7 @@ export const messagingRepository = {
         mimeType: mediaFiles.mimeType,
         byteSize: mediaFiles.byteSize,
         originalName: mediaFiles.originalName,
+        durationSeconds: mediaFiles.durationSeconds,
       })
       .from(messageAttachments)
       .innerJoin(mediaFiles, eq(mediaFiles.id, messageAttachments.mediaId))
@@ -535,10 +539,11 @@ export const messagingRepository = {
       list.push({
         id: a.id,
         mediaId: a.mediaId,
-        kind: a.kind as 'IMAGE' | 'FILE',
+        kind: a.kind as 'IMAGE' | 'FILE' | 'VIDEO',
         mimeType: a.mimeType,
         byteSize: a.byteSize,
         originalName: a.originalName ?? null,
+        ...(a.kind === 'VIDEO' ? { posterUrl: `/api/v1/media/${a.mediaId}/poster`, durationSeconds: a.durationSeconds } : {}),
         position: a.position,
         url: `/api/v1/media/${a.mediaId}`,
       });
@@ -657,6 +662,7 @@ function parentMessageSnippet(
         senderName: pSender.fullName,
         body: pRecalled ? null : pRow.body ? pRow.body.slice(0, 140) : null,
         hasAttachments: pRecalled ? false : pAttachments.length > 0,
+        ...(!pRecalled && pAttachments.some(a => a.kind === 'VIDEO') ? { attachmentKind: 'VIDEO' as const } : {}),
         isRecalled: pRecalled,
       };
     }

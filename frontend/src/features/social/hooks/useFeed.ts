@@ -4,7 +4,7 @@ import type { FeedFilters, PageMeta, PostCard } from '../types';
 import { socialError } from '../utils';
 import { useVisibilityRefresh } from '../../../shared/hooks/useVisibilityRefresh';
 
-export function useFeed(filters: FeedFilters) {
+export function useFeed(filters: FeedFilters, enabled = true) {
   const [posts, setPosts] = useState<PostCard[]>([]);
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -15,9 +15,15 @@ export function useFeed(filters: FeedFilters) {
   const pending = useRef(false);
   const abort = useRef<AbortController | null>(null);
   const key = JSON.stringify(filters);
-  const refresh = useCallback(() => setRevision(value => value + 1), []);
+  const refresh = useCallback(() => { if (enabled) setRevision(value => value + 1); }, [enabled]);
   useVisibilityRefresh(refresh);
   useEffect(() => {
+    if (!enabled) {
+      abort.current?.abort();
+      cursor.current = null;
+      pending.current = false;
+      return;
+    }
     const current = ++generation.current;
     abort.current?.abort(); const controller = new AbortController(); abort.current = controller;
     pending.current = true; cursor.current = null;
@@ -28,10 +34,10 @@ export function useFeed(filters: FeedFilters) {
     }).catch(reason => { if (current === generation.current && !controller.signal.aborted) setError(socialError(reason)); })
       .finally(() => { if (current === generation.current) { pending.current = false; setLoading(false); } });
     return () => { controller.abort(); generation.current = current + 1; };
-  }, [key, revision]);
+  }, [key, revision, enabled]);
   const more = useCallback(async () => {
     const previous = cursor.current;
-    if (pending.current || !previous || previous.page >= previous.totalPages) return;
+    if (!enabled || pending.current || !previous || previous.page >= previous.totalPages) return;
     const current = generation.current; pending.current = true; setLoading(true); setError('');
     const controller = new AbortController(); abort.current = controller;
     try {
@@ -41,6 +47,18 @@ export function useFeed(filters: FeedFilters) {
       cursor.current = result.meta; setMeta(result.meta);
     } catch (reason) { if (current === generation.current && !controller.signal.aborted) setError(socialError(reason)); }
     finally { if (current === generation.current) { pending.current = false; setLoading(false); } }
-  }, [key]);
-  return { posts, meta, loading, error, refresh, more, replace: (post: PostCard) => setPosts(rows => rows.map(row => row.id === post.id ? post : row)), remove: (id: number) => setPosts(rows => rows.filter(row => row.id !== id)) };
+  }, [key, enabled]);
+  return {
+    posts,
+    meta,
+    loading,
+    error,
+    refresh,
+    more,
+    replace: (post: PostCard) => setPosts(rows => rows.map(row => row.id === post.id ? post : row)),
+    remove: (id: number) => {
+      setPosts(rows => rows.filter(row => row.id !== id));
+      setMeta(prev => (prev ? { ...prev, total: Math.max(0, prev.total - 1) } : prev));
+    },
+  };
 }

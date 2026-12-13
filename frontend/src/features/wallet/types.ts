@@ -35,6 +35,7 @@ export interface WalletBankAccount {
 export type PayoutStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID' | 'FAILED';
 
 export interface WalletPayoutRequest {
+  bankAccount?: WalletBankAccount | null;
   id: number;
   userId: number;
   requestType: 'WITHDRAWAL' | 'OWNER_PAYOUT';
@@ -62,7 +63,8 @@ export type WalletEntryType =
   | 'ADMIN_ADJUSTMENT'
   | 'OWNER_EARNING'
   | 'OWNER_EARNING_REVERSAL'
-  | 'TOURNAMENT_EARNING';
+  | 'TOURNAMENT_EARNING'
+  | 'MATCHMAKING_EARNING';
 
 export interface WalletLedgerEntry {
   id: number;

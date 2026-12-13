@@ -1,4 +1,4 @@
-import { DataTable, type DataTableProps } from '@/components/common/data-table';
+import { AdminDataTable as DataTable, type DataTableProps } from '@/features/admin/components/AdminDataTable';
 import { cn } from '@/shared/utils/cn';
 
 /** Keep financial amounts, dates and controls legible; long tables scroll in both directions. */

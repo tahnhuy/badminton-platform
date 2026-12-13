@@ -29,7 +29,7 @@ export function MatchmakingRequestDetailPage() {
     {(!valid || resource.error) && <Notice error>Không thể xem kèo này.{valid && <Button type="button" variant="outline" className="h-11" onClick={resource.reload}>Thử tải lại</Button>}</Notice>}
     {detail && !resource.error && <div className="flex flex-col gap-4">
       {post.error && <Notice warning>Nội dung bài viết không khả dụng. Bạn vẫn có thể thực hiện các thao tác quản lý được phép tại đây.</Notice>}
-      <RecruitmentActions key={detail.id} requestId={detail.id} published={post.data ? !!post.data.data.publishedAt : undefined} skills={skills.data?.data ?? []} onChanged={() => { resource.reload(); post.reload(); }} />
+      <RecruitmentActions key={detail.id} requestId={detail.id} title={post.data?.data.title} published={post.data ? !!post.data.data.publishedAt : undefined} skills={skills.data?.data ?? []} onChanged={() => { resource.reload(); post.reload(); }} />
     </div>}
   </PageContainer>;
 }

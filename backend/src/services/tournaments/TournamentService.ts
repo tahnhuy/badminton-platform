@@ -1,3 +1,4 @@
+import type { TableSortQuery } from '../../shared/table-sort';
 import { db } from '../../db';
 import { and, eq, sql } from 'drizzle-orm';
 import { AppError, NotFoundError } from '../../errors/AppError';
@@ -406,9 +407,9 @@ export class TournamentService {
   }
 
   /** GET /admin/tournaments — every status incl. DRAFT (Tech Design §3.5, TRN-12). */
-  async adminList(query: { id?: number; status?: TournamentStatus; matchType?: string; q?: string; page: number; limit: number }) {
+  async adminList(query: TableSortQuery & { id?: number; status?: TournamentStatus; matchType?: string; q?: string; page: number; limit: number }) {
     const { rows, total } = await tournamentRepository.list({
-      includeDrafts: true, ids: query.id ? sql`${tournaments.id} = ${query.id}` : undefined, statuses: query.status ? [query.status] : undefined, matchType: query.matchType, q: query.q, page: query.page, limit: query.limit,
+      sortBy: query.sortBy, sortDirection: query.sortDirection, includeDrafts: true, ids: query.id ? sql`${tournaments.id} = ${query.id}` : undefined, statuses: query.status ? [query.status] : undefined, matchType: query.matchType, q: query.q, page: query.page, limit: query.limit,
     });
     return this.page(rows, total, query.page, query.limit);
   }

@@ -10,6 +10,7 @@ import {
   contentEmpty, contentTooLong, forbidden, interactionNotAllowed, postNotFound, rateLimited, trimOrNull,
 } from './social-common';
 import { REACTION_TYPES, ReactionType } from '../../validation/social';
+import type { NotificationEvent } from '../../contracts/NotificationService';
 import type { TransactionContext } from '../../contracts/TransactionContext';
 
 // SOC-06 (reactions, comments, comment notification) and SOC-07 (Admin hide) —
@@ -22,10 +23,13 @@ export interface CommentDto {
   author: { id: number; displayName: string | null; avatarUrl: string | null };
   createdAt: Date;
   canDelete: boolean;
+  replyToId: number | null;
+  replyTo: { authorName: string | null; body: string } | null;
+  reactions: { counts: Record<string, number>; total: number; viewerReaction: string | null };
 }
 
-function commentHash(postId: number, body: string): string {
-  return canonicalHash({ v: 1, postId, body });
+function commentHash(postId: number, body: string, replyToId?: number): string {
+  return canonicalHash({ v: 1, postId, body, ...(replyToId ? { replyToId } : {}) });
 }
 
 export class SocialInteractionService {
@@ -100,13 +104,24 @@ export class SocialInteractionService {
   // ------------------------------------------------------------ comments
 
   private async toDtos(rows: readonly CommentRow[], postAuthorId: number, viewer: SocialViewer): Promise<CommentDto[]> {
-    const authors = await socialRepository.findAuthors([...new Set(rows.map(row => row.authorId))]);
+    const reactions = await socialRepository.commentReactionRows(rows.map(row => row.id));
+    // One batched lookup for all parents instead of one query per reply.
+    const parents = await socialRepository.findCommentsByIds([...new Set(rows.flatMap(row => row.replyToId ? [row.replyToId] : []))]);
+    const authors = await socialRepository.findAuthors([...new Set([...rows, ...parents].map(row => row.authorId))]);
     return rows.map(row => {
+      const parent = parents.find(p => p.id === row.replyToId);
+      const activeParent = parent && !parent.deletedAt && !parent.hiddenAt ? parent : null;
+      const votes = reactions.filter(r => r.commentId === row.id);
+      const counts: Record<string, number> = {};
+      for (const vote of votes) counts[vote.type] = (counts[vote.type] ?? 0) + 1;
       const author = authors.find((a: any) => a.id === row.authorId);
       return {
         id: row.id,
         postId: row.postId,
         body: row.body,
+        replyToId: row.replyToId,
+        replyTo: activeParent ? { body: activeParent.body, authorName: authors.find((a: { id: number; displayName: string | null }) => a.id === activeParent.authorId)?.displayName ?? null } : null,
+        reactions: { counts, total: votes.length, viewerReaction: votes.find(r => r.userId === viewer.id)?.type ?? null },
         author: { id: row.authorId, displayName: author?.displayName ?? null, avatarUrl: author?.avatarUrl ?? null },
         createdAt: row.createdAt,
         canDelete: viewer.id === row.authorId || viewer.id === postAuthorId,
@@ -127,16 +142,17 @@ export class SocialInteractionService {
     };
   }
 
-  async createComment(viewer: SocialViewer, postId: number, rawBody: string, clientRequestId: string) {
+  async createComment(viewer: SocialViewer, postId: number, rawBody: string, clientRequestId: string, replyToId?: number) {
     await assertSocialEnabled();
     const body = trimOrNull(rawBody);
     if (!body) throw contentEmpty();
     if (charLength(body) > COMMENT_BODY_MAX) throw contentTooLong(COMMENT_BODY_MAX);
-    const creationHash = commentHash(postId, body);
+    const creationHash = commentHash(postId, body, replyToId);
     const config = await socialConfig.get();
     // posts.author_id never changes, so this snapshot names the notification recipient whose
     // USERS row the notifications.user_id FK will KEY SHARE-lock.
     const target = await socialRepository.findPost(postId);
+    const parentSnapshot = replyToId ? await socialRepository.findComment(replyToId) : null;
 
     const outcome = await db.transaction(async tx => {
       // users(10: actor FOR UPDATE, post author KEY SHARE, ascending) → posts(100) →
@@ -144,6 +160,7 @@ export class SocialInteractionService {
       await socialRepository.lockUsers([
         { id: viewer.id, mode: 'update' },
         ...(target && target.authorId !== viewer.id ? [{ id: target.authorId, mode: 'key share' as const }] : []),
+        ...(parentSnapshot ? [{ id: parentSnapshot.authorId, mode: 'key share' as const }] : []),
       ], tx);
       const existing = await socialRepository.findCommentByClientRequest(viewer.id, clientRequestId, tx);
       if (existing) {
@@ -159,28 +176,80 @@ export class SocialInteractionService {
       const post = await this.requireVisiblePost(postId, viewer, tx);
       this.assertInteractive(post);
       if (!target || target.authorId !== post.authorId) throw new Error('posts.author_id changed under a comment');
+      const parent = replyToId ? await socialRepository.lockComment(replyToId, tx) : null;
+      if (replyToId && (!parent || parent.postId !== postId || parent.deletedAt || parent.hiddenAt)) throw commentNotFound();
+      if (parent && parent.authorId !== parentSnapshot?.authorId) throw commentNotFound();
       const quota = await socialRepository.commentQuota(viewer.id, tx);
       if (quota.used >= config.commentsPerMinute) {
         logger.warn('Social quota rejected', { userId: viewer.id, quotaKey: 'SOCIAL_COMMENTS_PER_MINUTE' });
         throw rateLimited(quota.secondsToReset, `Bạn chỉ có thể bình luận tối đa ${config.commentsPerMinute} lần mỗi phút`);
       }
-      const comment = await socialRepository.insertComment({ postId, authorId: viewer.id, body, clientRequestId, creationHash }, tx);
-      if (post.authorId !== viewer.id) {
-        // §15: SOCIAL_POST_COMMENTED to the post author, same transaction (NTF-02).
-        const [commenter] = await socialRepository.findAuthors([viewer.id], tx);
-        await notificationService.notify(tx, [{
+      const comment = await socialRepository.insertComment({ replyToId, postId, authorId: viewer.id, body, clientRequestId, creationHash }, tx);
+      const [commenter] = await socialRepository.findAuthors([viewer.id], tx);
+      const name = commenter?.displayName ?? 'Một người chơi';
+      const events: NotificationEvent[] = [];
+      if (parent && parent.authorId !== viewer.id) {
+        events.push({
+          recipientId: parent.authorId,
+          type: 'SOCIAL_COMMENT_REPLIED',
+          title: 'Trả lời bình luận mới',
+          content: `${name} đã trả lời bình luận của bạn`,
+          resource: { type: 'COMMENT', id: comment.id },
+          dedupKey: `comment-reply:${comment.id}:${parent.authorId}`,
+        });
+      }
+      // When the parent author also owns the post, the reply notification is sufficient.
+      if (post.authorId !== viewer.id && post.authorId !== parent?.authorId) {
+        events.push({
           recipientId: post.authorId,
           type: 'SOCIAL_POST_COMMENTED',
           title: 'Bình luận mới',
-          content: `${commenter?.displayName ?? 'Một người chơi'} đã bình luận về bài viết của bạn`,
+          content: `${name} đã bình luận về bài viết của bạn`,
           resource: { type: 'POST', id: postId },
           dedupKey: `post-comment:${comment.id}:${post.authorId}`,
-        }]);
+        });
       }
+      if (events.length) await notificationService.notify(tx, events);
       return { replay: false, comment, postAuthorId: post.authorId };
     });
     const [dto] = await this.toDtos([outcome.comment], outcome.postAuthorId, viewer);
     return { replay: outcome.replay, comment: dto };
+  }
+
+  async setCommentReaction(viewer: SocialViewer, commentId: number, type: string | null) {
+    if (type !== null && !(REACTION_TYPES as readonly string[]).includes(type)) {
+      throw new AppError('SOCIAL_REACTION_INVALID', 400, 'Loại cảm xúc không hợp lệ');
+    }
+    await assertSocialEnabled();
+    const snapshot = await socialRepository.findComment(commentId);
+    if (!snapshot) throw commentNotFound();
+    await db.transaction(async tx => {
+      await socialRepository.lockUsers([
+        { id: viewer.id, mode: 'key share' },
+        { id: snapshot.authorId, mode: 'key share' },
+      ], tx);
+      const post = await this.requireVisiblePost(snapshot.postId, viewer, tx);
+      this.assertInteractive(post);
+      const comment = await socialRepository.lockComment(commentId, tx);
+      if (!comment || comment.deletedAt || comment.hiddenAt) throw commentNotFound();
+      await socialRepository.setCommentReaction(commentId, viewer.id, type, tx);
+      if (type !== null && comment.authorId !== viewer.id) {
+        const [reactor] = await socialRepository.findAuthors([viewer.id], tx);
+        await notificationService.notify(tx, [{
+          recipientId: comment.authorId,
+          type: 'SOCIAL_COMMENT_REACTED',
+          title: 'Cảm xúc mới về bình luận',
+          content: `${reactor?.displayName ?? 'Một người chơi'} đã bày tỏ cảm xúc về bình luận của bạn`,
+          resource: { type: 'COMMENT', id: commentId },
+          // One notification per comment/reactor, including remove-and-add cycles.
+          dedupKey: `comment-reaction:${commentId}:${viewer.id}`,
+        }]);
+      }
+    });
+    const reactions = await socialRepository.commentReactionRows([commentId]);
+    const counts: Record<string, number> = {};
+    for (const reaction of reactions) counts[reaction.type] = (counts[reaction.type] ?? 0) + 1;
+    return { counts, total: reactions.length, viewerReaction: reactions.find(r => r.userId === viewer.id)?.type ?? null };
   }
 
   async deleteComment(viewer: SocialViewer, commentId: number) {

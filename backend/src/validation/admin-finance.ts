@@ -1,3 +1,4 @@
+import { tableSortQueryShape } from '../shared/table-sort';
 import { z } from 'zod';
 import { FINANCE_RANGES } from '../services/finance/finance-range';
 import { isIsoDate } from '../shared/validation/iso-date';
@@ -11,6 +12,7 @@ export const financeRangeQuerySchema = z.object({
 });
 
 export const financeListQuerySchema = z.object({
+  ...tableSortQueryShape,
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });

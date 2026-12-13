@@ -80,7 +80,7 @@ test('phone message menu retains reply and reaction without an action row', asyn
 
 test('attachment menu selects real File objects without submitting and preserves preview after close', async ({ page }) => {
   const { writes } = await setup(page);
-  await page.getByRole('button', { name: 'Thêm ảnh hoặc tệp' }).click();
+  await page.getByRole('button', { name: 'Thêm ảnh, video hoặc tệp' }).click();
   const attachments = page.getByRole('dialog', { name: 'Đính kèm', exact: true });
   await attachments.locator('input[type=file][accept*=pdf]').setInputFiles({ name: 'lich-danh.txt', mimeType: 'text/plain', buffer: Buffer.from('18:00') });
   await page.keyboard.press('Escape');
@@ -125,4 +125,38 @@ test('composer follows the visible keyboard viewport without changing draft or s
   await expect(text).toHaveValue('Giữ bản nháp'); expect(writes.filter(w => w.path.endsWith('/messages'))).toEqual([]);
   await page.evaluate(() => { delete (window.visualViewport as any).height; window.visualViewport!.dispatchEvent(new Event('resize')); });
   await expect(text).toHaveValue('Giữ bản nháp');
+});
+
+test('header and composer stay visible across viewport resizing and document scroll attempts', async ({ page }) => {
+  await setup(page, { group: true });
+  const input = page.getByRole('textbox', { name: 'Nội dung tin nhắn' });
+  await input.fill('Bản nháp khi đổi kích thước');
+  for (const size of [{ width: 390, height: 844 }, { width: 700, height: 500 }, { width: 1280, height: 420 }, { width: 390, height: 480 }, { width: 1280, height: 900 }]) {
+    await page.setViewportSize(size);
+    await input.focus();
+    await page.evaluate(() => window.scrollTo(0, 1000));
+    await expect.poll(async () => {
+      const top = await page.locator('[data-app-header]').boundingBox();
+      const room = await page.getByRole('button', { name: 'Tùy chọn & Thành viên', exact: true }).boundingBox();
+      const bottom = await input.boundingBox();
+      return !!top && !!room && !!bottom && top.y >= 0 && room.y >= top.y + top.height && bottom.y + bottom.height <= size.height;
+    }).toBe(true);
+    await expect(input).toHaveValue('Bản nháp khi đổi kích thước');
+    if (size.height === 480 || size.height === 900) await page.screenshot({ path: `/tmp/chat-responsive-${size.width}.png` });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+  }
+});
+
+test('responsive zoom clears stale viewport height and keeps the composer after shrinking', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 900 });
+  await setup(page, { group: true });
+  const input = page.getByRole('textbox', { name: 'Nội dung tin nhắn' });
+  await input.fill('Giữ ô nhập khi thu nhỏ');
+  await page.evaluate(() => Object.defineProperty(window.visualViewport!, 'scale', { configurable: true, value: 0.75 }));
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.evaluate(() => window.visualViewport!.dispatchEvent(new Event('resize')));
+  await expect.poll(async () => { const box = await input.boundingBox(); return box!.y + box!.height; }).toBeLessThanOrEqual(480);
+  await expect(input).toHaveValue('Giữ ô nhập khi thu nhỏ');
+  await expect(input).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: '/tmp/chat-responsive-zoom-390.png' });
 });

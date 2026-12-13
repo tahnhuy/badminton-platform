@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { DataTable, type ColumnDef } from '@/components/common/data-table';
+import { AdminDataTable as DataTable, type ColumnDef } from '@/features/admin/components/AdminDataTable';
 import type { DashboardActivity, DashboardActivityType } from '../types/dashboard';
 
 interface RecentActivityTableProps {
@@ -64,7 +64,7 @@ export const RecentActivityTable: React.FC<RecentActivityTableProps> = ({ items,
       },
     },
     {
-      key: 'occurredAt',
+      key: 'occurredAt', sortValue: item => new Date(item.occurredAt),
       header: 'Thời gian',
       width: 190,
       render: item => <span className="text-sm text-muted-foreground">{formatOccurredAt(item.occurredAt)}</span>,

@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [develop, main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -18,10 +18,158 @@ env:
   NODE_VERSION: '22'
 
 jobs:
-  backend:
-    name: backend
+  # ============================================================================
+  # STAGE 1: Security & Dependency Gate (Gitleaks Secret Scan + SCA Audit)
+  # ============================================================================
+  security:
+    name: security
     runs-on: ubuntu-latest
-    timeout-minutes: 90 # coverage + real DB + scratch demo seed; local baseline exceeds 60m
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout full history for secret scan
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret scan (Gitleaks)
+        run: |
+          set -euo pipefail
+          GITLEAKS_VERSION="8.24.2"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks git --no-banner --redact --verbose .
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Dependency vulnerability gate (SCA)
+        run: node scripts/check-security-audit.mjs --report-dir docs/reports/testing/artifacts/security-ci
+
+      - name: Upload security audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-audit-report
+          path: docs/reports/testing/artifacts/security-ci
+          retention-days: 90
+          if-no-files-found: warn
+
+  # ============================================================================
+  # STAGE 2: Lint, Static Analysis & Immutable Release Build ("Build Once")
+  # ============================================================================
+  lint-and-build:
+    name: lint-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      app_version: ${{ steps.version.outputs.app_version }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve semantic version / revision label
+        id: version
+        run: |
+          set -euo pipefail
+          DESC="$(git describe --tags --always 2>/dev/null || git rev-parse --short=7 HEAD)"
+          SHORT_SHA="$(git rev-parse --short=7 HEAD)"
+          if [[ "$DESC" == "$SHORT_SHA" ]]; then
+            APP_VERSION="sha-${SHORT_SHA}"
+          else
+            APP_VERSION="${DESC}"
+          fi
+          echo "app_version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Resolved APP_VERSION=${APP_VERSION}"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Verify server operational scripts syntax
+        run: |
+          for script in scripts/server/*.sh scripts/server/smashpro-backup; do bash -n "$script"; done
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Backend lint & static analysis (oxlint + strict tsc)
+        working-directory: backend
+        run: npm run lint
+
+      - name: Verify database migrations
+        working-directory: backend
+        run: npm run verify:migrations
+
+      - name: Build backend TypeScript
+        working-directory: backend
+        run: npm run build
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Frontend lint (oxlint + DS01 design-system guard)
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build frontend SPA bundle
+        working-directory: frontend
+        env:
+          VITE_SUPPORT_CONTACT: ${{ vars.VITE_SUPPORT_CONTACT }}
+        run: npm run build
+
+      - name: Package immutable release bundle with SHA-256 signature
+        run: |
+          set -euo pipefail
+          mkdir -p bundle/backend/dist/db/migrations bundle/frontend
+          cp -a backend/dist/. bundle/backend/dist/
+          cp backend/package.json backend/package-lock.json bundle/backend/
+          cp backend/src/db/migrations/*.sql bundle/backend/dist/db/migrations/
+          cp -a frontend/dist bundle/frontend/dist
+          printf '%s (%s)\n' "${{ steps.version.outputs.app_version }}" "${GITHUB_SHA}" > bundle/REVISION
+          tar -czf release.tgz -C bundle backend frontend REVISION
+          sha256sum release.tgz > release.tgz.sha256
+          cat release.tgz.sha256
+
+      - name: Upload immutable release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: |
+            release.tgz
+            release.tgz.sha256
+          retention-days: 7
+          if-no-files-found: error
+
+  # ============================================================================
+  # STAGE 3: Parallel Sharded Integration & Unit Tests (4 Isolated Postgres DBs)
+  # ============================================================================
+  backend-test:
+    name: backend-test (${{ matrix.shard }}/4)
+    needs: [lint-and-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
     services:
       postgres:
@@ -56,23 +204,89 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      - name: Install dependencies
+      - name: Install backend dependencies
         working-directory: backend
         run: npm ci
 
-      - name: Verify migrations
-        working-directory: backend
-        run: npm run verify:migrations
+      - name: Install video runtime (FFmpeg)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
-      - name: Type-check / build
+      - name: Run Vitest shard ${{ matrix.shard }}/4
         working-directory: backend
-        run: npm run build
+        run: |
+          mkdir -p ../docs/reports/testing/artifacts/blobs ../docs/reports/testing/artifacts/shard-cov
+          npx vitest run \
+            --shard=${{ matrix.shard }}/4 \
+            --coverage \
+            --coverage.reporter=json \
+            --coverage.reportsDirectory=../docs/reports/testing/artifacts/shard-cov/shard-${{ matrix.shard }} \
+            --coverage.thresholds.lines=0 \
+            --reporter=default \
+            --reporter=blob \
+            --outputFile.blob=../docs/reports/testing/artifacts/blobs/blob-${{ matrix.shard }}.json
 
-      - name: Run unit/integration tests
+      - name: Upload shard ${{ matrix.shard }} test & coverage blobs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-shard-${{ matrix.shard }}
+          path: |
+            docs/reports/testing/artifacts/blobs/blob-${{ matrix.shard }}.json
+            docs/reports/testing/artifacts/shard-cov/shard-${{ matrix.shard }}/coverage-final.json
+            docs/reports/testing/artifacts/messaging-latency.json
+            docs/reports/testing/artifacts/performance.json
+          retention-days: 3
+          if-no-files-found: warn
+
+  # ============================================================================
+  # STAGE 4: Map-Reduce Test Report & Core Coverage Gate (>= 70% Lines)
+  # ============================================================================
+  coverage-gate:
+    name: coverage-gate
+    needs: [backend-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
         working-directory: backend
-        run: npm run test:coverage -- --reporter=default --reporter=json --outputFile.json=../docs/reports/testing/artifacts/backend.json
+        run: npm ci
 
-      - name: Upload backend coverage
+      - name: Download all 4 shard artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: backend-shard-*
+          path: docs/reports/testing/artifacts
+          merge-multiple: true
+
+      - name: Merge Vitest shard test results into backend.json
+        working-directory: backend
+        run: |
+          npx vitest run \
+            --mergeReports=../docs/reports/testing/artifacts/blobs \
+            --reporter=default \
+            --reporter=json \
+            --outputFile.json=../docs/reports/testing/artifacts/backend.json
+
+      - name: Merge 4 coverage maps & enforce >= 70% core line coverage
+        working-directory: backend
+        run: |
+          npm run coverage:merge -- \
+            --inputs ../docs/reports/testing/artifacts/shard-cov \
+            --out ../docs/reports/testing/artifacts/coverage \
+            --min-lines 70
+
+      - name: Upload unified backend test & coverage report
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -85,37 +299,69 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
 
-  frontend:
-    name: frontend
+  # ============================================================================
+  # STAGE 5: Multi-stage Container Packaging & GHCR Registry Publish
+  # ============================================================================
+  docker-package:
+    name: docker-package
+    needs: [security, lint-and-build, coverage-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Compute lowercase GHCR image name & tags
+        id: meta
+        env:
+          APP_VERSION: ${{ needs.lint-and-build.outputs.app_version }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          SHORT_SHA="$(echo "${GITHUB_SHA}" | cut -c1-7)"
+          SAFE_VER="$(echo "${APP_VERSION}" | tr -c 'a-zA-Z0-9_.-' '-')"
+          echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF}" == "refs/heads/main" && "${GITHUB_EVENT_NAME}" != "pull_request" ]]; then
+            echo "push=true" >> "$GITHUB_OUTPUT"
+            echo "tags=${IMAGE}:latest,${IMAGE}:sha-${SHORT_SHA},${IMAGE}:${SAFE_VER}" >> "$GITHUB_OUTPUT"
+          else
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            echo "tags=${IMAGE}:pr-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to GitHub Container Registry (main only)
+        if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@v3
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Install dependencies
-        working-directory: frontend
-        run: npm ci
+      - name: Build & publish production Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            APP_VERSION=${{ needs.lint-and-build.outputs.app_version }}
+            VITE_SUPPORT_CONTACT=${{ vars.VITE_SUPPORT_CONTACT }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-      - name: Lint (oxlint + design-system guard)
-        working-directory: frontend
-        run: npm run lint
-
-      - name: Type-check / build
-        working-directory: frontend
-        run: npm run build
-
+  # ============================================================================
+  # STAGE 6: Automated Production Deployment to Cloud Server iNET
+  # ============================================================================
   deploy:
     name: Deploy to iNET
-    needs: [backend, frontend]
+    needs: [security, lint-and-build, coverage-gate, docker-package]
     environment:
       name: production
       url: https://smashpro.cloud
@@ -123,42 +369,22 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
+
     steps:
-      - name: Checkout tested commit
-        uses: actions/checkout@v4
+      - name: Download verified release artifact
+        uses: actions/download-artifact@v4
         with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
+          name: release-bundle
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            backend/package-lock.json
-            frontend/package-lock.json
-
-      - name: Build release
-        env:
-          VITE_SUPPORT_CONTACT: ${{ vars.VITE_SUPPORT_CONTACT }}
+      - name: Verify SHA-256 artifact integrity
         run: |
           set -euo pipefail
-          npm ci --prefix backend
-          npm ci --prefix frontend
-          npm run build --prefix backend
-          npm run build --prefix frontend
-          mkdir -p bundle/backend/dist/db/migrations bundle/frontend
-          cp -a backend/dist/. bundle/backend/dist/
-          cp backend/package.json backend/package-lock.json bundle/backend/
-          cp backend/src/db/migrations/*.sql bundle/backend/dist/db/migrations/
-          cp -a frontend/dist bundle/frontend/dist
-          tar -czf release.tgz -C bundle backend frontend
+          sha256sum -c release.tgz.sha256
 
-      - name: Upload and deploy
+      - name: Upload and deploy via SSH
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
@@ -184,3 +410,53 @@ jobs:
             -o BatchMode=yes -o StrictHostKeyChecking=yes \
             -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
             "$DEPLOY_USER@$DEPLOY_HOST" "/srv/smashpro/deploy.sh $GITHUB_SHA"
+
+  # ============================================================================
+  # STAGE 7: Post-Pipeline & Deployment Alerting (Discord Webhook — CICD-08)
+  # ============================================================================
+  notify:
+    name: notify-discord
+    needs: [security, lint-and-build, coverage-gate, docker-package, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout alert script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Send Discord status / incident alert
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALERT_WORKFLOW: 'CI/CD Pipeline'
+          ALERT_EVENT: ${{ github.event_name }}
+          ALERT_REF: ${{ github.ref_name }}
+          ALERT_SHA: ${{ github.sha }}
+          ALERT_ACTOR: ${{ github.actor }}
+          ALERT_VERSION: ${{ needs.lint-and-build.outputs.app_version }}
+          ALERT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ALERT_DEPLOYED: ${{ needs.deploy.result == 'success' }}
+          ALERT_DETAILS: >-
+            security=${{ needs.security.result }} |
+            build=${{ needs.lint-and-build.result }} |
+            coverage=${{ needs.coverage-gate.result }} |
+            docker=${{ needs.docker-package.result }} |
+            deploy=${{ needs.deploy.result }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.security.result }}" == "failure" || "${{ needs.lint-and-build.result }}" == "failure" || "${{ needs.coverage-gate.result }}" == "failure" || "${{ needs.docker-package.result }}" == "failure" || "${{ needs.deploy.result }}" == "failure" ]]; then
+            export ALERT_STATUS="failure"
+          elif [[ "${{ needs.security.result }}" == "cancelled" || "${{ needs.lint-and-build.result }}" == "cancelled" || "${{ needs.coverage-gate.result }}" == "cancelled" || "${{ needs.docker-package.result }}" == "cancelled" || "${{ needs.deploy.result }}" == "cancelled" ]]; then
+            export ALERT_STATUS="cancelled"
+          else
+            export ALERT_STATUS="success"
+          fi
+          node scripts/send-discord-alert.mjs

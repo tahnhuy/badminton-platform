@@ -6,6 +6,7 @@ function notifyReviewChanged() {
 }
 export type FacilityReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type FacilityReviewTarget = 'FACILITY' | 'COURT';
+export type FacilityReviewKind = 'ONBOARDING' | 'ADDRESS_CHANGE' | 'IMAGE_CHANGE' | 'COURT_DELETION';
 export interface FacilityReview { id: number; kind: string; status: string; rejectionReason: string | null; submittedAt: string; reviewedAt: string | null; submittedValues: Record<string, unknown> }
 export interface FacilityReviewQueueItem extends FacilityReview {
   facilityId: number;
@@ -18,20 +19,25 @@ export interface FacilityReviewQueuePage {
   meta: { page: number; limit: number; total: number; totalPages: number };
 }
 export interface FacilityReviewQueueQuery {
+  sortBy?: string; sortDirection?: 'asc' | 'desc';
   sort?: 'newest' | 'oldest';
   page: number;
   limit: number;
   search?: string;
   status?: FacilityReviewStatus;
   target?: FacilityReviewTarget;
+  kind?: FacilityReviewKind;
   range: TimeRangeValue;
 }
 export function facilityReviewQueuePath(query: FacilityReviewQueueQuery): string {
   const params = new URLSearchParams({ page: String(query.page), limit: String(query.limit), range: query.range.preset });
   if (query.sort) params.set('sort', query.sort);
+  if (query.sortBy) params.set('sortBy', query.sortBy);
+  if (query.sortDirection) params.set('sortDirection', query.sortDirection);
   if (query.search) params.set('search', query.search);
   if (query.status) params.set('status', query.status);
   if (query.target) params.set('target', query.target);
+  if (query.kind) params.set('kind', query.kind);
   if (query.range.preset === 'custom') {
     if (query.range.startDate) params.set('startDate', query.range.startDate);
     if (query.range.endDate) params.set('endDate', query.range.endDate);

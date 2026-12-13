@@ -48,6 +48,10 @@ New types (producer → recipients; dedup key pattern):
 | `MM_COURT_UPDATED` | Matchmaking | Members | `mm-court:<requestId>:<bookingId>:<recipientId>` |
 | `SOCIAL_POST_COMMENTED` | Social | Post author (not self) | `post-comment:<commentId>:<recipientId>` |
 | `SOCIAL_POST_REACTED` | Social | Post author (not self) | `post-reaction:<postId>:<reactorId>` |
+| `SOCIAL_COMMENT_REPLIED` | Social | Immediate parent comment author (not self) | `comment-reply:<replyId>:<parentAuthorId>` |
+| `SOCIAL_COMMENT_REACTED` | Social | Comment author (not self) | `comment-reaction:<commentId>:<reactorId>` |
+
+Comment interaction extension (requested 2026-12-10): reply events reference the new reply via resource `COMMENT`; reaction events reference the reacted comment. Both persist in the interaction transaction. Reply replays are idempotent; reaction changes/removal/re-addition retain the same dedup key. When the parent author also owns the post, suppress their generic `SOCIAL_POST_COMMENTED` event in favor of the reply event. A different post owner still receives the generic event. Producers prelock actor/recipient USERS rows in ascending ID order before post/comment locks. COMMENT links recheck comment and parent-post visibility before resolving; unavailable content produces no usable link. The comment view expands the ancestor path on navigation.
 
 No notification for messages. `SOCIAL_POST_REACTED` was added on 2026-11-23: one
 notification per post per reactor, created in the reaction transaction; changing
@@ -71,12 +75,13 @@ notification content is still returned. Unknown resource types never produce a l
 | `POST` | `/posts/:postId` | Social `canView` (`postVisibility`); PLAYER only |
 | `COMMENT` | `/posts/:postId#comment-:commentId` | comment not deleted/hidden + Social `canView` of its post |
 | `MATCHMAKING_REQUEST` | `/matchmaking/requests/:requestId` | Matchmaking `getRequestDetail` (owner/member/public tier) |
+| `MATCHMAKING_FEE` | `/matchmaking/requests/:requestId/fees` | Matchmaking `RecruitmentFeeService.read`: chủ hoặc phần tiền của chính người được nhận/đã trả, kể cả đã bị loại còn lịch sử hoàn; không lấy quyền xem bài công khai thay quyền xem tiền |
 | `MATCH` | `/matchmaking/matches/:matchId` | Matchmaking `getMatchDetail` (participant only) |
 | `CONVERSATION` | `/messages/:conversationId` | Messaging `getConversationAccess` (ACTIVE member); no producer yet |
 | `BOOKING` | `/bookings/:bookingId` | Booking `getBookingDetail` (booking owner only); producer belongs to BK-10 |
 | `PROFILE` | `/profile` | Owning active `PLAYER` only; resource id must equal the viewer id (rating extension 2026-11-23) |
 | `ADMIN_REPORT` | `/admin/reports?reportId=:reportId` | `ADMIN` only + report exists |
-| `ADMIN_FACILITY` | `/admin/courts?status=PENDING_APPROVAL` | `ADMIN` only + facility exists and is not deleted |
+| `ADMIN_FACILITY` | `/admin/approvals?status=PENDING` (was `/admin/courts?status=PENDING_APPROVAL`; changed 2026-12-09 when the review states left the facility list filter) | `ADMIN` only + facility exists and is not deleted |
 | `ADMIN_PAYOUT` | `/admin/wallet/payouts?payoutId=:id` | `ADMIN` only + payout exists |
 | `ADMIN_REFUND` | `/admin/wallet/refunds?paymentId=:id` | `ADMIN` only + refund intent exists |
 | `ADMIN_PAYMENT` | `/admin/wallet/reconciliation` | `ADMIN` only |
@@ -154,3 +159,11 @@ payout/earning/review paths lock the Owner before wallet/resource work).
 
 Owner payout notifications never include `adminNote`; free-text reasons are
 truncated and stripped of email/phone patterns before persistence.
+
+### Bổ sung phí buổi chơi — 11/12/2026
+
+Các thông báo `MM_FEE_*`, gồm thông báo khoản phải trả thêm khi quyết toán, trỏ `MATCHMAKING_FEE`, dùng khóa chống lặp theo giao dịch/lượt quyết toán và người nhận. Thất bại thu ví báo riêng chủ và người trả, không loại người hoặc tự thu lại khi nạp tiền. Thông báo quyết toán thiếu tiền dẫn tới bảng phí để người chơi chủ động trả; hoàn/nhận giữ cùng quyền đọc tại thời điểm mở. Nội dung không chứa dữ liệu ví của người khác.
+
+### Chốt danh sách không tự thu — 12/12/2026
+
+Theo Matchmaking PRD §16.19: MM_POST_CLOSED v2 vẫn trỏ MATCHMAKING_REQUEST và chống trùng theo mã buổi/lượt chốt/người nhận. Người đã được nhận được báo đã chốt và mở Chi phí buổi chơi để chủ động thanh toán nếu có phí; người đang chờ được báo yêu cầu đã đóng/chưa được nhận, không bị nhắc trả tiền. Không thêm loại thông báo hoặc tự suy ra đã thanh toán. MM_FEE_* chỉ báo kết quả giao dịch thực sự/thay đổi bảng chi phí; chốt không tạo thông báo thu thành công hoặc trừ ví.

@@ -178,7 +178,8 @@ export class ReportSubmissionService {
     if (!visible.has(post.id)) throw targetNotFound();
     if (post.authorId === viewer.id) throw selfReport();
     const images = await socialRepository.findActiveImages([post.id], tx);
-    return { post, images };
+    const videos = await socialRepository.findActiveVideos([post.id], tx);
+    return { post, images: [...images, ...videos] };
   }
 
   private async commentReportSnapshot(input: CreateReportInput, tx: TransactionContext, viewer: SocialViewer) {

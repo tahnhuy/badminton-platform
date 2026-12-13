@@ -33,11 +33,14 @@ export interface SkillLevel {
 export interface RequestMember {
   playerId: number;
   displayName: string | null;
+  avatarUrl?: string | null;
   skill: SkillInfo | null;
   isOwner: boolean;
 }
 
-export interface MatchmakingRequestSummary {
+export interface MatchmakingRequestSummary extends Partial<import('./recruitment-v2').ModernRecruitmentContext> {
+  canViewFees?: boolean;
+  viewerMembership?: { id: number; kind: 'APPLY' | 'INVITE'; status: InvitationStatus };
   hostName?: string | null;
   startAt?: string | null;
   durationMinutes?: number | null;
@@ -70,6 +73,7 @@ export interface MatchmakingRequestDetail extends MatchmakingRequestSummary {
 export interface Candidate {
   playerId: number;
   displayName: string | null;
+  avatarUrl?: string | null;
   skill: SkillInfo | null;
   skillMismatch: boolean;
 }
@@ -89,6 +93,7 @@ export interface Invitation {
     skill: SkillInfo | null;
   };
   request: {
+    flowVersion?: 2;
     hostName?: string | null;
     startAt?: string | null;
     durationMinutes?: number | null;
@@ -172,6 +177,8 @@ export interface MatchCostSharing {
 }
 
 export interface MatchDetail extends MatchSummary {
+  flowVersion?: 2;
+  requestId?: number;
   scheduledEndAt: string | null;
   cancellationReason: string | null;
   price: number | null;
@@ -183,46 +190,6 @@ export interface MatchDetail extends MatchSummary {
   isOwner: boolean;
   bookingWindow: MatchBookingWindow | null;
   costSharing: MatchCostSharing | null;
-}
-
-export interface MatchSplitMember {
-  playerId: number;
-  displayName: string;
-  isHost: boolean;
-  amount: number;
-  sufficient: boolean;
-  shortfall: number;
-}
-
-export interface MatchSplitBlockedMember {
-  playerId: number;
-  displayName: string;
-  isHost: boolean;
-  amount: number;
-  shortfall: number;
-}
-
-export interface MatchBookingPreview {
-  court: { id: number; name: string };
-  facility: { id: number; name: string };
-  bookingWindow: MatchBookingWindow;
-  totalAmount: number;
-  memberCount: number;
-  shareAmount: number;
-  members: MatchSplitMember[];
-  blockedMembers: MatchSplitBlockedMember[];
-  canBook: boolean;
-}
-
-export interface MatchSplitBookingResult {
-  matchId: number;
-  bookingId: number;
-  status: string;
-  courtId: number;
-  scheduledAt: string;
-  totalAmount: number;
-  shareAmount: number | null;
-  shares: { playerId: number; amount: number; isHost: boolean }[];
 }
 
 export interface MatchBookingCandidate {

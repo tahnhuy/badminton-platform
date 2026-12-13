@@ -5,6 +5,7 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "npx tsx watch src/index.ts",
+    "lint": "oxlint --deny-warnings src && tsc --noEmit",
     "build": "tsc",
     "start": "node dist/index.js",
     "db:generate": "drizzle-kit generate",
@@ -16,8 +17,10 @@
     "start:e2e": "npx tsx src/__tests__/e2e-server.ts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "coverage:merge": "node scripts/merge-coverage.mjs",
     "test:unit": "vitest run --config vitest.unit.config.ts",
-    "locations:audit": "tsx src/scripts/audit-locations.ts"
+    "locations:audit": "tsx src/scripts/audit-locations.ts",
+    "matchmaking:cleanup": "tsx src/scripts/matchmaking-cleanup.ts"
   },
   "keywords": [],
   "author": "",
@@ -35,7 +38,7 @@
     "pg": "^8.23.0",
     "resend": "^4.8.0",
     "sharp": "0.35.5",
-    "ws": "8.22.1",
+    "ws": "8.23.2",
     "yauzl": "3.4.0",
     "zod": "^4.6.7"
   },
@@ -51,6 +54,7 @@
     "@types/yauzl": "^3.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.10",
+    "oxlint": "^1.97.0",
     "supertest": "^7.3.0",
     "ts-node-dev": "^2.0.0",
     "typescript": "^7.0.2",

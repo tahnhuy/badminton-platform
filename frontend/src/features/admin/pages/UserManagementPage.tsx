@@ -1,3 +1,5 @@
+import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
+import { useAdminTableSort } from '@/features/admin/hooks/use-admin-table-sort';
 import { AdminMain } from '../components/AdminMain';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -19,6 +21,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import type { User, UserRole, UserStatus, UserSortOption, CreateUserPayload, UserStats } from '../types/user';
 import { adminUserService } from '../services/adminUserService';
 import { exportUsersToExcel } from '../utils/excelExport';
+import { resolveTimeRangeDates, type TimeRangeValue } from '@/shared/time-range';
 
 export const UserManagementPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -33,11 +36,17 @@ export const UserManagementPage: React.FC = () => {
 
   // Filters & Pagination state
   const [page, setPage] = useState(1);
+  const tableSort = useAdminTableSort(setPage);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<UserRole | ''>('');
   const [status, setStatus] = useState<UserStatus | ''>('');
   const [sort, setSort] = useState<UserSortOption | ''>('newest');
+  // Optional joined-date filter: null = every user.
+  const [joinedRange, setJoinedRange] = useState<TimeRangeValue | null>(null);
+  const joinedDates = joinedRange ? resolveTimeRangeDates(joinedRange) : null;
+  const joinedStart = joinedDates?.startDate;
+  const joinedEnd = joinedDates?.endDate;
 
   // Debounced search value used for API calls (avoids a request per keystroke)
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -49,7 +58,7 @@ export const UserManagementPage: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   // Desktop Sidebar collapse state & Mobile Drawer state
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useAdminSidebar();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   // Modals state
@@ -96,13 +105,15 @@ export const UserManagementPage: React.FC = () => {
     const requestId = ++requestIdRef.current;
     try {
       setIsLoading(true);
-      const res = await adminUserService.fetchUsers({
+      const res = await adminUserService.fetchUsers({ ...tableSort.query,
         page,
         limit,
         search: debouncedSearch || undefined,
         role: role || undefined,
         status: status || undefined,
         sort: sort || undefined,
+        startDate: joinedStart,
+        endDate: joinedEnd,
       });
 
       if (requestId !== requestIdRef.current) return;
@@ -125,7 +136,7 @@ export const UserManagementPage: React.FC = () => {
         setIsLoading(false);
       }
     }
-  }, [page, limit, debouncedSearch, role, status, sort]);
+  }, [page, limit, debouncedSearch, role, status, sort, joinedStart, joinedEnd, tableSort.query]);
 
   useEffect(() => {
     loadUsers();
@@ -150,7 +161,7 @@ export const UserManagementPage: React.FC = () => {
     setSearch('');
     setRole('');
     setStatus('');
-    setSort('newest');
+    setJoinedRange(null);
     setPage(1);
   };
 
@@ -162,14 +173,16 @@ export const UserManagementPage: React.FC = () => {
       role: role || undefined,
       status: status || undefined,
       sort: sort || undefined,
+      startDate: joinedStart,
+      endDate: joinedEnd,
     };
 
-    const first = await adminUserService.fetchUsers({ page: 1, limit: pageSize, ...baseParams });
+    const first = await adminUserService.fetchUsers({ ...tableSort.query, page: 1, limit: pageSize, ...baseParams });
     const all = [...(first.data || [])];
     const totalPages = first.pagination?.totalPages ?? 1;
 
     for (let nextPage = 2; nextPage <= totalPages; nextPage++) {
-      const next = await adminUserService.fetchUsers({ page: nextPage, limit: pageSize, ...baseParams });
+      const next = await adminUserService.fetchUsers({ ...tableSort.query, page: nextPage, limit: pageSize, ...baseParams });
       all.push(...(next.data || []));
     }
 
@@ -180,8 +193,8 @@ export const UserManagementPage: React.FC = () => {
     try {
       addToast('info', 'Đang tạo và tải file Excel danh sách người dùng...');
       const fetched = await fetchAllUsersForExport();
-      const usersToExport = fetched.length > 0 ? fetched : users;
-      exportUsersToExcel(usersToExport, `danh-sach-nguoi-dung-smashpro-${Date.now()}.xls`);
+      const usersToExport = fetched;
+      await exportUsersToExcel(usersToExport, `danh-sach-nguoi-dung-smashpro-${Date.now()}.xlsx`);
       addToast('success', `Đã xuất thành công ${usersToExport.length} tài khoản ra file Excel!`);
     } catch (err: any) {
       addToast('error', `Lỗi khi xuất Excel: ${err.message}`);
@@ -329,15 +342,21 @@ export const UserManagementPage: React.FC = () => {
             }}
             sort={sort}
             onSortChange={(val) => {
+              tableSort.clearSort();
               setSort(val);
               setPage(1);
             }}
             totalCount={totalUsers}
+            joinedRange={joinedRange}
+            onJoinedRangeChange={(val) => {
+              setJoinedRange(val);
+              setPage(1);
+            }}
             onClearFilters={handleClearFilters}
           />
 
           {/* User Management Data Table Card */}
-          <UserTable
+          <UserTable tableSort={tableSort}
             users={users}
             isLoading={isLoading}
             selectedIds={selectedIds}

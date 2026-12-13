@@ -1,3 +1,4 @@
+import { PrivateVideo } from '@/components/common/PrivateVideo';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from '@/components/ui/popover';
 import type { Dispatch, SetStateAction } from 'react';
@@ -28,7 +29,7 @@ export function MessageBubble({ message: msg, previous: prevMsg, meId, conversat
   const canRecallMsg = (isMine || isGroupOwner) && !isRecalled;
   return <div id={`msg-item-${msg.id}`} className={cn('group relative flex min-w-0 flex-col gap-1 rounded-lg', isMine ? 'items-end' : 'items-start', isGroupedWithPrev ? 'mt-1' : 'mt-4', highlighted && 'ring-2 ring-ring')} onMouseLeave={() => setDismissedHoverMsgId(cur => cur === msg.id ? null : cur)}>
     {!isMine && !isGroupedWithPrev && <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">{msg.senderName}{senderIsOwner && <Badge>Chủ nhóm</Badge>}</span>}
-    <div className={cn('relative flex w-full min-w-0 items-center gap-1', isMine && 'flex-row-reverse')}>
+    <div className={cn('relative flex w-full min-w-0 items-center gap-1 min-[641px]:flex-wrap', isMine && 'flex-row-reverse')}>
     {renderMessageContent(isMine, isRecalled, msg, onQuote, recalledByGroupOwner, imageAttachments, onImage, fileAttachments)}
     {!featureDisabled && renderMessageActions(isMine, openMenuMsgId, msg, dismissedHoverMsgId, isRecalled, conversation, setDismissedHoverMsgId, onReact, onReply, setOpenMenuMsgId, canEditMsg, onEdit, canRecallMsg, onRecall, onHide, onReport, mobile)}
     </div>
@@ -55,12 +56,13 @@ function renderMessageContent(
   return <div className={cn('max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-6 [overflow-wrap:anywhere]', isMine ? 'rounded-br-md bg-primary text-primary-foreground' : 'rounded-bl-md bg-muted/70', isRecalled && 'bg-muted text-muted-foreground italic')}>
     {!isRecalled && msg.parentMessage && <div role="button" tabIndex={0} className="mb-2 cursor-pointer rounded-lg border-l-2 border-current bg-card/15 px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onQuote(msg.parentMessage!.id)} onKeyDown={e => { if (e.key === 'Enter') onQuote(msg.parentMessage!.id); }}>
       <span className="block text-xs font-bold">↩ {msg.parentMessage.senderName}</span>
-      <span className="block text-xs">{msg.parentMessage.isRecalled ? 'Tin nhắn đã được thu hồi' : msg.parentMessage.body || (msg.parentMessage.hasAttachments ? '[Đính kèm tệp / ảnh]' : '')}</span>
+      <span className="block text-xs">{msg.parentMessage.isRecalled ? 'Tin nhắn đã được thu hồi' : msg.parentMessage.body || (msg.parentMessage.attachmentKind === 'VIDEO' ? '[Video]' : msg.parentMessage.hasAttachments ? '[Đính kèm tệp / ảnh]' : '')}</span>
     </div>}
     {isRecalled ? <p>{recalledByGroupOwner ? 'Tin nhắn đã bị chủ nhóm thu hồi' : 'Tin nhắn đã được thu hồi'}</p> : <>{msg.body && <div className="whitespace-pre-wrap">{msg.body}</div>}
       {imageAttachments.length > 0 && <div className={cn("mt-2 grid gap-2", imageAttachments.length === 1 ? "grid-cols-1" : "grid-cols-2")}>{imageAttachments.map(att => <button type="button" key={att.id} className="min-w-0 overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Xem ảnh đính kèm" onClick={() => onImage(att.url)}>
         <img src={att.url} alt="Ảnh đính kèm" className="max-h-60 w-full object-cover" />
       </button>)}</div>}
+      {msg.attachments.filter(a => a.kind === 'VIDEO').map(att => <div key={att.id} className="mt-2 min-w-0"><PrivateVideo src={att.url} poster={att.posterUrl} /></div>)}
       {fileAttachments.map(att => <a key={att.id} href={att.url} download={att.originalName || `attachment-${att.mediaId}`} className="mt-2 flex min-h-11 items-center gap-3 rounded-lg border border-current/20 bg-card/10 p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <Paperclip aria-hidden="true" className="size-5 shrink-0" />
         <span className="min-w-0 flex-1">
@@ -113,7 +115,7 @@ function renderMessageActions(
       </PopoverContent>
     </Popover>;
   }
-  return <div className={cn('absolute -top-5 z-10 flex max-w-full items-center gap-1 rounded-full border border-border bg-card p-1 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-[640px]:static max-[640px]:border-transparent max-[640px]:bg-transparent max-[640px]:p-0 max-[640px]:opacity-100 max-[640px]:shadow-none', isMine ? 'right-0' : 'left-0', openMenuMsgId === msg.id && 'opacity-100', dismissedHoverMsgId === msg.id && 'invisible')}>
+  return <div className={cn('flex max-w-full shrink-0 items-center gap-1 rounded-full border border-border bg-card p-1 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100', openMenuMsgId === msg.id && 'opacity-100', dismissedHoverMsgId === msg.id && 'invisible')}>
     {!isRecalled && conversation.canSend && <div className="flex items-center gap-1 max-[640px]:hidden">
       <Popover>
         <PopoverTrigger asChild>

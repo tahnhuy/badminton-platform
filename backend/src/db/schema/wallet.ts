@@ -41,7 +41,7 @@ export const walletLedgerEntries = pgTable('wallet_ledger_entries', {
 }, (t) => ({
   chkWalletEntryType: check(
     'chk_wallet_entry_type',
-    sql`${t.entryType} IN ('TOP_UP', 'PAYMENT', 'REFUND', 'WITHDRAWAL', 'PAYOUT', 'ADMIN_ADJUSTMENT', 'OWNER_EARNING', 'OWNER_EARNING_REVERSAL', 'TOURNAMENT_EARNING')`,
+    sql`${t.entryType} IN ('TOP_UP', 'PAYMENT', 'REFUND', 'WITHDRAWAL', 'PAYOUT', 'ADMIN_ADJUSTMENT', 'OWNER_EARNING', 'OWNER_EARNING_REVERSAL', 'TOURNAMENT_EARNING', 'MATCHMAKING_EARNING')`,
   ),
   chkWalletEntryAmount: check('chk_wallet_entry_amount', sql`${t.amount} <> 0`),
   chkWalletEntryBalance: check('chk_wallet_entry_balance', sql`${t.balanceAfter} >= 0`),
@@ -113,10 +113,11 @@ export const walletBankAccounts = pgTable('wallet_bank_accounts', {
   accountNumber: varchar('account_number', { length: 50 }).notNull(),
   accountName: varchar('account_name', { length: 120 }).notNull(),
   isDefault: boolean('is_default').notNull().default(false),
+  deletedAt: timestamp('deleted_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (t) => ({
   unqWalletBankAccount: uniqueIndex('uq_wallet_bank_accounts_user_account')
-    .on(t.userId, t.bankCode, t.accountNumber),
+    .on(t.userId, t.bankCode, t.accountNumber).where(sql`${t.deletedAt} IS NULL`),
 }));
 
 export const walletPayoutRequests = pgTable('wallet_payout_requests', {

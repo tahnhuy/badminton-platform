@@ -10,7 +10,7 @@ export function DiscoverySkillField({ id, value, skills, onChange }: {
   onChange: (value: string) => void;
 }) {
   const options = [
-    { value: '', label: 'Tất cả trình độ' },
+    { value: '', label: 'Tất cả' },
     ...[...skills].sort((a, b) => a.rank - b.rank).map(skill => ({ value: String(skill.id), label: skill.name })),
   ];
 
@@ -20,7 +20,7 @@ export function DiscoverySkillField({ id, value, skills, onChange }: {
       id={id}
       value={value}
       options={options}
-      placeholder="Tất cả trình độ"
+      placeholder="Tất cả"
       variant="ghost"
       leadingIcon={ChartNoAxesColumnIncreasing}
       className="font-semibold"

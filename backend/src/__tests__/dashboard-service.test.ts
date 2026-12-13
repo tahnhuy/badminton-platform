@@ -208,11 +208,44 @@ describe('DashboardService range resolution', () => {
     expect(bounds.days).toBe(10);
   });
 
-  it('rejects a custom range whose end is not after the start', () => {
-    expect(() => resolveDashboardRange(
+  it('resolves a single-day custom range', () => {
+    const bounds = resolveDashboardRange(
       { range: 'custom', startDate: '2026-11-10', endDate: '2026-11-10' },
       now,
-    )).toThrowError(/endDate must be after startDate/);
+    );
+    expect(bounds.start.toISOString()).toBe('2026-11-09T17:00:00.000Z');
+    expect(bounds.end.toISOString()).toBe('2026-11-10T17:00:00.000Z');
+    expect(bounds.days).toBe(1);
+  });
+  it('rejects a custom range whose end is before the start', () => {
+    expect(() => resolveDashboardRange(
+      { range: 'custom', startDate: '2026-11-10', endDate: '2026-11-09' },
+      now,
+    )).toThrowError(/endDate must be on or after startDate/);
+  });
+  it('rejects a custom range longer than 366 days', () => {
+    expect(() => resolveDashboardRange(
+      { range: 'custom', startDate: '2025-11-01', endDate: '2026-11-10' },
+      now,
+    )).toThrowError(/cannot exceed 366 days/);
+  });
+  it('resolves week to Monday through today (Thursday 2026-11-19)', () => {
+    const bounds = resolveDashboardRange({ range: 'week' }, now);
+    expect(bounds.start.toISOString()).toBe('2026-11-15T17:00:00.000Z');
+    expect(bounds.end.toISOString()).toBe('2026-11-19T17:00:00.000Z');
+    expect(bounds.startDate).toBe('2026-11-16');
+    expect(bounds.endDate).toBe('2026-11-19');
+    expect(bounds.chartStartDate).toBe('2026-11-16');
+    expect(bounds.days).toBe(4);
+  });
+  it('resolves week on a Monday and on a Sunday', () => {
+    const monday = resolveDashboardRange({ range: 'week' }, new Date('2026-11-16T05:00:00.000Z'));
+    expect(monday.days).toBe(1);
+    expect(monday.end.toISOString()).toBe('2026-11-16T17:00:00.000Z');
+    const sunday = resolveDashboardRange({ range: 'week' }, new Date('2026-11-22T05:00:00.000Z'));
+    expect(sunday.startDate).toBe('2026-11-16');
+    expect(sunday.days).toBe(7);
+    expect(sunday.end.toISOString()).toBe('2026-11-22T17:00:00.000Z');
   });
 });
 

@@ -273,7 +273,7 @@ server remains the authority.
 | `/admin` | `ADMIN` | `<Outlet/>` → redirect to `/admin/users` | — | — |
 | `/admin/users` | `ADMIN` | `UserManagementPage` | A02 (A03, A15) | `docs/features/admin/user-management/` |
 | `/admin/courts` | `ADMIN` | `CourtManagementPage` | A04 (A05, A16) | `docs/features/admin/court-management/` |
-| `/admin/partnership-requests` | `ADMIN` + Admin shell | `PartnershipRequestsPage` (`features/admin/partnership/`; status tabs with counts, search, detail panel, approve/reject dialogs; `?id=` opens a request from an Admin notification; sidebar badge = pending count) | — | `docs/features/court-owner/partnership-request/` (OPR-06) |
+| `/admin/partnership-requests` | `ADMIN` + Admin shell | `PartnershipRequestsPage` (`features/admin/partnership/`; status tabs with counts, search, province and submission-date filters, detail panel, approve/reject dialogs; `?id=` opens a request from an Admin notification; sidebar badge = pending count) | — | `docs/features/court-owner/partnership-request/` (OPR-06) |
 | `/admin/courts/:facilityId/reviews` | `ADMIN` | `FacilityReviewPage` (onboarding/address decisions and history) | CM-05 | `docs/features/admin/court-management/` |
 | `/admin/dashboard` | `ADMIN` | `AdminDashboardPage` | A01 | `docs/features/admin/dashboard/` |
 | `/admin/tournaments` | `ADMIN` | `AdminTournamentsPage` (list all, cancel with refunds; TRN-12) | A06 (A07, A14) | `docs/features/tournament/` + `PROJECT-BRIEF.md` §4 |
@@ -340,10 +340,11 @@ The approved transport boundary for auth, booking, and (target) all features.
 
 - `components/ui/dialog.tsx` provides Radix focus trapping/Escape/scroll lock. `shared/hooks/use-return-focus.ts` and `shared/utils/dialog-focus.ts` preserve consumer-specific focus behavior without attaching a second focus trap. The unused legacy Dialog/useModalA11y implementation was removed after the migration.
 - `shared/utils/formatDate.ts` — `vi-VN` `dd/mm/yyyy`, or `—` for null/invalid.
-- `shared/time-range.ts` — `TimeRangePreset` (`day` \| `month` \| `year` \| `custom`),
-  `TimeRangeValue`, preset labels, ISO-date helpers, and `isValidTimeRange`
-  (custom requires `endDate > startDate`). Reuse this contract for any feature
-  that filters by time; do not redefine presets per feature.
+- `shared/time-range.ts` — `TimeRangePreset` (`day` \| `week` \| `month` \| `year` \| `custom`),
+  `TimeRangeValue`, preset labels (Ngày này, Tuần này, Tháng này, Năm này, Tùy chọn), ISO-date helpers,
+  `timeRangeProblem` (custom needs `endDate >= startDate`, no future date, at most 366 days; a single day is valid),
+  `resolveTimeRangeDates` (`week` = Monday through today) and `describeTimeRange`. Reuse this contract for any
+  feature that filters by time; do not redefine presets per feature. Each page owns its range state (revised 2026-12-09).
 - Feature formatting that is genuinely cross-feature should graduate to
   `shared/utils/`; feature-only formatting stays in the feature.
 
@@ -351,14 +352,18 @@ The approved transport boundary for auth, booking, and (target) all features.
 
 - `data-table.tsx` / `DataTable<T>` — typed table with `ColumnDef<T>`, loading skeleton rows, empty
   state, optional selection (select-all + indeterminate), optional row click.
-- `filter-toolbar.tsx` / `FilterToolbar` — search input, `FilterSelectConfig[]`, active-filter chips,
-  clear-all, result count, and a `rightActions` slot.
+- `filter-toolbar.tsx` / `FilterToolbar` — the one filter bar of Admin lists (revised 2026-12-09): search input,
+  `FilterSelectConfig[]` on a fixed grid (labels never change the layout), an `extraFields` slot for
+  feature inputs, a `sort` control (sorting is not a filter: no chip, not counted), an optional `timeRange`
+  (shared `TimeRangeFilter`, with a chip when it differs from the page default), active-filter chips, clear-all
+  and result count. Below the `@3xl` container width only search and a "Bộ lọc (n)" button show; the rest opens in place.
+- `filter-tabs.tsx` / `FilterTabs` — status tabs with per-status counts, used above the filter bar.
 - `shuttlecock-icon.tsx` — the hand-drawn SmashPro shuttlecock mark (lucide has none); every other icon uses lucide.
-- `TimeRangeFilter` — global time-range filter shared by Admin/analytics screens.
-  Presets: `day` (Ngày này), `month` (Tháng này), `year` (Năm này), and `custom`
-  (Khoảng) with `Từ ngày`/`Đến ngày` inputs. Emits a `TimeRangeValue`
-  (`shared/time-range.ts`); `custom` requires both ISO dates and strictly
-  `endDate > startDate` (the Apply action is disabled otherwise).
+- `TimeRangeFilter` — time-range filter shared by Admin screens. Presets: `day` (Ngày này), `week` (Tuần này),
+  `month` (Tháng này), `year` (Năm này) and `custom` (Tùy chọn). `custom` opens a popover with `Từ ngày`/`Đến ngày`
+  inputs, so it never changes the height of the bar; moving one date past the other drags the other along, and the
+  Apply action is disabled until `timeRangeProblem` is empty. `value` may be `null` for an optional filter. Emits a
+  `TimeRangeValue` (`shared/time-range.ts`).
 
 These components are presentational and feature-agnostic. Feature code supplies
 feature-specific columns, data, and filter props; it must not reimplement table
@@ -837,6 +842,8 @@ Court Owner Figma decision record, 2026-10-23: human owner approved F01–F24 al
 
 Court Owner uses shared `useApiResource` for abortable scoped reads and optional polling. A facility change remounts scoped content and clears prior details; polling within the same scope preserves form input. Facility selection is kept in the `facilityId` query parameter.
 
+Bổ sung 11/12/2026: `useApiResource` có thêm `refreshing` cho lượt `reload` tường minh, tính từ phiên yêu cầu và phiên kết quả hoàn tất. Giữ ý nghĩa `loading`, dữ liệu/lỗi, abort, polling và `reload` hiện tại. Trang Tìm bạn chơi dùng cờ này cho nút Tải lại danh sách; không chuyển consumer khác sang cơ chế tải mới. Chi tiết đợt được người dùng chọn A tại Matchmaking PRD §16.13/Tech Design §25.14.
+
 ### Profile implementation delivery note — 2026-10-19
 
 Player Profile lives under `frontend/src/features/player/profile/`. `/profile` now uses the real identity API; `PlayerProfileLayout` mounts ProfileProvider once for all Player routes, keyed by account id, so the header and page share saved name/avatar/skill. Header uses neutral fallbacks instead of email-derived names or fabricated ranks. Root `/` remains the original home placeholder. Missing Ratings/statistics capabilities are explicit nullable API sections and render unavailable states, not sample/zero data. Validated avatar upload is enabled and updates shared page/header state immediately; name-only PATCH results merge only the name so concurrent avatar updates are preserved. The backend serves read-only `/uploads` assets, and Vite proxies `/uploads` to the backend. The former preview provider was removed. Public profile modal entry points are wired into Matchmaking candidates, partial-group members, invitation counterparts and match rosters via PlayerProfileButton; focus returns on close. Tournament entry points remain pending. Original Figma P44 assets remain local. Shared HTTP client preserves FormData boundaries and existing JSON/cookie/CSRF behavior; live identity/avatar/Matchmaking tests use dedicated configs/ports and `badminton_test`. See `docs/features/player/profile/tasks.md` for full delivery status.
@@ -859,6 +866,8 @@ Status: Draft. Governing documents: Social and Messaging PRD/Tech Design, Matchm
 | Moderation | `features/admin/` | `/admin/reports` | Evidence view; hide actions |
 
 Shared needs: an authorized media component (images inline, files as downloads) in `components/common/`; a polling hook in `shared/hooks/` only if the matchmaking hook is generalized for a polling consumer (no duplicate per feature; Messaging uses WebSocket, not polling). The two Social routes in the table are approved; other route approvals retain their own status.
+
+**Post navigation correction — requested 2026-12-12:** `/posts/:postId` remains the canonical shared URL. Desktop/mobile active navigation follows the loaded post type: `MATCH_FINDING` selects Matchmaking; other recognized post types keep Community. Pending/unavailable posts do not guess an active section. PostDetail publishes its existing response type through the Player outlet context, scoped to the current pathname; the shell computes one active tab for both navigation components. No second post request, URL change, persisted navigation state or change to access/data rules. See Matchmaking Tech Design §25.19.
 
 Messaging is standalone (2026-11-01): Social/Matchmaking screens never create, sync or lock a group conversation as a side effect of recruitment. A "create group" shortcut that calls `POST /api/v1/conversations/group` is optional (`PROJECT-BRIEF.md` §3.4) and is deferred from SOC-08/MM-29 by human approval on 2026-11-01. Players create groups explicitly in Messaging.
 
@@ -1249,3 +1258,12 @@ Nguồn: [`plans/20_thiet-ke-lai-trang-san.md`](../plans/20_thiet-ke-lai-trang-s
 Kiểm thử mock API qua `playwright.timeline.config.ts`: `facility-quick-book-ui.spec.ts` và `owner-schedule-ui.spec.ts`, gồm tỉ lệ thời gian, biên lẻ, zoom, giờ hiện tại, cuộn/polling/tab, drawer booking và thao tác bảo trì ở 390px/1280px.
 
 Footer regression checks: `playwright.footer.config.ts` runs `player-shell-ui.spec.ts` and `owner-shell-ui.spec.ts` with mocked APIs. Checks cover preserved Player destinations/chat-bubble clearance, Owner role content, facility switching and the empty workspace, mobile disclosures, bottom-navigation clearance and responsive screenshots.
+
+
+## Tìm kèo mới — bản đồ giao diện dự kiến 10/12/2026
+
+**Bản nháp giai đoạn 3, chưa đổi bộ định tuyến hoặc thành phần đang chạy.** Người dùng đã chấp thuận bản mẫu tiếng Việt trong `docs/design/smashpro-matchmaking-v1`; nghiệp vụ tại [PRD §16](../features/matchmaking/matchmaking/prd.md#16-thiết-kế-lại-tìm-kèo--đặc-tả-nghiệp-vụ-giai-đoạn-1), hợp đồng và tương thích tại [thiết kế §25.8](../features/matchmaking/matchmaking/tech-design.md#258-giao-diện-thật-và-đường-dẫn-cũ).
+
+Đề xuất giữ `/matchmaking` làm khám phá, `/matchmaking/activity` làm Kèo của tôi với bốn nhóm, `/matchmaking/requests/:requestId` làm chi tiết theo quyền; thêm đường con `/matchmaking/requests/:requestId/fees` cho chi phí. Đường bài/trận/lời mời cũ tra đúng buổi và quyền, không áp quy tắc chuyển hướng cho Cộng đồng hoặc giải đấu. Tham số lọc/nhóm/phân trang trên đường dẫn; không ghép hai danh sách phân trang thành một ở trình duyệt. Hash trong bản mẫu không phải đường dẫn sản phẩm.
+
+Toàn bộ nhãn/hướng dẫn/lỗi và chọn ngày giờ dùng tiếng Việt; ngày/tháng/năm và giờ 24 giờ. Tích hợp bằng React/Tailwind/DS01 và các thư viện đã có; không nhập mã mẫu tính tiền vào ứng dụng. Trạng thái/tiền/quyền lấy từ máy chủ, không mở nhận tiền bằng giờ trình duyệt. Không sửa thành phần dùng chung làm thay đổi Cộng đồng. Kiểm tra 390/1280px, bàn phím/giảm chuyển động và các trạng thái lỗi với dữ liệu kiểm thử. Khi triển khai thêm các tệp dựng lại vào cấu hình kiểm tra giao diện hiện có.

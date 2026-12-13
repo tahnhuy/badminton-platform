@@ -3,6 +3,9 @@ import { Button } from '@/components/ui/button';
 import { DetailRow } from '@/components/common/content-panel';
 import { UserStatusBadge } from './UserStatusBadge';
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ROLE_LABELS } from '@/features/auth/role-labels';
+import { skillLevelsQuery } from '@/features/auth/register/register-queries';
 import type { User, PlayerProfile, CourtOwnerProfile } from '../types/user';
 import { formatDate } from '../../../shared/utils/formatDate';
 import { nameInitial } from '@/shared/utils/name-initial';
@@ -24,6 +27,8 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
   onDeleteUser,
 }) => {
 
+  const skillLevels = useQuery({ ...skillLevelsQuery, enabled: user?.role === 'PLAYER' });
+
   if (!user) return null;
 
   const isPlayer = user.role === 'PLAYER';
@@ -43,9 +48,9 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
       </div>
     </div>
     <div className="my-4">
-      <DetailRow label="VAI TRÒ" value={user.role} />
+      <DetailRow label="VAI TRÒ" value={ROLE_LABELS[user.role]} />
       <DetailRow label="NGÀY THAM GIA" value={formatDate(user.createdAt)} />
-      {isPlayer && <DetailRow label="TRÌNH ĐỘ" value={`Cấp ${playerProfile?.skillLevelId || 1}`} />}
+      {isPlayer && <DetailRow label="TRÌNH ĐỘ" value={skillLevels.data?.find(level => level.id === playerProfile?.skillLevelId)?.name ?? (skillLevels.isPending ? 'Đang tải...' : 'Chưa có thông tin')} />}
       {isOwner && <DetailRow label="SỐ ĐIỆN THOẠI" value={ownerProfile?.phone || 'N/A'} />}
     </div>{isPlayer && <UserRatingsPanels userId={user.id} />}
     <AdminDialogFooter>{user.role !== 'ADMIN' && <Button variant="danger-soft" onClick={() => { onClose(); onDeleteUser(user); }}>Xóa tài khoản</Button>}

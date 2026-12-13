@@ -6,8 +6,8 @@ import { standardClaimQuerySchema, standardClaimDecisionBodySchema } from '../..
 export class AdminStandardController {
   list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { page, limit, status } = req.query as unknown as z.infer<typeof standardClaimQuerySchema>;
-      res.status(200).json(await courtStandardService.listAdmin(status, page, limit));
+      const { page, limit, ...filter } = req.query as unknown as z.infer<typeof standardClaimQuerySchema>;
+      res.status(200).json(await courtStandardService.listAdmin(filter, page, limit));
     } catch (error) { next(error); }
   };
 

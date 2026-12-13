@@ -14,8 +14,6 @@ export interface RegisterPayload {
   password: string;
   fullName: string;
   phone?: string | null;
-  withdrawalPin: string;
-  withdrawalPinConfirm: string;
   previousChallengeId?: string;
   skillSurvey: SkillSurveySubmission;
 }
@@ -101,6 +99,7 @@ export interface ChangePasswordPayload {
 }
 
 export interface SkillLevel {
+  id: number;
   code: string;
   name: string;
   rank: number;

@@ -1,3 +1,4 @@
+import { tableOrder, type TableSortQuery } from '../../shared/table-sort';
 import { accentInsensitiveLike } from '../../shared/search';
 import { and, asc, eq, gte, inArray, isNull, lte, sql, SQL } from 'drizzle-orm';
 import { db } from '../../db';
@@ -12,7 +13,7 @@ export type NewTournamentRow = typeof tournaments.$inferInsert;
 
 export interface SkillLevelRef { id: number; code: string; name: string; rank: number }
 
-export interface TournamentListFilter {
+export interface TournamentListFilter extends TableSortQuery {
   statuses?: string[];
   creatorId?: number;
   /** Admin list: DRAFT tournaments too (TRN-12). */
@@ -118,13 +119,13 @@ export const tournamentRepository = {
     const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(tournaments).where(where);
     // Discovery order: open for registration first, then live, upcoming, finished.
     const rows = await db.select().from(tournaments).where(where)
-      .orderBy(
+      .orderBy(...tableOrder(filter, { name: tournaments.name, organizer: sql`(SELECT p.full_name FROM player_profiles p WHERE p.user_id = ${tournaments.creatorId})`, status: tournaments.status, participants: sql`(SELECT count(*) FROM ${tournamentRegistrations} r WHERE r.tournament_id = ${tournaments.id} AND r.status = 'CONFIRMED')`, fee: tournaments.entryFee, start: tournaments.tournamentStart }, [
         sql`CASE ${tournaments.status} WHEN 'OPEN_FOR_REGISTRATION' THEN 0 WHEN 'IN_PROGRESS' THEN 1 WHEN 'READY' THEN 2
           WHEN 'REGISTRATION_CLOSED' THEN 2 WHEN 'DRAFT' THEN 3 WHEN 'COMPLETED' THEN 4 ELSE 5 END`,
         sql`CASE WHEN ${tournaments.status} IN ('COMPLETED', 'CANCELLED') THEN NULL ELSE ${tournaments.tournamentStart} END ASC NULLS LAST`,
         sql`${tournaments.tournamentStart} DESC`,
         sql`${tournaments.id} DESC`,
-      )
+      ]))
       .limit(filter.limit).offset((filter.page - 1) * filter.limit);
     return { rows, total };
   },

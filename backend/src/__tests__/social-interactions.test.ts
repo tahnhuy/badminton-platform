@@ -217,3 +217,89 @@ describe('Match-finding interaction guard', () => {
     expect((await as(admin.id, 'post', `/api/v1/admin/posts/${published.postId}/hide`)).status).toBe(200);
   });
 });
+
+describe('Comment replies and reactions', () => {
+  it('persists reply context, rejects cross-post replies and binds idempotency to the parent', async () => {
+    await setConfig('SOCIAL_FEED_ENABLED', 'true');
+    const author = await player(); const viewer = await player();
+    const postId = (await freePost(author)).body.data.id;
+    const parent = (await comment(author, postId, 'Original')).body.data;
+    const key = randomUUID();
+    const reply = await as(viewer, 'post', `/api/v1/posts/${postId}/comments`).send({ body: 'Reply', clientRequestId: key, replyToId: parent.id });
+    expect(reply.status).toBe(201);
+    expect(reply.body.data).toMatchObject({ replyToId: parent.id, replyTo: { body: 'Original' } });
+    expect((await comment(viewer, postId, 'Reply', key)).status).toBe(409);
+    const otherPost = (await freePost(author)).body.data.id;
+    expect((await as(viewer, 'post', `/api/v1/posts/${otherPost}/comments`).send({ body: 'Wrong post', clientRequestId: randomUUID(), replyToId: parent.id })).status).toBe(404);
+    await as(author, 'delete', `/api/v1/comments/${parent.id}`);
+    const list = await as(viewer, 'get', `/api/v1/posts/${postId}/comments`);
+    expect(list.body.data[0]).toMatchObject({ replyToId: parent.id, replyTo: null });
+  });
+
+  it('upserts and removes reactions, exposes counts and rejects deleted comments and invalid types', async () => {
+    await setConfig('SOCIAL_FEED_ENABLED', 'true');
+    const author = await player(); const viewer = await player();
+    const postId = (await freePost(author)).body.data.id;
+    const id = (await comment(author, postId, 'Hello')).body.data.id;
+    const url = `/api/v1/comments/${id}/reaction`;
+    for (const type of ['LIKE', 'LOVE', 'LOVE']) {
+      const response = await as(viewer, 'put', url).send({ type });
+      expect(response.status).toBe(200);
+      expect(response.body.data).toMatchObject({ total: 1, viewerReaction: type, counts: { [type]: 1 } });
+    }
+    const list = await as(viewer, 'get', `/api/v1/posts/${postId}/comments`);
+    expect(list.body.data[0].reactions).toMatchObject({ total: 1, viewerReaction: 'LOVE' });
+    expect((await as(viewer, 'put', url).send({ type: 'INVALID' })).status).toBe(400);
+    expect((await as(viewer, 'delete', url)).body.data.total).toBe(0);
+    await as(author, 'delete', `/api/v1/comments/${id}`);
+    expect((await as(viewer, 'put', url).send({ type: 'LIKE' })).status).toBe(404);
+  });
+});
+
+describe('Comment interaction notifications', () => {
+  it('notifies the parent author and post author once on reply, including request replay', async () => {
+    await setConfig('SOCIAL_FEED_ENABLED', 'true');
+    const owner = await player(); const parentAuthor = await player(); const actor = await player();
+    const postId = (await freePost(owner)).body.data.id;
+    const parentId = (await comment(parentAuthor, postId, 'Parent')).body.data.id;
+    const key = randomUUID();
+    const payload = { body: 'Reply', replyToId: parentId, clientRequestId: key };
+    const reply = await as(actor, 'post', `/api/v1/posts/${postId}/comments`).send(payload);
+    expect(reply.status).toBe(201);
+    expect((await as(actor, 'post', `/api/v1/posts/${postId}/comments`).send(payload)).status).toBe(200);
+    const notes = await db.select().from(notifications);
+    expect(notes.filter(n => n.type === 'SOCIAL_COMMENT_REPLIED')).toHaveLength(1);
+    expect(notes.find(n => n.type === 'SOCIAL_COMMENT_REPLIED')).toMatchObject({ userId: parentAuthor, resourceType: 'COMMENT', resourceId: reply.body.data.id });
+    expect(notes.filter(n => n.userId === owner)).toHaveLength(2); // parent + reply
+    expect(notes.filter(n => n.userId === actor)).toHaveLength(0);
+  });
+
+  it('sends one reply notification when the parent author owns the post and skips self replies', async () => {
+    await setConfig('SOCIAL_FEED_ENABLED', 'true');
+    const owner = await player(); const actor = await player();
+    const postId = (await freePost(owner)).body.data.id;
+    const parentId = (await comment(owner, postId, 'Parent')).body.data.id;
+    const reply = (user: number) => as(user, 'post', `/api/v1/posts/${postId}/comments`).send({ body: 'Reply', replyToId: parentId, clientRequestId: randomUUID() });
+    expect((await reply(actor)).status).toBe(201);
+    expect((await reply(owner)).status).toBe(201);
+    const notes = await db.select().from(notifications);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ userId: owner, type: 'SOCIAL_COMMENT_REPLIED' });
+  });
+
+  it('deduplicates reaction notifications through concurrent changes and remove/add cycles, skipping self reactions', async () => {
+    await setConfig('SOCIAL_FEED_ENABLED', 'true');
+    const owner = await player(); const actor = await player();
+    const postId = (await freePost(owner)).body.data.id;
+    const commentId = (await comment(owner, postId, 'Parent')).body.data.id;
+    const url = `/api/v1/comments/${commentId}/reaction`;
+    const results = await Promise.all(['LIKE', 'LOVE', 'HAHA'].map(type => as(actor, 'put', url).send({ type })));
+    expect(results.map(r => r.status)).toEqual([200, 200, 200]);
+    expect((await as(actor, 'delete', url)).status).toBe(200);
+    expect((await as(actor, 'put', url).send({ type: 'WOW' })).status).toBe(200);
+    expect((await as(owner, 'put', url).send({ type: 'LIKE' })).status).toBe(200);
+    const notes = await db.select().from(notifications);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ userId: owner, type: 'SOCIAL_COMMENT_REACTED', resourceType: 'COMMENT', resourceId: commentId, dedupKey: `comment-reaction:${commentId}:${actor}` });
+  });
+});

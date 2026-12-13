@@ -1,3 +1,4 @@
+import { VideoGallery } from '@/components/common/PrivateVideo';
 import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, Gauge, MapPin, Users, Wallet } from 'lucide-react';
@@ -11,6 +12,7 @@ import { dateTime, matchTypeLabels, playTime, recruitmentStatusLabels } from '..
 import type { PostCard } from '../../social/types';
 import type { SkillLevel } from '../types/matchmaking';
 import { MatchPostMenu } from './MatchPostMenu';
+import { ModernRecruitmentCard } from './ModernRecruitmentCard';
 
 function Fact({ icon: Icon, children, label }: { icon: LucideIcon; children: ReactNode; label?: string }) {
   return <li className="flex min-w-0 items-start gap-2.5"><Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /><div className="flex min-w-0 flex-col gap-0.5">{label && <span className="text-xs text-muted-foreground">{label}</span>}{children}</div></li>;
@@ -19,6 +21,7 @@ function Fact({ icon: Icon, children, label }: { icon: LucideIcon; children: Rea
 /** Presentation for a match-finding post: recruitment facts and business actions only. */
 export function MatchPostCard({ post, skills, detail = false, onChanged, onDeleted }: { post: PostCard; skills: SkillLevel[]; detail?: boolean; onChanged: (post: PostCard) => void; onDeleted: (id: number) => void }) {
   const recruitment = post.recruitment;
+  if (recruitment?.flowVersion === 2) return <ModernRecruitmentCard post={post} skills={skills} detail={detail} onChanged={onChanged} onDeleted={onDeleted} />;
   const images = [...post.images].sort((a, b) => a.position - b.position);
   return <article className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm wrap-anywhere sm:p-6" aria-label={`Bài tìm kèo của ${post.author.displayName ?? 'người chơi'}`}>
     <AuthorRow person={post.author} subtitle={`${post.author.skillLevel?.name ?? 'Người chơi'} · ${dateTime(post.createdAt)}`}>
@@ -44,6 +47,7 @@ export function MatchPostCard({ post, skills, detail = false, onChanged, onDelet
       {!detail && <Notice><span className="flex items-center gap-2"><Users aria-hidden="true" className="size-4 shrink-0 text-primary" /><strong>{recruitment.filledSlots}/{recruitment.capacity} chỗ · {recruitment.hasOpenSlots ? `Còn ${recruitment.capacity - recruitment.filledSlots} chỗ` : 'Đã ngừng nhận thêm'}</strong></span><small>{recruitment.matchType === 'GROUP' ? `Bao gồm chủ kèo và ${recruitment.companionCount} người đi cùng · Tối thiểu ${recruitment.minPlayers}` : 'Tổng số chỗ bao gồm chủ kèo.'}</small></Notice>}
     </section>}
     {post.body && <div>{detail && <h3 className="mb-2 text-base font-bold">Về buổi chơi</h3>}<p className="whitespace-pre-wrap text-base leading-7">{post.body}</p></div>}
+    <VideoGallery videos={post.videos} />
     {!!images.length && <div className={cn('grid gap-2', images.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>{images.map((image, i) => <div key={`${image.id}-${image.url}`}
       className={cn('min-w-0 overflow-hidden rounded-lg [&>button]:h-full', images.length === 1 ? '[&>button]:max-h-112.5 [&_img]:max-h-112.5 [&_img]:object-contain' : detail ? 'h-40 md:h-65' : 'h-40 md:h-45')}>
       <AuthorizedImage src={image.url} alt={`Ảnh bài kèo ${i + 1}`} expandable />

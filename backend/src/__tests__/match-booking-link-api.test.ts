@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import {
   db, users, facilities, courts, courtPricings, bookings, bookingPricingDetails, payments,

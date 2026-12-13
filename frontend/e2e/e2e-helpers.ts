@@ -76,6 +76,22 @@ export async function seedCourt(): Promise<SeededCourt> {
   return res.json();
 }
 
+/** Kept for callers that work with both old and always-visible filter layouts. */
+export async function openFilterPanel(page: Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: /^Bộ lọc/ });
+  if (await toggle.isVisible() && (await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+}
+
+export async function chooseTimeRangePreset(page: Page, label: string): Promise<void> {
+  await page.getByTestId('time-range-filter').locator('[data-range="custom"]').click();
+  await page.getByRole('dialog', { name: 'Chọn khoảng ngày', exact: true }).getByRole('button', { name: label, exact: true }).click();
+}
+
+export async function resetTimeRange(page: Page): Promise<void> {
+  await page.getByTestId('time-range-filter').locator('[data-range="custom"]').click();
+  await page.getByRole('dialog', { name: 'Chọn khoảng ngày', exact: true }).getByRole('button', { name: /^(Bỏ lọc ngày|Về mặc định)$/ }).click();
+}
+
 /** Pick an option in the shared Radix Select: open the trigger, then click the option by its caller value. */
 export async function chooseSelectOption(control: Locator, value: string): Promise<void> {
   await control.click();
@@ -99,8 +115,6 @@ export async function registerPlayer(
     data: {
       password: 'ValidPassword123!',
       fullName: 'E2E Player',
-      withdrawalPin: '284691',
-      withdrawalPinConfirm: '284691',
       ...payload,
     },
   });
@@ -225,8 +239,6 @@ export async function registerAccount(
       password,
       fullName,
       phone: payload.phone,
-      withdrawalPin: '284691',
-      withdrawalPinConfirm: '284691',
       skillSurvey: payload.survey ?? DEFAULT_SURVEY,
     },
   });

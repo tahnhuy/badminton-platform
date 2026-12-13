@@ -1,3 +1,4 @@
+import { uploadedVideos } from '../../middleware/content-media-upload.middleware';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { AppError } from '../../errors/AppError';
@@ -215,6 +216,7 @@ export class MessagingController {
         clientMessageId: parsedPayload.clientMessageId,
         images,
         files,
+        videos: uploadedVideos(req),
       });
 
       res.status(created ? 201 : 200).json({ data: message });

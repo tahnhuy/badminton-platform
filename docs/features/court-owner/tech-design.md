@@ -639,7 +639,7 @@ Replaces the F08-A exclusion of structured court parameters (PRD §8.3).
 - Real changes write `COURT_PROFILE_CHANGES` (`PROFILE` and/or `CONDITION`) and increment `profile_version` in one transaction; no-op saves write nothing.
 - `GET /api/v1/owner/courts/:id/profile-changes?page=&limit=` returns paginated history (newest first). Only the owning Owner (and Admin through its own endpoint) can read it.
 - `GET /api/v1/owner/standards` returns the active catalog. `POST /api/v1/owner/courts/:id/standard-claims` accepts multipart `payload` JSON plus 1–4 `evidence` images; the court must already declare surface brand and model. `GET /api/v1/owner/courts/:id/standard-claims` lists claims and evidence media IDs.
-- Admin decisions live at `GET /api/v1/admin/standards/claims` and `POST /api/v1/admin/standards/claims/:id/approve|reject`; rejection requires a reason. Evidence is private through `/api/v1/media/:id` and readable only by the owning Owner and Admins.
+- Admin decisions live at `GET /api/v1/admin/standards/claims` (filters `status`, `search`, `startDate`/`endDate`; `meta.counts` per status, see Court Management Tech Design 2026-12-09) and `POST /api/v1/admin/standards/claims/:id/approve|reject`; rejection requires a reason. Evidence is private through `/api/v1/media/:id` and readable only by the owning Owner and Admins.
 - Public facility detail exposes only `VERIFIED`, unexpired claims with the approval date, labelled as the certified product. Changing brand/model invalidates outstanding claims; expiry hides the label without deleting the claim.
 
 ## Owner court deletion requests — 2026-11-27

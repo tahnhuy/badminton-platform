@@ -33,12 +33,14 @@ import { BookingPendingPage } from '../features/booking/pages/BookingPendingPage
 import { BookingDetailPage } from '../features/booking/pages/BookingDetailPage';
 import { MatchmakingRequestDetailPage } from '../features/matchmaking/pages/MatchmakingRequestDetailPage';
 import { MatchmakingActivityPage } from '../features/matchmaking/pages/MatchmakingActivityPage';
+import { RecruitmentFeesPage } from '../features/matchmaking/pages/RecruitmentFeesPage';
 import { MatchDetailPage } from '../features/matchmaking/pages/MatchDetailPage';
 import { MatchCourtBookingPage } from '../features/matchmaking/pages/MatchCourtBookingPage';
 import { MyMatchesPage } from '../features/matchmaking/pages/MyMatchesPage';
 import { MatchmakingPage } from '../features/matchmaking/pages/MatchmakingPage';
 import { RatingsGivenPage } from '../features/ratings/pages/RatingsGivenPage';
 import { FeedPage } from '../features/social/pages/FeedPage';
+import { MyPostsPage } from '../features/social/pages/MyPostsPage';
 import { WalletPage } from '../features/wallet/pages/WalletPage';
 import { PostDetailPage } from '../features/social/pages/PostDetailPage';
 import { MessagingWorkspacePage } from '../features/messaging/pages/MessagingWorkspacePage';
@@ -46,7 +48,6 @@ import { BlockListPage } from '../features/messaging/pages/BlockListPage';
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage';
 import { NotificationDetailPage } from '../features/notifications/pages/NotificationDetailPage';
 import { NotificationsProvider } from '../features/notifications/notifications-context';
-import { AdminTimeRangeProvider } from '../features/admin/contexts/admin-time-range';
 
 function RedirectWithSearch({ to }: { to: string }) {
   const location = useLocation();
@@ -121,6 +122,7 @@ export const router = createBrowserRouter([
         ),
         children: [
           { path: 'feed', element: <FeedPage /> },
+          { path: 'posts/mine', element: <MyPostsPage /> },
           { path: 'posts/:postId', element: <PostDetailPage /> },
           { path: 'profile/contact', element: <PlayerContactPage /> },
           { path: 'wallet', element: <WalletPage /> },
@@ -165,6 +167,7 @@ export const router = createBrowserRouter([
           },
           { path: 'matchmaking/activity', element: <MatchmakingActivityPage /> },
           { path: 'matchmaking/requests/:requestId', element: <MatchmakingRequestDetailPage /> },
+          { path: 'matchmaking/requests/:requestId/fees', element: <RecruitmentFeesPage /> },
           { path: 'matchmaking/invitations', element: <MatchmakingInvitationsRedirect /> },
           { path: 'matchmaking/matches', element: <MyMatchesPage /> },
           { path: 'matchmaking/matches/:matchId', element: <MatchDetailPage /> },
@@ -205,11 +208,9 @@ export const router = createBrowserRouter([
     path: '/admin',
     element: (
       <RequireAuth allowedRoles={['ADMIN']}>
-        <AdminTimeRangeProvider>
-          <NotificationsProvider>
-            <Suspense fallback={<p role="status" className="p-6 text-muted-foreground">Đang tải trang quản trị…</p>}><RouteTransition slide={false}><Outlet /></RouteTransition></Suspense>
-          </NotificationsProvider>
-        </AdminTimeRangeProvider>
+        <NotificationsProvider>
+          <Suspense fallback={<p role="status" className="p-6 text-muted-foreground">Đang tải trang quản trị…</p>}><RouteTransition animated={false}><Outlet /></RouteTransition></Suspense>
+        </NotificationsProvider>
       </RequireAuth>
     ),
     children: [

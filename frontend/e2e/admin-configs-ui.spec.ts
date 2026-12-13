@@ -106,7 +106,7 @@ test.describe('admin configs desktop', () => {
     await openConfigs(page, '/admin/configs', route => route.fulfill({ json: { data: items, meta: { page: 1, limit: 500, total: items.length, totalPages: 1 } } }));
     const card = article(page, 'Tự động điều chỉnh trình độ');
     await expect(card).toHaveCount(0);
-    await expect(page.getByText('7 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('Tìm thấy 7 cấu hình')).toBeVisible();
     await expect(page.getByRole('article')).toHaveCount(7);
     await expect(page.getByRole('radio')).toHaveCount(2);
     await expect(page.getByRole('radio').first()).toBeEnabled();
@@ -126,7 +126,7 @@ test.describe('admin configs desktop', () => {
 
   test('renders domain sections, grouped cards and standalone cards', async ({ page }) => {
     const log = await openConfigs(page);
-    await expect(page.getByText('6 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('Tìm thấy 6 cấu hình')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Đặt sân', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Giải đấu', exact: true })).toBeVisible();
     await expect(article(page, 'Thời lượng đặt sân')).toBeVisible();
@@ -134,27 +134,28 @@ test.describe('admin configs desktop', () => {
     await expect(article(page, 'Bật giải đấu')).toBeVisible();
     await expect(article(page, 'legacy readonly')).toContainText('Chỉ đọc');
     const searchBox = (await search(page).boundingBox())!;
-    const countBox = (await page.getByText('6 cấu hình', { exact: true }).boundingBox())!;
-    expect(Math.abs((countBox.y + countBox.height / 2) - (searchBox.y + searchBox.height / 2))).toBeLessThanOrEqual(1);
+    const countBox = (await page.getByText('Tìm thấy 6 cấu hình').boundingBox())!;
+    // The result count sits in the filter bar, below the search box.
+    expect(countBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
     expect(log.list[0].get('limit')).toBe('500');
   });
 
   test('filters by domain, search and clears back to the full list', async ({ page }) => {
     await openConfigs(page);
     await chooseSelectOption(page.getByLabel('Lọc theo nhóm cấu hình'), 'tournament');
-    await expect(page.getByText('1 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('Tìm thấy 1 cấu hình')).toBeVisible();
     await expect(article(page, 'Bật giải đấu')).toBeVisible();
     await expect(article(page, 'Cho phép đặt sân')).toHaveCount(0);
-    await expect(page.getByText('Nhóm: Giải đấu')).toBeVisible();
+    await expect(page.getByTestId('filter-summary')).toContainText('1 bộ lọc đang áp dụng');
 
     await chooseSelectOption(page.getByLabel('Lọc theo nhóm cấu hình'), '');
     await search(page).fill('thời lượng');
     await expect(article(page, 'Thời lượng đặt sân')).toBeVisible();
     await expect(article(page, 'Cho phép đặt sân')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Xóa tất cả' }).click();
+    await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
     await expect(search(page)).toHaveValue('');
-    await expect(page.getByText('6 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('Tìm thấy 6 cấu hình')).toBeVisible();
   });
 
   test('prefills the search from ?key=', async ({ page }) => {
@@ -244,7 +245,7 @@ test.describe('admin configs mobile', () => {
     await openConfigs(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     await expect(article(page, 'Thời lượng đặt sân')).toBeVisible();
-    await expect(page.getByText('6 cấu hình', { exact: true })).toBeVisible();
+    await expect(page.getByText('Tìm thấy 6 cấu hình')).toBeVisible();
   });
 });
 

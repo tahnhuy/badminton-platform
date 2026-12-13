@@ -4,13 +4,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { EmptyState } from '@/components/common/empty-state';
-import { PageContainer, PageHeader } from '@/components/common/page-layout';
+import { PageContainer } from '@/components/common/page-layout';
+import { DiscoverySurface } from '@/components/common/discovery-surface';
 import { Pagination } from '@/components/common/pagination';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/utils/cn';
 import { staggerClass } from '@/shared/utils/stagger';
 import { MatchBookingContext } from '../components/MatchBookingContext';
 import { CourtSearchFilters } from '../components/CourtSearchFilters';
+import { CourtDiscoveryHero } from '../components/CourtDiscoveryHero';
 import { FacilityCard } from '../components/FacilityCard';
 import { useBookingMatchContext } from '../hooks/useBookingMatchContext';
 import { useCourtSearch } from '../hooks/useCourtSearch';
@@ -62,9 +64,10 @@ export function CourtSearchPage() {
     : isError ? 'Không tải được danh sách sân'
       : <>Có <span className="text-primary">{data.meta.total}</span> cơ sở phù hợp{hasWindow ? <span className="text-base font-semibold text-muted-foreground"> · trống {state.from}–{state.to}</span> : null}</>;
 
-  return <PageContainer className="gap-5">
-    <MatchBookingContext />
-    <PageHeader title="Tìm sân cầu lông" description="Chọn khu vực và thời gian bạn muốn chơi." />
+  return <DiscoverySurface>
+    <PageContainer className="pb-0 empty:hidden"><MatchBookingContext /></PageContainer>
+    <CourtDiscoveryHero />
+    <PageContainer className="gap-5 pt-5 sm:pt-6">
     <CourtSearchFilters applied={state} onApply={apply} onReset={reset} onAmenitiesChange={setAmenities} />
 
     <section aria-labelledby="court-results-heading" aria-busy={isFetching} className="flex scroll-mt-24 flex-col gap-4">
@@ -105,5 +108,6 @@ export function CourtSearchPage() {
 
       {!isError && data && <Pagination page={state.page} totalPages={data.meta.totalPages} onPageChange={changePage} disabled={isPlaceholderData} />}
     </section>
-  </PageContainer>;
+    </PageContainer>
+  </DiscoverySurface>;
 }

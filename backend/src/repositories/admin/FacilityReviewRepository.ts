@@ -1,10 +1,11 @@
+import { tableOrder, type TableSortQuery } from '../../shared/table-sort';
 import { accentInsensitiveLike } from '../../shared/search';
 import { alias } from 'drizzle-orm/pg-core';
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { courtOwnerReviews, facilities, courts, db } from '../../db';
 import { OwnerTransaction } from '../owner/owner-db';
 export const facilityReviewRepository = {
-  async list(page: number, limit: number, filters: { sort?: 'newest' | 'oldest'; search?: string; status?: string; target?: 'FACILITY' | 'COURT'; start: Date; end: Date }) {
+  async list(page: number, limit: number, filters: TableSortQuery & { sort?: 'newest' | 'oldest'; search?: string; status?: string; target?: 'FACILITY' | 'COURT'; kind?: string; start: Date; end: Date }) {
     const reviewFacility = alias(facilities, 'review_facility');
     const courtFacility = alias(facilities, 'review_court_facility');
     const pattern = filters.search ? `%${filters.search}%` : undefined;
@@ -12,6 +13,7 @@ export const facilityReviewRepository = {
       gte(courtOwnerReviews.createdAt, filters.start),
       lt(courtOwnerReviews.createdAt, filters.end),
       filters.status ? eq(courtOwnerReviews.status, filters.status) : undefined,
+      filters.kind ? eq(courtOwnerReviews.kind, filters.kind) : undefined,
       filters.target === 'COURT' ? isNotNull(courtOwnerReviews.courtId) : filters.target === 'FACILITY' ? isNull(courtOwnerReviews.courtId) : undefined,
       pattern ? or(accentInsensitiveLike(reviewFacility.name, pattern), accentInsensitiveLike(courtFacility.name, pattern), accentInsensitiveLike(courts.name, pattern)) : undefined,
     );
@@ -36,7 +38,7 @@ export const facilityReviewRepository = {
         .leftJoin(courts, eq(courtOwnerReviews.courtId, courts.id))
         .leftJoin(courtFacility, eq(courts.facilityId, courtFacility.id))
         .where(where)
-        .orderBy(...(filters.sort === 'oldest' ? [asc(courtOwnerReviews.createdAt), asc(courtOwnerReviews.id)] : [desc(courtOwnerReviews.createdAt), desc(courtOwnerReviews.id)]))
+        .orderBy(...tableOrder(filters, { review: sql`COALESCE(${courts.name}, ${reviewFacility.name}, ${courtFacility.name})`, kind: courtOwnerReviews.kind, status: courtOwnerReviews.status, submittedAt: courtOwnerReviews.createdAt, reviewedAt: courtOwnerReviews.reviewedAt }, filters.sort === 'oldest' ? [asc(courtOwnerReviews.createdAt), asc(courtOwnerReviews.id)] : [desc(courtOwnerReviews.createdAt), desc(courtOwnerReviews.id)]))
         .limit(limit)
         .offset((page - 1) * limit),
       db.select({ value: count() })

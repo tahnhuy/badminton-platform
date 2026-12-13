@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { authenticate, requireRole } from '../../middleware/auth.middleware';
 import { validate } from '../../middleware/validate.middleware';
-import { parseMessageUpload } from '../../middleware/message-upload.middleware';
+import { parseContentMedia } from '../../middleware/content-media-upload.middleware';
+import { privateMediaService } from '../../services/media/PrivateMediaService';
+import { messagingService } from '../../services/messaging/MessagingService';
 import { messagingController } from '../../controllers/messaging/MessagingController';
 import {
   playerSearchQuerySchema,
@@ -114,7 +116,7 @@ router.post(
   '/conversations/:id/messages',
   ...playerGuard,
   validate({ params: conversationIdParamSchema }),
-  parseMessageUpload,
+  parseContentMedia('messaging'),
   (req, res, next) => messagingController.sendMessage(req, res, next)
 );
 router.post(
@@ -156,11 +158,13 @@ router.delete(
   (req, res, next) => messagingController.removeMessageReaction(req, res, next)
 );
 
+privateMediaService.registerResolver('message-video', (media, viewer) => media.kind === 'VIDEO' ? messagingService.canReadVideo(media.id, viewer.id, viewer.role) : Promise.resolve(false));
+
 // Private media download (delegates to mediaRoutes via next() when mediaId is not a message attachment)
 router.get(
   '/media/:id',
   authenticate,
-  validate({ params: mediaIdParamSchema }),
+  (req, res, next) => req.params.id === 'video-settings' ? next('route') : validate({ params: mediaIdParamSchema })(req, res, next),
   (req, res, next) => messagingController.downloadMedia(req, res, next)
 );
 

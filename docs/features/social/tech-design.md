@@ -170,6 +170,14 @@ The default additionally excludes terminal recruitments or those past `start_at`
 `OPEN` and `1 + companion_count + accepted < capacity`. Edits never change
 `published_at`.
 
+### 7.7 Comment threads and display settings — 2026-12-10
+
+- Storage: authoritative schema §13.2 (`reply_to_id`, `COMMENT_REACTIONS`). Comment DTOs include `replyToId`, `replyTo: { authorName, body } | null`, and `reactions: { counts, total, viewerReaction }`. Hidden/deleted parent content is not returned. Parent validation and comment quota run in the creation transaction; the immutable hash includes `replyToId` only for replies, preserving root-comment replay compatibility.
+- Both new configuration keys are registered in the social domain; defaults/bounds are owned by matrix §8.9. Migration 0053 seeds defaults without overwriting stored Admin values and adds supporting indexes; do not rewrite applied 0052.
+- The feed shows only the latest configured number of root comments. Each root offers a downward-arrow control counting all its visible descendants. Clicking opens the full popup, expands that branch, scrolls to its parent and pulses twice (no persistent ring; respects reduced motion). Ordinary popup opening uses the configured default expansion, with per-branch expand/collapse controls. Deleted/missing parents leave surviving replies at the top level.
+- `loadCommentThread` requests 50 comments per page. After page 1, remaining pages load in ordered batches of at most three concurrent requests, using the same AbortSignal; results retain API page order and are deduplicated by ID. Every page must succeed before replacing displayed data. No “Load more” control; root grouping must not split parents/children across API pages.
+- On `409 SOCIAL_DISABLED` from create/react, the owning comment view disables its composer, reply and reaction controls, including sibling comments and its feed/popup counterpart. Keep reading, expanding replies, deleting and reporting under their own existing server rules; disabled UI is supplementary to server checks. A reload can check availability again.
+
 ## 8. Behavior, State, and Flow
 
 ```text
@@ -192,15 +200,18 @@ mutations; global error envelope.
 
 | Method/path | Request | Response / notes |
 | --- | --- | --- |
-| `GET /posts` | `page`, `limit` (≤ 50), `asOf` (ISO, default now; echoed in `meta.asOf`), `type`, `matchType`, `date`, `timeFrom`, `timeTo`, `city`, `district`, `skillLevelId`, `hasOpenSlots`, `includeEnded`, `sort` (`newest` default / `upcoming`) | `{ data: PostCard[], meta: { page, limit, total, totalPages, asOf } }`. `upcoming` orders by recruitment start before pagination; omitted keeps the legacy order. Clients de-duplicate by id: deletions/hides between pages can still shift results. |
+| `GET /posts` | `page`, `limit` (≤ 50), `asOf` (ISO, default now; echoed in `meta.asOf`), `authorId` (positive int; community wall filter — excludes `MATCH_FINDING`, rejects Matchmaking-only filters, respects bidirectional block), `type`, `matchType`, `date`, `timeFrom`, `timeTo`, `city`, `district`, `skillLevelId`, `hasOpenSlots`, `includeEnded`, `sort` (`newest` default / `upcoming`) | `{ data: PostCard[], meta: { page, limit, total, totalPages, asOf } }`. `upcoming` orders by recruitment start before pagination; omitted keeps the legacy order. When `authorId` is provided without `type`, only `FREE` and `TOURNAMENT_RESULT` posts of that author are returned; if `authorId !== viewer.id` and blocked in either direction, returns an empty page (`total: 0`). Clients de-duplicate by id: deletions/hides between pages can still shift results. |
 | `POST /posts` | `multipart/form-data`: `payload` JSON `{ type, body?, title?, clientRequestId, publish?, recruitment? }`, `images[]` | `201 { data: Post }`. Same `clientRequestId` + same content → `200` with the stored post; different content → `409 SOCIAL_CLIENT_ID_CONFLICT`. |
 | `GET /posts/:id` | — | `{ data: PostDetail }` including recruitment projection from `RecruitmentPort` |
 | `PATCH /posts/:id` | multipart: `payload { body?, title?, keepImageIds[] }`, `images[]` | Author only; `409 SOCIAL_POST_NOT_EDITABLE` if deleted/hidden |
 | `DELETE /posts/:id` | `bookingAction=KEEP\|CANCEL` (active match-finding only) | `200 { data: { id, deleted: true } }`; idempotent |
 | `PUT /posts/:id/reaction` | `{ type }` | Idempotent upsert |
 | `DELETE /posts/:id/reaction` | — | Idempotent |
-| `GET /posts/:id/comments` | `page`, `limit` | Ascending by `created_at, id` |
-| `POST /posts/:id/comments` | `{ body, clientRequestId }` | `201`; replay rules as posts |
+| `GET /posts/:id/comments` | `page` ≥ 1 (default 1), `limit` 1–50 (default 20) | Ascending by `created_at, id`; paginated comment DTOs including reply/reaction projection |
+| `POST /posts/:id/comments` | `{ body, clientRequestId, replyToId? }` | `201`, replay `200`; parent must be active on the same visible post; reply target included in creation hash |
+| `GET /posts/comment-settings` | — | `{ data: { previewLimit, repliesExpanded } }`; registered before `GET /posts/:id`; only display settings exposed |
+| `PUT /comments/:id/reaction` | `{ type }` | Upsert one of six reaction types; `{ data: { counts, total, viewerReaction } }` |
+| `DELETE /comments/:id/reaction` | — | Idempotent removal; same reaction summary envelope |
 | `DELETE /comments/:id` | — | Comment author or post author |
 | `GET /media/:id` | — | Binary; §7.4 |
 | `POST /admin/posts/:id/hide` | — | `ADMIN`; idempotent |
@@ -274,14 +285,18 @@ retries (T6); `POST_IMAGES.detached_at` preserves evidence after edits (B6).
 
 ## 15. Events / Notifications
 
-- Comment by another Player → notify post author; type `SOCIAL_POST_COMMENTED`;
+- Root comment, or reply whose parent author differs from the post author, by another Player → notify post author; type `SOCIAL_POST_COMMENTED`;
   resource `POST`; dedup key `post-comment:<commentId>:<recipientId>`; same
   transaction as the comment (NTF-02).
 - Reaction by another Player → notify post author; type `SOCIAL_POST_REACTED`;
   resource `POST`; dedup key `post-reaction:<postId>:<reactorId>`; same
   transaction as the reaction (added 2026-11-23). Changing the reaction type,
-  removing it and reacting again does not notify again. Only `FREE` posts accept
+  removing it and reacting again does not notify again. Only `FREE` and `TOURNAMENT_RESULT` posts accept
   new reactions, so `MATCH_FINDING` posts never produce this event.
+
+- Reply → notify the immediate parent author (not self), type `SOCIAL_COMMENT_REPLIED`; resource `COMMENT` points to the new reply; dedup `comment-reply:<replyId>:<parentAuthorId>`. If parent author = post author, suppress the generic post-comment notification for that recipient. A different post owner still receives their generic notification.
+- Comment reaction → notify comment author (not self), type `SOCIAL_COMMENT_REACTED`; resource `COMMENT` points to the reacted comment; dedup `comment-reaction:<commentId>:<reactorId>`. No new notification on type changes, removal or re-addition. Reply/reaction notifications use the interaction transaction. Lock all actor/recipient USERS rows first in ascending order, then post, then comment; notification inserts retain deterministic recipient/dedup order.
+- COMMENT notification navigation rechecks comment/post visibility and resolves to `/posts/:postId#comment-:commentId`; the full view opens the ancestor path and scrolls to the comment.
 
 ## 16. Testing Considerations
 
@@ -346,3 +361,13 @@ Decision Status: Approved
 Approval needed from: None — human approval recorded 2026-10-31
 Approved decision/reference: §21.1
 ```
+
+## Private video media — triển khai 12/12/2026
+
+Theo kế hoạch 25, `MEDIA_VIDEO_UPLOAD_ENABLED`, `MEDIA_VIDEO_MAX_MB`, `MEDIA_VIDEO_MAX_COUNT`, `MEDIA_VIDEO_MAX_MINUTES` thuộc registry domain social và áp dụng chung toàn hệ thống, mặc định true/100/2/5; khoảng kỹ thuật 1–200 MiB, 1–4 video, 1–30 phút. Config cache/invalidation giữ cơ chế 60 giây hiện có; policy frontend đọc qua `GET /api/v1/media/video-settings` đã authenticate, không trả quyền quản trị.
+
+Multipart Social thêm `videos`, không kết hợp `images`; PATCH thêm `keepVideoIds` (bỏ trống giữ hiện trạng), trả `videos: [{id,url,posterUrl,position,durationSeconds,width,height}]` song song `images` cũ. `post_images` giữ invariant IMAGE, liên kết VIDEO dùng `post_videos`; metadata/poster key nằm trong media_files. Bản nháp/bài ẩn/xóa/chặn dùng postVisibility cũ; report snapshot thu cả video, poster theo quyền media cha. Giữ idempotency ảnh cũ; video hash theo byte upload ban đầu. File đầu vào được stage trên đĩa; probe/remux/poster trước transaction, ghi atomic và dọn file/DB rollback theo cơ chế private media. FFmpeg/ffprobe chỉ mở file local MP4, không transcode; một pipeline/process, hàng chờ hữu hạn và timeout từng lệnh.
+
+`GET /media/:id` với VIDEO trả inline MP4; single Range có 206/Content-Range/Accept-Ranges, range sai/multiple/không thỏa trả 416 sau kiểm tra quyền; HEAD trả metadata và không stream body. `GET /media/:id/poster` kiểm tra cùng media cha, trả JPEG. Cache private/no-store; không public static. Các lỗi mới: MEDIA_VIDEO_DISABLED (403), MEDIA_VIDEO_LIMIT/INVALID (400), MEDIA_VIDEO_BUSY/UNAVAILABLE (503), MEDIA_ATTACHMENT_MIXED (400, Social). Giữ mã lỗi ảnh/tài liệu cũ. Giới hạn được kiểm tra lúc parse và kiểm tra lại trước khi ghi video mới; ảnh và video lịch sử không bị vô hiệu khi tắt hoặc hạ giới hạn.
+
+Nguồn công cụ: [FFprobe](https://ffmpeg.org/ffprobe.html), [FFmpeg streamcopy và tùy chọn](https://ffmpeg.org/ffmpeg.html). Triển khai runtime theo [hướng dẫn video](../../guides/video-runtime.md).

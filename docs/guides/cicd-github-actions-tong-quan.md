@@ -1,5 +1,7 @@
 # Tổng quan CI/CD — GitHub Actions → Cloud Server iNET
 
+> **Bổ sung 13/12/2026:** mô tả dưới đây là bản tổng hợp lịch sử. Workflow hiện hành đã nâng cấp và [hướng dẫn cập nhật VPS](huong-dan-hoan-tat-cicd-vps-discord.md) phản ánh lượt kiểm tra máy thật. Khi cài/cập nhật, dùng script duy trì trong scripts/server, không sao chép các ví dụ lịch sử. Bộ script hiệu chỉnh mới hiện chỉ được kiểm thử local; chưa áp dụng trên VPS.
+
 | Trường | Giá trị |
 | --- | --- |
 | Mục đích | Giải thích luồng CI/CD thực tế của repo: vai trò, luồng chạy, điểm khác biệt và các lưu ý vận hành |

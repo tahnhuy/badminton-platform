@@ -50,9 +50,16 @@ describe('Admin dashboard API', () => {
       expect(valid.status).toBe(200);
       expect(valid.body.data.range).toBe('custom');
 
+      const singleDay = await request(app)
+        .get('/api/v1/admin/dashboard/kpis?range=custom&startDate=2026-11-10&endDate=2026-11-10')
+        .set('x-user-id', String(adminId));
+      expect(singleDay.status).toBe(200);
+      const week = await request(app).get('/api/v1/admin/dashboard/kpis?range=week').set('x-user-id', String(adminId));
+      expect(week.status).toBe(200);
+      expect(week.body.data.range).toBe('week');
       for (const query of [
-        'range=custom&startDate=2026-11-10&endDate=2026-11-10',
         'range=custom&startDate=2026-11-10&endDate=2026-11-01',
+        'range=custom&startDate=2025-01-01&endDate=2026-11-10',
         'range=custom&startDate=not-a-date&endDate=2026-11-10',
         'range=custom&startDate=2026-11-01',
       ]) {

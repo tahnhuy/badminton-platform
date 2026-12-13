@@ -44,6 +44,7 @@ test('mobile navigation opens/closes via its existing controls and keeps all rou
 
 test('desktop search retains trim/debounce, grouping, clear and outside behavior', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 }); await page.clock.install(); const queries = await setup(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   const input = page.getByPlaceholder(placeholder); await input.fill('  Alpha  '); await expect(page.getByRole('status')).toContainText('Đang tìm kiếm trên toàn hệ thống');
   await page.clock.runFor(279); expect(queries).toEqual([]); await page.clock.runFor(1); await expect(page.getByText('Người dùng (1)', { exact: true })).toBeVisible();
   expect(queries).toEqual(['Alpha']); for (const label of ['Cơ sở & Sân (1)', 'Giải đấu (1)', 'Báo cáo & Khiếu nại (1)']) await expect(page.getByText(label, { exact: true })).toBeVisible();
@@ -65,4 +66,105 @@ test('mobile search auto-focuses and closing resets the same query state', async
 
 test('empty global results retain query feedback', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 }); await setup(page, { users: [], facilities: [], tournaments: [], reports: [] }); await page.getByPlaceholder(placeholder).fill('Không có'); await expect(page.getByText('Không tìm thấy kết quả nào cho', { exact: false })).toBeVisible();
+});
+
+for (const width of [390, 1280]) test(`admin navigation keeps the screen visible at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await setup(page);
+  await page.evaluate(() => {
+    const original = Element.prototype.animate;
+    (window as any).adminScreenFades = [];
+    Element.prototype.animate = function (frames, options) {
+      if (this.querySelector('header') && JSON.stringify(frames).includes('opacity')) (window as any).adminScreenFades.push(frames);
+      return original.call(this, frames, options);
+    };
+    (window as any).adminHiddenFrames = 0;
+    (window as any).watchAdminFrames = true;
+    const sample = () => {
+      if (!(window as any).watchAdminFrames) return;
+      const header = document.querySelector('header');
+      if (!header || !header.getBoundingClientRect().height) (window as any).adminHiddenFrames++;
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  // Exercise a cold lazy import as well as a return to an already loaded page.
+  await page.route('**/UserManagementPage.tsx*', async route => {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    await route.continue();
+  });
+  for (const [label, path] of [['Quản lý người dùng', '/admin/users'], ['Bảng điều khiển', '/admin/dashboard']]) {
+    if (width < 1024) await page.getByRole('button', { name: 'Mở thanh điều hướng', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Điều hướng quản trị' }).getByRole('link', { name: label, exact: true }).click();
+    await expect(page).toHaveURL(path);
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('heading', { name: path === '/admin/users' ? 'Quản lý người dùng hệ thống' : label, exact: true, level: 1 })).toBeVisible();
+  }
+  const result = await page.evaluate(() => {
+    (window as any).watchAdminFrames = false;
+    return { fades: (window as any).adminScreenFades, hiddenFrames: (window as any).adminHiddenFrames };
+  });
+  expect(result.fades).toEqual([]);
+  expect(result.hiddenFrames).toBe(0);
+});
+
+for (const width of [390, 1280]) test(`admin menu groups collapse, search and persist at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 }); await setup(page);
+  if (width < 1024) await page.getByRole('button', { name: 'Mở thanh điều hướng', exact: true }).click();
+  const nav = page.getByRole('navigation', { name: 'Điều hướng quản trị' });
+  await expect(nav.getByRole('heading')).toHaveText(['Tổng quan', 'Hàng đợi duyệt', 'Vận hành', 'Tài chính', 'Hệ thống']);
+  await expect(nav.locator('#admin-nav-queues').getByRole('link')).toHaveCount(4);
+  await nav.getByRole('button', { name: 'Thu gọn nhóm Hàng đợi duyệt', exact: true }).click();
+  await expect(nav.getByRole('link')).toHaveCount(6);
+  await expect(nav.getByRole('button', { name: 'Mở rộng nhóm Hàng đợi duyệt', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await page.getByPlaceholder('Tìm nhanh tab chức năng...').fill('duyet');
+  await expect(nav.getByRole('link')).toHaveCount(4);
+  await page.getByPlaceholder('Tìm nhanh tab chức năng...').fill('');
+  await expect(nav.getByRole('link')).toHaveCount(6);
+  await page.reload();
+  if (width < 1024) await page.getByRole('button', { name: 'Mở thanh điều hướng', exact: true }).click();
+  await expect(nav.getByRole('link')).toHaveCount(6);
+  if (width >= 1024) {
+    await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
+    await expect(nav.getByRole('link')).toHaveCount(10);
+    await page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true }).click();
+    await expect(nav.getByRole('link')).toHaveCount(6);
+  }
+  await nav.getByRole('button', { name: 'Mở rộng nhóm Hàng đợi duyệt', exact: true }).click();
+  await expect(nav.getByRole('link')).toHaveCount(10);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('collapsed admin rail keeps queue dots, group dividers and top burger control', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 }); await setup(page);
+  await page.route('**/api/v1/admin/owner-requests/pending-count', route => route.fulfill({ json: { data: { count: 3 } } }));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const nav = page.getByRole('navigation', { name: 'Điều hướng quản trị' });
+  const queue = nav.getByRole('link', { name: 'Yêu cầu hợp tác', exact: true });
+  await expect(queue).toContainText('3');
+  await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
+  await expect(queue.getByRole('img', { name: '3 đang chờ', exact: true })).toBeVisible();
+  await expect(queue).not.toContainText('3');
+  await expect(nav.getByRole('link', { name: 'Bảng điều khiển', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.locator(':scope > div')).toHaveCount(5);
+  const expand = page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true });
+  expect(await expand.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(72);
+  await expand.click();
+  await expect(queue).toContainText('3');
+});
+
+test('collapsed sidebar stays collapsed across admin destinations and reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 }); await setup(page);
+  await page.route('**/api/v1/admin/finance/overview*', route => route.fulfill({ status: 500, json: { error: { message: 'Fixture: no finance data' } } }));
+  await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
+  const aside = page.getByRole('complementary', { name: 'Thanh điều hướng quản trị' });
+  for (const [label, path] of [['Quản lý người dùng', '/admin/users'], ['Quản lý giải đấu', '/admin/tournaments'], ['Quản lý tài chính', '/admin/finance/overview'], ['Bảng điều khiển', '/admin/dashboard']]) {
+    await page.getByRole('navigation', { name: 'Điều hướng quản trị' }).getByRole('link', { name: label, exact: true }).click();
+    await expect(page).toHaveURL(path);
+    await expect(aside).toHaveCSS('width', '68px');
+    expect(await page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true }).evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(72);
+  }
+  await page.reload(); await expect(aside).toHaveCSS('width', '68px');
+  await page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true }).click();
+  await expect(aside).toHaveCSS('width', '240px');
 });

@@ -161,7 +161,7 @@ describe('SC-12 typed readers', () => {
 
   it('falls back to registry defaults with WARN when keys are absent', async () => {
     const warn = vi.spyOn(logger, 'warn');
-    expect(await socialConfig.get()).toEqual({ feedEnabled: true, freePostsPerDay: 10, commentsPerMinute: 10 });
+    expect(await socialConfig.get()).toEqual({ feedEnabled: true, freePostsPerDay: 10, commentsPerMinute: 10, commentPreviewLimit: 3, commentRepliesExpanded: false });
     expect(await matchmakingConfig.get()).toMatchObject({
       invitationTimeoutMinutes: 1440, applicationTimeoutMinutes: 1440, groupMinSlots: 3, groupMaxSlots: 12, maxOpenPostsPerPlayer: 3,
       enabled: true, requestExpirationMinutes: 30, minLeadTimeMinutes: 60, matchDurationMinutes: 90,

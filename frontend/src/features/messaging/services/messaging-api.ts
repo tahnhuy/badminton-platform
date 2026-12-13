@@ -144,11 +144,13 @@ export const messagingApi = {
       text?: string | null;
       parentId?: number | null;
       clientMessageId: string;
+      videos?: File[];
       images?: File[];
       file?: File | null;
     }
   ): Promise<MessageItem> {
     const images = input.images || [];
+    const videos = input.videos ?? [];
     const file = input.file || null;
     const payloadObj: Record<string, unknown> = {
       text: input.text ?? null,
@@ -158,12 +160,13 @@ export const messagingApi = {
       payloadObj.parentId = input.parentId;
     }
 
-    if (images.length > 0 || file) {
+    if (images.length > 0 || videos.length > 0 || file) {
       const formData = new FormData();
       formData.append('payload', JSON.stringify(payloadObj));
       for (const img of images) {
         formData.append('images', img);
       }
+      for (const video of videos) formData.append('videos', video);
       if (file) {
         formData.append('file', file);
       }

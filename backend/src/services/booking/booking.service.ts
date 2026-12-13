@@ -1,6 +1,7 @@
 import { courtOccupancyRepository } from '../../repositories/facility/CourtOccupancyRepository';
 import { facilityImageService, type FacilityImageDto } from '../facility/FacilityImageService';
-import { db } from '../../db';
+import { db, users } from '../../db';
+import { eq } from 'drizzle-orm';
 import { courtRepository, CourtSummary } from '../../repositories/facility/CourtRepository';
 import { courtStandardRepository } from '../../repositories/facility/CourtStandardRepository';
 import { bookingRepository } from '../../repositories/booking/BookingRepository';
@@ -64,6 +65,11 @@ export interface CreateBookingInput {
 }
 
 export interface MyBookingsInput {
+  sort?: 'created_desc' | 'created_asc' | 'play_asc' | 'play_desc' | 'amount_asc' | 'amount_desc';
+  dateFrom?: string;
+  dateTo?: string;
+  location?: string;
+  q?: string;
   status?: string;
   timeScope?: 'UPCOMING' | 'PAST' | 'ALL';
   page: number;
@@ -244,8 +250,6 @@ interface BookingJoinedRow {
   paymentStatus?: string | null;
 }
 
-const ACTIVE_STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS'];
-
 function durationMinutesBetween(startTime: string, endTime: string): number {
   return timeToMinutes(endTime) - timeToMinutes(startTime);
 }
@@ -330,7 +334,10 @@ function isPostgresError(error: unknown, code: string): boolean {
   return candidate?.code === code || candidate?.cause?.code === code;
 }
 
+interface OwnerBookingContext { ownerId: number; guestName?: string; guestPhone?: string }
+
 interface PersistBookingInput {
+    ownerContext?: OwnerBookingContext;
     playerId: number;
     courtId: number;
     bookingDate: string;
@@ -526,7 +533,7 @@ export class BookingService {
     };
   }
 
-  async createBooking(playerId: number, input: CreateBookingInput): Promise<BookingDetailDTO> {
+  async createBooking(playerId: number, input: CreateBookingInput, ownerContext?: OwnerBookingContext): Promise<BookingDetailDTO> {
     const config = await bookingConfig.get();
     if (!config.bookingEnabled) {
       throw new AppError('BOOKING_DISABLED', 409, 'Booking is currently disabled');
@@ -575,13 +582,15 @@ export class BookingService {
       throw new AppError('BOOKING_INVALID_TIME_RANGE', 400, 'Requested time is not covered by pricing');
     }
 
-    const expiresAt = new Date(Date.now() + config.paymentTimeoutMinutes * 60 * 1000);
+    const expiresAt = ownerContext?.guestName ? null : new Date(Date.now() + config.paymentTimeoutMinutes * 60 * 1000);
     const durationHours = input.durationMinutes / 60;
     const unitPrice = pricing.segments.length === 1
       ? pricing.segments[0].price
       : Math.round((pricing.totalAmount / durationHours) * 100) / 100;
 
     const bookingId = await this.persistBooking({
+      ownerContext,
+      status: ownerContext?.guestName ? 'CONFIRMED' : undefined,
       playerId,
       courtId: input.courtId,
       bookingDate: input.bookingDate,
@@ -592,7 +601,7 @@ export class BookingService {
       unitPrice,
       expiresAt,
       segments: pricing.segments,
-      activeLimitMode: config.activeLimitMode,
+      activeLimitMode: ownerContext?.guestName ? 'UNLIMITED' : config.activeLimitMode,
       maxActivePerPlayer: config.maxActivePerPlayer,
     });
 
@@ -601,6 +610,11 @@ export class BookingService {
 
   async listMyBookings(playerId: number, input: MyBookingsInput) {
     const { items, total } = await bookingRepository.findBookingsForPlayer(playerId, {
+      sort: input.sort,
+      q: input.q,
+      dateFrom: input.dateFrom,
+      dateTo: input.dateTo,
+      location: input.location,
       status: input.status,
       timeScope: input.timeScope,
       page: input.page,
@@ -745,6 +759,7 @@ export class BookingService {
       tx,
       matchBefore && !matchBefore.isTournament ? matchBefore.id : null,
       [bookingOwnerId, facilityOwnerId].filter((id): id is number => id !== null),
+      bookingId,
     );
     if (matchBefore && !matchBefore.isTournament) {
       await matchModule.lockMatch(matchBefore.id, tx);
@@ -757,6 +772,8 @@ export class BookingService {
     if ((matchAfter?.id ?? null) !== (matchBefore?.id ?? null)) {
       throw new TransactionRetryError();
     }
+    const modernAfter = await matchmakingRepository.findModernRequestByBookingId(bookingId, tx);
+    if ((modernAfter?.id ?? null) !== (linkedRecruitment?.flowVersion === 2 ? linkedRecruitment.requestId : null)) throw new TransactionRetryError();
 
     await this.assertCancellationActor(options, row, bookingId, tx);
 
@@ -774,7 +791,7 @@ export class BookingService {
     const startInstant = dateTimeToInstant(row.bookingDate, row.startTime);
     await this.assertCancellationDeadline(options, startInstant);
 
-    const wasPaid = row.status === 'CONFIRMED';
+    const wasPaid = row.status === 'CONFIRMED' && !row.guestName;
     await bookingRepository.updateBookingStatus(bookingId, 'CANCELLED', tx, {
       cancellationReason: options.reason,
       cancelledAt: new Date(),
@@ -783,11 +800,14 @@ export class BookingService {
       await refundService.createBookingRefundIntent(bookingId, options.reason, tx);
     }
 
-    await this.notifyBooking(tx, row, 'BOOKING_CANCELLED', 'Lịch đặt sân đã bị hủy', this.cancellationContent(options.mode, options.reason));
+    if (!row.guestName) await this.notifyBooking(tx, row, 'BOOKING_CANCELLED', 'Lịch đặt sân đã bị hủy', this.cancellationContent(options.mode, options.reason));
 
     await this.notifyPlayerCancellationOwner(options, facilityOwnerId, row, tx);
 
-    if (options.cancelLinkedMatch && matchAfter && !matchAfter.isTournament) {
+    if (linkedRecruitment?.flowVersion === 2) {
+      await matchmakingRepository.detachCancelledModernBooking(linkedRecruitment.requestId, bookingId, tx);
+      await matchmakingNotifications.venueBookingCancelled(tx, linkedRecruitment.requestId, bookingId, linkedRecruitment.recipients);
+    } else if (options.cancelLinkedMatch && matchAfter && !matchAfter.isTournament) {
       await this.cancelLinkedMatchInTransaction(
         tx,
         matchAfter.id,
@@ -888,12 +908,9 @@ export class BookingService {
     }
   }
 
-  private async lockLinkedMatchContext(tx: TransactionContext, matchId: number | null, extraUserIds: number[] = []) {
-    if (matchId === null) {
-      await matchmakingRepository.lockUsersAscending(extraUserIds, tx);
-      return null;
-    }
-    const link = await matchmakingRepository.findMatchLinkByMatchId(matchId, tx);
+  private async lockLinkedMatchContext(tx: TransactionContext, matchId: number | null, extraUserIds: number[] = [], bookingId?: number) {
+    const modern = bookingId ? await matchmakingRepository.findModernRequestByBookingId(bookingId, tx) : null;
+    const link = modern ? { requestId: modern.id } : matchId !== null ? await matchmakingRepository.findMatchLinkByMatchId(matchId, tx) : null;
     if (!link) {
       await matchmakingRepository.lockUsersAscending(extraUserIds, tx);
       return null;
@@ -915,6 +932,7 @@ export class BookingService {
     }
     return {
       requestId: link.requestId,
+      flowVersion: request.flowVersion,
       hostId: request.playerId,
       recipients: [...new Set([request.playerId, ...members.map((member: { playerId: number }) => member.playerId)])],
     };
@@ -1270,7 +1288,7 @@ export class BookingService {
         return false;
       }
       if (row.status === 'PENDING_PAYMENT' || row.status === 'CONFIRMED') {
-        const wasPaid = row.status === 'CONFIRMED';
+        const wasPaid = row.status === 'CONFIRMED' && !row.guestName;
         await bookingRepository.updateBookingStatus(row.id, 'CANCELLED', tx, {
           cancellationReason: input.reason,
           cancelledAt: new Date(),
@@ -1320,6 +1338,9 @@ export class BookingService {
 
   private async revalidateCourtAndPricing(data: PersistBookingInput, tx: BookingTransaction): Promise<void> {
     const facility = await courtOccupancyRepository.lockFacility(data.courtId, tx);
+    if (data.ownerContext && facility?.ownerId !== data.ownerContext.ownerId) {
+      throw new NotFoundError('Court not found', 'COURT_NOT_FOUND');
+    }
     await courtOccupancyRepository.lockDate(data.courtId, data.bookingDate, tx);
     const lockedCourt = await bookingRepository.lockCourt(data.courtId, tx);
     if (!facility || facility.status !== 'ACTIVE' || facility.deletedAt || !lockedCourt || lockedCourt.status !== 'ACTIVE' || lockedCourt.deletedAt) {
@@ -1349,9 +1370,15 @@ export class BookingService {
     // the active-limit check both need it, and locking the requester separately
     // after the stale-hold owners would invert the order and risk a deadlock.
     const lockUserIds = staleHolds.map((row: { playerId: number }) => row.playerId);
-    if (data.activeLimitMode === 'LIMITED') lockUserIds.push(data.playerId);
+    if (data.activeLimitMode === 'LIMITED' || data.ownerContext) lockUserIds.push(data.playerId);
     if (lockUserIds.length > 0) {
       await bookingRepository.lockUsersAscending(lockUserIds, tx);
+    }
+    if (data.ownerContext && !data.ownerContext.guestName) {
+      const [customer] = await tx.select().from(users).where(eq(users.id, data.playerId));
+      if (!customer || customer.role !== 'PLAYER' || customer.status !== 'ACTIVE' || customer.deletedAt) {
+        throw new AppError('OWNER_BOOKING_CUSTOMER_INVALID', 400, 'Khách cần có tài khoản người chơi đang hoạt động.');
+      }
     }
     const expiredHolds = await bookingRepository.expireBookingsByIds(staleHolds.map((row: { id: number }) => row.id), tx);
     if (expiredHolds.length > 0) {
@@ -1395,6 +1422,9 @@ export class BookingService {
     const booking = await bookingRepository.insertBooking(
       {
         playerId: data.playerId,
+        createdByOwnerId: data.ownerContext?.ownerId,
+        guestName: data.ownerContext?.guestName,
+        guestPhone: data.ownerContext?.guestPhone,
         courtId: data.courtId,
         bookingCode,
         bookingDate: data.bookingDate,
@@ -1420,6 +1450,9 @@ export class BookingService {
       tx
     );
 
+    if (data.ownerContext && !data.ownerContext.guestName) {
+      await this.notifyBooking(tx, { id: booking.id, playerId: data.playerId }, 'BOOKING_CREATED', 'Chủ sân đã tạo lịch đặt hộ bạn', 'Vui lòng mở lịch đặt sân và thanh toán trước khi hết thời gian giữ chỗ.');
+    }
     return booking.id;
   }
 

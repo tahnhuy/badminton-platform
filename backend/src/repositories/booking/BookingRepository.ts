@@ -10,13 +10,16 @@ import {
   matches,
   tournamentMatches,
 } from '../../db';
-import { and, count, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 
 const ACTIVE_STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS'] as const;
 
 type Executor = any;
 
 export interface NewBookingData {
+  createdByOwnerId?: number;
+  guestName?: string;
+  guestPhone?: string;
   playerId: number;
   courtId: number;
   bookingCode: string;
@@ -39,6 +42,11 @@ export interface NewPricingDetail {
 }
 
 export interface PlayerBookingFilter {
+  sort?: 'created_desc' | 'created_asc' | 'play_asc' | 'play_desc' | 'amount_asc' | 'amount_desc';
+  dateFrom?: string;
+  dateTo?: string;
+  location?: string;
+  q?: string;
   status?: string;
   timeScope?: 'UPCOMING' | 'PAST' | 'ALL';
   page: number;
@@ -235,6 +243,9 @@ export class BookingRepository {
       .insert(bookings)
       .values({
         playerId: data.playerId,
+        createdByOwnerId: data.createdByOwnerId,
+        guestName: data.guestName,
+        guestPhone: data.guestPhone,
         courtId: data.courtId,
         bookingCode: data.bookingCode,
         bookingDate: data.bookingDate,
@@ -274,11 +285,53 @@ export class BookingRepository {
       conditions.push(sql`(${bookings.bookingDate} + ${bookings.endTime}) <= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')`);
     }
 
+    if (filter.dateFrom) conditions.push(sql`${bookings.bookingDate} >= ${filter.dateFrom}`);
+    if (filter.dateTo) conditions.push(sql`${bookings.bookingDate} <= ${filter.dateTo}`);
+    const location = filter.location?.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+    if (location) conditions.push(sql`EXISTS (
+      SELECT 1 FROM courts location_court
+      INNER JOIN facilities location_facility ON location_facility.id = location_court.facility_id
+      WHERE location_court.id = ${bookings.courtId} AND strpos(
+        regexp_replace(translate(normalize(lower(concat_ws(' ', location_court.name,
+          location_facility.name, location_facility.address, location_facility.ward,
+          location_facility.district, location_facility.city)), NFD), 'đ', 'd'), '[̀-ͯ]', '', 'g'), ${location}
+      ) > 0
+    )`);
+
+    const query = filter.q?.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+    if (query) {
+      // A correlated lookup keeps the count and page filters identical. strpos treats
+      // wildcard characters literally; all input stays parameterized.
+      conditions.push(sql`EXISTS (
+        SELECT 1 FROM courts search_court
+        INNER JOIN facilities search_facility ON search_facility.id = search_court.facility_id
+        WHERE search_court.id = ${bookings.courtId} AND strpos(
+          regexp_replace(translate(normalize(lower(concat_ws(' ',
+            ${bookings.bookingCode}, search_court.name, search_facility.name,
+            search_facility.address, search_facility.ward, search_facility.district, search_facility.city,
+            ${bookings.bookingDate}::text, to_char(${bookings.bookingDate}, 'DD/MM/YYYY'),
+            ${bookings.startTime}::text, ${bookings.endTime}::text
+          )), NFD), 'đ', 'd'), '[̀-ͯ]', '', 'g'), ${query}
+        ) > 0
+      )`);
+    }
+
     const [countRow] = await db
       .select({ total: count() })
       .from(bookings)
       .where(and(...conditions));
     const total = Number(countRow?.total || 0);
+
+    const ordering = (() => {
+      switch (filter.sort) {
+        case 'created_asc': return [asc(bookings.createdAt), asc(bookings.id)];
+        case 'play_asc': return [asc(bookings.bookingDate), asc(bookings.startTime), asc(bookings.id)];
+        case 'play_desc': return [desc(bookings.bookingDate), desc(bookings.startTime), desc(bookings.id)];
+        case 'amount_asc': return [asc(bookings.totalAmount), desc(bookings.id)];
+        case 'amount_desc': return [desc(bookings.totalAmount), desc(bookings.id)];
+        default: return [desc(bookings.createdAt), desc(bookings.id)];
+      }
+    })();
 
     const rows = await db
       .select({ ...this.bookingColumns(), ...this.courtFacilityColumns(), paymentStatus: payments.status })
@@ -287,7 +340,7 @@ export class BookingRepository {
       .innerJoin(facilities, eq(courts.facilityId, facilities.id))
       .leftJoin(payments, eq(payments.bookingId, bookings.id))
       .where(and(...conditions))
-      .orderBy(desc(bookings.createdAt))
+      .orderBy(...ordering)
       .limit(filter.limit)
       .offset((filter.page - 1) * filter.limit);
 

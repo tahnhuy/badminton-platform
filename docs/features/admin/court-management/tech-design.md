@@ -280,6 +280,11 @@ Test repeated/stale decisions, missing reason, review history across resubmissio
 
 `GET /api/v1/admin/facilities/reviews` accepts optional `sort=newest|oldest` (default `newest`). Order by review `created_at`, then `id`, both descending for newest or ascending for oldest, before pagination. Existing search, status, target and date filters remain applicable. `/admin/approvals` resets to page 1 when sorting changes. The date controls occupy a separate responsive toolbar row.
 
+### Admin filter unification — 2026-12-09 (approved by the human owner in the working session)
+- Facility list (`GET /api/v1/admin/facilities`): the UI no longer offers `PENDING_APPROVAL` or `REJECTED` as status filters (review states live in `/admin/approvals`); the API enum is unchanged. The list filters are province, status (`ACTIVE | SUSPENDED | DISABLED`), court condition and surface; sorting is a separate control, not a filter chip.
+- `GET /api/v1/admin/facilities/reviews` additionally accepts `range=week` (Monday through today), a custom range with `endDate >= startDate` (single day allowed, at most 366 days) and `kind=ONBOARDING|ADDRESS_CHANGE|IMAGE_CHANGE|COURT_DELETION`. The UI "Loại hồ sơ" maps to `target`/`kind`: Hồ sơ cơ sở = `FACILITY`+`ONBOARDING`, Hồ sơ sân = `COURT`+`ONBOARDING`, Đổi địa chỉ, Đổi ảnh, Xóa sân. `/admin/approvals?status=PENDING|APPROVED|REJECTED` preselects the status (used by the admin notification link). The time range is local to the page.
+- `GET /api/v1/admin/standards/claims` additionally accepts `search` (facility, court, issuer, reference number; accent-insensitive), `startDate`/`endDate` (inclusive `Asia/Ho_Chi_Minh` days on submission time; `endDate >= startDate`, at most 366 days) and returns `meta.counts` per status (`PENDING`, `VERIFIED`, `REJECTED`, `INVALIDATED`) that follows search and dates but ignores the `status` filter. `/admin/standards` shows status tabs with these counts.
+
 ### Court profile and standard review — 2026-11-24
 
 - `GET /api/v1/admin/facilities` accepts `condition=NORMAL|NEEDS_MAINTENANCE|UNDER_MAINTENANCE|UNSPECIFIED` and `surfaceType=PVC|WOOD|PU_ACRYLIC|OTHER`. Both use `EXISTS` over non-deleted courts, so a facility is counted once. The list DTO adds `courtStats.activeCourts` and `courtStats.conditionSummary` (`NORMAL`, `NEEDS_MAINTENANCE`, `UNDER_MAINTENANCE`, `UNSPECIFIED`).

@@ -26,7 +26,7 @@ export const ownerScheduleQuery = z.object({ date: z.iso.date() });
 export const ownerBlockBody = z.object({ bookingDate: z.iso.date(), startTime: clock, endTime: clock, reason: z.string().trim().min(1).max(2000) }).strict();
 export const ownerUnblockBody = z.object({ blockId: z.number().int().positive() }).strict();
 export const ownerCancelBookingBody = z.object({ reason: z.string().trim().min(1).max(2000) }).strict();
-export const ownerHistoryQuery = z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20), status: z.enum(['PENDING_PAYMENT','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED','EXPIRED']).optional(), dateFrom: z.iso.date().optional(), dateTo: z.iso.date().optional() }).refine(v => !v.dateFrom || !v.dateTo || v.dateFrom <= v.dateTo, 'Invalid date range');
+export const ownerHistoryQuery = z.object({ q: z.string().trim().max(120).optional(), page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20), status: z.enum(['PENDING_PAYMENT','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED','EXPIRED']).optional(), dateFrom: z.iso.date().optional(), dateTo: z.iso.date().optional() }).refine(v => !v.dateFrom || !v.dateTo || v.dateFrom <= v.dateTo, 'Invalid date range');
 
 const nullableText = (max: number) => z.string().trim().max(max).nullable().optional();
 const thickness = z.preprocess(
@@ -68,3 +68,13 @@ export const ownerImageChangePayload = z.object({
     z.object({ newIndex: z.number().int().min(0).max(FACILITY_IMAGE_MAX - 1) }).strict(),
   ])).min(1).max(FACILITY_IMAGE_MAX),
 }).strict();
+
+const ownerBookingFields = {
+  bookingDate: date,
+  startTime: clock,
+  durationMinutes: z.number().int().positive().max(1440),
+};
+export const ownerCreateBookingBody = z.discriminatedUnion('customerType', [
+  z.object({ ...ownerBookingFields, customerType: z.literal('REGISTERED'), customerEmail: z.email().trim().toLowerCase() }).strict(),
+  z.object({ ...ownerBookingFields, customerType: z.literal('GUEST'), guestName: z.string().trim().min(1).max(120), guestPhone: z.string().trim().max(20).regex(/^\+?[0-9][0-9 ()-]{7,19}$/, 'Số điện thoại không hợp lệ') }).strict(),
+]);

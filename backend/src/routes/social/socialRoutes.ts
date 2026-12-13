@@ -2,19 +2,20 @@ import { Router } from 'express';
 import { socialController } from '../../controllers/social/SocialController';
 import { authenticate, requireRole } from '../../middleware/auth.middleware';
 import { validate } from '../../middleware/validate.middleware';
-import { parsePrivateImages } from '../../middleware/private-image-upload.middleware';
+import { parseContentMedia } from '../../middleware/content-media-upload.middleware';
 import {
   commentIdParamSchema, commentsQuerySchema, createCommentBodySchema, deletePostQuerySchema,
   feedQuerySchema, postIdParamSchema, reactionBodySchema,
 } from '../../validation/social';
 
 // Social Tech Design §9: Player role on every route; CSRF on mutations is global (/api/v1).
-const images = parsePrivateImages('images', 'SOCIAL_IMAGE_INVALID', 'payload', 'SOCIAL_IMAGE_LIMIT');
+const images = parseContentMedia('social');
 
 export const postRouter = Router();
 postRouter.use(authenticate, requireRole('PLAYER'));
 postRouter.get('/', validate({ query: feedQuerySchema }), socialController.listFeed);
 postRouter.post('/', images, socialController.createPost);
+postRouter.get('/comment-settings', socialController.commentSettings);
 postRouter.get('/:id', validate({ params: postIdParamSchema }), socialController.getPost);
 postRouter.patch('/:id', validate({ params: postIdParamSchema }), images, socialController.editPost);
 postRouter.delete('/:id', validate({ params: postIdParamSchema, query: deletePostQuerySchema }), socialController.deletePost);
@@ -25,6 +26,8 @@ postRouter.post('/:id/comments', validate({ params: postIdParamSchema, body: cre
 
 export const commentRouter = Router();
 commentRouter.use(authenticate, requireRole('PLAYER'));
+commentRouter.put('/:id/reaction', validate({ params: commentIdParamSchema, body: reactionBodySchema }), socialController.setCommentReaction);
+commentRouter.delete('/:id/reaction', validate({ params: commentIdParamSchema }), socialController.setCommentReaction);
 commentRouter.delete('/:id', validate({ params: commentIdParamSchema }), socialController.deleteComment);
 
 // SOC-07: Admin-only hide.

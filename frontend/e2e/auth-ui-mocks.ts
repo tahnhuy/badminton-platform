@@ -67,6 +67,7 @@ export async function mockAuthApi(page: Page, options: { user?: Account | null; 
     if (path === '/api/v1/admin/facilities/handovers' || path === '/api/v1/owner/facility-handovers') return route.fulfill({ json: { data: { data: [], hasMore: false } } });
     if (path === '/api/v1/admin/users') return route.fulfill({ json: { data: [], pagination: meta, stats: { total: 0, active: 0, suspended: 0, deactivated: 0 } } });
     if (path === '/api/v1/auth/skill-survey') return route.fulfill({ json: { data: SURVEY_V1 } });
+    if (path === '/api/v1/media/video-settings') return route.fulfill({ json: { data: { enabled: true, maxMb: 100, maxCount: 2, maxMinutes: 5 } } });
     if (path === '/api/v1/facilities/image-policy') return route.fulfill({ json: { data: { enabled: true, min: 3, max: 10 } } });
     if (path === '/api/v1/skill-levels') return route.fulfill({ json: { data: [profile.skillLevel] } });
     return route.fulfill({ json: { data: [], meta } });

@@ -370,7 +370,7 @@ export const authRepository = {
 
   /**
    * Finalizes a pending registration after OTP verification in one transaction:
-   * consumes the challenge, creates the verified user with its PIN, profile,
+   * consumes the challenge, creates the verified user with its profile,
    * and survey snapshot, then removes the temporary registration. No session is
    * created: the Player signs in after registering (PRD Decision #28).
    */
@@ -380,7 +380,7 @@ export const authRepository = {
     pendingRegistrationId: string;
     email: string;
     passwordHash: string;
-    pinHash: string;
+    pinHash: string | null;
     fullName: string;
     phone?: string | null;
     skillLevelId: number;
@@ -449,7 +449,8 @@ export const authRepository = {
         appliedGuardrails: data.survey.appliedGuardrails,
       });
 
-      await tx.insert(withdrawalPins).values({
+      // Preserve PINs for registrations started before the deferred-PIN rollout.
+      if (data.pinHash) await tx.insert(withdrawalPins).values({
         userId: newUser.id,
         pinHash: data.pinHash,
       });

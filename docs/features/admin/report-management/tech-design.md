@@ -45,6 +45,8 @@ Query parameters:
 
 - `targetType` (optional): `PLAYER | FACILITY | TOURNAMENT | POST | COMMENT | MESSAGE`
 - `status` (optional): `OPEN | RESOLVED`
+- `reasonCode` (optional, added 2026-12-09): exact reason code, uppercase `A-Z0-9_`, up to 64 characters
+- `startDate`, `endDate` (optional): inclusive `Asia/Ho_Chi_Minh` days on `created_at`; `endDate >= startDate` (a single day is valid), at most 366 days when both are given, otherwise `400 VALIDATION_FAILED`
 - `page` (optional, default `1`): positive integer
 - `limit` (optional, default `20`): positive integer capped at `100`
 

@@ -86,6 +86,7 @@ export class MatchService {
     const activeCount = players.filter((player: any) => player.status === 'ACTIVE').length;
     // §24.3: for posts the court and fixed time come from the recruitment (MM-28).
     const recruitment = link ? await matchmakingRepository.findRequestById(link.requestId) : null;
+    if (recruitment?.flowVersion === 2 && !players.some((p: any) => p.playerId === playerId && p.status === 'ACTIVE')) throw new NotFoundError('Không tìm thấy trận đấu', 'MATCH_NOT_FOUND');
     const required = row.matchType === 'GROUP' && recruitment ? recruitment.minPlayers : requiredPlayers(row.matchType);
     const recruitmentEnd = recruitment && !row.bookingId ? addMinutes(recruitment.startAt, recruitment.durationMinutes) : null;
     const schedule = recruitment ? requestScheduleFields(recruitment) : null;
@@ -97,6 +98,7 @@ export class MatchService {
 
     return {
       id: row.id,
+      ...(recruitment?.flowVersion === 2 ? { flowVersion: 2, requestId: recruitment.id } : {}),
       matchType: row.matchType,
       status: row.status,
       scheduledAt: row.scheduledAt,

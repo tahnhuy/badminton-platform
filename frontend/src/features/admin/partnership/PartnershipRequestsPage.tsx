@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useAdminSidebar } from '@/features/admin/hooks/use-admin-sidebar';
+import { useAdminTableSort } from '@/features/admin/hooks/use-admin-table-sort';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
-import { DataTable, type ColumnDef } from '@/components/common/data-table';
+import { AdminDataTable as DataTable, type ColumnDef } from '@/features/admin/components/AdminDataTable';
 import { PageHeader } from '@/components/common/page-layout';
 import { TablePagination } from '@/components/common/table-pagination';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { ApiError } from '@/shared/api/http-client';
 import { cn } from '@/shared/utils/cn';
+import { FilterTabs } from '@/components/common/filter-tabs';
+import { FilterToolbar } from '@/components/common/filter-toolbar';
+import { useLocationCatalog } from '@/shared/hooks/use-location-catalog';
+import { resolveTimeRangeDates, type TimeRangeValue } from '@/shared/time-range';
 import { adminOwnerRequestApi, OWNER_REQUEST_STATUS_LABELS, type OwnerRequest, type OwnerRequestCounts, type OwnerRequestStatus } from '@/features/partnership/partnership-api';
 import { AdminSidebar } from '../components/AdminSidebar';
 import { AdminHeader } from '../components/AdminHeader';
@@ -33,8 +37,16 @@ export function PartnershipRequestsPage() {
   const selectedId = Number(searchParams.get('id')) || null;
   const [status, setStatus] = useState<OwnerRequestStatus | ''>('PENDING');
   const [searchInput, setSearchInput] = useState('');
+  const [city, setCity] = useState('');
+  // Optional submission-date filter: null = every request.
+  const [range, setRange] = useState<TimeRangeValue | null>(null);
+  const dates = range ? resolveTimeRangeDates(range) : null;
+  const rangeStart = dates?.startDate;
+  const rangeEnd = dates?.endDate;
+  const catalog = useLocationCatalog();
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
+  const tableSort = useAdminTableSort(setPage);
   const [limit, setLimit] = useState(20);
   const [rows, setRows] = useState<OwnerRequest[]>([]);
   const [meta, setMeta] = useState({ total: 0, totalPages: 1, counts: EMPTY_COUNTS });
@@ -46,7 +58,7 @@ export function PartnershipRequestsPage() {
   const [rejectTarget, setRejectTarget] = useState<OwnerRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useAdminSidebar();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const toast = useCallback((type: ToastMessage['type'], message: string) => {
@@ -60,20 +72,24 @@ export function PartnershipRequestsPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  const listRequestRef = useRef(0);
   const load = useCallback(async () => {
+    const requestId = ++listRequestRef.current;
     setLoading(true);
     try {
-      const result = await adminOwnerRequestApi.list({ status, q, page, limit });
+      const result = await adminOwnerRequestApi.list({ ...tableSort.query, status, q, city: city || undefined, startDate: rangeStart, endDate: rangeEnd, page, limit });
+      if (requestId !== listRequestRef.current) return;
       setRows(result.data);
       setMeta({ total: result.meta.total, totalPages: result.meta.totalPages, counts: result.meta.counts ?? EMPTY_COUNTS });
     } catch {
+      if (requestId !== listRequestRef.current) return;
       toast('error', 'Không thể tải danh sách yêu cầu hợp tác.');
     } finally {
-      setLoading(false);
+      if (requestId === listRequestRef.current) setLoading(false);
     }
-  }, [status, q, page, limit, toast]);
+  }, [status, q, city, rangeStart, rangeEnd, page, limit, toast, tableSort.query]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); return () => { listRequestRef.current++; }; }, [load]);
 
   const loadSelected = useCallback(async (id: number) => {
     try {
@@ -138,27 +154,32 @@ export function PartnershipRequestsPage() {
       <AdminHeader isCollapsed={isCollapsed} onToggleMobileSidebar={() => setIsMobileOpen(!isMobileOpen)} />
       <main id="admin-main-content" tabIndex={-1} className="mx-auto flex w-full min-w-0 max-w-360 flex-col gap-6 px-4 pb-16 pt-24 sm:px-6">
         <PageHeader title="Yêu cầu hợp tác" description="Gọi điện xác minh chủ sân trước khi tạo tài khoản. Chủ sân tự đặt mật khẩu qua email." />
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2">
-            {TABS.map(tab => {
-              const active = status === tab.value;
-              const count = tab.value ? meta.counts[tab.value] : undefined;
-              return <button key={tab.value || 'ALL'} type="button" aria-pressed={active} onClick={() => { setStatus(tab.value); setPage(1); }}
-                className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  active ? 'border-primary bg-accent text-primary' : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                {tab.label}{count !== undefined && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-foreground">{count}</span>}
-              </button>;
-            })}
-          </div>
-          <div className="relative w-full xl:w-80">
-            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-1 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input aria-label="Tìm theo tên, email, số điện thoại hoặc cơ sở" placeholder="Tìm tên, email, SĐT, cơ sở…" className="pl-10"
-              value={searchInput} onChange={event => setSearchInput(event.target.value)} />
-          </div>
-        </div>
+        <FilterTabs label="Lọc theo trạng thái" value={status} onChange={value => { setStatus(value as OwnerRequestStatus | ''); setPage(1); }}
+          options={TABS.map(tab => ({ value: tab.value, label: tab.label, count: tab.value ? meta.counts[tab.value] : undefined }))} />
+        <FilterToolbar
+          search={{ value: searchInput, onChange: setSearchInput, placeholder: 'Tìm tên, email, SĐT, cơ sở…' }}
+          filters={[{
+            id: 'city', label: 'Tỉnh / thành', value: city, placeholder: 'Tất cả tỉnh / thành', ariaLabel: 'Lọc theo tỉnh thành',
+            options: (catalog.data?.provinces ?? []).map(province => ({ value: province.code, label: province.name })),
+            onChange: value => { setCity(value); setPage(1); },
+          }]}
+          timeRange={{
+            label: 'Gửi lúc', value: range, defaultValue: null,
+            onChange: value => { setRange(value); setPage(1); },
+            onReset: () => { setRange(null); setPage(1); },
+          }}
+          activeChips={city ? [{
+            id: 'city',
+            label: `Tỉnh / thành: ${catalog.data?.provinces.find(province => province.code === city)?.name ?? city}`,
+            onRemove: () => { setCity(''); setPage(1); },
+          }] : []}
+          totalCount={meta.total}
+          totalCountLabel="yêu cầu"
+          onClearAll={() => { setSearchInput(''); setQ(''); setCity(''); setRange(null); setStatus('PENDING'); setPage(1); }}
+        />
         <div className={cn('grid min-w-0 gap-6', selected && 'lg:grid-cols-[minmax(0,1fr)_26rem]')}>
           <div className="flex min-w-0 flex-col gap-4">
-            <DataTable scrollable data={rows} columns={columns} keyExtractor={item => item.id} isLoading={loading}
+            <DataTable sorting={tableSort.sorting} onSortChange={tableSort.onSortChange} scrollable data={rows} columns={columns} keyExtractor={item => item.id} isLoading={loading}
               onRowClick={item => select(item.id)} rowClassName={item => cn('cursor-pointer', item.id === selected?.id && 'bg-accent')}
               emptyState={<p className="text-sm text-muted-foreground">Không có yêu cầu phù hợp.</p>} />
             <TablePagination page={page} limit={limit} total={meta.total} totalPages={meta.totalPages} totalLabel="yêu cầu" onPageChange={setPage} onLimitChange={value => { setLimit(value); setPage(1); }} />

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, or } from 'drizzle-orm';
 import { db } from '../../db';
 import { mediaFiles } from '../../db/schema/media';
 import type { TransactionContext } from '../../contracts/TransactionContext';
@@ -6,12 +6,16 @@ import type { MediaRecord } from '../../contracts/PrivateMediaService';
 
 export interface MediaInsertRow {
   ownerId: number;
-  kind: 'IMAGE' | 'FILE';
+  kind: 'IMAGE' | 'FILE' | 'VIDEO';
   mimeType: string;
   byteSize: number;
   sha256: string;
   storageKey: string;
   originalName: string | null;
+  durationSeconds?: number;
+  width?: number;
+  height?: number;
+  posterStorageKey?: string;
 }
 
 const recordColumns = {
@@ -21,6 +25,7 @@ const recordColumns = {
   mimeType: mediaFiles.mimeType,
   byteSize: mediaFiles.byteSize,
   storageKey: mediaFiles.storageKey,
+  posterStorageKey: mediaFiles.posterStorageKey,
   originalName: mediaFiles.originalName,
   state: mediaFiles.state,
 };
@@ -52,7 +57,7 @@ export const mediaRepository = {
   /** Storage keys that have a committed row (rows are never deleted in MVP). */
   async existingStorageKeys(keys: string[]): Promise<Set<string>> {
     if (keys.length === 0) return new Set();
-    const rows = await db.select({ storageKey: mediaFiles.storageKey }).from(mediaFiles).where(inArray(mediaFiles.storageKey, keys));
-    return new Set(rows.map(row => row.storageKey));
+    const rows = await db.select({ storageKey: mediaFiles.storageKey, poster: mediaFiles.posterStorageKey }).from(mediaFiles).where(or(inArray(mediaFiles.storageKey, keys), inArray(mediaFiles.posterStorageKey, keys)));
+    return new Set(rows.flatMap(row => row.poster ? [row.storageKey, row.poster] : [row.storageKey]));
   },
 };

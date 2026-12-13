@@ -1,3 +1,4 @@
+import { tableOrder, type TableSortQuery } from '../../shared/table-sort';
 import { and, asc, count, desc, eq, gte, isNotNull, lte, sql, SQL } from 'drizzle-orm';
 import { db } from '../../db';
 import { reports, reportEvidence, reportEvidenceMedia } from '../../db/schema/reports';
@@ -7,10 +8,11 @@ import type { TransactionContext } from '../../contracts/TransactionContext';
 export type ReportTargetType = 'PLAYER' | 'FACILITY' | 'TOURNAMENT' | 'POST' | 'COMMENT' | 'MESSAGE';
 export type ReportStatus = 'OPEN' | 'RESOLVED';
 
-export interface ReportListFilter {
+export interface ReportListFilter extends TableSortQuery {
   sort?: 'newest' | 'oldest';
   targetType?: ReportTargetType;
   status?: ReportStatus;
+  reasonCode?: string;
   startDate?: string;
   endDate?: string;
   page: number;
@@ -104,6 +106,7 @@ function listConditions(filter: ReportListFilter): SQL | undefined {
   const conditions: SQL[] = [];
   if (filter.targetType) conditions.push(isNotNull(targetColumn[filter.targetType]));
   if (filter.status) conditions.push(eq(reports.status, filter.status));
+  if (filter.reasonCode) conditions.push(eq(reports.reasonCode, filter.reasonCode));
   const from = startOfDate(filter.startDate);
   const to = endOfDate(filter.endDate);
   if (from) conditions.push(gte(reports.createdAt, from));
@@ -118,7 +121,7 @@ export const reportRepository = {
       .select(reportColumns)
       .from(reports)
       .where(where)
-      .orderBy(...(filter.sort === 'oldest' ? [asc(reports.createdAt), asc(reports.id)] : [desc(reports.createdAt), desc(reports.id)]))
+      .orderBy(...tableOrder(filter, { id: reports.id, target: sql`CASE WHEN ${reports.reportedPlayerId} IS NOT NULL THEN 'PLAYER' WHEN ${reports.reportedFacilityId} IS NOT NULL THEN 'FACILITY' WHEN ${reports.reportedTournamentId} IS NOT NULL THEN 'TOURNAMENT' WHEN ${reports.reportedPostId} IS NOT NULL THEN 'POST' WHEN ${reports.reportedCommentId} IS NOT NULL THEN 'COMMENT' ELSE 'MESSAGE' END`, reason: reports.reasonCode, status: reports.status, createdAt: reports.createdAt }, filter.sort === 'oldest' ? [asc(reports.createdAt), asc(reports.id)] : [desc(reports.createdAt), desc(reports.id)]))
       .limit(filter.limit)
       .offset((filter.page - 1) * filter.limit);
     const [{ total }] = await db.select({ total: count() }).from(reports).where(where);
