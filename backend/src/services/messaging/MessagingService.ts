@@ -1046,7 +1046,7 @@ export class MessagingService implements BlockPort {
     const files = input.files || [];
     const videos = input.videos ?? [];
 
-    if ([images, files, videos].filter(group => group.length).length > 1) {
+    if ((images.length > 0 || videos.length > 0) && files.length > 0) {
       throw new AppError(
         'MESSAGING_ATTACHMENT_MIXED',
         400,
