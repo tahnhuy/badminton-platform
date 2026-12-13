@@ -21,6 +21,23 @@ import { findProvince, locationCatalog } from '../shared/locations/catalog';
 import { posts } from '../db/schema/social';
 import type { RecruitmentV2Draft } from '../contracts/RecruitmentV2';
 
+async function ensureManualSeedAccounts(run: string, password: string): Promise<Record<string, { id: number; email: string }>> {
+  const hash = await passwordHasher.hash(password);
+  const accounts: Record<string, { id: number; email: string }> = {};
+  for (const key of ['host', 'editor', 'member', 'other']) {
+    const email = `manual-${key}-${run}@smashpro.vn`;
+    const [existing] = await db.select().from(users).where(eq(users.email, email));
+    const user = existing ?? (await db.insert(users).values({ email, passwordHash: hash, role: 'PLAYER', status: 'ACTIVE', emailVerifiedAt: new Date() }).returning())[0];
+    accounts[key] = { id: user.id, email };
+    if (existing && !(await passwordHasher.verify(password, existing.passwordHash))) {
+      await db.update(users).set({ passwordHash: hash }).where(eq(users.id, existing.id));
+    }
+    await ensureSeedPlayerProfile(db, { userId: user.id, fullName: `Test ${key} ${run}`, levelCode: 'AVERAGE' });
+    if (!existing) await walletService.credit({ userId: user.id, amount: '3000000', entryType: 'TOP_UP' });
+  }
+  return accounts;
+}
+
 async function main() {
   const url = new URL(process.env.DATABASE_URL || process.env.DIRECT_URL || '');
   if (process.env.NODE_ENV !== 'development' || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
@@ -29,19 +46,7 @@ async function main() {
   const run = process.env.MANUAL_SEED_RUN || Date.now().toString(36);
   if (!/^[a-z0-9]+$/.test(run)) throw new Error('Invalid MANUAL_SEED_RUN');
   const password = '123456';
-  const hash = await passwordHasher.hash(password);
-  const accounts: Record<string, { id: number; email: string }> = {};
-  for (const key of ['host', 'editor', 'member', 'other']) {
-    const email = `manual-${key}-${run}@smashpro.vn`;
-    const [existing] = await db.select().from(users).where(eq(users.email, email));
-    const user = existing ?? (await db.insert(users).values({ email, passwordHash: hash, role: 'PLAYER', status: 'ACTIVE', emailVerifiedAt: new Date() }).returning())[0];
-    accounts[key] = { id: user.id, email };
-    if (existing && !await passwordHasher.verify(password, existing.passwordHash)) {
-      await db.update(users).set({ passwordHash: hash }).where(eq(users.id, existing.id));
-    }
-    await ensureSeedPlayerProfile(db, { userId: user.id, fullName: `Test ${key} ${run}`, levelCode: 'AVERAGE' });
-    if (!existing) await walletService.credit({ userId: user.id, amount: '3000000', entryType: 'TOP_UP' });
-  }
+  const accounts = await ensureManualSeedAccounts(run, password);
   const host = accounts.host.id, member = accounts.member.id;
   const levels = await db.select().from(skillLevels).orderBy(asc(skillLevels.rank));
   const ward = locationCatalog.wards.find(w => w.provinceCode === '79')!;

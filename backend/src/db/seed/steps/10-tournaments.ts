@@ -351,7 +351,7 @@ async function finishTimes(id: number, when: Date): Promise<void> {
 }
 
 /** The champion shares the result to the Social feed. */
-async function share(ctx: SeedContext, spec: Spec, when: Date): Promise<void> {
+async function share(_ctx: SeedContext, spec: Spec, when: Date): Promise<void> {
   const [champion] = await db.select({ playerId: tournamentRegistrations.playerId }).from(tournamentMatches)
     .innerJoin(tournamentRegistrations, eq(tournamentRegistrations.id, tournamentMatches.winnerRegistrationId))
     .innerJoin(tournaments, eq(tournaments.id, tournamentMatches.tournamentId))
@@ -359,5 +359,4 @@ async function share(ctx: SeedContext, spec: Spec, when: Date): Promise<void> {
   if (!champion?.playerId) return;
   const [row] = await db.select({ id: tournaments.id }).from(tournaments).where(eq(tournaments.name, spec.name));
   await stampAt(when, () => tournamentShareService.share({ id: champion.playerId!, role: 'PLAYER' }, row.id, 'Vô địch rồi! Cảm ơn ban tổ chức và các đối thủ đã cống hiến những trận đấu tuyệt vời 🏆'));
-  void ctx;
 }
