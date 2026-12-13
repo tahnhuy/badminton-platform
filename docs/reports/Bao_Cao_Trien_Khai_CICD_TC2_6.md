@@ -364,3 +364,11 @@ Ngay ở lượt chạy thực tế đầu tiên trên GitHub Actions (PR #65), 
   1. `social-step1-migrations.test.ts`: thiếu 4 khóa cấu hình `MEDIA_VIDEO_*` mới bổ sung ở PR #63 (migration `0057`) trong danh sách loại trừ `laterKeys` của bài test seed lịch sử `0012`.
   2. `mm21-migration.test.ts`: hai cột `capacity` và `min_players` đã được mở sang nullable theo `flow_version` tại PR #60 (migration `0054`), làm lệch kỳ vọng `NOT NULL` cứng từ thời migration `0014`.
 - Cả 2 tệp kiểm thử đã được đồng bộ lại ngay trên PR #65 mà không cần thay đổi logic nghiệp vụ. Đây là minh chứng thực tế thuyết phục nhất trong luận văn cho hiệu quả của việc mở rộng cổng CI sang nhánh tích hợp `develop`.
+
+## Đối chiếu máy chủ thật và hiệu chỉnh công cụ — 13/12/2026
+
+Đã kiểm tra trực tiếp qua SSH chỉ đọc theo yêu cầu người dùng. Cấu trúc releases/current/shared, service smashpro và PostgreSQL Compose khớp phần nền của công cụ; máy đang chạy commit 1867700, chưa có FFmpeg/rollback/ready. Nginx trả HTML 200 cho đường dẫn ready khi chưa có route proxy riêng; vì vậy HTTP 200 không đủ làm bằng chứng backend/DB khỏe. DB có 49 migration 0000–0048, checksum đều khớp local; còn 9 migration 0049–0057, chưa chạy trên máy chủ trong lượt này.
+
+Sau khi người dùng đồng ý, đã sửa tại local: EXIT trap để xử lý cả explicit exit và tín hiệu bắt được, kiểm tra readiness JSON/DB/version đúng REVISION, giới hạn đường dẫn dọn và bảo vệ bản phục hồi. Chế độ rollback legacy phải chọn rõ, chỉ áp dụng khi ready 404 và kiểm tra thêm MainPID/cwd, liveness cùng SELECT 1. Backup cũ không có COMPLETE được giữ nguyên; chưa xác minh khả năng phục hồi của các bản này. Hướng dẫn mới yêu cầu staging, đối chiếu, sao lưu công cụ/cấu hình và giữ chứng chỉ HTTPS hiện hữu.
+
+24/24 ca kiểm thử vận hành đạt trong thư mục tạm với dịch vụ/DB giả lập; lint/TypeScript, build backend và cú pháp script đạt. Đây là bằng chứng kiểm thử local, **không phải kết quả triển khai, rollback hoặc phục hồi DB thành công trên VPS**. Không đo/cam kết thời gian rollback hoặc RAM Vector từ lượt kiểm tra này. Chưa áp dụng bản hiệu chỉnh trên máy chủ, chưa chạy migration, seed/reset hoặc dọn dữ liệu nghiệp vụ.

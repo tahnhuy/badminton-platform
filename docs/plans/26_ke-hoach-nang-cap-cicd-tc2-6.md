@@ -183,6 +183,16 @@
 
 ---
 
+## Hiệu chỉnh sau khi kiểm tra máy chủ — 13/12/2026
+
+Người dùng đã đồng ý sửa và kiểm thử tại local sau lượt kiểm tra SSH chỉ đọc, sau đó yêu cầu commit/push nhánh để đưa qua review vào develop. Phạm vi: sửa xử lý lỗi triển khai, xác minh đúng phiên bản/DB, bảo vệ phạm vi dọn release/backup, hỗ trợ kiểm tra bản cũ khi quay lại có chủ đích, và thay hướng dẫn chép đè bằng quy trình sao lưu/đối chiếu. Chưa cho phép merge develop/main, cập nhật máy chủ, chạy migration hoặc dọn dữ liệu trong lượt này. Không thay đổi trạng thái phê duyệt của các hạng mục khác trong kế hoạch.
+
+Hiện trạng đã xác minh: current là commit 1867700, service/user smashpro; PostgreSQL Compose service postgres, user/database smashpro, chỉ công bố 127.0.0.1:5433; shared và private uploads đúng cấu trúc. Nginx có SSL Certbot, giới hạn 50m, API timeout 120s và chưa chuyển health về backend. FFmpeg và rollback chưa có. /health nội bộ 200 nhưng /health/ready nội bộ 404; qua Nginx đường dẫn ready trả HTML 200. DB có 49 migration 0000–0048, checksum đều khớp local; còn 9 migration 0049–0057. Chưa chạy hoặc chứng minh tương thích toàn bộ nhóm migration trên dữ liệu thật.
+
+Tiêu chí nghiệm thu local: lỗi trước bảo trì không ảnh hưởng service/current; lỗi trong bảo trì luôn dừng backend và giữ dấu vết để xử lý, không tự rollback DB; chỉ báo thành công khi readiness JSON có DB up và version đúng REVISION; quay về bản cũ không có ready phải chọn rõ chế độ kiểm tra liveness + đúng tiến trình/thư mục + SELECT 1. Dọn chỉ nhận thư mục có tên đúng mẫu, không theo symlink, giữ bản current/bản phục hồi và không xóa backup chưa hoàn chỉnh. Kiểm thử bằng tiến trình shell trong thư mục tạm, giả lập thao tác dịch vụ/DB; không dùng tài nguyên máy chủ hoặc dữ liệu dev. Cập nhật hướng dẫn và báo cáo kết quả trước bàn giao.
+
+Đã hoàn tất hiệu chỉnh local: 24/24 ca shell trong thư mục tạm đạt; backend lint/TypeScript và build đạt, cú pháp từng script và git diff check đạt. Có release-common.sh dùng chung cho deploy/rollback, phải cài cùng bộ công cụ. Backup cũ không có COMPLETE được giữ nguyên. Hướng dẫn đã có staging/checksum/diff/sao lưu cấu hình, giữ SSL Certbot, kiểm tra trước/sau triển khai và giới hạn chế độ legacy. Cảnh báo cấu hình Vite native loader sẵn có trong Vitest; chưa đo thời gian/RAM vận hành của bộ mới trên VPS. Bàn giao trên nhánh ci/discord-alert-duration theo yêu cầu commit/push của người dùng; không kết nối lại hoặc thay đổi máy chủ trong lượt sửa local, chưa triển khai.
+
 ## 4. Bảng theo dõi tiến độ thực hiện
 
 | Mã | Hạng mục | Thực hiện tại | Trạng thái | Ghi chú / Quyết định chốt |

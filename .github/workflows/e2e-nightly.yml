@@ -153,6 +153,7 @@ jobs:
       - name: Send Discord E2E Nightly alert
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALERT_WORKFLOW: 'E2E Nightly'
           ALERT_STATUS: ${{ needs.e2e.result }}
           ALERT_EVENT: ${{ github.event_name }}
