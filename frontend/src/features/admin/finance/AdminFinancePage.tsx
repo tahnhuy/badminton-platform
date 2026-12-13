@@ -111,6 +111,11 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError && error.statusCode >= 400 && error.statusCode < 500 ? error.message : fallback;
 }
 
+function financePromptMaxLength(prompt: FinancePrompt) {
+  if (prompt.kind === 'payout') return prompt.action === 'paid' ? 120 : 200;
+  return prompt.kind === 'reversal' ? 200 : 500;
+}
+
 function financePromptConfig(target: FinancePrompt): FinancePromptConfig {
   if (target.kind === 'reversal') return { title: 'Thu hồi thu nhập chủ sân', description: `Booking #${target.bookingId}. Chỉ thu hồi khi ví chủ sân đủ số dư.`, label: 'Lý do thu hồi', required: true, confirmLabel: 'Thử lại thu hồi', tone: 'danger' };
   if (target.kind === 'payout') {
@@ -370,27 +375,13 @@ export const AdminFinancePage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      if (section === 'overview') {
-        await loadOverview();
-      } else if (section === 'transactions') {
-        await loadTransactions();
-      } else if (section === 'wallets') {
-        await loadWallets();
-      } else if (section === 'top-ups') {
-        await loadTopUps();
-      } else if (section === 'payouts') {
-        await loadPayouts();
-      } else if (section === 'refunds') {
-        await loadRefunds();
-      } else if (section === 'owner-earnings') {
-        await loadOwnerEarnings();
-      } else if (section === 'reconciliation') {
-        await loadReconciliation();
-      } else if (section === 'reports') {
-        await loadReports();
-      } else if (section === 'audit') {
-        await loadAudit();
-      }
+      const loaders: Partial<Record<FinanceSection, () => Promise<void>>> = {
+        overview: loadOverview, transactions: loadTransactions, wallets: loadWallets,
+        'top-ups': loadTopUps, payouts: loadPayouts, refunds: loadRefunds,
+        'owner-earnings': loadOwnerEarnings, reconciliation: loadReconciliation,
+        reports: loadReports, audit: loadAudit,
+      };
+      await loaders[section]?.();
       if (isCurrent()) setLoadedSections(current => current.has(contentScope) ? current : new Set([...current, contentScope]));
     } catch (err) {
       if (!isCurrent() || (section === 'wallets' && walletSelectionRef.current !== walletId)) return;
@@ -1055,7 +1046,7 @@ export const AdminFinancePage: React.FC = () => {
         confirmLabel={promptConfig.confirmLabel}
         tone={promptConfig.tone}
         multiline={promptConfig.multiline}
-        maxLength={prompt.kind === 'payout' ? (prompt.action === 'paid' ? 120 : 200) : prompt.kind === 'reversal' ? 200 : 500}
+        maxLength={financePromptMaxLength(prompt)}
         onClose={() => setPrompt(null)}
         onSubmit={value => submitPrompt(prompt, value)}
       />}

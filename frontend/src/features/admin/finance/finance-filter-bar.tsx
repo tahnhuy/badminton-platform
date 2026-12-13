@@ -136,27 +136,36 @@ export function FinanceFilterBar({
   for (const field of fields.selects) {
     addSelect(field.key, field.label, `Lọc theo ${field.label.toLowerCase()}`, extra[field.key] ?? '', field.values, value => onExtraChange(field.key, value));
   }
-  for (const field of fields.inputs) {
-    const value = extra[field.key] ?? '';
-    if (value) chips.push({ id: field.key, label: `${field.label}: ${field.type === 'number' ? `#${value}` : value}`, onRemove: () => onExtraChange(field.key, '') });
-  }
-  if (fields.amount) {
-    const min = extra.minAmount ?? '';
-    const max = extra.maxAmount ?? '';
-    if ((min || max) && !financeAmountProblem(extra)) {
-      const money = (value: string) => `${Number(value).toLocaleString('vi-VN')} đ`;
-      chips.push({
-        id: 'amount',
-        label: `Số tiền: ${min && max ? `${money(min)} – ${money(max)}` : min ? `từ ${money(min)}` : `đến ${money(max)}`}`,
-        onRemove: () => { onExtraChange('minAmount', ''); onExtraChange('maxAmount', ''); },
-      });
+  const addInputChips = () => {
+    for (const field of fields.inputs) {
+      const value = extra[field.key] ?? '';
+      if (value) chips.push({ id: field.key, label: `${field.label}: ${field.type === 'number' ? `#${value}` : value}`, onRemove: () => onExtraChange(field.key, '') });
     }
-  }
+  };
+  addInputChips();
+  const addAmountChip = () => {
+    if (fields.amount) {
+      const min = extra.minAmount ?? '';
+      const max = extra.maxAmount ?? '';
+      if ((min || max) && !financeAmountProblem(extra)) {
+        const money = (value: string) => `${Number(value).toLocaleString('vi-VN')} đ`;
+        chips.push({
+          id: 'amount',
+          label: `Số tiền: ${min && max ? `${money(min)} – ${money(max)}` : min ? `từ ${money(min)}` : `đến ${money(max)}`}`,
+          onRemove: () => { onExtraChange('minAmount', ''); onExtraChange('maxAmount', ''); },
+        });
+      }
+    }
+  };
+  addAmountChip();
   const userId = fields.user ? extra[fields.user.key] ?? '' : '';
-  if (fields.user && userId) {
-    const userField = fields.user;
-    chips.push({ id: userField.key, label: `${userField.label}: ${extraLabels[userField.key] ?? `#${userId}`}`, onRemove: () => onExtraChange(userField.key, '') });
-  }
+  const addUserChip = () => {
+    if (fields.user && userId) {
+      const userField = fields.user;
+      chips.push({ id: userField.key, label: `${userField.label}: ${extraLabels[userField.key] ?? `#${userId}`}`, onRemove: () => onExtraChange(userField.key, '') });
+    }
+  };
+  addUserChip();
 
   const referenceFilter = fields.amount ? filters.find(filter => filter.id === 'referenceType') : undefined;
   const extraFields = isList ? <>

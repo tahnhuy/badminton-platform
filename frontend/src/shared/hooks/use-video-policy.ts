@@ -15,38 +15,52 @@ export function validateVideoSelection(files: File[], policy: VideoPolicy | unde
   return null;
 }
 
+interface Mp4Box { size: number; type: string; header: number }
+async function readMp4Box(file: File, offset: number, end: number): Promise<Mp4Box | null> {
+  const bytes = await file.slice(offset, Math.min(offset + 16, end)).arrayBuffer();
+  const view = new DataView(bytes);
+  let size = view.getUint32(0);
+  const type = String.fromCharCode(...new Uint8Array(bytes, 4, 4));
+  let header = 8;
+  if (size === 1) {
+    if (bytes.byteLength < 16) return null;
+    size = Number(view.getBigUint64(8)); header = 16;
+  } else if (size === 0) size = end - offset;
+  if (!Number.isSafeInteger(size) || size < header || offset + size > end) return null;
+  return { size, type, header };
+}
+
+async function readMp4TrackCodec(file: File, offset: number, { size, header }: Mp4Box): Promise<string | null> {
+  if (size < header + 8) return null;
+  const entries = new DataView(await file.slice(offset + header, offset + header + 8).arrayBuffer()).getUint32(4);
+  if (entries !== 1 || size < header + 24) return null;
+  const entry = new Uint8Array(await file.slice(offset + header + 12, offset + header + 16).arrayBuffer());
+  return String.fromCharCode(...entry);
+}
+
 // Inspect MP4 sample descriptions without reading the (potentially large) media payload.
 async function hasSupportedMp4Tracks(file: File): Promise<boolean> {
   let videoTracks = 0;
   let audioTracks = 0;
   let boxes = 0;
   const containers = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl']);
+  const inspectTrack = async (offset: number, box: Mp4Box): Promise<boolean> => {
+    const codec = await readMp4TrackCodec(file, offset, box);
+    if (codec === 'avc1' || codec === 'avc3') videoTracks++;
+    else if (codec === 'mp4a') audioTracks++;
+    else return false;
+    return true;
+  };
   const walk = async (start: number, end: number, depth: number): Promise<boolean> => {
     if (depth > 8) return false;
     let offset = start;
     while (offset < end) {
       if (++boxes > 10_000 || end - offset < 8) return false;
-      const bytes = await file.slice(offset, Math.min(offset + 16, end)).arrayBuffer();
-      const view = new DataView(bytes);
-      let size = view.getUint32(0);
-      const type = String.fromCharCode(...new Uint8Array(bytes, 4, 4));
-      let header = 8;
-      if (size === 1) {
-        if (bytes.byteLength < 16) return false;
-        size = Number(view.getBigUint64(8)); header = 16;
-      } else if (size === 0) size = end - offset;
-      if (!Number.isSafeInteger(size) || size < header || offset + size > end) return false;
+      const box = await readMp4Box(file, offset, end);
+      if (!box) return false;
+      const { size, type, header } = box;
       if (containers.has(type) && !await walk(offset + header, offset + size, depth + 1)) return false;
-      if (type === 'stsd') {
-        if (size < header + 8) return false;
-        const entries = new DataView(await file.slice(offset + header, offset + header + 8).arrayBuffer()).getUint32(4);
-        if (entries !== 1 || size < header + 24) return false;
-        const entry = new Uint8Array(await file.slice(offset + header + 12, offset + header + 16).arrayBuffer());
-        const codec = String.fromCharCode(...entry);
-        if (codec === 'avc1' || codec === 'avc3') videoTracks++;
-        else if (codec === 'mp4a') audioTracks++;
-        else return false;
-      }
+      if (type === 'stsd' && !await inspectTrack(offset, box)) return false;
       offset += size;
     }
     return true;

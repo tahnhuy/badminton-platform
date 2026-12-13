@@ -11,9 +11,16 @@ import type { SkillLevel } from '../types/matchmaking';
 import { areaLabel, feeLabel, dong } from '../utils/recruitment-presentation';
 import { MatchPostMenu } from './MatchPostMenu';
 
+function recruitmentCardStatus(r: NonNullable<PostCard['recruitment']>) {
+  if (r.status === 'CANCELLED') return 'Đã hủy';
+  if (r.ended) return 'Đã ngừng tuyển';
+  if (r.recruitmentOpen) return r.status === 'MATCHED' ? 'Đang tuyển bổ sung' : 'Đang tìm người';
+  return 'Đã chốt danh sách';
+}
+
 export function ModernRecruitmentCard({ post, skills, detail = false, onChanged, onDeleted }: { post: PostCard; skills: SkillLevel[]; detail?: boolean; onChanged: (post: PostCard) => void; onDeleted: (id: number) => void }) {
   const r = post.recruitment; if (!r) return null;
-  const status = r.status === 'CANCELLED' ? 'Đã hủy' : r.ended ? 'Đã ngừng tuyển' : r.recruitmentOpen ? r.status === 'MATCHED' ? 'Đang tuyển bổ sung' : 'Đang tìm người' : 'Đã chốt danh sách';
+  const status = recruitmentCardStatus(r);
   return <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow duration-200 hover:shadow-md motion-safe:animate-rise" aria-label={`Buổi chơi ${post.title || 'cùng bạn mới'}`}>
     <div className="h-1 bg-primary/80" />
     <div className="flex flex-col gap-5 p-5 sm:p-6">
