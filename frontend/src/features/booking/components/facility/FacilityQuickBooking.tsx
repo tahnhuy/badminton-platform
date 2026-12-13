@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -31,10 +32,11 @@ export function FacilityQuickBooking({ priceFrom, opener, ...props }: Props) {
     <h2 id="quick-book-title" className="text-lg font-bold">Đặt sân nhanh</h2><QuickBookPanel {...props} />
   </section>;
   return <div id="dat-san" className="scroll-mt-32">
-    <div aria-label="Đặt sân trên điện thoại" className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 border-t border-border bg-card py-3 pl-4 pr-24 shadow-float">
-      <p className="flex flex-col text-xs text-muted-foreground">Giá từ<strong className="text-lg text-primary">{formatCurrency(priceFrom)}<span className="text-xs font-normal text-muted-foreground">/giờ</span></strong></p>
-      <Button ref={barButton} type="button" className="h-12 px-6" onClick={event => { opener.current = event.currentTarget; setOpen(true); }}>Đặt sân</Button>
-    </div>
+    {/* Keep viewport positioning even while the route transition translates its content. */}
+    {createPortal(<div data-mobile-booking-bar aria-label="Đặt sân trên điện thoại" className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex min-w-0 items-center justify-between gap-3 border-t border-border bg-card px-4 py-3 shadow-float">
+      <p className="flex min-w-0 flex-col text-xs text-muted-foreground">Giá từ<strong className="flex flex-wrap items-baseline gap-x-1 text-lg text-primary">{formatCurrency(priceFrom)}<span className="text-xs font-normal text-muted-foreground">/giờ</span></strong></p>
+      <Button ref={barButton} type="button" className="h-12 shrink-0 px-4 sm:px-6" onClick={event => { opener.current = event.currentTarget; setOpen(true); }}>Đặt sân</Button>
+    </div>, document.body)}
     <Dialog open={open} onOpenChange={setOpen}>
       {/* Keep the floating chat bubble below this modal and its backdrop. */}
       <DialogContent variant="sheet" className="z-140" overlayClassName="z-130" onCloseAutoFocus={event => {

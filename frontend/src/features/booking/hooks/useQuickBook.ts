@@ -20,7 +20,7 @@ export function useQuickBook(courts: FacilityCourt[], availability: FacilityAvai
     return court && bookableCourt(court, schedule);
   }) : [];
   const resolve = (id: number, time = startTime) => resolveWindow(schedules.find(court => court.id === id), date, time, durationMinutes, now, policy, step, courts.find(court => court.id === id));
-  const starts = durationError || step <= 0 ? [] : [...new Set(schedules.flatMap(court => quickStarts(court, date, durationMinutes, now, step)))].sort();
+  const starts = durationError || step <= 0 ? [] : [...new Set(schedules.flatMap(court => quickStarts(court, date, durationMinutes, now, step)))].sort((left, right) => left.localeCompare(right));
   const eligible = schedules.filter(court => resolve(court.id).valid);
   const result = resolve(courtId);
   const update = (patch: Partial<QuickBookValues>) => {
