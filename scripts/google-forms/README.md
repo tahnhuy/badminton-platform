@@ -1,5 +1,27 @@
 # Tạo Google Forms khảo sát cầu lông
 
+## Khảo sát trải nghiệm sau cải tiến
+
+Dùng [tao-feedback-sau-cai-tien.gs](tao-feedback-sau-cai-tien.gs), chạy hàm **taoFeedbackSauCaiTien**. Script tạo một form mới tên **Đánh giá trải nghiệm nền tảng cầu lông — Sau cải tiến**; giữ nguyên nội dung, đáp án, thứ tự, bảng T01–T10 và CSAT C08 của script vòng trước. S01–S10 gộp thành một bảng một lựa chọn mỗi dòng, bắt buộc đủ 10 dòng và cho phép nhiều dòng chọn cùng mức. Chỉ đổi lời dẫn/thông báo theo vòng và làm rõ hướng dẫn đọc SUS, tác vụ không được giao. Không thêm câu mã người, chọn vòng hoặc gợi ý mức điểm cần đạt.
+
+1. Tạo dự án mới tại [Google Apps Script](https://script.google.com/), dán toàn bộ file vào `Code.gs` và lưu.
+2. Kiểm tra mô tả dữ liệu sân mẫu, hạn chế nạp/rút và số dư thử nghiệm có còn đúng với môi trường vòng sau; sửa lời mô tả nếu điều kiện đã thay đổi và ghi thay đổi trong hồ sơ phiên.
+3. Chọn **taoFeedbackSauCaiTien**, nhấn **Run / Chạy**, cấp quyền Google Forms. Không cần Deploy.
+4. Lấy **Link chỉnh sửa** từ Execution log. Xem trước đủ 4 phần, thử bảng tác vụ trên điện thoại và chọn “Không được giao tác vụ này” cho dòng ngoài phiên.
+5. Trong Google Forms, chọn nơi lưu câu trả lời riêng cho vòng sau nếu cần xuất Excel; không gộp lẫn dữ liệu vòng trước. Xuất bản, kiểm tra quyền truy cập bằng cửa sổ ẩn danh, rồi gửi link trả lời.
+
+Script tạo bản nháp chưa xuất bản. Khóa ID/trạng thái riêng là `SMASHPRO_FEEDBACK_AFTER_V2_GRID_FORM_ID` và `SMASHPRO_FEEDBACK_AFTER_V2_GRID_STATUS`; chạy lại trả về form đã tạo, không thêm câu hỏi hoặc sửa form trước cải tiến. Nếu lần tạo dở dang, script báo lỗi kèm link bản nháp; dùng dự án mới để dựng lại, không xóa phản hồi cũ. Tên hằng/hàm trợ giúp riêng để tránh xung đột với script vòng trước. Bản bảng SUS dùng khóa V2_GRID mới: chạy trong dự án từng tạo bản V1 sẽ tạo form mới, giữ form và phản hồi cũ. Khi xuất dữ liệu, SUS là 10 cột theo dòng bảng; nhận diện S01–S10 trong tiêu đề cột thay vì dựa vào vị trí cố định.
+
+### Thu thập để so sánh trước–sau
+
+- Mời lại người tham gia vòng trước khi có thể; ghi số người quay lại và người mới. Không thể ghép cặp đáng tin cậy chỉ từ file Excel vòng trước vì không thu mã người; khi thiếu liên kết xác minh được, báo cáo so sánh tổng hợp hai mẫu.
+- Chốt ngày, phiên bản/commit triển khai, môi trường và danh sách cải tiến thực tế trước khi thu. Giữ kịch bản, thiết bị, dữ liệu ban đầu và quy tắc hỗ trợ tương đương; ghi rõ mọi khác biệt. Không cần giới thiệu kết quả mong đợi hoặc ngưỡng SUS cho người trả lời.
+- Giao tác vụ theo vai trò, quan sát và ghi kết quả/thời gian theo [hướng dẫn thực nghiệm](../../docs/research/bo-cau-hoi-feedback-sau-trai-nghiem.md#chuẩn-bị-và-quan-sát-tác-vụ). C05 là tự báo cáo để đối chiếu; tác vụ không được giao không thuộc mẫu số, tác vụ đã giao nhưng thất bại vẫn thuộc mẫu số.
+- Kiểm tra người chỉ xem demo, lựa chọn mâu thuẫn, phiếu trùng hoặc câu trả lời tác vụ lệch với quan sát. Giữ dữ liệu gốc và nhật ký xử lý; không tự loại phiếu chỉ vì điểm thấp hoặc chọn cùng một mức ở tất cả câu SUS.
+- Tính SUS từng người bằng `(tổng câu lẻ − 5 + 25 − tổng câu chẵn) × 2,5`, rồi lấy trung bình mẫu hợp lệ; CSAT là tỷ lệ chọn 4–5 ở C08. Báo cáo tỷ lệ hoàn thành độc lập riêng với tỷ lệ có tính hỗ trợ. So sánh trước–sau kèm cỡ mẫu, thay đổi SUS bằng điểm và thay đổi tỷ lệ bằng điểm phần trăm.
+
+Đã kiểm tra cú pháp, mô phỏng tạo/chạy lại/lỗi dở dang và đối chiếu nội dung 10 dòng SUS và thang điểm với script trước. Chưa chạy tạo form trong tài khoản Google; cần kiểm tra hiển thị và quyền truy cập thực tế trước khi phát hành. API tạo bản nháp theo [tài liệu FormApp chính thức](https://developers.google.com/apps-script/reference/forms/form-app#create(String,Boolean)).
+
 ## Khảo sát trải nghiệm trước cải tiến
 
 Dùng [tao-feedback-truoc-cai-tien.gs](tao-feedback-truoc-cai-tien.gs) cho [bộ câu hỏi feedback đã chốt](../../docs/research/bo-cau-hoi-feedback-sau-trai-nghiem.md): 4 phần, 11 câu phản hồi và 10 câu SUS. Có link https://smashpro.cloud/ và thông báo dữ liệu sân mẫu, chưa thể nạp/rút ví, liên hệ admin để được cấp số dư dùng thử. Không có câu xác nhận, mã người tham gia, chọn vòng hoặc số lần sử dụng.
