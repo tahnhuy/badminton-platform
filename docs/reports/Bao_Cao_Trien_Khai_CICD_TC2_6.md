@@ -348,3 +348,19 @@ Khi chạy công cụ mới [`npm run cicd:evidence`](../../scripts/collect-cicd
 | **Số lượt tự động Deploy thành công (`main`)** | **5 lượt** (gần nhất: Run #24 ngày 06/12) | Đã xác nhận luồng CD tự động trên GitHub đã chạy thật và đạt chuẩn Mức 4 (`≥ 5 lần`); chỉ cần thêm **5 đợt merge vào `main`** là cán chuẩn **Mức 5 (`≥ 10 lần`)**. |
 | **Thời gian chạy trung bình của `CI + CD`** | **24,08 phút** (Run #23 PR tốn `32,2 phút`, Run #24 Deploy tốn `29,0 phút`) | Trước cải tiến đã chạm/vượt sát ngưỡng 30 phút. Với **4-way Test Sharding (`CICD-02`) + Build Once (`CICD-03`)**, thời gian chạy mới sẽ rút xuống vùng **≤ 12–15 phút (Đạt Mức 5)**. |
 | **Nguyên nhân `E2E Nightly` bị hủy/đỏ gần đây** | Runs #26, #27, #28, #30 đều bị **`cancelled` ở phút thứ `45,2 – 45,4`** | Phát hiện nguyên nhân gốc: 88 tệp Playwright chạy 1 luồng đụng trần `timeout-minutes: 45` cũ! **Đã khắc phục triệt để** trong [`.github/workflows/e2e-nightly.yml`](../../.github/workflows/e2e-nightly.yml) bằng cách bật **2-way Playwright Sharding (`--shard=1/2` và `2/2`)** kéo thời gian E2E ban đêm xuống còn **~20 phút** kèm nâng trần an toàn `60 phút` và cảnh báo Discord. |
+
+### 5.5. Kết quả thực nghiệm lượt chạy đầu tiên trên GitHub Actions (PR #65 `ci/upgrade-tc2-6 → develop` — 13/12/2026)
+
+Ngay ở lượt chạy thực tế đầu tiên trên GitHub Actions (PR #65), kiến trúc pipeline mới đã chứng minh hiệu quả định lượng rõ rệt:
+
+| Chặng thực thi trên GitHub Runner | Thời gian đo thực tế | Nhận xét kỹ thuật |
+| :--- | :---: | :--- |
+| `security` (Gitleaks + SCA Gate) | **25 giây** | Hoàn tất quét toàn bộ lịch sử Git + kiểm định phụ thuộc trong dưới nửa phút. |
+| `lint-and-build` (Lint BE/FE + Migration + Build Once `release.tgz`) | **52 giây** | Cổng chặn sớm (Fail-Fast) hoàn tất toàn bộ biên dịch và đóng gói dưới 1 phút. |
+| `backend-test (1/4 .. 4/4)` (147 tệp test tích hợp trên 4 Postgres 16) | **`6m 05s` – `9m 34s`** *(Shard 1: 9m34s, Shard 2: 6m56s, Shard 3: 8m41s, Shard 4: 6m05s)* | **Giảm hơn 3,3 lần** so với PR #23 trước cải tiến (`32m 12s`) và giảm > 6 lần so với chạy đơn luồng cục bộ (`61,1 phút`). |
+
+**Phát hiện hồi quy giá trị từ việc mở rộng CI sang nhánh `develop`:**
+- Lượt chạy đầu tiên trên PR #65 đã lập tức phát hiện **2 kiểm thử lịch sử bị lệch (stale migration assertions)** tồn đọng từ các PR tuần trước từng gộp trực tiếp vào `develop` khi nhánh này chưa bật CI:
+  1. `social-step1-migrations.test.ts`: thiếu 4 khóa cấu hình `MEDIA_VIDEO_*` mới bổ sung ở PR #63 (migration `0057`) trong danh sách loại trừ `laterKeys` của bài test seed lịch sử `0012`.
+  2. `mm21-migration.test.ts`: hai cột `capacity` và `min_players` đã được mở sang nullable theo `flow_version` tại PR #60 (migration `0054`), làm lệch kỳ vọng `NOT NULL` cứng từ thời migration `0014`.
+- Cả 2 tệp kiểm thử đã được đồng bộ lại ngay trên PR #65 mà không cần thay đổi logic nghiệp vụ. Đây là minh chứng thực tế thuyết phục nhất trong luận văn cho hiệu quả của việc mở rộng cổng CI sang nhánh tích hợp `develop`.
