@@ -1,0 +1,61 @@
+file,line,rule,sonarKey,severity,message
+backend/src/controllers/media/MediaController.ts,21,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 19 to the 15 allowed.
+backend/src/db/seed/lib/facility-photos.ts,20,sonarjs/no-alphabetical-sort,S2871,Critical,"Provide a compare function that depends on ""String.localeCompare"", to reliably sort elements alphabetically."
+backend/src/db/seed/lib/google-places.ts,303,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.
+backend/src/db/seed/steps/02-facilities.ts,72,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+backend/src/db/seed/steps/04-bookings.ts,72,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 19 to the 15 allowed.
+backend/src/db/seed/steps/08-social.ts,14,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 19 to the 15 allowed.
+backend/src/db/seed/steps/09-messaging.ts,16,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.
+backend/src/db/seed/steps/10-tournaments.ts,362,sonarjs/void-use,S3735,Critical,"Remove this use of the ""void"" operator."
+backend/src/db/seed/steps/14-horizon-bookings.ts,28,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 23 to the 15 allowed.
+backend/src/db/seed/steps/16-horizon-tournaments.ts,45,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 26 to the 15 allowed.
+backend/src/db/seed/steps/17-horizon-community.ts,29,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.
+backend/src/db/seed/steps/99-verify.ts,19,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 22 to the 15 allowed.
+backend/src/middleware/content-media-upload.middleware.ts,19,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 51 to the 15 allowed.
+backend/src/repositories/matchmaking/MatchmakingRepository.ts,259,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 40 to the 15 allowed.
+backend/src/repositories/messaging/MessagingRepository.ts,642,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.
+backend/src/scripts/seed-matchmaking-manual.ts,24,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+backend/src/services/admin/FacilityReviewService.ts,73,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 30 to the 15 allowed.
+backend/src/services/admin/FacilityReviewService.ts,106,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+backend/src/services/auth/AuthService.ts,166,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+backend/src/services/booking/booking.service.ts,737,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+backend/src/services/finance/finance-export-template.ts,124,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 44 to the 15 allowed.
+backend/src/services/matchmaking/MatchService.ts,73,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.
+backend/src/services/matchmaking/MatchmakingRequestService.ts,173,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.
+backend/src/services/matchmaking/RecruitmentBillService.ts,30,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 21 to the 15 allowed.
+backend/src/services/matchmaking/RecruitmentLifecycleService.ts,196,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 23 to the 15 allowed.
+backend/src/services/matchmaking/RecruitmentLifecycleService.ts,476,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 24 to the 15 allowed.
+backend/src/services/matchmaking/RecruitmentLifecycleService.ts,562,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 22 to the 15 allowed.
+backend/src/services/matchmaking/RecruitmentService.ts,133,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 19 to the 15 allowed.
+backend/src/services/matchmaking/RecruitmentService.ts,429,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 30 to the 15 allowed.
+backend/src/services/matchmaking/RecruitmentV2EditService.ts,41,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+backend/src/services/messaging/MessagingService.ts,800,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 19 to the 15 allowed.
+backend/src/services/social/SocialInteractionService.ts,157,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 24 to the 15 allowed.
+backend/src/validation/matchmaking-redesign.ts,38,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+frontend/src/components/common/VideoAttachments.tsx,23,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 23 to the 15 allowed.
+frontend/src/components/common/data-table.tsx,55,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 20 to the 15 allowed.
+frontend/src/features/admin/components/facility/CreateFacilityModal.tsx,54,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.
+frontend/src/features/admin/finance/AdminFinancePage.tsx,167,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.
+frontend/src/features/admin/finance/AdminFinancePage.tsx,265,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+frontend/src/features/admin/finance/finance-filter-bar.tsx,118,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 30 to the 15 allowed.
+frontend/src/features/admin/pages/FacilityReviewPage.tsx,24,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+frontend/src/features/auth/register/register-wizard.tsx,39,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 21 to the 15 allowed.
+frontend/src/features/booking/components/facility/QuickBookPanel.tsx,21,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 30 to the 15 allowed.
+frontend/src/features/booking/hooks/useQuickBook.ts,23,sonarjs/no-alphabetical-sort,S2871,Critical,"Provide a compare function that depends on ""String.localeCompare"", to reliably sort elements alphabetically."
+frontend/src/features/booking/utils/quickBook.ts,83,sonarjs/no-alphabetical-sort,S2871,Critical,"Provide a compare function that depends on ""String.localeCompare"", to reliably sort elements alphabetically."
+frontend/src/features/court-owner/components/OwnerCreateBookingForm.tsx,45,sonarjs/void-use,S3735,Critical,"Remove this use of the ""void"" operator."
+frontend/src/features/court-owner/components/OwnerHistory.tsx,16,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.
+frontend/src/features/court-owner/components/OwnerScheduleGrid.tsx,71,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 22 to the 15 allowed.
+frontend/src/features/matchmaking/components/ActivityFilterToolbar.tsx,16,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.
+frontend/src/features/matchmaking/components/ApplicationPanel.tsx,27,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+frontend/src/features/matchmaking/components/ModernRecruitmentCard.tsx,14,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 24 to the 15 allowed.
+frontend/src/features/matchmaking/components/ModernRecruitmentEdit.tsx,47,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+frontend/src/features/matchmaking/components/RecruitmentActions.tsx,56,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+frontend/src/features/matchmaking/components/RecruitmentComposer.tsx,63,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+frontend/src/features/matchmaking/pages/MatchmakingActivityPage.tsx,60,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 23 to the 15 allowed.
+frontend/src/features/messaging/components/ConversationHeader.tsx,29,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 21 to the 15 allowed.
+frontend/src/features/messaging/components/ConversationRoomPane.tsx,644,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.
+frontend/src/features/partnership/partnership-request-page.tsx,39,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.
+frontend/src/features/partnership/partnership-request-page.tsx,55,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+frontend/src/features/social/pages/PostDetailPage.tsx,26,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+frontend/src/shared/hooks/use-video-policy.ts,24,sonarjs/cognitive-complexity,S3776,Critical,Refactor this function to reduce its Cognitive Complexity from 28 to the 15 allowed.
