@@ -1,7 +1,7 @@
-import { MediaPicker, VideoAttachments } from '@/components/common/VideoAttachments';
+import { MediaPicker, MediaPreviewStrip } from '@/components/common/VideoAttachments';
 import type { VideoMedia } from '@/components/common/PrivateVideo';
 import { type RefObject, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { Check, Globe2, X } from 'lucide-react';
+import { Check, Globe2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -60,14 +60,25 @@ function PostContentComposer({ type, post, onClose, onSaved, initialBackground =
     } catch (reason) { setError(socialError(reason)); }
     finally { submitting.current = false; setBusy(false); }
   };
-  const removeButton = 'absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-card text-foreground shadow-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
     <DialogContent overlayClassName="z-130" onOpenAutoFocus={event => { if (type === 'FREE') { event.preventDefault(); heading.current?.focus(); } }} closeDisabled={busy} className="z-140 max-h-[92dvh] max-w-xl overflow-y-auto p-4 sm:p-6" aria-describedby={undefined} onCloseAutoFocus={returnFocus}>
       <DialogTitle ref={heading} tabIndex={-1} className="mb-5 outline-none">{post ? 'Chỉnh sửa bài viết' : type === 'FREE' ? 'Tạo bài viết' : 'Tạo bài tìm kèo'}</DialogTitle>
       <form className="flex flex-col gap-5" onSubmit={e => { e.preventDefault(); void save(true); }}>
         <fieldset disabled={busy} className="min-w-0 disabled:opacity-75"><div className="min-w-0"><div className="flex min-w-0 flex-col gap-4">
-          {renderPostContentFields(type, profile, id, title, setTitle, background, addImages, body, setBody, setBackground, files, kept, previews, removeButton, setKept, setFiles, videos.length + keptVideos.length > 0)}
+          {renderPostContentFields(type, profile, id, title, setTitle, background, addImages, body, setBody, setBackground, files.length + kept.length > 0, videos.length + keptVideos.length > 0)}
           {type !== 'TOURNAMENT_RESULT' && <>
+            <MediaPreviewStrip
+              keptImages={kept}
+              onRemoveKeptImage={imageId => setKept(current => current.filter(item => item.id !== imageId))}
+              images={files}
+              imagePreviewUrls={previews}
+              onRemoveImage={index => setFiles(current => current.filter((_, i) => i !== index))}
+              keptVideos={keptVideos}
+              onRemoveKeptVideo={videoId => setKeptVideos(current => current.filter(v => v.id !== videoId))}
+              videos={videos}
+              onRemoveVideo={index => { setVideos(current => current.filter((_, i) => i !== index)); setError(''); }}
+              tileClassName="size-24"
+            />
             <MediaPicker
               images={files}
               keptImageCount={kept.length}
@@ -77,7 +88,6 @@ function PostContentComposer({ type, post, onClose, onSaved, initialBackground =
               onVideosChange={next => { setVideos(next); if (next.length) setBackground(null); }}
               onError={setError}
             />
-            {(!!keptVideos.length || !!videos.length) && <VideoAttachments previewOnly files={videos} kept={keptVideos} onKeepChange={setKeptVideos} onError={setError} onChange={next => { setVideos(next); setError(''); }} />}
           </>}
         </div></div></fieldset>
         {error && <Notice error>{error}</Notice>}{busy && <p role="status" className="text-sm text-muted-foreground">Đang lưu bài viết…</p>}
@@ -137,14 +147,8 @@ function renderPostContentFields(
   body: string,
   setBody: Dispatch<SetStateAction<string>>,
   setBackground: Dispatch<SetStateAction<PostBackground | null>>,
-  files: File[],
-  kept: { id: number; url: string; position: number; }[],
-  previews: string[],
-  removeButton: string,
-  setKept: Dispatch<SetStateAction<{ id: number; url: string; position: number; }[]>>,
-  setFiles: Dispatch<SetStateAction<File[]>>,
+  hasImages: boolean,
   hasVideos: boolean,
-
 ) {
   return <section className={cn('flex min-w-0 flex-col gap-4', type === 'MATCH_FINDING' && 'rounded-2xl border border-border p-4 sm:p-5')}>
     {type === 'FREE' && <div className="flex items-center gap-3 border-t border-border pt-4"><span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">{nameInitial(profile?.fullName)}</span><div><p className="text-sm font-semibold">{profile?.fullName ?? 'Bạn'}</p><span className="mt-1 inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs font-medium"><Globe2 aria-hidden="true" className="size-3" />Công khai</span></div></div>}
@@ -161,16 +165,12 @@ function renderPostContentFields(
       {type === 'FREE' && <><div role="group" aria-label="Chọn nền bài viết" className="flex flex-wrap items-center gap-2 p-1">
         <button type="button" aria-label="Không dùng nền" aria-pressed={!background} className={cn('flex size-10 items-center justify-center rounded-lg border-2 bg-card text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring', !background ? 'border-primary' : 'border-border')} onClick={() => setBackground(null)}>Aa</button>
         {postBackgrounds.map(item => <button key={item.id} type="button" aria-label={`Nền ${item.label}`} aria-pressed={background === item.id}
-          disabled={hasVideos || files.length + kept.length > 0 || [...body].length > 300}
+          disabled={hasVideos || hasImages || [...body].length > 300}
           className={cn('flex size-10 items-center justify-center rounded-lg border-2 outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35', item.className, background === item.id ? 'border-foreground ring-2 ring-ring' : 'border-transparent')}
           onClick={() => setBackground(item.id)}>{background === item.id ? <Check aria-hidden="true" className="size-5" /> : <span className="text-sm font-bold">Aa</span>}</button>)}
-      </div><small className={hint}>{hasVideos || files.length + kept.length ? 'Bài có ảnh hoặc video dùng nền thường.' : 'Nền mẫu dành cho bài chữ tối đa 300 ký tự.'}</small></>}
+      </div><small className={hint}>{hasVideos || hasImages ? 'Bài có ảnh hoặc video dùng nền thường.' : 'Nền mẫu dành cho bài chữ tối đa 300 ký tự.'}</small></>}
       <small className={cn(hint, 'self-end')}>{[...body].length}/{background ? 300 : 2000} ký tự</small>
     </div>
-    {(!!kept.length || !!previews.length) && <div className="flex flex-wrap gap-2">
-      {kept.map(image => <div key={image.id} className="relative size-25"><img className="size-full rounded-lg object-cover" src={image.url} alt="Ảnh đã đăng" /><button type="button" className={removeButton} aria-label="Bỏ ảnh đã đăng" onClick={() => setKept(current => current.filter(item => item.id !== image.id))}><X aria-hidden="true" className="size-4" /></button></div>)}
-      {previews.map((url, index) => <div key={url} className="relative size-25"><img className="size-full rounded-lg object-cover" src={url} alt={files[index]?.name ?? 'Ảnh mới'} /><button type="button" className={removeButton} aria-label={`Bỏ ảnh ${files[index]?.name}`} onClick={() => setFiles(current => current.filter((_, i) => i !== index))}><X aria-hidden="true" className="size-4" /></button></div>)}
-    </div>}
   </section>;
 }
 

@@ -1060,7 +1060,7 @@ export class MessagingService implements BlockPort {
     const files = input.files || [];
     const videos = input.videos ?? [];
 
-    if ([images, files, videos].filter(group => group.length).length > 1) {
+    if ((images.length > 0 || videos.length > 0) && files.length > 0) {
       throw new AppError(
         'MESSAGING_ATTACHMENT_MIXED',
         400,
@@ -1068,11 +1068,11 @@ export class MessagingService implements BlockPort {
       );
     }
 
-    if (images.length > MESSAGE_MAX_IMAGES || files.length > 1) {
+    if (images.length + videos.length > MESSAGE_MAX_IMAGES || files.length > 1) {
       throw new AppError(
         'MESSAGING_ATTACHMENT_LIMIT',
         400,
-        'Mỗi tin nhắn chỉ được đính kèm tối đa 4 ảnh hoặc 1 tệp'
+        'Mỗi tin nhắn chỉ được đính kèm tối đa 4 ảnh/video hoặc 1 tệp'
       );
     }
 
