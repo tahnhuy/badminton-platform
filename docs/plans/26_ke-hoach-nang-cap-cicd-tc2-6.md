@@ -120,6 +120,7 @@
 - **Vấn đề hiện tại:** Chưa có cơ chế cảnh báo (`alert`) khi pipeline build/deploy thất bại hoặc khi website `https://smashpro.cloud` gặp sự cố ngoài ý muốn (thiếu điều kiện cuối của Mức 5).
 - **Giải pháp kỹ thuật (Tốn 0 MB RAM của VPS):**
   1. **Cảnh báo CI/CD (Pipeline Alert):** Tạo 1 Telegram Bot (hoặc Discord Webhook) của nhóm, lưu token vào GitHub Secrets. Thêm bước gửi thông báo tự động ở cuối `ci.yml` và `e2e-nightly.yml` báo rõ: *Trạng thái (Thành công/Thất bại), Nhánh, Commit/Version, Người thực hiện, Thời gian chạy, Link xem log*.
+     - **Chính sách được duyệt ngày 13/12/2026:** Gửi kết quả cả PR thành công và thất bại sau khi CI hoàn tất. Tiếp tục báo triển khai, kiểm thử đêm và chạy tay; bỏ lượt bị hủy thông thường, giữ ngoại lệ báo lượt chạy tay bị hủy. Không gửi bù lịch sử.
   2. **Cảnh báo vận hành 24/7 (Runtime Uptime Alert):** Cấu hình UptimeRobot / Better Stack Uptime ping `https://smashpro.cloud/health` mỗi 1–5 phút; khi HTTP khác `200` hoặc timeout sẽ bắn cảnh báo tức thời vào cùng kênh Telegram/Discord của nhóm.
 - **Tiêu chí hoàn thành:** Có tin nhắn cảnh báo thực tế (cả trường hợp Deploy thành công và trường hợp diễn tập lỗi) để chụp đưa vào hồ sơ minh chứng bảo vệ.
 

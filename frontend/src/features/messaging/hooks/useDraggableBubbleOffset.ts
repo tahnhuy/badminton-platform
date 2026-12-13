@@ -31,7 +31,9 @@ export function getBottomNavHeightPx(): number {
 function clampBottom(val: number): number {
   if (typeof window === 'undefined') return DEFAULT_BOTTOM;
   const headerBottom = getHeaderBottomPx();
-  const minBottom = MIN_BOTTOM + getBottomNavHeightPx();
+  const bookingBar = document.querySelector<HTMLElement>('[data-mobile-booking-bar]');
+  const bookingBarHeight = bookingBar ? window.innerHeight - bookingBar.getBoundingClientRect().top : 0;
+  const minBottom = MIN_BOTTOM + Math.max(getBottomNavHeightPx(), bookingBarHeight);
   const maxBottom = Math.max(
     minBottom,
     window.innerHeight - (headerBottom + HEADER_SAFE_GAP + BUBBLE_HEIGHT)
@@ -85,7 +87,13 @@ export function useDraggableBubbleOffset() {
     };
     syncClamp();
     window.addEventListener('resize', syncClamp);
-    return () => window.removeEventListener('resize', syncClamp);
+    // The booking bar is portaled into body after facility data has loaded.
+    const observer = new MutationObserver(syncClamp);
+    observer.observe(document.body, { childList: true });
+    return () => {
+      window.removeEventListener('resize', syncClamp);
+      observer.disconnect();
+    };
   }, []);
 
   const handlePointerDown = useCallback(

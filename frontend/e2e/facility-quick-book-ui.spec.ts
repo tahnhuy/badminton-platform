@@ -443,3 +443,48 @@ test('today viewport prioritizes a linked booking window over now', async ({ pag
   expect(box.x).toBeGreaterThanOrEqual(view.x + 96);
   expect(box.x + box.width).toBeLessThanOrEqual(view.x + view.width);
 });
+
+for (const width of [320, 390, 768]) test(`mobile booking layout ${width}: bar stays above navigation and date fits its column`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  const state = await setup(page);
+  const bar = page.getByLabel('Đặt sân trên điện thoại', { exact: true });
+  const nav = page.locator('[data-app-bottom-nav]');
+  await expect(bar).toBeVisible();
+  const assertBar = async () => {
+    const bounds = (await bar.boundingBox())!;
+    const navBounds = (await nav.boundingBox())!;
+    expect(Math.abs(bounds.y + bounds.height - navBounds.y)).toBeLessThanOrEqual(1);
+    expect(bounds.x).toBe(0);
+    expect(bounds.width).toBe(width);
+    const button = bar.getByRole('button', { name: 'Đặt sân', exact: true });
+    await expect(button).toBeInViewport();
+    const buttonBounds = (await button.boundingBox())!;
+    expect(Math.abs(width - buttonBounds.x - buttonBounds.width - 16)).toBeLessThanOrEqual(1);
+    const bubble = page.getByRole('button', { name: 'Mở khung tin nhắn nhanh', exact: true });
+    await expect.poll(async () => {
+      const bubbleBounds = (await bubble.boundingBox())!;
+      return bubbleBounds.y + bubbleBounds.height <= bounds.y;
+    }).toBe(true);
+  };
+  await assertBar();
+  // Route transitions temporarily establish a containing block for fixed descendants.
+  await page.locator('#dat-san').evaluate(element => { element.style.transform = 'translateY(8px)'; });
+  await assertBar();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await assertBar();
+  await bar.getByRole('button', { name: 'Đặt sân', exact: true }).click();
+  const date = form(page).getByLabel('Ngày chơi');
+  await expect(date).toBeVisible();
+  await expect.poll(() => form(page).evaluate(element => {
+    const dateBounds = element.querySelector('#quick-date')!.getBoundingClientRect();
+    const durationBounds = element.querySelector('#quick-duration')!.getBoundingClientRect();
+    return dateBounds.right <= durationBounds.left || dateBounds.bottom <= durationBounds.top;
+  })).toBe(true);
+  expect(await date.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await date.fill(NEXT);
+  await expect.poll(() => state.requests.at(-1)).toBe(NEXT);
+  await page.keyboard.press('Escape');
+  await expect(bar.getByRole('button', { name: 'Đặt sân', exact: true })).toBeFocused();
+  expect(state.mutations).toEqual([]);
+});
