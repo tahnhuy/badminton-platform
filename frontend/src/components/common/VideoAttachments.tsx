@@ -56,14 +56,32 @@ function mediaHintText(policy: VideoPolicy | undefined, allowMixed: boolean): st
   return `Tối đa 4 ảnh (≤ 5 MB/ảnh) ${joiner} ${policy.maxCount} video MP4 H.264 (≤ ${policy.maxMb} MB, ${policy.maxMinutes} phút/video).`;
 }
 
+function MediaFileInput({ label, videoEnabled, disabled, onSelect }: {
+  label: string; videoEnabled: boolean; disabled: boolean; onSelect: (files: File[]) => void;
+}) {
+  return <input
+    aria-label={label}
+    type="file"
+    accept={videoEnabled ? 'image/jpeg,image/png,image/webp,video/mp4,.mp4' : 'image/jpeg,image/png,image/webp'}
+    multiple
+    disabled={disabled}
+    className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
+    onChange={event => {
+      const selected = Array.from(event.target.files ?? []);
+      event.target.value = '';
+      onSelect(selected);
+    }}
+  />;
+}
+
 export function MediaPicker({
   images, onImagesChange, keptImageCount = 0,
   videos, onVideosChange, keptVideoCount = 0,
-  onError, onSelected, compact = false, allowMixed = true,
+  onError, onSelected, compact = false, iconOnly = false, allowMixed = true, maxTotalMedia,
 }: {
   images: File[]; onImagesChange: (files: File[]) => void; keptImageCount?: number;
   videos: File[]; onVideosChange: (files: File[]) => void; keptVideoCount?: number;
-  onError: (message: string) => void; onSelected?: () => void; compact?: boolean; allowMixed?: boolean;
+  onError: (message: string) => void; onSelected?: () => void; compact?: boolean; iconOnly?: boolean; allowMixed?: boolean; maxTotalMedia?: number;
 }) {
   const policy = useVideoPolicy();
   const [checking, setChecking] = useState(false);
@@ -90,6 +108,12 @@ export function MediaPicker({
     const mixError = mixedMediaError(allowMixed, incomingImages.length, incomingVideos.length, keptImageCount + images.length, keptVideoCount + videos.length);
     if (mixError) { onError(mixError); return; }
 
+    const nextTotal = keptImageCount + images.length + keptVideoCount + videos.length + incomingImages.length + incomingVideos.length;
+    if (maxTotalMedia !== undefined && nextTotal > maxTotalMedia) {
+      onError(`Mỗi tin nhắn chỉ được đính kèm tối đa ${maxTotalMedia} ảnh/video.`);
+      return;
+    }
+
     const imgLimitMsg = allowMixed ? 'Mỗi bài viết có tối đa 4 ảnh.' : 'Mỗi tin nhắn có tối đa 4 ảnh.';
     const imgError = validateIncomingImages(incomingImages, images.length, keptImageCount, imgLimitMsg);
     if (imgError) { onError(imgError); return; }
@@ -103,6 +127,19 @@ export function MediaPicker({
     onSelected?.();
   };
 
+  const triggerSelect = (selected: File[]) => { void handleSelect(selected); };
+
+  if (iconOnly) {
+    const label = videoEnabled ? 'Gửi ảnh hoặc video' : 'Gửi ảnh';
+    return <label
+      title={label}
+      className="relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+    >
+      <ImagePlus aria-hidden="true" className="size-5" />
+      <MediaFileInput label={label} videoEnabled={videoEnabled} disabled={checking} onSelect={triggerSelect} />
+    </label>;
+  }
+
   const labelClass = compact
     ? 'relative flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50'
     : 'relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50';
@@ -112,19 +149,7 @@ export function MediaPicker({
     <label className={labelClass}>
       <ImagePlus aria-hidden="true" className={compact ? 'size-4' : 'size-4 text-primary'} />
       {buttonText}
-      <input
-        aria-label={videoEnabled ? 'Chọn ảnh hoặc video' : 'Chọn ảnh'}
-        type="file"
-        accept={videoEnabled ? 'image/jpeg,image/png,image/webp,video/mp4,.mp4' : 'image/jpeg,image/png,image/webp'}
-        multiple
-        disabled={checking}
-        className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
-        onChange={event => {
-          const selected = Array.from(event.target.files ?? []);
-          event.target.value = '';
-          void handleSelect(selected);
-        }}
-      />
+      <MediaFileInput label={videoEnabled ? 'Chọn ảnh hoặc video' : 'Chọn ảnh'} videoEnabled={videoEnabled} disabled={checking} onSelect={triggerSelect} />
     </label>
     {checking && <p role="status" className={compact ? 'px-3 text-xs text-muted-foreground' : 'text-xs text-muted-foreground'}>Đang kiểm tra video…</p>}
     {!compact && <p className="text-xs leading-5 text-muted-foreground">{mediaHintText(policy.data, allowMixed)}</p>}

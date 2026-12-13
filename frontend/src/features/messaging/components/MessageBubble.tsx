@@ -45,16 +45,17 @@ function renderMessageMedia(
   imageAttachments: MessageAttachment[],
   videoAttachments: MessageAttachment[],
   onImage: (url: string) => void,
+  isMine: boolean,
 ) {
   if (imageAttachments.length === 0 && videoAttachments.length === 0) return null;
-  return <div className="flex flex-col gap-1.5">
-    {imageAttachments.length > 0 && <div className={cn('grid gap-1.5', imageAttachments.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
-      {imageAttachments.map(att => <button type="button" key={att.id} className="min-w-0 overflow-hidden rounded-2xl border border-border/60 bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Xem ảnh đính kèm" onClick={() => onImage(att.url)}>
-        <img src={att.url} alt="Ảnh đính kèm" className="max-h-64 w-full object-cover" />
+  return <div className={cn('flex w-full flex-col gap-1.5', isMine ? 'items-end' : 'items-start')}>
+    {imageAttachments.length > 0 && <div className={cn('grid w-full gap-1.5', imageAttachments.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
+      {imageAttachments.map((att, idx) => <button type="button" key={att.id} className={cn('min-w-0 overflow-hidden rounded-2xl border border-border/60 bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring', imageAttachments.length === 3 && idx === 0 && 'col-span-2')} aria-label="Xem ảnh đính kèm" onClick={() => onImage(att.url)}>
+        <img src={att.url} alt="Ảnh đính kèm" className={cn('w-full object-cover', imageAttachments.length === 1 ? 'max-h-64' : 'h-36')} />
       </button>)}
     </div>}
-    {videoAttachments.map(att => <div key={att.id} className="min-w-0 overflow-hidden rounded-2xl border border-border/60 bg-muted">
-      <PrivateVideo src={att.url} poster={att.posterUrl} />
+    {videoAttachments.map(att => <div key={att.id} className={cn('w-fit max-w-full overflow-hidden rounded-2xl', isMine && 'ml-auto')}>
+      <PrivateVideo fitContent src={att.url} poster={att.posterUrl} />
     </div>)}
   </div>;
 }
@@ -89,7 +90,7 @@ function renderMessageContent(
 
   if (!hasBubbleContent && hasMedia) {
     return <div className={cn('flex max-w-[85%] flex-col gap-1 sm:max-w-sm', isMine ? 'items-end' : 'items-start')}>
-      {renderMessageMedia(imageAttachments, videoAttachments, onImage)}
+      {renderMessageMedia(imageAttachments, videoAttachments, onImage, isMine)}
       <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
         {msg.editedAt && <span>(đã chỉnh sửa)</span>}
         <span>{timeStr}</span>
@@ -114,7 +115,7 @@ function renderMessageContent(
       </>}
     </div>
     {hasMedia && <div className="w-full sm:max-w-sm">
-      {renderMessageMedia(imageAttachments, videoAttachments, onImage)}
+      {renderMessageMedia(imageAttachments, videoAttachments, onImage, isMine)}
       <div className={cn('mt-1 flex gap-2 px-1 text-xs text-muted-foreground', isMine ? 'justify-end' : 'justify-start')}>
         {msg.editedAt && <span>(đã chỉnh sửa)</span>}
         <span>{timeStr}</span>
