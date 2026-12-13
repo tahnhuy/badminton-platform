@@ -15,7 +15,9 @@ Tài liệu hướng dẫn cập nhật trên máy chủ đang hoạt động, k
    - **Name:** `DISCORD_WEBHOOK_URL`
    - **Secret:** *(Dán đường link Webhook Discord vừa copy vào)* → bấm **Add secret**.
 
-> **Xong Bước 1!** Kể từ lần chạy tiếp theo trên nhánh `main` (hoặc khi bạn bấm chạy tay `Run workflow`), Discord của nhóm sẽ tự động đổ chuông báo kết quả kèm thẻ màu Xanh/Đỏ rất đẹp.
+> **Xong Bước 1!** Khi CI của PR vào `develop` hoặc `main` kết thúc, Discord gửi kết quả cả thành công lẫn thất bại. Thông báo triển khai `main`, kiểm thử đêm và chạy tay `Run workflow` vẫn được giữ. Lượt bị hủy thông thường được bỏ qua; lượt chạy tay giữ cách báo hiện tại.
+>
+> Thông báo xuất hiện sau khi lượt kiểm tra kết thúc, không phải ngay khi mở PR. Chính sách áp dụng cho lượt chạy dùng bản script mới, không gửi bù các lượt cũ. Script chạy trên GitHub Actions, không cần cập nhật VPS; PR từ fork không có secret webhook sẽ bỏ qua gửi tin.
 
 ---
 

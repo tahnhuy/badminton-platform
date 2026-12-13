@@ -6,9 +6,9 @@
  * - Automatically queries GitHub Run `run_started_at` to display exact total
  *   pipeline elapsed duration (`Xm Ys`).
  * - Exits 0 gracefully when `DISCORD_WEBHOOK_URL` is not configured yet.
- * - Anti-Alert-Fatigue: suppresses routine green/cancelled noise on PRs while
- *   always alerting on failures, production deployments, nightly E2E runs, and
- *   manual `workflow_dispatch` runs.
+ * - Reports successful and failed PR checks, production deployments, nightly
+ *   E2E runs, and manual `workflow_dispatch` runs. Superseded/cancelled runs
+ *   remain suppressed except for manual runs.
  */
 
 const dryRun = process.argv.includes('--dry-run');
@@ -25,11 +25,6 @@ const runUrl = process.env.ALERT_RUN_URL || 'https://github.com/tahnhuy/badminto
 const deployed = process.env.ALERT_DEPLOYED === 'true';
 const details = process.env.ALERT_DETAILS || '';
 
-const isPullRequest = eventName === 'pull_request';
-if (isPullRequest && status !== 'failure') {
-  console.log(`[discord-alert] Skipping routine '${status}' notification on pull_request to prevent alert fatigue.`);
-  process.exit(0);
-}
 if (status === 'cancelled' && eventName !== 'workflow_dispatch') {
   console.log('[discord-alert] Skipping superseded/cancelled run notification.');
   process.exit(0);
