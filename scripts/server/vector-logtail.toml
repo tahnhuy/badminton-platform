@@ -1,0 +1,46 @@
+# ==============================================================================
+# Lightweight Centralized Log Shipping Config — Vector -> Better Stack (Logtail)
+# (CICD-09 — Consumes < 25 MB RAM on 1 vCPU / 2 GB RAM VPS)
+# Target path on VPS: /etc/vector/vector.toml
+# Replace REPLACE_WITH_BETTERSTACK_SOURCE_TOKEN (or set LOGTAIL_SOURCE_TOKEN in
+# /etc/default/vector) before `systemctl restart vector`.
+# ==============================================================================
+
+[sources.smashpro_journald]
+type = "journald"
+include_units = ["smashpro.service"]
+
+[sources.nginx_error]
+type = "file"
+include = ["/var/log/nginx/error.log"]
+read_from = "end"
+
+[transforms.parse_app_json]
+type = "remap"
+inputs = ["smashpro_journald"]
+source = '''
+parsed, err = parse_json(.message)
+if err == null && is_object(parsed) {
+  . = merge(., parsed)
+}
+.service = "smashpro-backend"
+.env = "production"
+'''
+
+[transforms.tag_nginx]
+type = "remap"
+inputs = ["nginx_error"]
+source = '''
+.service = "smashpro-nginx"
+.env = "production"
+.level = "error"
+'''
+
+[sinks.betterstack_http]
+type = "http"
+inputs = ["parse_app_json", "tag_nginx"]
+uri = "https://in.logs.betterstack.com/"
+encoding.codec = "json"
+compression = "gzip"
+auth.strategy = "bearer"
+auth.token = "${LOGTAIL_SOURCE_TOKEN}"

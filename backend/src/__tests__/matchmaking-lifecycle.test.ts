@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { and, eq, inArray } from 'drizzle-orm';
 import {
-  db, matches, matchPlayers, matchmakingInvitations, matchmakingMatches, matchmakingRequests, notifications, bookings,
-  facilities, courts,
+  db, matches, matchPlayers, matchmakingInvitations, matchmakingMatches, matchmakingRequests, notifications,
 } from '../db';
 import { as, matchFindingPost, player, setConfig, startIn } from './social-fixture';
 import { createTestUser } from './test-helpers';

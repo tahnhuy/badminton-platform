@@ -1,4 +1,4 @@
-import { userRepository, UserRepository, UserFilterOptions, UserWithProfile, CreateUserData, UserStatsData, RawUser } from '../../repositories/user/UserRepository';
+import { userRepository, UserRepository, UserFilterOptions, UserWithProfile, UserStatsData, RawUser } from '../../repositories/user/UserRepository';
 import { AppError, NotFoundError, ForbiddenError, ConflictError } from '../../errors/AppError';
 import { hashPassword } from '../../utils/password';
 import { isPasswordPolicySatisfied } from '../../validation/auth';

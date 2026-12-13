@@ -15,7 +15,6 @@ import { addDaysToDateString, todayInAppTimezone } from '../services/booking/ava
 const BOOKING_DATE = addDaysToDateString(todayInAppTimezone(), 2);
 let playerId: number;
 let courtId: number;
-let facilityId: number;
 
 async function createBooking(overrides: Partial<typeof bookings.$inferInsert> = {}) {
   const [booking] = await db.insert(bookings).values({
@@ -54,7 +53,6 @@ beforeEach(async () => {
     ownerId: owner.id, name: 'Cancel Court', phone: '0900000000', status: 'ACTIVE', address: '1 Test',
     district: 'Quận 1', city: 'TP. Hồ Chí Minh', openingTime: '06:00:00', closingTime: '22:00:00',
   }).returning();
-  facilityId = facility.id;
   const [court] = await db.insert(courts).values({ facilityId: facility.id, name: 'Sân 1', status: 'ACTIVE' }).returning();
   courtId = court.id;
   await db.insert(courtPricings).values({ courtId, startTime: '06:00:00', endTime: '22:00:00', price: '100000', validFrom: '2020-01-01' });

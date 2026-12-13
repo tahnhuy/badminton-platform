@@ -1,0 +1,31 @@
+# Git & CI metadata
+.git
+.github
+.agents
+.local-artifacts
+
+# Dependencies & build outputs (rebuilt cleanly inside isolated builder stages)
+node_modules
+backend/node_modules
+frontend/node_modules
+backend/dist
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+
+# Secrets, local env files, and runtime media/uploads
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+backend/uploads
+private-uploads
+
+# Documentation, reports, and E2E fixtures not needed in production image
+docs
+scripts
+*.md
+frontend/e2e
+backend/src/__tests__

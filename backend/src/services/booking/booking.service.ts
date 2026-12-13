@@ -250,8 +250,6 @@ interface BookingJoinedRow {
   paymentStatus?: string | null;
 }
 
-const ACTIVE_STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'IN_PROGRESS'];
-
 function durationMinutesBetween(startTime: string, endTime: string): number {
   return timeToMinutes(endTime) - timeToMinutes(startTime);
 }

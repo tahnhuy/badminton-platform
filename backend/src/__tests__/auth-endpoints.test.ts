@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { app } from '../app';
 import { db } from '../db';
 import { users, playerProfiles, skillLevels } from '../db/schema/users';

@@ -1,0 +1,36 @@
+#!/bin/bash
+# ==============================================================================
+# SmashPro Privileged Backup & Auto-Retention Script (CICD-09)
+# Target path on VPS: /usr/local/sbin/smashpro-backup (owner: root:root, 0750)
+# Invoked without arguments via /etc/sudoers.d/smashpro-cd
+# ==============================================================================
+set -euo pipefail
+umask 077
+
+KEEP_BACKUPS=5
+backup_root="/srv/smashpro-backups"
+backup_dir="${backup_root}/$(date +%Y%m%d-%H%M%S)-$$"
+
+mkdir -p "$backup_dir"
+cd /srv/smashpro-infra
+/usr/bin/docker compose exec -T postgres pg_dump -U smashpro -d smashpro -Fc > "$backup_dir/database.dump"
+test -s "$backup_dir/database.dump"
+
+tar -czf "$backup_dir/uploads.tar.gz" -C /srv/smashpro/shared uploads
+tar -czf "$backup_dir/private-uploads.tar.gz" -C /srv/smashpro-data private-uploads
+cp /srv/smashpro/shared/backend.env "$backup_dir/backend.env"
+cp /srv/smashpro-infra/.env "$backup_dir/database.env"
+
+printf 'Backup saved: %s\n' "$backup_dir"
+
+# Auto-prune older backup snapshots beyond KEEP_BACKUPS to protect 20 GB VPS SSD
+count=0
+while IFS= read -r dir; do
+  [ -n "$dir" ] || continue
+  [ -d "$dir" ] || continue
+  count=$((count + 1))
+  if [ "$count" -gt "$KEEP_BACKUPS" ]; then
+    printf 'Pruning old backup snapshot: %s\n' "$dir"
+    rm -rf -- "$dir"
+  fi
+done < <(ls -1dt "${backup_root}"/* 2>/dev/null || true)

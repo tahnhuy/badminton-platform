@@ -9,7 +9,7 @@ import {
 export class MockPaymentAdapter implements PaymentProvider {
   readonly name = 'MOCK';
 
-  async createPaymentUrl(params: CreatePaymentUrlParams): Promise<string | null> {
+  async createPaymentUrl(_params: CreatePaymentUrlParams): Promise<string | null> {
     // For Mock Provider, we don't need an external redirect URL.
     // The client UI handles the simulation directly via modal or mock confirmation API.
     return null;
@@ -27,7 +27,7 @@ export class MockPaymentAdapter implements PaymentProvider {
     };
   }
 
-  async processRefund(params: RefundParams): Promise<RefundResult> {
+  async processRefund(_params: RefundParams): Promise<RefundResult> {
     return {
       success: true,
       refundStatus: 'REFUNDED',

@@ -2,7 +2,6 @@ import { userRepository } from '../../repositories/user/UserRepository';
 import { AppError } from '../../errors/AppError';
 import { logger } from '../../shared/logging/logger';
 import { systemConfig, SystemRole } from '../../shared/config/system-config';
-import { env } from '../../shared/config/env';
 import { db } from '../../db';
 import { authRepository } from '../../repositories/auth/AuthRepository';
 import { challengeRepository } from '../../repositories/auth/ChallengeRepository';
