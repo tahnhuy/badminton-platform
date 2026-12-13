@@ -34,10 +34,12 @@ export async function planMatchmakingCleanup(client: PoolClient, target: Target,
       EXISTS (SELECT 1 FROM match_booking_cancellation_jobs WHERE request_id=$1 OR match_id=ANY($3::bigint[])) AS job,
       EXISTS (SELECT 1 FROM matchmaking_matches WHERE match_id=ANY($3::bigint[]) AND matchmaking_request_id<>$1) AS other_session,
       EXISTS (SELECT 1 FROM post_images WHERE post_id=$2) AS media,
+      EXISTS (SELECT 1 FROM post_videos WHERE post_id=$2) AS video,
+      EXISTS (SELECT 1 FROM comment_reactions cr JOIN post_comments c ON c.id=cr.comment_id WHERE c.post_id=$2) AS comment_reaction,
       EXISTS (SELECT 1 FROM reports WHERE reported_post_id=$2 OR reported_comment_id IN (SELECT id FROM post_comments WHERE post_id=$2)) AS report,
       EXISTS (SELECT 1 FROM wallet_ledger_entries WHERE (reference_type IN ('MATCHMAKING_FEE','MATCHMAKING_REQUEST','MATCHMAKING') AND reference_id=$1)
         OR (reference_type='MATCH' AND reference_id=ANY($3::bigint[]))) AS money`, [requestId, postId, matchIds]);
-    const labels: Record<string, string> = { booking: 'Có lịch đặt sân hoặc tiền sân', tournament: 'Có trận thuộc giải đấu', rating: 'Có lịch sử đánh giá', score: 'Có kết quả thi đấu', chat: 'Có nhóm trò chuyện liên kết', modern_history: 'Có bảng phí hoặc lịch sử sân mới', job: 'Có công việc hủy/hoàn liên quan', other_session: 'Trận được tham chiếu từ buổi khác', media: 'Có ảnh cần xét riêng để giữ tệp dùng chung', report: 'Có lịch sử báo cáo', money: 'Có lịch sử ví' };
+    const labels: Record<string, string> = { booking: 'Có lịch đặt sân hoặc tiền sân', tournament: 'Có trận thuộc giải đấu', rating: 'Có lịch sử đánh giá', score: 'Có kết quả thi đấu', chat: 'Có nhóm trò chuyện liên kết', modern_history: 'Có bảng phí hoặc lịch sử sân mới', job: 'Có công việc hủy/hoàn liên quan', other_session: 'Trận được tham chiếu từ buổi khác', media: 'Có ảnh cần xét riêng để giữ tệp dùng chung', video: 'Có video hoặc liên kết video lịch sử cần giữ', comment_reaction: 'Có cảm xúc bình luận cần giữ', report: 'Có lịch sử báo cáo', money: 'Có lịch sử ví' };
     const reasons = Object.entries(checks.rows[0]).filter(([, blocked]) => blocked).map(([key]) => labels[key]);
     if (reasons.length) { manifest.blocked.push({ requestId, reasons }); continue; }
     // Hash complete rows, including allowed child rows. A new application, edit or
@@ -61,7 +63,7 @@ export async function applyMatchmakingCleanup(client: PoolClient, approved: Clea
   const selected = approved.eligible.map(row => row.requestId); if (!selected.length) return 0;
   // Maintenance command only: bound transaction, all known mutation tables locked
   // so new dependencies cannot appear between verification and deletion.
-  await client.query('LOCK TABLE matchmaking_requests, matchmaking_invitations, matchmaking_matches, matches, match_players, posts, post_comments, post_reactions IN SHARE ROW EXCLUSIVE MODE');
+  await client.query('LOCK TABLE matchmaking_requests, matchmaking_invitations, matchmaking_matches, matches, match_players, posts, post_comments, post_reactions, post_videos, comment_reactions IN SHARE ROW EXCLUSIVE MODE');
   const current = await planMatchmakingCleanup(client, target, approved.cutoff, selected);
   if (!current.eligible.length && !current.blocked.length) {
     const remaining = await client.query('SELECT id FROM matchmaking_requests WHERE id=ANY($1::bigint[])', [selected]);

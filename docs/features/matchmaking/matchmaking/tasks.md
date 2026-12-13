@@ -1537,6 +1537,7 @@ Thứ tự thực hiện chính: dữ liệu → tạo/nhận/chốt → tiến 
 
 - Phạm vi: bỏ tạo kèo mẫu; công cụ xem trước/thực hiện theo tập mã đóng và mốc cắt, chặn kèo mới/phụ thuộc được bảo vệ; quy trình dev và máy chủ giống nhau. Có hướng dẫn phục hồi, không gắn tự chạy vào đưa mã lên hoặc khởi động.
 - Vùng mã: bộ dữ liệu mẫu, công cụ vận hành và hướng dẫn nâng cấp theo thiết kế §25.9; không sửa dữ liệu tài khoản/sân/Cộng đồng/giải để bớt phụ thuộc.
+- Bổ sung được duyệt 13/12/2026 theo §25.27: chặn mọi liên kết video và cảm xúc bình luận trong preview/recheck; giữ cả video detached và bình luận đã xóa mềm/trả lời. Khóa thêm hai bảng phụ thuộc; không tự xóa chúng hoặc mở rộng tập xóa.
 - Kiểm chứng: bản sao cơ sở dữ liệu có bài dùng chung, trận giải, lịch/tiền/chat/đánh giá; xem trước không ghi; thực hiện chỉ đúng tập; chạy lại không thêm kèo mới; phụ thuộc đổi thì dừng; kiểm kê dữ liệu bảo vệ và khả năng khôi phục.
 - Nghiệm thu: việc viết công cụ không phải quyền xóa dev/máy chủ. Trình tập cụ thể trước khi thực hiện; không xóa tài chính/chat/đánh giá còn chưa được duyệt hoặc chạy lại bộ dữ liệu mẫu.
 

@@ -1,12 +1,19 @@
 # Dọn dữ liệu Tìm bạn chơi trên máy chủ
 
-Hướng dẫn theo mã nhánh `feat/matchmaking-redesign`, ngày 11/12/2026. Chỉ chuẩn bị lệnh; trợ lý chưa truy cập hoặc chạy trên máy chủ. Đường dẫn, service và tên DB bên dưới theo [hướng dẫn CI/CD](cicd-github-actions-tong-quan.md) và [cấu hình PostgreSQL](deploy-inet-debian12-matbao.md); cần đối chiếu máy chủ thực tế trước khi chạy.
+Hướng dẫn gốc theo mã nhánh `feat/matchmaking-redesign`, ngày 11/12/2026. Ngày 13/12 đã kiểm tra máy chủ và thử phục hồi/nâng cấp một DB sao chép riêng theo yêu cầu người dùng; chỉ gọi hàm xem trước dọn kèo trên bản sao trong transaction READ ONLY. Chưa chạy apply dọn trên DB đang phục vụ. Đường dẫn, service và tên DB đã đối chiếu với máy chủ; cần kiểm tra lại hiện trạng ở mỗi lượt thao tác theo [hướng dẫn cập nhật CI/CD](huong-dan-hoan-tat-cicd-vps-discord.md).
+
+## Kiểm chứng và giới hạn mới — 13/12/2026
+
+- Dump DB thật đã phục hồi thành công vào DB thử riêng trên cùng VPS. Bộ 9 migration 0049–0057 chạy đạt; chạy lại không thêm lịch sử. Đối chiếu dữ liệu/cột cũ của 82 bảng đạt, kiểm tra riêng cập nhật is_default của tài khoản ngân hàng đúng thiết kế và chỉ cho phép thêm cấu hình/lịch sử migration dự kiến. DB thật vẫn 49 migration; backend giữ PID/phiên bản và hoạt động.
+- Bản sao có 78 kèo cũ. Planner thật cho 31 đủ điều kiện, 47 bị chặn: 40 có đánh giá, 3 có chat, 2 có đặt sân, 2 có ảnh. Đây là kết quả phân tích tại cutoff 2026-12-13T06:19:43.342Z, không phải mốc hoặc tập xóa đã được người dùng duyệt. Không dùng manifest này áp dụng lên DB thật: target là DB thử và dữ liệu có thể đổi.
+- Dữ liệu giữ được trong thử migration gồm 58 user, 65 bài FREE, 59 cơ sở sân, 23 giải đấu; không chạy xóa kèo kể cả trên bản sao. DB thử đã dọn sau kiểm chứng; dump và báo cáo giữ trong thư mục riêng quyền root trên VPS.
+- **Phát hiện và bản sửa 13/12:** planner trước đây chưa chặn rõ post_videos và comment_reactions, có thể gặp lỗi khóa ngoại khi apply. Người dùng đã duyệt bổ sung hai chặn: mọi liên kết video, kể cả đã detached, và cảm xúc của bình luận thuộc bài, kể cả bình luận đã xóa mềm/trả lời, được báo blocked và giữ nguyên. Apply khóa thêm hai bảng trước khi kiểm tra lại manifest; có phụ thuộc mới sau preview thì từ chối cả tập trước DELETE. Không tự xóa phụ thuộc hoặc thay phạm vi dữ liệu được phép dọn. Xem Tech Design §25.27; bản sửa được phát hành riêng qua develop trước lượt apply thật.
 
 ## Review cách xóa hiện tại
 
 - Công cụ chỉ chọn `flow_version=1`, bài `MATCH_FINDING`, tạo trước mốc cắt. Không đặt lại DB, không suy bài Cộng đồng thành bài tìm người, không xóa buổi v2.
 - Xem trước ghi tập ID và dấu nhận diện dữ liệu. Thực hiện chỉ lấy đúng các ID đó, kiểm tra lại phụ thuộc/nội dung dưới khóa, xóa các dòng con được phép rồi xóa yêu cầu/bài/trận liên quan trong cùng giao dịch. Dữ liệu đổi thì dừng/hoàn tác; chạy lại tập đã xóa trả 0, không tự quét thêm bài.
-- Có đặt sân/tiền, đánh giá, kết quả, nhóm trò chuyện, ảnh, báo cáo, trận giải hoặc liên kết không rõ thì bị chặn. Không tự gỡ phụ thuộc, xóa sổ ví/tin nhắn hoặc tệp trên đĩa. Các bảng dùng chung chỉ xóa đúng ID được chọn, không dùng TRUNCATE.
+- Có đặt sân/tiền, đánh giá, kết quả, nhóm trò chuyện, ảnh/video, cảm xúc bình luận, báo cáo, trận giải hoặc liên kết không rõ thì bị chặn. Không tự gỡ phụ thuộc, xóa sổ ví/tin nhắn hoặc tệp trên đĩa. Các bảng dùng chung chỉ xóa đúng ID được chọn, không dùng TRUNCATE.
 - Local đã xóa 30 kèo, còn 46 có phụ thuộc. Máy chủ có tập/số lượng riêng; không tải tệp xem trước local lên để áp dụng.
 - CLI kiểm tra tệp sao lưu tồn tại/không rỗng, **không tự sao lưu hoặc chứng minh phục hồi được**. Lượt local đã thử phục hồi và đối chiếu dữ liệu ngoài tập dọn của 86 bảng bằng bước kiểm chứng riêng; không mô tả CLI mặc định như có sẵn bước đối chiếu 86 bảng.
 - Công cụ khóa các bảng bị xóa; để tránh ứng dụng/tiến trình nền đổi dữ liệu khi bảo trì, dừng service khi sao lưu, tạo tệp xem trước cuối và áp dụng. Không chạy một đợt CD khác trong cửa sổ này.
