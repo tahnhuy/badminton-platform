@@ -195,6 +195,8 @@ Tiêu chí nghiệm thu local: lỗi trước bảo trì không ảnh hưởng s
 
 ## 4. Bảng theo dõi tiến độ thực hiện
 
+Cập nhật vận hành 13/12 sau khi người dùng merge PR #67 vào develop (a16e292): người dùng đã sao lưu cấu hình, cài FFmpeg/FFprobe 5.1.9 và 4 script. Trợ lý được phép hoàn tất Nginx: giữ SSL, xác nhận 820m/timeout 300s, thêm proxy health, kiểm tra cú pháp và reload đạt; website/liveness HTTPS 200, ready 404 từ ứng dụng cũ. Sau đó được phép tạo dump và DB sao chép riêng để thử 9 migration: phục hồi, nâng 49→58, chạy lại và đối chiếu dữ liệu cũ 82 bảng đều đạt; kiểm tra riêng cập nhật bank default/config/history đúng thiết kế. DB thử đã dọn, giữ dump/báo cáo riêng quyền root. DB đang phục vụ vẫn 49 migration, PID/revision backend không đổi. Chưa merge main, triển khai mã ứng dụng hoặc chạy dọn kèo; review CLI dọn tại hướng dẫn riêng ghi hai phụ thuộc mới cần xử lý trước apply. Các trạng thái CODE READY trong bảng không được hiểu là đã phát hành mã mới hoặc hoàn tất giám sát cloud.
+
 | Mã | Hạng mục | Thực hiện tại | Trạng thái | Ghi chú / Quyết định chốt |
 | :--- | :--- | :--- | :---: | :--- |
 | `CICD-01` | Xác minh luồng CD thật & đồng bộ `ffmpeg`/Nginx trên VPS | GitHub Web + VPS | `CODE READY` (13/12/2026) | Đã xác nhận GitHub API có 5 lượt deploy `main` xanh; đã tạo `scripts/server/deploy.sh` & `nginx-smashpro.conf` (mở `/health` + `820m`) — chờ copy lên VPS theo hướng dẫn |
