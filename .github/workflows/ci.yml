@@ -102,7 +102,8 @@ jobs:
             frontend/package-lock.json
 
       - name: Verify server operational scripts syntax
-        run: bash -n scripts/server/deploy.sh scripts/server/rollback.sh scripts/server/smashpro-backup
+        run: |
+          for script in scripts/server/*.sh scripts/server/smashpro-backup; do bash -n "$script"; done
 
       - name: Install backend dependencies
         working-directory: backend

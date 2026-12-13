@@ -6,6 +6,7 @@
 # Usage:
 #   /srv/smashpro/rollback.sh                        # Rolls back to PREVIOUS_RELEASE
 #   /srv/smashpro/rollback.sh /srv/smashpro/releases/<sha>.<id>
+#   /srv/smashpro/rollback.sh --legacy-health /srv/smashpro/releases/<sha>.<id>
 #
 # IMPORTANT: Only rollback code when the current database schema is compatible
 # with the target release.
@@ -13,6 +14,10 @@
 set -euo pipefail
 export PATH=/usr/local/bin:/usr/bin:/bin
 umask 022
+source /srv/smashpro/release-common.sh
+legacy_health=0
+if [ "${1:-}" = --legacy-health ]; then legacy_health=1; shift; fi
+[ "$#" -le 1 ] || { echo 'Usage: rollback.sh [--legacy-health] [release]' >&2; exit 1; }
 
 start_ms=$(date +%s%3N)
 
@@ -35,6 +40,7 @@ elif [ ! -d "$target" ] && [ -d "/srv/smashpro/releases/$target" ]; then
   target="/srv/smashpro/releases/$target"
 fi
 
+managed_release "$target" || { echo 'Target must be a real managed release directory (no symlink or traversal)' >&2; exit 1; }
 target=$(readlink -f "$target")
 
 if [ ! -d "$target" ]; then
@@ -51,33 +57,42 @@ test -f "$target/frontend/dist/index.html" || { echo "Missing frontend/dist/inde
 
 from_rev="unknown"
 [ -f "$current/REVISION" ] && from_rev=$(head -n 1 "$current/REVISION")
-to_rev="unknown"
+to_rev=""
 [ -f "$target/REVISION" ] && to_rev=$(head -n 1 "$target/REVISION")
+valid_revision "$to_rev" || { echo 'Missing or invalid target REVISION' >&2; exit 1; }
+target_sha="${target##*/}"
+target_sha="${target_sha%%.*}"
+case "$to_rev" in
+  "$target_sha"|*" ($target_sha)") ;;
+  *) echo 'Target REVISION does not match its release directory' >&2; exit 1 ;;
+esac
+
+maintenance=0
+on_exit() {
+  local status=$?
+  trap - EXIT
+  if [ "$status" != 0 ] && [ "$maintenance" = 1 ]; then
+    sudo -n /usr/bin/systemctl stop smashpro || true
+    printf 'Rollback failed; backend stopped. Inspect schema/logs. Current link: %s; original: %s\n' "$target" "$current" >&2
+  fi
+  exit "$status"
+}
+trap on_exit EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 echo "Rolling back: ${from_rev} (${current}) -> ${to_rev} (${target})"
 
+maintenance=1
 sudo -n /usr/bin/systemctl stop smashpro
 ln -s "$target" "$target/current-rollback-link"
 mv -Tf "$target/current-rollback-link" /srv/smashpro/current
 printf '%s\n' "$current" > /srv/smashpro/PREVIOUS_RELEASE
 sudo -n /usr/bin/systemctl start smashpro
 
-ready=0
-health_body=""
-for _attempt in $(seq 1 30); do
-  if health_body=$(curl -fsS --max-time 4 http://127.0.0.1:3000/health/ready 2>/dev/null); then
-    if printf '%s' "$health_body" | grep -q '"status":"ready"'; then
-      ready=1
-      break
-    fi
-  fi
-  sleep 1
-done
-
-if [ "$ready" != 1 ]; then
-  echo "Rollback failed readiness check (/health/ready) within 30s!" >&2
-  exit 1
-fi
+cd "$target/backend"
+wait_for_release "$to_rev" "$target" "$legacy_health"
+maintenance=0
 
 end_ms=$(date +%s%3N)
 elapsed_ms=$((end_ms - start_ms))

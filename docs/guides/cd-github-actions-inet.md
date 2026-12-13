@@ -1,5 +1,7 @@
 # CD: GitHub Actions → Cloud Server iNET Debian 12
 
+> **Cập nhật 13/12/2026:** đã kiểm tra cấu trúc máy chủ thật qua SSH. Tài liệu này giữ bối cảnh và ví dụ thiết lập ban đầu; không cài lại các script nhúng ở §4–5 hoặc sao chép workflow cũ ở §8. Dùng mã duy trì trong [scripts/server](../../scripts/server/deploy.sh) và [hướng dẫn cập nhật máy đang chạy](huong-dan-hoan-tat-cicd-vps-discord.md#bước-2-cập-nhật-máy-chủ-hiện-có-sau-khi-đã-duyệt-bản-local), bao gồm release-common.sh bắt buộc. Kiểm tra SSH chưa phải bằng chứng triển khai bộ mã mới thành công; chưa chạy migration hoặc diễn tập rollback trên máy chủ.
+
 Hướng dẫn nối tiếp [deploy thủ công và tên miền Mắt Bão](deploy-inet-debian12-matbao.md). Dành cho một server phục vụ đồ án/khảo sát, có một khoảng dừng ngắn khi cập nhật database/backend. **Workflow trong repo đã có phần nối CD ở mục 8. Cấu hình Cloud Server và GitHub Secrets vẫn cần thực hiện theo hướng dẫn; chưa xác minh một lượt deploy thật.**
 
 ## 1. Luồng sẽ hoàn thành
