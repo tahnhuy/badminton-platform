@@ -80,27 +80,7 @@ export function RecruitmentActions({ requestId, title, published, skills, onChan
   const { filled, progressStyle, canClose } = recruitmentCapacityState(detail);
   if (detail?.flowVersion === 2) return <ModernRecruitmentActions detail={detail} title={title} published={published} skills={skills} overview={overview} onChanged={() => { resource.reload(); onChanged(); }} />;
   const tabClass = 'relative inline-flex items-center gap-2 min-h-12 shrink-0 border-b-2 border-transparent px-1 text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-primary';
-  return <section aria-label="Tham gia và quản lý kèo" className={cn('grid min-w-0 items-start gap-6', overview && 'lg:grid-cols-[minmax(0,1fr)_19rem]')}>
-    <RecruitmentPeople
-  overview={overview}
-  detail={detail}
-  active={active}
-  filled={filled}
-  inviteButton={inviteButton}
-  setCandidatesOpen={setCandidatesOpen}
-  peopleTab={peopleTab}
-  setPeopleTab={setPeopleTab}
-  tabClass={tabClass}
-  busy={busy}
-  setError={setError}
-  setRemoving={setRemoving}
-  requestId={requestId}
-  resource={resource}
-  invitations={invitations}
-  onChanged={onChanged}
-  act={act}
-/>
-    <aside className={cn('flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6', overview && 'order-first lg:order-none lg:sticky lg:top-24')} aria-label="Tóm tắt và hành động kèo">
+  const renderRecruitmentSummary = () => (<aside className={cn('flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6', overview && 'order-first lg:order-none lg:sticky lg:top-24')} aria-label="Tóm tắt và hành động kèo">
       <h2 className="text-lg font-bold tracking-tight">{detail?.access === 'HOST' ? 'Quản lý kèo' : 'Tham gia kèo'}</h2>
       {resource.loading && <p role="status" className="text-sm text-muted-foreground">Đang tải kèo…</p>}
       {resource.error && <Notice error>{resource.error}<Button type="button" variant="outline" className="h-11" onClick={resource.reload}>Thử tải lại kèo</Button></Notice>}
@@ -158,7 +138,29 @@ export function RecruitmentActions({ requestId, title, published, skills, onChan
 />}
     {courtOpen && <CourtDialog court={court} setCourt={setCourt} busy={busy} error={error} onClose={() => setCourtOpen(false)} onSave={() => void act(() => recruitmentApi.court(requestId, court))} />}
     {editing && detail && <RecruitmentEdit detail={detail} fieldsLocked={fieldsLocked || (detail.acceptedCount ?? 0) > 0} skills={skills} busy={busy} error={error} onClose={() => setEditing(false)} onSave={changes => void act(() => recruitmentApi.edit(requestId, changes))} />}
-    </aside>
+    </aside>);
+
+  return <section aria-label="Tham gia và quản lý kèo" className={cn('grid min-w-0 items-start gap-6', overview && 'lg:grid-cols-[minmax(0,1fr)_19rem]')}>
+    <RecruitmentPeople
+  overview={overview}
+  detail={detail}
+  active={active}
+  filled={filled}
+  inviteButton={inviteButton}
+  setCandidatesOpen={setCandidatesOpen}
+  peopleTab={peopleTab}
+  setPeopleTab={setPeopleTab}
+  tabClass={tabClass}
+  busy={busy}
+  setError={setError}
+  setRemoving={setRemoving}
+  requestId={requestId}
+  resource={resource}
+  invitations={invitations}
+  onChanged={onChanged}
+  act={act}
+/>
+    {renderRecruitmentSummary()}
     <Dialog open={candidatesOpen && detail?.access === 'HOST' && active && detail.status === 'OPEN' && filled < detail.capacity} onOpenChange={setCandidatesOpen}>
       <DialogContent variant="side" onCloseAutoFocus={event => { event.preventDefault(); inviteButton.current?.focus(); }} aria-describedby={`${peopleId}-candidates-description`}>
         <DialogTitle>Mời người chơi</DialogTitle>

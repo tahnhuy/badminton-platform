@@ -51,20 +51,7 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
 
   if (!isOpen) return null;
 
-  const validate = (): boolean => {
-    const nextErrors: Record<string, string> = {};
-    if (!formData.name.trim()) {
-      nextErrors.name = 'Vui lòng nhập tên cơ sở';
-    } else if (formData.name.trim().length < 2) {
-      nextErrors.name = 'Tên cơ sở tối thiểu 2 ký tự';
-    }
-
-    if (!formData.address.trim()) {
-      nextErrors.address = 'Vui lòng nhập địa chỉ chi tiết';
-    } else if (formData.address.trim().length < 5) {
-      nextErrors.address = 'Địa chỉ chi tiết tối thiểu 5 ký tự';
-    }
-
+  const validateOwner = (nextErrors: Record<string, string>) => {
     if (!formData.ownerName.trim()) {
       nextErrors.ownerName = 'Vui lòng nhập họ tên chủ sân';
     } else if (formData.ownerName.trim().length < 2) {
@@ -83,6 +70,24 @@ export const CreateFacilityModal: React.FC<CreateFacilityModalProps> = ({
     } else if (!emailRegex.test(formData.ownerEmail.trim())) {
       nextErrors.ownerEmail = 'Email chủ sân không đúng định dạng';
     }
+
+  };
+
+  const validate = (): boolean => {
+    const nextErrors: Record<string, string> = {};
+    if (!formData.name.trim()) {
+      nextErrors.name = 'Vui lòng nhập tên cơ sở';
+    } else if (formData.name.trim().length < 2) {
+      nextErrors.name = 'Tên cơ sở tối thiểu 2 ký tự';
+    }
+
+    if (!formData.address.trim()) {
+      nextErrors.address = 'Vui lòng nhập địa chỉ chi tiết';
+    } else if (formData.address.trim().length < 5) {
+      nextErrors.address = 'Địa chỉ chi tiết tối thiểu 5 ký tự';
+    }
+
+    validateOwner(nextErrors);
 
     if (!formData.courtCount || formData.courtCount < 1) {
       nextErrors.courtCount = 'Số sân tối thiểu là 1';

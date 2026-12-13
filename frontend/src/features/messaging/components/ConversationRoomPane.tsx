@@ -641,23 +641,28 @@ export const ConversationRoomPane: React.FC<ConversationRoomPaneProps> = ({
   };
 
   // Drag & Drop + Clipboard Paste handlers
+  const attachIncomingVideos = async (incomingVideos: File[], totalFiles: number) => {
+    if (incomingVideos.length !== totalFiles) { setActionBanner('Chọn ảnh hoặc video hoặc tài liệu, không gửi kết hợp.'); return; }
+    if (selectedImages.length || selectedFile) { setActionBanner('Bỏ ảnh hoặc tài liệu trước khi thêm video.'); return; }
+    const error = validateVideoSelection([...selectedVideos, ...incomingVideos], videoPolicy.data);
+    if (error) { setActionBanner(error); return; }
+    if (!videoPolicy.data) return;
+    const roomVersion = roomLoadRef.current;
+    validatingDropRef.current = true;
+    let metadataError: string | null;
+    try { metadataError = await validateVideoMetadata(incomingVideos, videoPolicy.data); }
+    finally { validatingDropRef.current = false; }
+    if (roomVersion !== roomLoadRef.current) return;
+    if (metadataError) { setActionBanner(metadataError); return; }
+    setSelectedImages([]); setSelectedFile(null); setSelectedVideos(prev => [...prev, ...incomingVideos]); return;
+  };
+
   const attachIncomingFiles = async (fileList: File[]) => {
     if (!activeConversation?.canSend || editingMessage || validatingDropRef.current) return;
     const incomingVideos = fileList.filter(file => file.type.startsWith('video/'));
     if (incomingVideos.length) {
-      if (incomingVideos.length !== fileList.length) { setActionBanner('Chọn ảnh hoặc video hoặc tài liệu, không gửi kết hợp.'); return; }
-      if (selectedImages.length || selectedFile) { setActionBanner('Bỏ ảnh hoặc tài liệu trước khi thêm video.'); return; }
-      const error = validateVideoSelection([...selectedVideos, ...incomingVideos], videoPolicy.data);
-      if (error) { setActionBanner(error); return; }
-      if (!videoPolicy.data) return;
-      const roomVersion = roomLoadRef.current;
-      validatingDropRef.current = true;
-      let metadataError: string | null;
-      try { metadataError = await validateVideoMetadata(incomingVideos, videoPolicy.data); }
-      finally { validatingDropRef.current = false; }
-      if (roomVersion !== roomLoadRef.current) return;
-      if (metadataError) { setActionBanner(metadataError); return; }
-      setSelectedImages([]); setSelectedFile(null); setSelectedVideos(prev => [...prev, ...incomingVideos]); return;
+      await attachIncomingVideos(incomingVideos, fileList.length);
+      return;
     }
     if (selectedVideos.length) { setActionBanner('Bỏ video trước khi thêm ảnh hoặc tài liệu.'); return; }
     const imgFiles = fileList.filter((f) =>
