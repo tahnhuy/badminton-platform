@@ -8,8 +8,68 @@ import { afterEach, describe, expect, it } from 'vitest';
 // system service, Docker, database, /srv path or application data is accessed.
 const roots: string[] = [];
 const scripts = path.resolve(__dirname, '../../../scripts/server');
+const discordScript = path.resolve(scripts, '../send-discord-alert.mjs');
 const oldSha = 'a'.repeat(40);
 const newSha = 'b'.repeat(40);
+
+describe('Discord notification policy', () => {
+  // Dry runs with a fixed duration cannot post to Discord or query GitHub.
+  const runAlert = (event: string, status: string, deployed = false) => spawnSync(process.execPath, [discordScript, '--dry-run'], {
+    env: {
+      ...process.env,
+      DISCORD_WEBHOOK_URL: '',
+      GITHUB_TOKEN: '',
+      GH_TOKEN: '',
+      GITHUB_REPOSITORY: '',
+      GITHUB_RUN_ID: '',
+      ALERT_EVENT: event,
+      ALERT_STATUS: status,
+      ALERT_DEPLOYED: String(deployed),
+      ALERT_WORKFLOW: 'CI/CD Pipeline',
+      ALERT_REF: 'feature/example',
+      ALERT_DURATION: '1m 00s',
+    },
+    encoding: 'utf8',
+    timeout: 10000,
+  });
+
+  it.each(['success', 'failure'])('emits a payload for a %s PR check', status => {
+    const result = runAlert('pull_request', status);
+    expect(result.status, result.stderr).toBe(0);
+    const payload = JSON.parse(result.stdout);
+    expect(payload.embeds[0].title).toContain(status === 'success' ? 'THÀNH CÔNG' : 'THẤT BẠI');
+    expect(payload.embeds[0].fields).toContainEqual(expect.objectContaining({
+      name: 'Nhánh / Sự kiện', value: '`feature/example` (`pull_request`)',
+    }));
+  });
+
+  it('preserves the production deployment notification', () => {
+    const result = runAlert('push', 'success', true);
+    expect(result.status, result.stderr).toBe(0);
+    const payload = JSON.parse(result.stdout);
+    expect(payload.embeds[0].title).toContain('Triển khai Production THÀNH CÔNG');
+    expect(payload.embeds[0].fields).toContainEqual(expect.objectContaining({ name: 'Môi trường Production' }));
+  });
+
+  it.each(['schedule', 'workflow_dispatch'])('preserves successful %s notifications', event => {
+    const result = runAlert(event, 'success');
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout).embeds[0].title).toContain('THÀNH CÔNG');
+  });
+
+  it.each(['pull_request', 'push', 'schedule'])('skips cancelled %s runs', event => {
+    const result = runAlert(event, 'cancelled');
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('Skipping superseded/cancelled run notification.');
+  });
+
+  it('preserves the notification exception for cancelled manual runs', () => {
+    const result = runAlert('workflow_dispatch', 'cancelled');
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout).embeds[0].title).toContain('CANCELLED');
+  });
+});
+
 const write = (file: string, content: string) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content, { mode: 0o755 });
