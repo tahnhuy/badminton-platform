@@ -234,13 +234,13 @@ export async function createAndOpen(ctx: SeedContext, spec: Spec): Promise<numbe
   return created.id;
 }
 
-export async function registerSingles(ctx: SeedContext, spec: Spec, id: number, player: SeedPlayer, when: Date): Promise<void> {
+export async function registerSingles(_ctx: SeedContext, spec: Spec, id: number, player: SeedPlayer, when: Date): Promise<void> {
   if (spec.fee > 0) await ensureFunds(player.id, spec.fee, when, player.joinedAt);
   await stampAt(when, () => tournamentRegistrationService.registerSingles(VIEW(player), id));
 }
 
 /** Captain creates a team, invites the partner who accepts; `register` = captain registers and pays. */
-export async function registerTeam(ctx: SeedContext, spec: Spec, id: number, captain: SeedPlayer, partner: SeedPlayer, name: string, when: Date, register: boolean): Promise<void> {
+export async function registerTeam(_ctx: SeedContext, spec: Spec, id: number, captain: SeedPlayer, partner: SeedPlayer, name: string, when: Date, register: boolean): Promise<void> {
   const team = await stampAt(when, () => tournamentTeamService.create(VIEW(captain), id, name));
   // Invite and accept in one stamp: back-dating the invitation first would also move its expiry
   // into the past, and the real service would then refuse the acceptance.

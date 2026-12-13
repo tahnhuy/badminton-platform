@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseCookies, generateCsrfToken } from '../utils/session-cookie';
+import { parseCookies } from '../utils/session-cookie';
 import { authRepository, hashSessionToken } from '../repositories/auth/AuthRepository';
 import { createTestUser } from './test-helpers';
 import { db } from '../db';

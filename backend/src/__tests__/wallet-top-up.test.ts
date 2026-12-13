@@ -144,7 +144,6 @@ describe('VNPAY top-up (WAL-02, A4)', () => {
     expect(new URL(topUp.qrUrl!).searchParams.get('des')).toBe(topUp.transferContent);
     expect(topUp.bankCode).toBe('MBBank');
 
-    const [row] = await db.select().from(walletTopUps).where(eq(walletTopUps.id, topUp.topUpId));
     const legacyRef = `TOPUP-${user.id}-${Date.now()}-a4b17d6f`;
     await db.update(walletTopUps).set({ txnRef: legacyRef }).where(eq(walletTopUps.id, topUp.topUpId));
     const bankRef = legacyRef.replace(/-/g, '').toUpperCase();

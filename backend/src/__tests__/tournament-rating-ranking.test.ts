@@ -259,8 +259,9 @@ describe('Review regressions (TRN-14/18)', () => {
     const slot = final.winnerRegistrationId === final.registration1Id ? 1 : 2;
     const sets = slot === 1 ? [{ team1Score: 21, team2Score: 3 }, { team1Score: 21, team2Score: 4 }] : [{ team1Score: 3, team2Score: 21 }, { team1Score: 4, team2Score: 21 }];
     const { versionOf } = await import('./tournament-test-kit');
+    const openVersion = await versionOf(open);
     const [completed, corrected] = await Promise.all([
-      api(organizer).post(`/api/v1/tournaments/${open}/complete`, { version: await versionOf(open) }),
+      api(organizer).post(`/api/v1/tournaments/${open}/complete`, { version: openVersion }),
       api(organizer).put(`/api/v1/tournaments/${done}/matches/${final.id}/result`, { type: 'SETS', sets }),
     ]);
     expect(completed.status, JSON.stringify(completed.body)).toBe(200);

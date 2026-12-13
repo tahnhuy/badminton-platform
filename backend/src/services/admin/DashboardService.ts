@@ -196,7 +196,6 @@ export function resolveDashboardRange(
       }
 
       const startParts = isoParts(query.startDate);
-      const endParts = isoParts(query.endDate);
       const start = zonedTimeToUtc(startParts.year, startParts.month, startParts.day);
       const end = zonedTimeToUtc(
         isoParts(addDaysIsoDate(query.endDate, 1)).year,

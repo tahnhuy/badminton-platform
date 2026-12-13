@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { UnauthorizedError } from '../../errors/AppError';
 import { walletPayoutService } from '../../services/payments/WalletPayoutService';
-import { walletService } from '../../services/payments/WalletService';
 import { adminRefundService } from '../../services/payments/AdminRefundService';
 import { db } from '../../db';
 import { sql } from 'drizzle-orm';

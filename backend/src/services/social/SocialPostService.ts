@@ -1,4 +1,3 @@
-import { AppError } from '../../errors/AppError';
 import { videoConfig } from '../../shared/config/video-config';
 import type { PreparedVideo } from '../../contracts/PrivateMediaService';
 import { db } from '../../db';

@@ -19,7 +19,6 @@ import { refundRepository } from '../repositories/payment/RefundRepository';
 import { refundService } from '../services/payments/RefundService';
 import { ownerEarningService } from '../services/finance/OwnerEarningService';
 import { reconciliationService } from '../services/finance/ReconciliationService';
-import { financeQueryService } from '../services/finance/FinanceQueryService';
 import { clearConfigCache } from '../shared/config/config-registry';
 
 const BOOKING_DATE = new Date().toISOString().slice(0, 10);
@@ -428,7 +427,7 @@ describe('Admin finance module', () => {
   });
 
   it('settles owner earnings and reconciles a clean fixture', async () => {
-    const { admin, player, owner, booking } = await createFixture();
+    const { player, owner, booking } = await createFixture();
     await payBooking(player.id, booking.id);
 
     expect((await walletService.getWallet(owner.id)).balance).toBe('100000.00');

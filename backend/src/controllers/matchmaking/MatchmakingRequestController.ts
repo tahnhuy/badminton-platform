@@ -30,7 +30,7 @@ export class MatchmakingRequestController {
     return req.user.id;
   }
 
-  create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  create = async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
       this.actorId(req);
       throw new AppError('MATCHMAKING_LEGACY_CREATE_RETIRED', 410, 'Hãy tải lại trang và dùng biểu mẫu đăng tìm người chơi mới');

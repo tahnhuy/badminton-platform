@@ -3,8 +3,6 @@ import crypto from 'crypto';
 import { passwordHasher, computePreHash } from '../services/auth/password-hasher';
 import {
   validateRegisterInput,
-  validateLoginInput,
-  validateChangePasswordInput,
   isPasswordPolicySatisfied,
   countCodePoints,
 } from '../validation/auth';

@@ -8,7 +8,7 @@ export interface ValidationSchema {
 }
 
 export function validate(schema: ValidationSchema) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
       if (schema.query) {
         const parsed = await schema.query.parseAsync(req.query);

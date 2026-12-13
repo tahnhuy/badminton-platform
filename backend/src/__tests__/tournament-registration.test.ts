@@ -186,10 +186,11 @@ describe('Entry fees through the wallet', () => {
     const p = await player(4, 40000);
     const reg = (await register(p, t.id)).body.data;
     const url = `/api/v1/tournaments/${t.id}/registrations/${reg.id}`;
+    const currentVersion = await version(t.id);
     const results = await Promise.all([
       api(p).delete(url),
       api(p).delete(url),
-      api(organizer).post(`/api/v1/tournaments/${t.id}/cancel`, { version: await version(t.id) }),
+      api(organizer).post(`/api/v1/tournaments/${t.id}/cancel`, { version: currentVersion }),
     ]);
     expect(results.some(r => r.status === 200)).toBe(true);
     expect(await balance(p)).toBe(40000);
