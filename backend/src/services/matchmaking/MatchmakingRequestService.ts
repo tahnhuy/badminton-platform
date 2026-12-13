@@ -170,6 +170,41 @@ export class MatchmakingRequestService {
     };
   }
 
+  private formatExternalCourt(request: any) {
+    if (!request.externalCourtName) return null;
+    return {
+      name: request.externalCourtName,
+      city: request.externalCourtCity,
+      ward: request.externalCourtWard,
+      provinceCode: request.externalCourtProvinceCode,
+      wardCode: request.externalCourtWardCode,
+      district: request.externalCourtDistrict,
+      address: request.externalCourtAddress,
+      verified: false,
+    };
+  }
+
+  private async buildPublicRequestDetail(
+    requestId: number,
+    actorId: number,
+    request: any,
+    now: Date,
+    effective: string,
+    accepted: any[],
+    extra: Record<string, unknown>,
+  ) {
+    const { isPendingInvitee, limited, pending } = await this.publicRequestContext(requestId, actorId, request, now, effective, accepted);
+    if (isPendingInvitee) return { ...limited, ...extra, invitationId: pending!.id };
+    const publicMembers = await matchmakingRepository.findPlayerProfileSummaries(accepted.map((row: any) => row.playerId));
+    return {
+      ...limited,
+      ...extra,
+      ...(pending ? { invitationId: pending.id } : {}),
+      members: publicMembers.map((m: any) => ({ playerId: m.playerId, displayName: m.displayName, avatarUrl: m.avatarUrl ?? null })),
+      externalCourt: this.formatExternalCourt(request),
+    };
+  }
+
   async getRequestDetail(actorId: number, requestId: number) {
     const request = await matchmakingRepository.findRequestById(requestId);
     if (!request) throw new NotFoundError('Không tìm thấy yêu cầu ghép trận', 'MATCHMAKING_REQUEST_NOT_FOUND');
@@ -177,10 +212,6 @@ export class MatchmakingRequestService {
     const accepted = await matchmakingRepository.findAcceptedInvitees(requestId);
     const extra = request.flowVersion === 2 ? await this.modernDetailFields(request, actorId, accepted) : {};
     const isOwner = request.playerId === actorId;
-    // Existing rule (matchmaking.test.ts "revokes partial-group access"): an ACCEPTED row
-    // gives member access while the request is OPEN; afterwards only Match participants keep
-    // it. The Social projection applies the same rule (recruitmentAccess, memberActive).
-    // Effective status shared with the scheduler and lists (MM-27, recruitment-state.ts).
     const effective = (await matchmakingRepository.findEffectiveStatus(requestId)) ?? request.status;
     const isAcceptedMember = (effective === 'OPEN' || (effective === 'MATCHED' && request.status === 'OPEN'))
       && accepted.some((row: any) => row.playerId === actorId);
@@ -188,23 +219,7 @@ export class MatchmakingRequestService {
     const isMatchParticipant = link && (await matchmakingRepository.findMatchPlayers(link.matchId)).some((p: any) => p.playerId === actorId && (request.flowVersion !== 2 || p.status === 'ACTIVE'));
     const now = new Date();
     if (!isOwner && !isAcceptedMember && !isMatchParticipant) {
-      // MM-23 detail tiers (Tech Design §24.9): pending invitee → response context;
-      // other Players → public card fields when published and the post is visible.
-      // Same tier decision as the Social projection (RecruitmentService.recruitmentAccess).
-      const { isPendingInvitee, limited, pending } = await this.publicRequestContext(requestId, actorId, request, now, effective, accepted);
-      // Response context only: no roster for a pending invitee of an unpublished post.
-      if (isPendingInvitee) return { ...limited, ...extra, invitationId: pending!.id };
-      const publicMembers = await matchmakingRepository.findPlayerProfileSummaries(accepted.map((row: any) => row.playerId));
-      return {
-        ...limited,
-        ...extra,
-        ...(pending ? { invitationId: pending.id } : {}),
-        members: publicMembers.map((m: any) => ({ playerId: m.playerId, displayName: m.displayName, avatarUrl: m.avatarUrl ?? null })),
-        // Same PUBLIC field set as the Social projection: the declared court, never verified.
-        externalCourt: request.externalCourtName
-          ? { name: request.externalCourtName, city: request.externalCourtCity, ward: request.externalCourtWard, provinceCode: request.externalCourtProvinceCode, wardCode: request.externalCourtWardCode, district: request.externalCourtDistrict, address: request.externalCourtAddress, verified: false }
-          : null,
-      };
+      return this.buildPublicRequestDetail(requestId, actorId, request, now, effective, accepted, extra);
     }
 
     const [chat] = await db.select({ conversationId: matchmakingRequestConversations.conversationId })
@@ -233,9 +248,7 @@ export class MatchmakingRequestService {
       status: effective,
       cancellationReason: request.cancellationReason ?? null,
       closedEarlyAt: request.closedEarlyAt ?? null,
-      externalCourt: request.externalCourtName
-        ? { name: request.externalCourtName, city: request.externalCourtCity, ward: request.externalCourtWard, provinceCode: request.externalCourtProvinceCode, wardCode: request.externalCourtWardCode, district: request.externalCourtDistrict, address: request.externalCourtAddress, verified: false }
-        : null,
+      externalCourt: this.formatExternalCourt(request),
       minSkillLevelId: request.minSkillLevelId,
       maxSkillLevelId: request.maxSkillLevelId,
       ...requestScheduleFields(request),

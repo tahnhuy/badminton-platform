@@ -52,6 +52,17 @@ export function PartnershipRequestPage() {
 
   const disabled = view === 'disabled' || availability.data?.data.enabled === false;
 
+  const applyValidationErrors = (reason: ApiError) => {
+    let mapped = false;
+    for (const detail of reason.details) {
+      if (detail.field && FIELDS.has(detail.field as PartnershipField)) {
+        form.setError(detail.field as PartnershipField, { message: 'Giá trị chưa hợp lệ, vui lòng kiểm tra lại.' }, { shouldFocus: !mapped });
+        mapped = true;
+      }
+    }
+    if (!mapped) setError('Vui lòng kiểm tra lại thông tin đã nhập.');
+  };
+
   const submit = form.handleSubmit(async values => {
     setError(null);
     try {
@@ -75,14 +86,7 @@ export function PartnershipRequestPage() {
           setError('Bạn đã gửi quá nhiều yêu cầu, vui lòng thử lại sau.');
           return;
         case 'VALIDATION_FAILED': {
-          let mapped = false;
-          for (const detail of reason.details) {
-            if (detail.field && FIELDS.has(detail.field as PartnershipField)) {
-              form.setError(detail.field as PartnershipField, { message: 'Giá trị chưa hợp lệ, vui lòng kiểm tra lại.' }, { shouldFocus: !mapped });
-              mapped = true;
-            }
-          }
-          if (!mapped) setError('Vui lòng kiểm tra lại thông tin đã nhập.');
+          applyValidationErrors(reason);
           return;
         }
         default:
@@ -91,23 +95,7 @@ export function PartnershipRequestPage() {
     }
   });
 
-  return <div data-slot="partnership-page" className={AUTH_SCENE_CLASS}>
-    <AuthBackdrop />
-    <div className={cn(AUTH_CONTAINER_CLASS, 'flex min-h-svh flex-col')}>
-      <header className="flex h-18 items-center justify-between gap-5 lg:h-24">
-        <Link to="/" aria-label="Về trang giới thiệu SmashPro" className={BRAND_HOME_LINK_CLASS}><BrandLogo compactOnMobile /></Link>
-        <AuthHomeLink />
-      </header>
-      <div className="grid flex-1 items-center gap-8 pb-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.25fr)] lg:gap-12 lg:pb-10 xl:gap-16">
-        <PartnershipHero />
-        <main className={cn(AUTH_CARD_CLASS, 'relative z-10 min-w-0 px-5 py-7 motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:px-9 sm:py-9 xl:px-11')}>
-          <div className="relative mx-auto w-full max-w-190">
-            {view === 'success' ? <SuccessState /> : disabled ? <DisabledState /> : <>
-              <h2 className="text-xl font-bold tracking-tight">Gửi yêu cầu hợp tác</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Mất khoảng 2 phút. Các ô có dấu * là bắt buộc.</p>
-              {user && <Alert variant="default" role="note" className="mt-5">Tài khoản chủ sân dùng email riêng, tách khỏi tài khoản hiện tại của bạn.</Alert>}
-              {error && <Alert variant="destructive" role="alert" className="mt-5">{error}</Alert>}
-              <form onSubmit={submit} noValidate aria-busy={isSubmitting} className="mt-5 grid gap-5">
+  const renderPartnershipForm = () => (<form onSubmit={submit} noValidate aria-busy={isSubmitting} className="mt-5 grid gap-5">
                 <fieldset className="grid gap-3.5" disabled={isSubmitting}>
                   <legend className="mb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">Người liên hệ</legend>
                   <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-[1.1fr_1.1fr_0.9fr]">
@@ -163,7 +151,25 @@ export function PartnershipRequestPage() {
                     {isSubmitting ? <><LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /><span role="status">Đang gửi…</span></> : <><Send aria-hidden="true" />Gửi yêu cầu</>}
                   </Button>
                 </div>
-              </form>
+              </form>);
+
+  return <div data-slot="partnership-page" className={AUTH_SCENE_CLASS}>
+    <AuthBackdrop />
+    <div className={cn(AUTH_CONTAINER_CLASS, 'flex min-h-svh flex-col')}>
+      <header className="flex h-18 items-center justify-between gap-5 lg:h-24">
+        <Link to="/" aria-label="Về trang giới thiệu SmashPro" className={BRAND_HOME_LINK_CLASS}><BrandLogo compactOnMobile /></Link>
+        <AuthHomeLink />
+      </header>
+      <div className="grid flex-1 items-center gap-8 pb-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.25fr)] lg:gap-12 lg:pb-10 xl:gap-16">
+        <PartnershipHero />
+        <main className={cn(AUTH_CARD_CLASS, 'relative z-10 min-w-0 px-5 py-7 motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:px-9 sm:py-9 xl:px-11')}>
+          <div className="relative mx-auto w-full max-w-190">
+            {view === 'success' ? <SuccessState /> : disabled ? <DisabledState /> : <>
+              <h2 className="text-xl font-bold tracking-tight">Gửi yêu cầu hợp tác</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Mất khoảng 2 phút. Các ô có dấu * là bắt buộc.</p>
+              {user && <Alert variant="default" role="note" className="mt-5">Tài khoản chủ sân dùng email riêng, tách khỏi tài khoản hiện tại của bạn.</Alert>}
+              {error && <Alert variant="destructive" role="alert" className="mt-5">{error}</Alert>}
+              {renderPartnershipForm()}
             </>}
           </div>
         </main>

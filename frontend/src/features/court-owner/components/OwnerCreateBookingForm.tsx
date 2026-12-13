@@ -42,7 +42,7 @@ export function OwnerCreateBookingForm({ facilityId, date: initialDate, selectio
       onCreated(result.data);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không thể tạo booking. Vui lòng thử lại.');
-      void resource.reload();
+      resource.reload();
     } finally { setBusy(false); }
   };
   return <form onSubmit={submit} className="flex min-w-0 flex-col gap-4">

@@ -26,36 +26,55 @@ export class RecruitmentBillService {
     });
   }
 
+  private assertAlreadyFinalized(ctx: any, fees: any, surchargeInput?: string) {
+    if (ctx.request.feeModel === 'ACTUAL' && surchargeInput !== undefined) {
+      throw invalid('Bảng chia thực tế không dùng phụ thu riêng');
+    }
+    if (ctx.request.feeModel !== 'FIXED') return;
+    const surcharge = parseFeeDong(surchargeInput ?? '0');
+    const expectedOther = (parseFeeDong(ctx.request.baseFee) + surcharge) * BigInt(Math.max(0, (fees.bill.actualCount ?? 1) - 1));
+    if (surcharge > parseFeeDong(ctx.request.surchargeMax ?? '0') || expectedOther !== parseFeeDong(fees.bill.actualOther ?? '0')) {
+      throw invalid('Phụ thu đã quyết toán, không thể thay đổi');
+    }
+  }
+
+  private async settleFinalizedShares(tx: any, ctx: any, fees: any, active: any[], memberAmount: bigint, actorId: number, requestId: number) {
+    await repo.cancelCharges(active.map(s => s.id), tx);
+    for (const share of active) {
+      await repo.updateShare(share.id, { finalAmount: memberAmount.toString() }, tx);
+      const surplus = netPaid(fees.operations, share.id) - memberAmount;
+      if (surplus > 0n) await recruitmentFeeService.reserveRefunds(tx, ctx, fees, share, surplus);
+      if (surplus < 0n) {
+        await notificationService.notify(tx, [...new Set([actorId, share.playerId!])].map(recipientId => ({
+          recipientId,
+          type: 'MM_FEE_ADDITIONAL_PAYMENT',
+          title: 'Chi phí buổi chơi đã được quyết toán',
+          content: `Còn cần thanh toán ${(-surplus).toLocaleString('vi-VN')}đ cho phần chi phí của ${share.displayLabel}. Khoản này không tự trừ ví.`,
+          resource: { type: 'MATCHMAKING_FEE', id: requestId },
+          dedupKey: `mm-bill:${fees.bill.id}:${fees.bill.version}:${share.id}:${recipientId}`,
+        })));
+      }
+    }
+  }
+
   async finalize(actorId: number, requestId: number, input: { expectedVersion: number; surcharge?: string }) {
     return recruitmentFeeService.withFees(requestId, [actorId], async (tx, ctx, fees) => {
       if (ctx.request.playerId !== actorId || ctx.request.status !== 'MATCHED') throw invalid('Chỉ chủ buổi chơi đã chốt được quyết toán');
       if (fees.bill.finalizedAt) {
-        if (ctx.request.feeModel === 'ACTUAL' && input.surcharge !== undefined) throw invalid('Bảng chia thực tế không dùng phụ thu riêng');
-        if (ctx.request.feeModel === 'FIXED') {
-          const surcharge = parseFeeDong(input.surcharge ?? '0');
-          if (surcharge > parseFeeDong(ctx.request.surchargeMax ?? '0') || (parseFeeDong(ctx.request.baseFee) + surcharge) * BigInt(Math.max(0, (fees.bill.actualCount ?? 1) - 1)) !== parseFeeDong(fees.bill.actualOther ?? '0')) throw invalid('Phụ thu đã quyết toán, không thể thay đổi');
-        }
+        this.assertAlreadyFinalized(ctx, fees, input.surcharge);
         return { finalizedAt: fees.bill.finalizedAt, version: fees.bill.version };
       }
       if (ctx.request.feeModel !== 'ACTUAL') throw invalid('Phí cố định chỉ thu mức đã công bố, không hỗ trợ quyết toán phụ thu');
       if (fees.bill.version !== input.expectedVersion) throw invalid('Bảng phí đã thay đổi, vui lòng tải lại');
       if (new Date(ctx.request.startAt.getTime() + ctx.request.durationMinutes * 60000) > new Date()) throw invalid('Hãy xác nhận thực chi sau khi buổi chơi kết thúc');
       const active = fees.shares.filter(s => !s.excludedAt && s.subjectKind === 'MEMBER' && ctx.accepted.some(m => m.id === s.membershipId));
-      if (input.surcharge !== undefined || fees.bill.actualCount === null || fees.bill.actualCourt === null || fees.bill.actualShuttle === null || fees.bill.actualOther === null) throw invalid('Vui lòng lưu bảng thực chi và số người chia trước khi xác nhận');
-      const count = fees.bill.actualCount;
+      const billMissing = input.surcharge !== undefined || fees.bill.actualCount === null || fees.bill.actualCourt === null || fees.bill.actualShuttle === null || fees.bill.actualOther === null;
+      if (billMissing) throw invalid('Vui lòng lưu bảng thực chi và số người chia trước khi xác nhận');
+      const count = fees.bill.actualCount!;
       if (count < active.length + 1) throw invalid('Danh sách người chơi đã thay đổi, hãy kiểm tra lại số người chia');
-      const total = parseFeeDong(fees.bill.actualCourt) + parseFeeDong(fees.bill.actualShuttle) + parseFeeDong(fees.bill.actualOther);
+      const total = parseFeeDong(fees.bill.actualCourt!) + parseFeeDong(fees.bill.actualShuttle!) + parseFeeDong(fees.bill.actualOther!);
       const { memberAmount, hostAmount } = equalFeeParts(total, count);
-      await repo.cancelCharges(active.map(s => s.id), tx);
-      for (const share of active) {
-        await repo.updateShare(share.id, { finalAmount: memberAmount.toString() }, tx);
-        const surplus = netPaid(fees.operations, share.id) - memberAmount;
-        if (surplus > 0n) await recruitmentFeeService.reserveRefunds(tx, ctx, fees, share, surplus);
-        if (surplus < 0n) await notificationService.notify(tx, [...new Set([actorId, share.playerId!])].map(recipientId => ({ recipientId,
-          type: 'MM_FEE_ADDITIONAL_PAYMENT', title: 'Chi phí buổi chơi đã được quyết toán',
-          content: `Còn cần thanh toán ${(-surplus).toLocaleString('vi-VN')}đ cho phần chi phí của ${share.displayLabel}. Khoản này không tự trừ ví.`,
-          resource: { type: 'MATCHMAKING_FEE', id: requestId }, dedupKey: `mm-bill:${fees.bill.id}:${fees.bill.version}:${share.id}:${recipientId}` })));
-      }
+      await this.settleFinalizedShares(tx, ctx, fees, active, memberAmount, actorId, requestId);
       await tx.update(matchmakingFeeShares).set({ finalAmount: hostAmount.toString(), updatedAt: new Date() })
         .where(and(eq(matchmakingFeeShares.billId, fees.bill.id), eq(matchmakingFeeShares.subjectKey, 'host')));
       const externalCount = count - active.length - 1;

@@ -44,16 +44,21 @@ export function ModernRecruitmentEdit({ detail, skills, onClose, onSaved }: { de
 
   const edit = (key: keyof typeof data, value: string) => setData(current => ({ ...current, [key]: value }));
   const field = (key: keyof typeof data, title: string, disabled = false) => <div className="flex flex-col gap-2"><Label htmlFor={`${id}-${key}`} className="text-xs">{title}</Label><Input id={`${id}-${key}`} className="h-11" value={data[key]} disabled={disabled || busy} onChange={e => edit(key, e.target.value)} /></div>;
+  const unlockedTermsChanges = () => {
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(data.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(data.time)) { setError('Nhập ngày dd/mm/yyyy và giờ 24 tiếng.'); return; }
+    const isoDate = recruitmentDateToIso(data.date);
+    if (!isoDate) { setError('Ngày chơi không hợp lệ.'); return; }
+    const date = new Date(`${isoDate}T${data.time}:00+07:00`);
+    return { startAt: date.toISOString(), durationMinutes: Number(data.duration), provinceCode: data.province, collectionMethod: data.collection,
+      feeModel: data.model, baseFee: data.model === 'FIXED' ? data.fee : null, ...(data.model === 'ACTUAL' ? { surchargeMax: null, surchargeCondition: null } : {}) };
+  };
   const save = async () => {
     if (pending.current) return;
     const changes: Record<string, unknown> = { recruitmentCount: Number(data.count), minSkillLevelId: Number(data.min), maxSkillLevelId: Number(data.max), wardCode: data.ward || null };
     if (!detail.termsLocked) {
-      if (!/^\d{2}\/\d{2}\/\d{4}$/.test(data.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(data.time)) { setError('Nhập ngày dd/mm/yyyy và giờ 24 tiếng.'); return; }
-      const isoDate = recruitmentDateToIso(data.date);
-      if (!isoDate) { setError('Ngày chơi không hợp lệ.'); return; }
-      const date = new Date(`${isoDate}T${data.time}:00+07:00`);
-      Object.assign(changes, { startAt: date.toISOString(), durationMinutes: Number(data.duration), provinceCode: data.province, collectionMethod: data.collection,
-        feeModel: data.model, baseFee: data.model === 'FIXED' ? data.fee : null, ...(data.model === 'ACTUAL' ? { surchargeMax: null, surchargeCondition: null } : {}) });
+      const terms = unlockedTermsChanges();
+      if (!terms) return;
+      Object.assign(changes, terms);
     }
     if (!detail.termsLocked && (data.model === 'FIXED' || (data.model === 'ACTUAL' && !precollect && hadPrecollect))) changes.precollect = null;
     if (precollect && data.model === 'ACTUAL') changes.precollect = { ...estimate, count: Number(estimate.count) };

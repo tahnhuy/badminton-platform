@@ -646,26 +646,21 @@ function parentMessageSnippet(
   attachmentMap: Map<number, MessageAttachmentDto[]>,
   parentMessage: ParentMessageSnippetDto | null,
 ) {
-  if (m.parentId !== null) {
-    const pRow = parentMap.get(m.parentId);
-    if (pRow) {
-      const pSender = senderMap.get(pRow.senderId) || {
-        fullName: `Người chơi #${pRow.senderId}`,
-        avatarUrl: null,
-      };
-      const pRecalled = pRow.deletedAt !== null;
-      const pAttachments = attachmentMap.get(pRow.id) || [];
-      parentMessage = {
-        id: pRow.id,
-        seq: pRow.seq,
-        senderId: pRow.senderId,
-        senderName: pSender.fullName,
-        body: pRecalled ? null : pRow.body ? pRow.body.slice(0, 140) : null,
-        hasAttachments: pRecalled ? false : pAttachments.length > 0,
-        ...(!pRecalled && pAttachments.some(a => a.kind === 'VIDEO') ? { attachmentKind: 'VIDEO' as const } : {}),
-        isRecalled: pRecalled,
-      };
-    }
-  }
-  return parentMessage;
+  if (m.parentId === null) return parentMessage;
+  const pRow = parentMap.get(m.parentId);
+  if (!pRow) return parentMessage;
+  const pSender = senderMap.get(pRow.senderId) ?? { fullName: `Người chơi #${pRow.senderId}`, avatarUrl: null };
+  const pRecalled = pRow.deletedAt !== null;
+  const pAttachments = attachmentMap.get(pRow.id) ?? [];
+  const hasVideo = !pRecalled && pAttachments.some(a => a.kind === 'VIDEO');
+  return {
+    id: pRow.id,
+    seq: pRow.seq,
+    senderId: pRow.senderId,
+    senderName: pSender.fullName,
+    body: pRecalled || !pRow.body ? null : pRow.body.slice(0, 140),
+    hasAttachments: !pRecalled && pAttachments.length > 0,
+    ...(hasVideo ? { attachmentKind: 'VIDEO' as const } : {}),
+    isRecalled: pRecalled,
+  };
 }

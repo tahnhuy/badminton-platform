@@ -69,20 +69,31 @@ export async function seedBookings(ctx: SeedContext): Promise<void> {
   const plans: Plan[] = [];
   const upcoming = new Map<number, number>();
 
+  const pickStartMin = (open: number, close: number, duration: number, explicit?: string): number | null => {
+    if (explicit) return toMin(explicit);
+    const evening = random.chance(0.65);
+    const from = evening ? Math.max(open, 17 * 60) : open;
+    const to = evening ? Math.min(close, 21 * 60) - duration : Math.min(close, 17 * 60) - duration;
+    if (to < from) return null;
+    return from + random.int(0, Math.floor((to - from) / 30)) * 30;
+  };
+
+  const resolveCancelAt = (outcome: Outcome, createdAt: Date, startAt: Date, cancelAfterHours?: number): Date | null | undefined => {
+    if (outcome !== 'CANCELLED_BY_PLAYER' && outcome !== 'CANCELLED_BY_OWNER') return undefined;
+    const paidDay = new Date(createdAt.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+    const endOfPaidDay = new Date(`${paidDay}T23:59:59.999+07:00`).getTime();
+    const latest = Math.min(clock.now.getTime() - 30 * 60_000, startAt.getTime() - 3_600_000, endOfPaidDay);
+    const cancelAt = new Date(Math.min(latest, createdAt.getTime() + (cancelAfterHours ?? random.int(2, 30)) * 3_600_000));
+    return cancelAt.getTime() <= createdAt.getTime() ? null : cancelAt;
+  };
+
   const tryPlan = (input: { player: SeedPlayer; dayOffset: number; outcome: Outcome; start?: string; duration?: number; facility?: SeedFacility; leadHours?: number; cancelAfterHours?: number }): boolean => {
     const facility = input.facility ?? random.pick(venues);
     const duration = input.duration ?? random.pick([60, 60, 90, 90, 120]);
     const open = toMin(facility.openingTime);
     const close = toMin(facility.closingTime);
-    let start: number;
-    if (input.start) start = toMin(input.start);
-    else {
-      const evening = random.chance(0.65);
-      const from = evening ? Math.max(open, 17 * 60) : open;
-      const to = evening ? Math.min(close, 21 * 60) - duration : Math.min(close, 17 * 60) - duration;
-      if (to < from) return false;
-      start = from + random.int(0, Math.floor((to - from) / 30)) * 30;
-    }
+    const start = pickStartMin(open, close, duration, input.start);
+    if (start === null) return false;
     const end = start + duration;
     if (start < open || end > close) return false;
     const date = clock.date(input.dayOffset);
@@ -90,27 +101,16 @@ export async function seedBookings(ctx: SeedContext): Promise<void> {
     const leadMs = (input.leadHours ?? random.int(3, 72)) * 3_600_000;
     let createdAt = new Date(startAt.getTime() - leadMs);
     if (input.outcome !== 'PLAYED' && input.outcome !== 'EXPIRED') {
-      // Future bookings were made in the last few days, never "in the future".
       createdAt = new Date(Math.min(createdAt.getTime(), clock.now.getTime() - random.int(1, 72) * 3_600_000));
     }
     if (createdAt.getTime() <= input.player.joinedAt.getTime() + 2 * 3_600_000) return false;
-    // BOOKING_MAX_ACTIVE_PER_PLAYER = 5: keep at most 4 future bookings per player (cancelled ones were active too).
     const future = input.outcome === 'UPCOMING' || input.outcome === 'CANCELLED_BY_PLAYER' || input.outcome === 'CANCELLED_BY_OWNER';
     if (future && (upcoming.get(input.player.id) ?? 0) >= 4) return false;
     const court = random.shuffle(facility.courtIds).find(courtId => reserve(courtId, date, start, end));
     if (court === undefined) return false;
     if (future) upcoming.set(input.player.id, (upcoming.get(input.player.id) ?? 0) + 1);
-    let cancelAt: Date | undefined;
-    if (input.outcome === 'CANCELLED_BY_PLAYER' || input.outcome === 'CANCELLED_BY_OWNER') {
-      // Reconciliation excludes refunded bookings from expected earnings, but
-      // sums earning/reversal ledger rows by date. Keep the demo pair in the
-      // same Vietnam day so daily/monthly ranges also net to zero.
-      const paidDay = new Date(createdAt.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
-      const endOfPaidDay = new Date(`${paidDay}T23:59:59.999+07:00`).getTime();
-      const latest = Math.min(clock.now.getTime() - 30 * 60_000, startAt.getTime() - 3_600_000, endOfPaidDay);
-      cancelAt = new Date(Math.min(latest, createdAt.getTime() + (input.cancelAfterHours ?? random.int(2, 30)) * 3_600_000));
-      if (cancelAt.getTime() <= createdAt.getTime()) return false;
-    }
+    const cancelAt = resolveCancelAt(input.outcome, createdAt, startAt, input.cancelAfterHours);
+    if (cancelAt === null) return false;
     plans.push({
       player: input.player, facility, courtId: court, dayOffset: input.dayOffset, date, start: toHhmm(start), duration,
       amount: priceOf(facility, start, end), createdAt, outcome: input.outcome, cancelAt,
