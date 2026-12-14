@@ -39,4 +39,4 @@ Các bản trong `nguon/dac-ta-goc` là ảnh chụp tài liệu tại thời đ
 
 Bổ sung ngày 14/12/2026: [5 tài liệu ngoại ngữ cho mục 2.3](12-tai-lieu-ngoai-ngu-muc-2-3.md), gồm nguồn đọc trực tuyến, ánh xạ nội dung và danh mục tham khảo gợi ý.
 
-Danh mục cho toàn đồ án: [27 tài liệu tham khảo và bảng chỉ dẫn trích dẫn](13-danh-muc-tai-lieu-tham-khao.md), gồm 2 tài liệu nội bộ tiếng Việt và 25 nguồn tiếng Anh. Mục 2.3 đã đồng bộ số tham khảo với danh mục này.
+Danh mục cho toàn đồ án: [16 tài liệu tham khảo và bảng chỉ dẫn trích dẫn](13-danh-muc-tai-lieu-tham-khao.md), gồm 1 tài liệu nội bộ tiếng Việt và 15 nguồn tiếng Anh. Mục 2.3 đã đồng bộ số tham khảo với danh mục này.

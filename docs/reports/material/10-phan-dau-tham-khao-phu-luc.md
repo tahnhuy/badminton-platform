@@ -16,7 +16,7 @@ Quy cách trang, chữ, lề, đánh số và tài liệu tham khảo: tra [Mẫ
 
 ## Tài liệu tham khảo
 
-Đã bổ sung [danh mục 27 tài liệu cho toàn đồ án](13-danh-muc-tai-lieu-tham-khao.md), có cách ghi thư mục và vị trí sử dụng. Dùng danh mục này để chọn nguồn thực sự dẫn trong bản nộp; các lưu ý dưới đây vẫn áp dụng cho việc xác nhận đã vận dụng.
+Đã bổ sung [danh mục 16 tài liệu cho toàn đồ án](13-danh-muc-tai-lieu-tham-khao.md), có cách ghi thư mục và vị trí sử dụng. Dùng danh mục này để chọn nguồn thực sự dẫn trong bản nộp; các lưu ý dưới đây vẫn áp dụng cho việc xác nhận đã vận dụng.
 
 Tách tài liệu tiếng Việt và tiếng nước ngoài như mẫu. Với mỗi tài liệu, ghi đủ tác giả/tổ chức, tên, phiên bản/năm, nguồn/DOI/URL nếu có và vị trí đã vận dụng trong báo cáo. Dùng thống nhất kiểu trích dẫn của hướng dẫn trình bày.
 
