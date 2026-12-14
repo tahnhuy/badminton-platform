@@ -1,69 +1,225 @@
-# Tư liệu Chương 1. ĐỀ CƯƠNG ĐỀ TÀI
-
-Ngày tập hợp: 14/12/2026. Đây là chỉ dẫn biên soạn theo mẫu thầy, không phải chương báo cáo đã nghiệm thu. Các số liệu được dẫn lại từ tài liệu nội bộ, chưa kiểm chứng lại bằng chạy hệ thống.
+# CHƯƠNG 1. ĐỀ CƯƠNG ĐỀ TÀI
 
 ## 1.1. Thông tin chung của đề tài
 
-**Nguồn:** [Bao-cao-tien-do-tuan-1-den-13-SmashPro.md](<nguon/bao-cao/Bao-cao-tien-do-tuan-1-den-13-SmashPro.md>); [Bang-phan-cong-cong-viec-SmashPro.md](<nguon/bao-cao/Bang-phan-cong-cong-viec-SmashPro.md>).
+**Bảng 1.1. Thông tin chung của đề tài**
 
-**Cách dùng và điểm cần kiểm tra:** Tên đề tài, thành viên, MSSV và GVHD; xác nhận đúng loại học phần trước khi làm bìa.
+| Mục | Nội dung |
+| --- | --- |
+| Tên đề tài (tiếng Việt) | Tìm hiểu công nghệ PERN và xây dựng nền tảng kết nối cộng đồng cầu lông và quản lý đặt sân cầu lông |
+| Tên đề tài (tiếng Anh) | Exploring PERN Technologies and Developing a Badminton Community and Court Booking Platform |
+| Loại đồ án | Tiểu luận chuyên ngành hệ chính quy — Học kỳ 1, năm học 2026–2027 |
+| Giảng viên hướng dẫn | Nguyễn Hữu Trung |
+| Thời gian thực hiện | 14/09/2026 - 22/12/2026 |
+| Sinh viên thực hiện | Nguyễn Nhật Huy (23110226), Đặng Ngọc Tài (23110304) |
+| Repository | https://github.com/tahnhuy/badminton-platform |
+| Môi trường triển khai | https://smashpro.cloud |
 
 ## 1.2. Bối cảnh và tính cấp thiết
 
-**Nguồn:** [PROJECT-BRIEF.md](<nguon/dac-ta-goc/PROJECT-BRIEF.md>); [SRS-badminton-platform.md](<nguon/bao-cao/SRS-badminton-platform.md>) §1–2.
+Bài toán xuất phát từ cách người chơi cầu lông tìm đối thủ, tuyển người chơi vãng lai và trao đổi trong các nhóm Facebook/Zalo. Thông tin buổi chơi thường nằm trong bài đăng, bình luận và tin nhắn riêng. Người tìm kèo phải đọc nhiều nội dung để xác định khu vực, giờ chơi, trình độ mong muốn, chi phí và số chỗ còn lại. Chủ kèo phải tổng hợp yêu cầu tham gia và cập nhật danh sách qua nhiều lượt trao đổi.
 
-**Cách dùng và điểm cần kiểm tra:** Tìm kèo phân tán trên Facebook/Zalo, thiếu lọc theo lịch/trình độ, đặt sân và trao đổi rời rạc.
+Việc tìm người, đặt sân và thanh toán còn là các bước riêng biệt. Khi thông tin lịch hoặc thành viên thay đổi, các bên phải thông báo lại để giữ thống nhất. Đối với chủ sân, nhu cầu quản lý tập trung gồm cơ sở, bảng giá, lịch trống, lịch bảo trì, lượt đặt và doanh thu. Đối với người tổ chức giải, việc quản lý đăng ký, sơ đồ thi đấu, lịch và kết quả tạo thêm yêu cầu về tính nhất quán dữ liệu.
+
+SmashPro được đề xuất để tổ chức các thông tin này thành dữ liệu có cấu trúc và cung cấp quy trình xử lý chung. Ba nghiệp vụ trọng tâm là tìm kèo, đặt sân và quản lý giải đấu; hồ sơ, cộng đồng, nhắn tin, ví và thông báo hỗ trợ việc sử dụng xuyên suốt. Giá trị kỳ vọng là giảm thao tác đối chiếu thủ công, giúp người dùng theo dõi rõ trạng thái tham gia và thanh toán, đồng thời kiểm soát xung đột đặt sân.
 
 ## 1.3. Khảo sát nhu cầu và các bên liên quan
 
-**Nguồn:** [bo-cau-hoi-khao-sat-nhu-cau.md](<nguon/khao-sat-va-nghien-cuu/bo-cau-hoi-khao-sat-nhu-cau.md>); [bo-cau-hoi-feedback-sau-trai-nghiem.md](<nguon/khao-sat-va-nghien-cuu/bo-cau-hoi-feedback-sau-trai-nghiem.md>).
+Khảo sát “Nhu cầu tìm bạn chơi, đặt sân và tham gia giải cầu lông” thu được 50 phản hồi từ ngày 25/11/2026 đến ngày 11/12/2026. Mẫu gồm 38 người chỉ chơi cầu lông, 4 người vừa chơi vừa quản lý sân, 5 người dự định bắt đầu chơi và 3 người thuộc nhóm khác. Bảng hỏi được phân nhánh theo vai trò và kinh nghiệm giải đấu.
 
-**Cách dùng và điểm cần kiểm tra:** Phân biệt khảo sát nhu cầu trước phát triển với khảo sát trải nghiệm; bộ câu hỏi chưa thay cho phản hồi/biên bản thực tế.
+**Bảng 1.2. Kết quả khảo sát nhu cầu chính**
+
+| Nội dung | Kết quả | Định hướng chức năng |
+| --- | --- | --- |
+| Khó tìm người phù hợp khu vực/lịch rảnh và khó biết trình độ người chơi mới | Mỗi vấn đề có 18/42 người gặp thường xuyên hoặc rất thường xuyên (42,86%) | Lọc kèo theo khu vực, thời gian và trình độ; cung cấp hồ sơ người chơi |
+| Thông tin ưu tiên khi tham gia kèo | Khu vực/sân: 33/41 (80,49%); thời gian và trình độ: mỗi tiêu chí 27/41 (65,85%) | Hiển thị rõ thông tin buổi chơi |
+| Khó khăn khi đặt sân | Chờ xác nhận: 22/40 (55%); không biết giờ trống: 14/40 (35%); giá chưa rõ: 12/40 (30%) | Tra cứu lịch trống, công khai giá và xác nhận đặt sân theo thời gian thực |
+| Nhóm chức năng ưu tiên | Tìm kèo: 37/49 (75,51%); tìm/đặt sân: 32/49 (65,31%); thanh toán/chia tiền/hoàn tiền: 21/49 (42,86%) | Ưu tiên kết nối người chơi, đặt sân và minh bạch giao dịch |
+| Khả năng dùng thử | 32/50 chọn mức 4–5 trên thang 5 (64%) | Có sự quan tâm dùng thử trong mẫu khảo sát |
+
+Tỷ lệ được tính theo số câu trả lời nhất quán của từng câu hỏi, loại các lựa chọn mâu thuẫn tại câu tương ứng; câu hỏi nhiều lựa chọn có thể có tổng tỷ lệ vượt 100%.
+
+Kết quả cho thấy tìm người phù hợp và đặt sân là hai nhu cầu trọng tâm. Đồng thời, 42% người trả lời lo ngại độ tin cậy của thông tin, 40% lo ngại dữ liệu cá nhân và 22% không muốn nạp tiền vào số dư nội bộ. Vì vậy, sản phẩm cần chú trọng thông tin chính xác, bảo mật và quy trình thanh toán rõ ràng.
+
+Các bên liên quan gồm **người chơi** (tìm kèo, đặt sân, tham gia giải), **chủ kèo** (tuyển người, quản lý thành viên và phí), **chủ sân** (quản lý lịch, giá và doanh thu), **người tổ chức giải** (quản lý đăng ký, lịch và kết quả) và **quản trị viên** (quản lý vận hành nền tảng). Hệ thống có ba vai trò Player, Court Owner và Admin; Organizer là quyền của Player trong giải do mình tạo.
+
+
+Dữ liệu khảo sát: [Phản hồi khảo sát nhu cầu](<../Khảo sát nhu cầu tìm bạn chơi, đặt sân và tham gia giải cầu lông (Responses).xlsx>).
 
 ## 1.4. Phân tích các giải pháp hiện có
 
-**Nguồn:** [PROJECT-BRIEF.md](<nguon/dac-ta-goc/PROJECT-BRIEF.md>); [SRS-badminton-platform.md](<nguon/bao-cao/SRS-badminton-platform.md>) §1.2.
+Ba nền tảng được lựa chọn để phân tích là Facebook, Zalo và Alo Booking (ALOBO). Facebook và Zalo được sử dụng để kết nối, trao đổi trong cộng đồng; Alo Booking là giải pháp chuyên biệt cho đặt lịch và quản lý sân thể thao. Việc so sánh tập trung vào khả năng tìm người chơi, trao đổi và quản lý đặt sân.
 
-**Cách dùng và điểm cần kiểm tra:** Nguồn nền để xác định tiêu chí; còn cần bảng so sánh ít nhất 3 giải pháp có minh chứng, không lấy YouTube/Udemy từ báo cáo khác đề tài.
+**Bảng 1.3. So sánh Facebook, Zalo và Alo Booking**
+
+| Nền tảng | Chức năng và ưu điểm | Hạn chế khi áp dụng vào bài toán | Định hướng kế thừa của SmashPro |
+| --- | --- | --- | --- |
+| **Facebook** | Nhóm cộng đồng hỗ trợ đăng bài, thảo luận và tìm kiếm nội dung; thuận tiện tiếp cận người chơi ngoài nhóm quen. | Trong quy trình tìm kèo qua bài đăng, thời gian, trình độ và số chỗ được trình bày tự do; chủ kèo phải tổng hợp yêu cầu qua bình luận và tin nhắn. | Giữ hình thức kết nối cộng đồng, bổ sung bài tìm kèo có cấu trúc, bộ lọc và danh sách tham gia. |
+| **Zalo** | Trò chuyện cá nhân/nhóm, chia sẻ ảnh, tệp và liên kết; phù hợp trao đổi trong nhóm chơi và liên hệ chủ sân. | Khi nhận đặt sân hoặc đăng ký chơi qua tin nhắn, người quản lý phải đối chiếu thông tin trao đổi với lịch sân và danh sách thành viên. | Tích hợp nhắn tin với kèo và trạng thái thành viên để hỗ trợ trao đổi trong cùng quy trình. |
+| **Alo Booking (ALOBO)** | Hỗ trợ tìm sân, xem lịch trống, đặt lịch và thanh toán; phía chủ sân có công cụ quản lý lịch, giá, bán dịch vụ và công nợ. Có hình thức lịch vãng lai, cố định và Social. | Việc đặt sân phụ thuộc các cơ sở tham gia nền tảng. Các chức năng đặt lịch và Social chưa đủ cơ sở để xác định mức đáp ứng quy trình tuyển người theo trình độ, quản lý ứng viên và điều hành giải của đề tài. | Kế thừa cách tra cứu lịch và đặt sân tập trung; kết nối với hồ sơ, tìm kèo và quản lý giải đấu. |
+
+Facebook thuận lợi cho việc tiếp cận cộng đồng, Zalo phù hợp trao đổi trực tiếp, còn Alo Booking chuyên sâu về đặt lịch và vận hành sân. Từ những đặc điểm này, SmashPro hướng đến kết nối ba nghiệp vụ tìm kèo, đặt sân và giải đấu trong cùng hệ thống, đồng thời cung cấp hồ sơ người chơi, nhắn tin và theo dõi giao dịch.
+
+Thông tin tính năng được đối chiếu từ [Meta — Facebook Groups](https://business-auth.facebook.com/business/learn/lessons/create-a-group), [Zalo Help — Tiện ích nhắn tin](https://help.zalo.me/huong-dan/chuyen-muc/nhan-tin-va-goi/nhan-tin/cac-tien-ich-co-ban-khi-nhan-tin-tren-zalo-may-tinh/), [ALOBO — Đặt sân cầu lông](https://www.alobo.vn/cach-dat-san-cau-long-online-vo-cung-don-gian-qua-ung-dung-alobo/) và [ALOBO — Quản lý sân thể thao](https://www.alobo.vn/), truy cập ngày 14/12/2026. Các hạn chế về quy trình là nhận định phân tích trong phạm vi bài toán cầu lông của đề tài.
 
 ## 1.5. Mục tiêu và KPI nghiệp vụ
 
-**Nguồn:** [metrics.md](<nguon/bao-cao/metrics.md>); [PROJECT-BRIEF.md](<nguon/dac-ta-goc/PROJECT-BRIEF.md>).
+Mục tiêu tổng quát của đề tài là xây dựng nền tảng SmashPro phục vụ kết nối cộng đồng cầu lông, tìm người chơi, đặt sân và quản lý giải đấu. Các chức năng hồ sơ, thanh toán, nhắn tin, thông báo và quản trị hỗ trợ người dùng thực hiện các nghiệp vụ trên trong cùng hệ thống.
 
-**Cách dùng và điểm cần kiểm tra:** Chuyển mục tiêu thành KPI có đơn vị, baseline, đích, cách đo và nguồn; điểm tự đánh giá 1–5 chưa thay cho KPI đo thực tế.
+Bảng 1.4 trình bày các KPI theo bộ metric sản phẩm đã xác định, bao gồm cách đo, hiện trạng đo lường và mục tiêu của từng hạng mục.
+
+**Bảng 1.4. KPI nghiệp vụ của đề tài**
+
+| Mã | KPI | Cách đo | Hiện trạng | Mục tiêu |
+| --- | --- | --- | --- | --- |
+| KPI-01 | Hồ sơ người chơi | Kiểm tra kết quả khảo sát trình độ và quyền xem hồ sơ; kiểm thử công thức tính điểm | 18/42 người thường xuyên hoặc rất thường xuyên khó biết trình độ thực tế của người chơi mới (42,86%) | Tính đúng điểm 0–100 và bậc trình độ; hoàn tất khảo sát, xem được hồ sơ công khai |
+| KPI-02 | Bảng tin cộng đồng | Demo đăng/sửa/xóa bài, lọc, phân trang, cảm xúc và bình luận | 10/42 người tìm bạn chơi qua Facebook; 4/42 qua Zalo; nội dung trao đổi nằm trên các kênh riêng | Luồng đăng bài → lọc → tương tác hoạt động; phân trang không trùng bài; có kiểm thử giao diện |
+| KPI-03 | Tìm kèo và quản lý người tham gia | Demo xin tham gia/mời → duyệt/từ chối → chốt; kiểm tra lịch và số chỗ | 18/42 người thường xuyên hoặc rất thường xuyên khó tìm người phù hợp khu vực và lịch rảnh (42,86%) | Không tham gia hai kèo trùng giờ; số chỗ và trạng thái đúng; có kiểm thử luồng lỗi |
+| KPI-04 | Đặt sân thời gian thực | Kiểm thử hai người đặt cùng sân/giờ; kiểm tra hủy và hoàn tiền | 22/40 người phải chờ xác nhận lâu (55%); 8/40 gặp lịch chưa cập nhật dẫn đến trùng lịch (20%) | Chỉ một người đặt thành công khi tranh cùng khung giờ; hủy và hoàn tiền đúng chính sách |
+| KPI-05 | Giải đấu và sinh sơ đồ | Kiểm thử sơ đồ với 4/8/16 người; demo từ tạo giải đến công bố kết quả | 4/5 người có kinh nghiệm giải đấu khó kiểm tra điều kiện/trình độ; 2/5 khó cập nhật lịch, sơ đồ và kết quả | Sinh đúng số trận, chuyển người thắng đúng vòng; có kiểm thử thuật toán và demo trọn giải |
+| KPI-06 | Nhắn tin thời gian thực | Đo thời gian nhận tin; kiểm tra số chưa đọc, quyền đọc/gửi và chặn người dùng | Có sử dụng Zalo để trao đổi; chưa đo độ trễ nhận tin và độ chính xác của số chưa đọc | Nhận tin trong ≤2 giây; số chưa đọc đúng; người bị chặn không gửi được tin; chat cá nhân và nhóm hoạt động |
+
+Hiện trạng phản ánh cách sử dụng và khó khăn ghi nhận qua khảo sát nhu cầu. Các chỉ số chưa có phép đo trực tiếp được ghi nhận là chưa đo; kết quả sau triển khai được đối chiếu bằng kiểm thử và demo của từng hạng mục.
+
 
 ## 1.6. Đối tượng và phạm vi đề tài
 
-**Nguồn:** [PROJECT-BRIEF.md](<nguon/dac-ta-goc/PROJECT-BRIEF.md>); [SRS-badminton-platform.md](<nguon/bao-cao/SRS-badminton-platform.md>) §1.4, §2.1.
+- **Đối tượng sử dụng:** người chơi cầu lông, chủ sân và quản trị viên.
+- **Đối tượng nghiên cứu:** quy trình tìm người chơi, quản lý lịch đặt sân và tổ chức giải trên nền web; các vấn đề phân quyền, nhất quán dữ liệu, xử lý đồng thời và cập nhật thời gian thực.
 
-**Cách dùng và điểm cần kiểm tra:** Giữ 1.6.1 Trong phạm vi và 1.6.2 Ngoài phạm vi. Ba vai trò Player/Court Owner/Admin; Organizer là quyền theo giải. Ưu tiên thay đổi đã xác nhận ở đầu Brief.
+### 1.6.1. Trong phạm vi
+
+- **Tài khoản và hồ sơ:** xác thực, phân quyền Player/Court Owner/Admin, hồ sơ công khai và khảo sát trình độ ban đầu theo sáu nhóm tiêu chí, thang điểm 0–100 và bảy bậc trình độ. Kết quả ban đầu là tự đánh giá có quy tắc, không phải chứng nhận năng lực.
+- **Tìm kèo:** đăng và lọc buổi chơi, xin tham gia, mời, quản lý danh sách và chủ động chốt. Chủ kèo tuyển thêm N người và không chiếm suất; chi tiết sân là tùy chọn. Việc thu phí phải do người chơi chủ động xác nhận trả ví hoặc chủ ghi nhận trả trực tiếp; chốt danh sách không tự động trừ ví người tham gia.
+- **Đặt sân:** tìm cơ sở/sân, tra cứu giá và lịch trống, giữ chỗ, thanh toán, hủy theo chính sách và theo dõi lịch sử. Chủ sân quản lý cơ sở, giá, lịch bảo trì và xử lý sự cố; không duyệt thủ công từng booking. Có luồng đặt sân hộ tài khoản hoặc khách vãng lai phù hợp với từng nhóm khách.
+- **Ví và thanh toán:** nạp, thanh toán, hoàn tiền, rút tiền và đối soát giao dịch. Chủ kèo thanh toán sân theo luồng thông thường, không áp dụng lại cơ chế trừ ví cả nhóm khi đặt sân.
+- **Giải đấu:** tạo giải, đăng ký, lệ phí, sinh sơ đồ, xếp lịch và cập nhật kết quả. Hệ thống phân biệt giải phong trào và giải chuyên nghiệp; kết quả giải chuyên nghiệp dùng để điều chỉnh điểm phong độ và lưu thành tích. Người tạo giải giữ quyền Organizer trong giải của mình, không có vai trò hệ thống Organizer riêng.
+- **Cộng đồng (Social):** bảng tin chia sẻ độc lập với tìm kèo; đăng, sửa, xóa và quản lý bài viết cá nhân; đăng ảnh/video, thả cảm xúc, bình luận và trả lời bình luận; xem hồ sơ và chia sẻ thành tích giải đấu.
+- **Nhắn tin (Messaging):** hội thoại cá nhân và nhóm theo thời gian thực; nhóm chat gắn với kèo; gửi văn bản, ảnh, video và tệp đính kèm; cảm xúc tin nhắn, trạng thái đang nhập, trực tuyến và số tin chưa đọc; chặn người dùng và kiểm soát quyền truy cập hội thoại.
+- **Thông báo:** thông báo trong ứng dụng về lời mời, yêu cầu tham gia, thay đổi kèo, lịch đặt sân, thanh toán, giải đấu và tương tác cộng đồng; xem danh sách và đánh dấu đã đọc.
+- **Quản lý cơ sở và sân:** chủ sân quản lý thông tin cơ sở, ảnh, tiện ích, nội quy, sân, bảng giá, lịch bảo trì, lượt đặt và doanh thu; gửi yêu cầu hợp tác và các thay đổi cần xét duyệt.
+- **Báo cáo và kiểm duyệt:** người dùng báo cáo nội dung hoặc hành vi vi phạm; quản trị viên xem đối tượng, bằng chứng, xử lý và lưu lịch sử kiểm duyệt.
+- **Quản trị hệ thống:** quản lý người dùng, chủ sân, cơ sở/sân và giải đấu; xét duyệt hồ sơ; cấu hình nghiệp vụ; dashboard thống kê; theo dõi ví, giao dịch, yêu cầu rút tiền và đối soát tài chính.
+
+### 1.6.2. Ngoài phạm vi
+
+- Đánh giá trình độ và thái độ người chơi sau trận giao lưu.
+- Module quản lý hoàn tiền độc lập dành cho chủ sân; hoàn tiền khi hủy booking vẫn thuộc phạm vi đề tài.
+- Phân cấp quản trị Super Admin.
+- Đánh giá cơ sở sân.
+- Quản lý nội dung biên tập của nền tảng như banner và bài viết hệ thống; bài viết tự do của người chơi vẫn thuộc phạm vi đề tài.
+- Kết bạn, theo dõi, chia sẻ lại bài viết và đề xuất nội dung cá nhân hóa.
+- Quản lý câu lạc bộ và thi đấu giữa các đội/nhóm cố định.
+- Gọi thoại và gọi video; tải và phát tệp video trong bài viết, tin nhắn vẫn thuộc phạm vi đề tài.
+- Hoãn trận đã bắt đầu hoặc đã đến giờ sang buổi khác; sắp xếp và điều chỉnh lịch trận chưa bắt đầu vẫn thuộc nghiệp vụ lập lịch giải.
 
 ## 1.7. Phương pháp thực hiện
 
-**Nguồn:** [Bao-cao-tien-do-tuan-1-den-13-SmashPro.md](<nguon/bao-cao/Bao-cao-tien-do-tuan-1-den-13-SmashPro.md>); [documentation-guide.md](<nguon/dac-ta-goc/documentation-guide.md>).
+Đề tài được thực hiện theo hướng phát triển tăng dần và kiểm chứng theo từng nhóm nghiệp vụ. Quy trình thực hiện đi từ xác định phạm vi đến đặc tả yêu cầu, thiết kế kỹ thuật, lập nhiệm vụ và triển khai mã nguồn. Cách tổ chức này giúp liên kết vấn đề cần giải quyết với hành vi hệ thống và tiêu chí kiểm tra.
 
-**Cách dùng và điểm cần kiểm tra:** Khảo sát → đặc tả → thiết kế → xây dựng → kiểm thử → triển khai → thực nghiệm và đo lại.
+Trước hết, nhóm xác định các bên liên quan, xây dựng bộ câu hỏi và mô tả quy trình sử dụng. Từ đó, nhóm phân tích yêu cầu, trường hợp sử dụng, quy tắc nghiệp vụ và ràng buộc phi chức năng. Giai đoạn thiết kế xác định kiến trúc client–server dạng monolith, các lớp xử lý, mô hình dữ liệu, hợp đồng API và giao diện cho từng vai trò.
+
+Trong giai đoạn xây dựng, frontend và backend được tổ chức riêng, triển khai bằng PERN và TypeScript. Các nghiệp vụ liên quan booking, số chỗ và tiền được chú trọng về transaction, kiểm tra quyền và xử lý yêu cầu lặp. Nhóm sử dụng Git để theo dõi thay đổi, phân công và rà soát chéo; AI hỗ trợ phân tích, viết mã, kiểm thử và tài liệu, còn sinh viên chịu trách nhiệm kiểm tra và giải thích kết quả.
+
+Việc kiểm chứng kết hợp kiểm thử đơn vị, tích hợp/API và luồng người dùng bằng Vitest, Supertest và Playwright. Hệ thống được chuẩn bị quy trình CI/CD, triển khai, sao lưu và khôi phục. Sau đó, nhóm thu phản hồi trải nghiệm, phân loại vấn đề, thực hiện cải tiến và đo lại bằng tác vụ cùng thang SUS.
 
 ## 1.8. Sản phẩm cam kết và bộ metric đánh giá
 
-**Nguồn:** [metrics.md](<nguon/bao-cao/metrics.md>); [Rubric_Do_An_Mon_Hoc_CNPM_v2.docx.md](<00-khung-va-rubric/Rubric_Do_An_Mon_Hoc_CNPM_v2.docx.md>) §5.
+**Sản phẩm cam kết**
 
-**Cách dùng và điểm cần kiểm tra:** Phân biệt mức tự đánh giá, ngưỡng rubric và cam kết có chữ ký trước mốc 50%; chưa xác minh được bản ký.
+- **Ứng dụng web SmashPro:** phục vụ ba vai trò Player, Court Owner và Admin, gồm tài khoản và hồ sơ, cộng đồng, tìm kèo, đặt sân, ví và thanh toán, giải đấu, nhắn tin, thông báo và quản trị theo phạm vi tại mục 1.6.
+- **Mã nguồn và cơ sở dữ liệu:** mã nguồn frontend/backend, schema, migration và dữ liệu mẫu phục vụ chạy thử, kèm cấu hình và hướng dẫn cài đặt.
+- **Bộ kiểm thử và hồ sơ chất lượng:** kế hoạch kiểm thử, danh mục test case, ma trận truy vết yêu cầu, mã kiểm thử tự động, báo cáo kết quả, độ phủ, phân tích tĩnh và danh sách lỗi.
+- **Hệ thống triển khai và vận hành:** pipeline CI/CD, môi trường triển khai tại https://smashpro.cloud, hướng dẫn triển khai, sao lưu, khôi phục, kiểm tra sức khỏe và cảnh báo.
+- **Tài liệu dự án:** đặc tả yêu cầu SRS, thiết kế SDD, hướng dẫn sử dụng cho từng vai trò, báo cáo phân công và tiến độ, nhật ký sử dụng AI.
+- **Hồ sơ thực nghiệm người dùng:** kịch bản tác vụ, dữ liệu phản hồi ẩn danh, kết quả đánh giá, các cải tiến và so sánh trước–sau.
+
+**Bộ metric đánh giá**
+
+**Bảng 1.5. Bộ metric đánh giá sản phẩm theo rubric**
+
+| Tiêu chí | Metric | Ngưỡng cam kết | Nguồn minh chứng |
+| --- | --- | --- | --- |
+| TC2.1 | Tỷ lệ user story/use case có acceptance criteria | 100% | SRS, backlog; Chương 3 |
+| TC2.1 | Số loại sơ đồ thiết kế đầy đủ | ≥ 4 | SDD; Chương 4 |
+| TC2.1 | Số yêu cầu phi chức năng có ràng buộc định lượng | ≥ 5 | SRS, phần NFR; mục 3.4 |
+| TC2.1 | Tỷ lệ sơ đồ khớp mã nguồn khi đối chiếu 5 điểm ngẫu nhiên | 100% | SDD, mã nguồn; mục 4.7 |
+| TC2.2 | Tỷ lệ chức năng cốt lõi đã cam kết hoạt động | 100% | Danh mục chức năng, biên bản demo/UAT; mục 5.1 |
+| TC2.2 | Số lỗi chặn xuất hiện khi demo | 0 | Biên bản demo/UAT, danh sách lỗi |
+| TC2.2 | Môi trường sản phẩm | Production có người dùng thật | smashpro.cloud, phiên bản triển khai và biên bản trải nghiệm |
+| TC2.2 | Tỷ lệ khối lượng hoàn thành so với cam kết | ≥ 100% | Danh mục sản phẩm cam kết, biên bản nghiệm thu |
+| TC2.3 | Tính đầy đủ của nhật ký sử dụng AI | Đủ các mục, đối chiếu được với lịch sử commit | Nhật ký AI, báo cáo TC2.3; Phụ lục B |
+| TC2.3 | Tỷ lệ vị trí mã AI mà sinh viên giải thích đúng | 100% với ít nhất 5 vị trí được chọn ngẫu nhiên | Mã nguồn, lịch sử Git, biên bản vấn đáp |
+| TC2.3 | Số lỗi/ảo giác của AI được phát hiện và sửa | ≥ 5, kèm phân tích nguyên nhân | Nhật ký AI, commit sửa lỗi, báo cáo TC2.3 |
+| TC2.4 | Số lỗi lint trên 1.000 dòng mã | 0 | Báo cáo Oxlint, số dòng mã trong phạm vi đo |
+| TC2.4 | Số issue Blocker/Critical từ phân tích tĩnh | 0 | Báo cáo ESLint/SonarJS; mục 5.4 |
+| TC2.4 | Tỷ lệ mã trùng lặp | ≤ 3% | Báo cáo jscpd, phạm vi tệp được phân tích |
+| TC2.4 | Tỷ lệ tuần có commit trong kỳ đồ án | ≥ 90% | Lịch sử Git, khoảng thời gian thực hiện |
+| TC2.4 | Tỷ lệ thay đổi qua Pull Request có review | ≥ 90% | Lịch sử Pull Request và review |
+| TC2.4 | Số secret/khóa API thật bị lộ trong repository | 0 | Báo cáo Gitleaks, biên bản phân loại cảnh báo |
+| TC2.5 | Độ phủ dòng lệnh của mô-đun cốt lõi | ≥ 70% | Báo cáo coverage, danh sách mô-đun cốt lõi |
+| TC2.5 | Tỷ lệ test case được tự động hóa | ≥ 70% | Danh mục test case, mã kiểm thử, báo cáo chạy test |
+| TC2.5 | Tỷ lệ test pass ở lần chạy CI cuối cùng | 100% | Log GitHub Actions gắn commit kiểm định |
+| TC2.5 | Số defect Critical/Blocker còn tồn | 0 | Danh sách defect và kết quả kiểm thử hồi quy |
+| TC2.5 | Số tầng kiểm thử được triển khai | ≥ 4 | Kế hoạch và mã nguồn kiểm thử; Chương 6 |
+| TC2.6 | Số chặng trong pipeline | ≥ 6 | Workflow CI/CD, sơ đồ pipeline |
+| TC2.6 | Tỷ lệ pipeline chạy thành công | ≥ 90% | Lịch sử run GitHub Actions trong kỳ thống kê |
+| TC2.6 | Số lần triển khai tự động trong kỳ | ≥ 10 | Lịch sử deploy, log triển khai |
+| TC2.6 | Thời gian từ commit đến khi lên staging | ≤ 15 phút | Mốc commit, log pipeline và triển khai |
+| TC2.6 | Cơ chế giám sát sau triển khai | Monitoring và cảnh báo | Health check, log, cấu hình giám sát và cảnh báo |
+| TC2.7 | Số người dùng thực thuộc nhóm mục tiêu | ≥ 10 | Danh sách ẩn danh, biên bản thực nghiệm |
+| TC2.7 | Tỷ lệ hoàn thành tác vụ | ≥ 90% | Phiếu tác vụ, số lượt thực giao và hoàn thành độc lập |
+| TC2.7 | Điểm SUS trung bình | ≥ 80/100 | Phiếu SUS, bảng tính điểm |
+| TC2.7 | Số vòng cải tiến có đo lại trước–sau | ≥ 1, có so sánh trước–sau | Phản hồi, thay đổi sản phẩm và kết quả hai vòng; Chương 8 |
+
 
 ## 1.9. Kế hoạch thực hiện và phân công công việc
 
-**Nguồn:** [Bang-phan-cong-cong-viec-SmashPro.md](<nguon/bao-cao/Bang-phan-cong-cong-viec-SmashPro.md>); [Minh-chung-commit-phan-cong-SmashPro.csv](<nguon/bao-cao/Minh-chung-commit-phan-cong-SmashPro.csv>).
+Quá trình thực hiện được chia thành các giai đoạn từ tìm hiểu yêu cầu, thiết kế và xây dựng đến tích hợp, kiểm thử và cải tiến sản phẩm như Bảng 1.6.
 
-**Cách dùng và điểm cần kiểm tra:** Tổng hợp thành viên, công việc, thời gian, sản phẩm và bằng chứng; số commit không đồng nghĩa tỷ lệ đóng góp.
+**Bảng 1.6. Các giai đoạn thực hiện theo tuần**
+
+| Giai đoạn | Công việc trọng tâm | Sản phẩm/mốc đối chiếu |
+| --- | --- | --- |
+| Tuần 1–3 | Tìm hiểu đề tài, công nghệ và yêu cầu; định hướng giải pháp | Hồ sơ tìm hiểu, phạm vi và yêu cầu ban đầu |
+| Tuần 4 | Khởi tạo dự án, cơ sở dữ liệu và nền tảng backend | Cấu trúc PERN, schema, migration và hạ tầng API |
+| Tuần 5 | Thiết kế giao diện theo vai trò | Thiết kế nền tảng, màn Player/Court Owner/Admin |
+| Tuần 6 | Xác thực, phân quyền và quản trị nền tảng | Luồng tài khoản, quản lý người dùng/cơ sở |
+| Tuần 7 | Đặt sân cho người chơi | Tìm lịch trống, giữ chỗ, booking và kiểm thử liên quan |
+| Tuần 8–9 | Ghép trận, thanh toán, hồ sơ và chủ sân | Luồng tham gia kèo, ví, hồ sơ, quản lý lịch/giá; đánh giá sau trận là chức năng lịch sử sau đó đưa ngoài MVP |
+| Tuần 10 | Nhắn tin, Social, thông báo và quản trị vận hành | Tích hợp chức năng hỗ trợ với nghiệp vụ cốt lõi |
+| Tuần 11 | Giải đấu, bảo mật và tích hợp tài chính | Luồng giải, khảo sát trình độ, OTP, dữ liệu demo và kiểm thử |
+| Tuần 12 | Ảnh cơ sở, tìm sân, timeline, Social và nhắn tin | Giao diện và dữ liệu được hoàn thiện; sửa lỗi tích hợp |
+| Tuần 13 | CI/CD, tổng hợp phản hồi và cải tiến | Hồ sơ triển khai, cải tiến đăng ký/ví/booking/kèo, bài viết cá nhân và video |
+| Tuần 14–15 | Hoàn thiện báo cáo, kiểm tra trùng lặp, chuẩn bị bảo vệ | Báo cáo và hồ sơ minh chứng |
+
+**Bảng 1.7. Phân công công việc và bằng chứng tiêu biểu**
+
+| Thành viên | Trách nhiệm chính | Giai đoạn phối hợp | Sản phẩm và commit minh chứng tiêu biểu |
+| --- | --- | --- | --- |
+| Nguyễn Nhật Huy | Nền tảng dự án/CSDL; booking; quản trị; ví, hoàn tiền và tài chính; hồ sơ/chủ sân; nền tảng Social/thông báo; CI/CD ban đầu | Xuyên suốt các giai đoạn nền tảng, nghiệp vụ và tích hợp | Schema/migration `71836db9`; booking `6fa98cf6`; ví/thanh toán `1ec97727`; CI/CD `e698b30b` |
+| Đặng Ngọc Tài | Auth; kiến trúc backend; messaging; design system/UI; khảo sát trình độ; giải đấu; dữ liệu demo; cải tiến tìm sân/tìm kèo; tiếp tục cải tiến CI/CD | Xuyên suốt thiết kế, triển khai các module và hoàn thiện trải nghiệm | Auth `faa5229c`; messaging `9005d502`; khảo sát `78ebcb34`; giải đấu `7c027f7d`; tìm kèo `70b52583` |
+| Cả hai thành viên | Phân tích yêu cầu, review chéo, tích hợp, kiểm thử, thu phản hồi và sửa lỗi | Theo từng giai đoạn và trước bàn giao | Báo cáo tuần, tài liệu nghiệp vụ, test và lịch sử Git |
 
 ## 1.10. Theo dõi tiến độ và các thay đổi so với đề cương
 
-**Nguồn:** [Bao-cao-tien-do-tuan-1-den-13-SmashPro.md](<nguon/bao-cao/Bao-cao-tien-do-tuan-1-den-13-SmashPro.md>); [bao-cao-tuan-13.md](<nguon/bao-cao/bao-cao-tuan-13.md>); [PROJECT-BRIEF.md](<nguon/dac-ta-goc/PROJECT-BRIEF.md>).
+Nhóm theo dõi tiến độ qua báo cáo tuần và danh sách công việc. Trong quá trình thực hiện, một số nghiệp vụ được điều chỉnh để phù hợp hơn với hoạt động tuyển người, đặt sân và tổ chức giải cầu lông. Các thay đổi chính được tổng hợp trong Bảng 1.8.
 
-**Cách dùng và điểm cần kiểm tra:** Giữ mốc tuần; các ghi nhận chưa có đo lại ở báo cáo cũ phải đối chiếu báo cáo TC2.7 ngày 14/12.
+**Bảng 1.8. Nhật ký thay đổi so với đề cương**
+
+| Ngày | Thay đổi | Lý do | Người duyệt |
+| --- | --- | --- | --- |
+| Tháng 11/2026 | Tách bảng tin cộng đồng khỏi khu vực tìm kèo. | Phân biệt nội dung chia sẻ, thảo luận với bài tuyển người cần bộ lọc và quản lý danh sách tham gia. | GVHD |
+| Tháng 11/2026 | Áp dụng ví nội bộ cho thanh toán và hoàn tiền trên nền tảng. | Tập trung quản lý dòng tiền, theo dõi giao dịch và hoàn tiền khi hủy hợp lệ. | GVHD |
+| Tháng 11/2026 | Tạm hoãn đánh giá trình độ sau trận giao lưu; chuyển sang ghi nhận trình độ qua kết quả giải chuyên nghiệp. | Hạn chế đánh giá cảm tính và thao túng điểm; gắn thay đổi trình độ với kết quả thi đấu. | GVHD |
+| Tháng 11/2026 | Phân biệt giải phong trào và giải chuyên nghiệp. | Đáp ứng nhu cầu giao lưu mở và thi đấu có điều kiện trình độ, tính điểm và lưu thành tích. | GVHD |
+| 15/11/2026 | Thay khảo sát trình độ ban đầu bằng bộ 16 câu thuộc 6 nhóm tiêu chí; phân thành 7 bậc trình độ. | Đánh giá năng lực trên nhiều khía cạnh và hạn chế tự khai trình độ thiếu căn cứ. | GVHD |
+| 25/11/2026 | Cho phép trình độ tăng hoặc giảm theo điểm phong độ từ kết quả giải chuyên nghiệp. | Phản ánh phong độ thi đấu thay vì chỉ ghi nhận thăng hạng. | GVHD |
+| 10/12/2026 | Tuyển thêm người theo số lượng không tính chủ kèo; cho phép chốt khi chưa đủ người; thông tin sân chi tiết là tùy chọn. | Phù hợp hoạt động tuyển vãng lai và các nhóm đã có sân hoặc tự đặt sân bên ngoài. | GVHD |
+| 12/12/2026 | Bỏ tự động trừ ví người tham gia khi chốt kèo; người chơi chủ động trả ví hoặc chủ kèo ghi nhận thu trực tiếp. | Bảo đảm người tham gia chủ động xác nhận thanh toán và phân biệt tiền sân với phí tham gia. | GVHD |
 
 ## 1.11. Bố cục của báo cáo
 
-**Nguồn:** [BaoCao-Mau-ThayPhung.md](<00-khung-va-rubric/BaoCao-Mau-ThayPhung.md>).
+Ngoài chương này, báo cáo gồm 9 chương. Chương 2 trình bày cơ sở lý thuyết, công nghệ sử dụng và tài liệu ngoại ngữ được vận dụng. Chương 3 phân tích nghiệp vụ, quy tắc và yêu cầu hệ thống. Chương 4 trình bày kiến trúc, thiết kế dữ liệu, luồng xử lý, triển khai và các đánh đổi thiết kế. Chương 5 mô tả việc xây dựng sản phẩm, tổ chức mã nguồn, kiểm soát chất lượng và sử dụng AI. Chương 6 trình bày chiến lược, các tầng kiểm thử, truy vết yêu cầu, kết quả và quản lý lỗi. Chương 7 mô tả CI/CD, triển khai, quản lý phiên bản, rollback và giám sát. Chương 8 trình bày thực nghiệm người dùng, phản hồi, cải tiến và so sánh trước–sau. Chương 9 đối chiếu kết quả với mục tiêu, nêu đóng góp, hạn chế và hướng phát triển.
 
-**Cách dùng và điểm cần kiểm tra:** Giữ đúng 9 chương của mẫu thầy; không dùng số mục của Khung_Bao_Cao_Do_An_CNPM thay cho mẫu này.
+Ngoài nội dung chín chương, báo cáo có phần đầu, danh mục tài liệu tham khảo và các phụ lục minh chứng.
