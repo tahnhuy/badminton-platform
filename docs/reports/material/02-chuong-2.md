@@ -1,36 +1,102 @@
-# Tư liệu Chương 2. CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ
-
-Ngày tập hợp: 14/12/2026. Đây là chỉ dẫn biên soạn theo mẫu thầy, không phải chương báo cáo đã nghiệm thu. Các số liệu được dẫn lại từ tài liệu nội bộ, chưa kiểm chứng lại bằng chạy hệ thống.
+# CHƯƠNG 2. CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ
 
 ## 2.1. Các khái niệm và mô hình nền tảng
 
-**Nguồn:** [SDD-badminton-platform.md](<nguon/bao-cao/SDD-badminton-platform.md>) §1, §4–6; [bao-cao-cong-thuc-danh-gia-trinh-do.md](<nguon/khao-sat-va-nghien-cuu/bao-cao-cong-thuc-danh-gia-trinh-do.md>); [bao-cao-cong-thuc-nang-trinh.md](<nguon/khao-sat-va-nghien-cuu/bao-cao-cong-thuc-nang-trinh.md>).
+### 2.1.1. Yêu cầu phần mềm và tiêu chí chấp nhận
 
-**Cách dùng và điểm cần kiểm tra:** Kiến trúc client–server/monolith, phân lớp, transaction, đồng thời, idempotency, giải đấu; phân biệt nghiên cứu thuật toán với kết quả thực nghiệm.
+Yêu cầu chức năng xác định các hoạt động hệ thống cần hỗ trợ; yêu cầu phi chức năng xác định điều kiện về chất lượng khi thực hiện các hoạt động đó. User story mô tả nhu cầu theo góc nhìn người sử dụng, trong khi use case mô tả tương tác giữa tác nhân và hệ thống để đạt một mục tiêu. Tiêu chí chấp nhận (acceptance criteria) xác định điều kiện để kiểm tra một yêu cầu đã được đáp ứng.
+
+SmashPro sử dụng các trường hợp sử dụng gắn với Player, Court Owner và Admin để mô tả nghiệp vụ. Mỗi trường hợp đi kèm tiêu chí chấp nhận làm cơ sở thiết kế và xây dựng ca kiểm thử. Chẳng hạn, đặt sân phải bảo đảm hai người không thể cùng xác nhận lịch có thời gian chồng lấn trên một sân. Việc xác định kết quả mong đợi ngay từ bước phân tích giúp kiểm chứng chức năng bằng hành vi cụ thể.
+
+### 2.1.2. Chất lượng phần mềm và yêu cầu phi chức năng
+
+Chất lượng phần mềm được xem xét thông qua khả năng đáp ứng đúng nghiệp vụ và các thuộc tính như hiệu năng, bảo mật, tính tin cậy, khả năng sử dụng và khả năng bảo trì. Các thuộc tính này cần được chuyển thành yêu cầu hoặc chỉ số có thể kiểm tra, thay vì chỉ mô tả bằng những nhận xét như “nhanh”, “an toàn” hoặc “dễ dùng”.
+
+Đối với SmashPro, tính đúng đắn và tin cậy thể hiện ở việc không đặt trùng sân, không thu tiền trùng và giữ nhất quán danh sách tham gia. Bảo mật gắn với quản lý phiên và quyền truy cập tài nguyên; hiệu năng gắn với thời gian phản hồi và cập nhật dữ liệu; khả năng sử dụng được đánh giá qua tác vụ và thang SUS. Các yêu cầu này định hướng lựa chọn thiết kế ở Chương 4 và kiểm chứng chất lượng ở Chương 6. OWASP ASVS cung cấp khung yêu cầu bảo mật về xác thực, quản lý phiên, kiểm soát truy cập và kiểm tra dữ liệu đầu vào [9].
+
+### 2.1.3. Kiến trúc máy khách–máy chủ và phân lớp
+
+Kiến trúc máy khách–máy chủ phân chia trách nhiệm giữa giao diện người dùng, máy chủ ứng dụng và cơ sở dữ liệu. Trong kiến trúc phân lớp, mỗi lớp đảm nhiệm một nhóm trách nhiệm, giúp hạn chế phụ thuộc và tạo điều kiện kiểm thử, bảo trì.
+
+SmashPro sử dụng giao diện React, backend đơn thể và PostgreSQL. Backend gồm các lớp tiếp nhận yêu cầu, điều khiển, dịch vụ nghiệp vụ và truy cập dữ liệu. Cách tổ chức này tách hiển thị khỏi xử lý nghiệp vụ, đồng thời cho phép các phân hệ tìm kèo, đặt sân, ví và giải đấu phối hợp trên cùng cơ sở dữ liệu. Mô hình phù hợp với quy mô nhóm và các thao tác cần cập nhật nhiều đối tượng trong một giao dịch.
+
+### 2.1.4. Giao dịch và tính nhất quán dữ liệu
+
+Giao dịch là đơn vị xử lý gồm nhiều thao tác được xác nhận hoặc hủy cùng nhau. Khi nhiều yêu cầu thực thi đồng thời, cơ chế cô lập, khóa và ràng buộc dữ liệu giúp bảo vệ các điều kiện phải luôn đúng của hệ thống. Tính lũy đẳng bảo đảm việc gửi lại cùng một yêu cầu hợp lệ không tạo thêm tác động nghiệp vụ ngoài lần xử lý đầu tiên.
+
+Các khái niệm này cần thiết vì SmashPro có những tài nguyên dùng chung như khung giờ sân, số chỗ trong kèo và số dư ví. Hệ thống phải kiểm soát tình huống nhiều người đặt cùng giờ, nhận thành viên đồng thời hoặc nhận lại thông báo thanh toán. Cơ chế cô lập giao dịch giúp kiểm soát tương tác giữa các thao tác đồng thời [13]. Kiểu khoảng và ràng buộc loại trừ hỗ trợ biểu diễn thời gian và ngăn chồng lấn lịch sân [12].
+
+### 2.1.5. Kiểm thử và tích hợp, triển khai liên tục
+
+Kiểm thử phần mềm xác minh hành vi thực tế so với yêu cầu. Kiểm thử đơn vị tập trung vào thành phần riêng lẻ; kiểm thử tích hợp kiểm tra sự phối hợp giữa các thành phần; kiểm thử đầu cuối đánh giá toàn bộ luồng thao tác của người dùng. Việc kết hợp nhiều tầng giúp phát hiện cả sai sót trong quy tắc nghiệp vụ và lỗi phát sinh khi các phân hệ làm việc cùng nhau.
+
+SmashPro cần kiểm thử riêng các phép tính trình độ, sơ đồ giải, đồng thời kiểm tra các luồng đặt sân, thanh toán và tham gia kèo xuyên suốt giao diện–máy chủ–cơ sở dữ liệu. Kiểm thử giao diện tập trung vào hành vi người dùng quan sát được và bảo đảm các ca kiểm thử được cô lập [7].
+
+Tích hợp liên tục (CI) tự động kiểm tra thay đổi mã nguồn qua các bước lint, build và test. Quy trình phân phối, triển khai liên tục (CD) tổ chức đóng gói và đưa phiên bản đạt điều kiện lên môi trường đích. Đề tài sử dụng CI/CD để phát hiện lỗi trước khi phát hành và triển khai đúng phiên bản đã kiểm tra, kết hợp migration, sao lưu và kiểm tra sức khỏe. Workflow tổ chức quy trình tự động thành các job và step, với quan hệ phụ thuộc xác định thứ tự thực thi [5].
+
+### 2.1.6. Thang đo tính dễ sử dụng SUS
+
+System Usability Scale (SUS) là thang đo cảm nhận tổng thể về tính dễ sử dụng, gồm 10 phát biểu với mức trả lời từ 1 đến 5. Điểm của câu lẻ được tính bằng giá trị trả lời trừ 1; câu chẵn bằng 5 trừ giá trị trả lời. Tổng điểm được nhân 2,5 để quy đổi về thang 0–100 [2].
+
+SmashPro sử dụng SUS sau khi người tham gia trải nghiệm các chức năng để đánh giá và so sánh trước–sau cải tiến. Điểm SUS được kết hợp với tỷ lệ hoàn thành tác vụ độc lập và phản hồi định tính nhằm xác định những bước gây khó khăn. SUS phản ánh cảm nhận sử dụng, còn tỷ lệ hoàn thành phản ánh kết quả thực hiện; hai chỉ số được tính riêng trong Chương 8.
 
 ## 2.2. Công nghệ sử dụng và lý do lựa chọn
 
-**Nguồn:** [tech-stack.md](<nguon/dac-ta-goc/tech-stack.md>); [SDD-badminton-platform.md](<nguon/bao-cao/SDD-badminton-platform.md>) §1.3.
+SmashPro được xây dựng trên nền tảng PERN gồm PostgreSQL, Express.js, React và Node.js, sử dụng TypeScript cho cả frontend và backend. Các thành phần được lựa chọn theo yêu cầu quản lý dữ liệu quan hệ, xử lý giao dịch, cập nhật thời gian thực và khả năng triển khai với quy mô nhóm thực hiện.
 
-**Cách dùng và điểm cần kiểm tra:** PERN, TypeScript, Drizzle, Zod, Vitest/Supertest, Playwright; trình bày lý do và đánh đổi đúng công nghệ đã xác nhận.
+**Bảng 2.1. Công nghệ sử dụng và lý do lựa chọn**
+
+| Thành phần | Công nghệ | Lý do lựa chọn | Phương án đối chiếu |
+| --- | --- | --- | --- |
+| Giao diện | React, React Router | Tổ chức giao diện theo thành phần; hỗ trợ các trang và luồng riêng cho Player, Court Owner, Admin. | Vue, Angular |
+| Ngôn ngữ và công cụ frontend | TypeScript, Vite | Kiểm tra kiểu trong quá trình phát triển; hỗ trợ môi trường phát triển và đóng gói giao diện. | JavaScript thuần, bộ công cụ Webpack |
+| Giao diện dùng chung | Tailwind CSS, shadcn/ui trên Radix UI | Thống nhất thiết kế; tái sử dụng hộp thoại, menu và điều khiển biểu mẫu có hỗ trợ bàn phím. | CSS thuần, bộ giao diện MUI |
+| Biểu mẫu và dữ liệu máy chủ | React Hook Form, Zod, TanStack Query | Quản lý biểu mẫu, kiểm tra đầu vào, bộ nhớ đệm và trạng thái tải/lỗi theo từng truy vấn. | Tự quản lý bằng state và effect |
+| Máy chủ ứng dụng | Node.js, Express.js | Dùng chung hệ sinh thái TypeScript; linh hoạt tổ chức middleware, REST API và xử lý nghiệp vụ. | NestJS, Spring Boot |
+| Cơ sở dữ liệu | PostgreSQL 16 | Hỗ trợ dữ liệu quan hệ, giao dịch, khóa và ràng buộc loại trừ cho lịch sân. | MySQL, cơ sở dữ liệu tài liệu |
+| Truy cập dữ liệu | Drizzle ORM, Drizzle Kit | Truy vấn có kiểu, mô hình dữ liệu gần SQL và quản lý thay đổi bằng migration. | Prisma, truy vấn SQL trực tiếp |
+| Cập nhật thời gian thực | WebSocket với thư viện ws; HTTP polling | WebSocket phục vụ hội thoại và giải đấu; polling phục vụ dữ liệu cần làm mới định kỳ. | Socket.IO, chỉ sử dụng polling |
+| Tệp và media | Multer, Sharp, FFmpeg/ffprobe; lưu trên hệ thống tệp | Tiếp nhận tệp, chuẩn hóa ảnh, kiểm tra video và tạo ảnh đại diện; kiểm soát truy cập qua API. | Dịch vụ lưu trữ đối tượng và xử lý media bên ngoài |
+| Kiểm thử | Vitest, Supertest, Playwright | Kiểm tra từ hàm nghiệp vụ, API với PostgreSQL đến luồng thao tác trên trình duyệt. | Jest, Cypress |
+| Phân tích chất lượng | Oxlint, ESLint/SonarJS, jscpd, Gitleaks | Kiểm tra lint, vấn đề phân tích tĩnh, mã trùng lặp và bí mật bị đưa vào kho mã nguồn. | Nền tảng SonarQube tập trung, rà soát thủ công |
+| CI/CD | GitHub Actions | Gắn quy trình kiểm tra và phát hành với repository, Pull Request và mã định danh commit. | GitLab CI, Jenkins |
+| Đóng gói | Docker, Docker Compose | Cung cấp môi trường PostgreSQL nhất quán và hỗ trợ đóng gói ứng dụng trong quy trình phát hành. | Cài đặt toàn bộ dịch vụ trực tiếp trên máy chủ |
+| Vận hành | Cloud Server iNET, Debian 12, Nginx, systemd | Chủ động cấu hình môi trường, HTTPS, chuyển tiếp API/WebSocket và quản lý tiến trình backend. | Dịch vụ PaaS quản lý sẵn |
+
+### 2.2.1. Lựa chọn nền tảng phát triển
+
+React phù hợp với giao diện có nhiều trạng thái như lịch sân, danh sách kèo, hội thoại và sơ đồ giải. Các thành phần dùng chung giúp thống nhất cách hiển thị biểu mẫu, thông báo và bảng dữ liệu giữa các vai trò. TanStack Query quản lý dữ liệu máy chủ; React Hook Form và Zod hỗ trợ nhập liệu. Dữ liệu từ trình duyệt vẫn được kiểm tra lại ở máy chủ trước khi ghi nhận nghiệp vụ.
+
+Express được chọn để xây dựng backend phân lớp với số lượng thành phần vừa phải. So với framework có cấu trúc sẵn như NestJS, Express cho phép tổ chức linh hoạt nhưng yêu cầu nhóm duy trì quy ước rõ ràng cho route, controller, service và repository. TypeScript giúp phát hiện sai lệch kiểu giữa các lớp trong quá trình phát triển; việc kiểm tra dữ liệu thực thi vẫn do Zod và quy tắc nghiệp vụ đảm nhiệm.
+
+### 2.2.2. Lựa chọn lưu trữ và giao tiếp
+
+PostgreSQL đáp ứng quan hệ giữa người dùng, cơ sở, sân, booking, giao dịch và giải đấu. Ràng buộc loại trừ đặc biệt phù hợp với bài toán chống chồng lấn lịch, còn giao dịch và khóa hỗ trợ phối hợp các thao tác tiền và thành viên. Drizzle ORM giúp biểu diễn schema và truy vấn bằng TypeScript, đồng thời giữ khả năng sử dụng SQL cho các ràng buộc đặc thù.
+
+WebSocket được lựa chọn cho các tương tác cần cập nhật trực tiếp. Tuy nhiên, duy trì kết nối không thay thế truy vấn lịch sử hoặc kiểm tra quyền. Do đó, REST API tiếp tục xử lý tải dữ liệu, gửi tệp và khôi phục phần thông tin bị thiếu; các sự kiện chỉ được chuyển tới người có quyền truy cập tài nguyên tương ứng.
+
+Media được lưu trên hệ thống tệp của máy chủ. Ảnh và tệp riêng tư được tải qua API có kiểm tra quyền, thay vì công khai toàn bộ thư mục. Lựa chọn này giảm số dịch vụ phụ thuộc nhưng làm phát sinh trách nhiệm quản lý dung lượng, sao lưu và phục hồi cùng dữ liệu nghiệp vụ. FFmpeg/ffprobe phục vụ kiểm tra video, loại metadata bằng sao chép luồng và tạo ảnh đại diện, không thực hiện chuyển mã video.
+
+### 2.2.3. Lựa chọn kiểm thử và vận hành
+
+Vitest và Supertest hỗ trợ kiểm thử logic và API trong hệ sinh thái Node.js; các ca cần xác minh giao dịch sử dụng PostgreSQL kiểm thử riêng. Playwright kiểm tra luồng người dùng trên trình duyệt, bao gồm trạng thái tải, lỗi và quyền truy cập. Các công cụ phân tích tĩnh bổ sung góc nhìn chất lượng mã nhưng không thay thế kiểm thử hành vi.
+
+GitHub Actions tổ chức pipeline theo workflow, job và step, cho phép khai báo quan hệ phụ thuộc giữa các bước kiểm tra và triển khai [5]. Đề tài vận dụng cơ chế này để kiểm tra mã nguồn, chạy test, đánh giá độ phủ, đóng gói và phát hành phiên bản.
+
+Trên máy chủ, Nginx tiếp nhận HTTPS và chuyển tiếp yêu cầu tới backend; systemd quản lý tiến trình ứng dụng; PostgreSQL được vận hành bằng Docker Compose. Dữ liệu lưu bền và tệp tải lên được tách khỏi bản phát hành. So với PaaS, cách triển khai này cung cấp quyền kiểm soát cấu hình cao hơn nhưng yêu cầu nhóm chủ động theo dõi tài nguyên, cập nhật môi trường và kiểm tra khả năng phục hồi.
 
 ## 2.3. Tổng hợp tài liệu ngoại ngữ đã vận dụng
 
-Trong quá trình tổng hợp cơ sở lý thuyết và hoàn thiện báo cáo, năm tài liệu ngoại ngữ được lựa chọn để phân tích thiết kế dữ liệu, bảo mật, kiểm thử, triển khai và đánh giá tính dễ sử dụng của SmashPro. Bảng 2.1 trình bày nội dung liên quan và vị trí sử dụng trong báo cáo. Việc đối chiếu này phục vụ phân tích và đánh giá sản phẩm hiện có, không khẳng định cả năm tài liệu đã được sử dụng ngay từ đầu quá trình phát triển.
+Các tài liệu ngoại ngữ được sử dụng để xây dựng cơ sở phân tích về tính nhất quán dữ liệu, bảo mật, kiểm thử, tự động hóa triển khai và đánh giá tính dễ sử dụng. Bảng 2.2 tổng hợp năm tài liệu tiêu biểu cùng nội dung vận dụng trong SmashPro.
 
-**Bảng 2.1. Tổng hợp tài liệu ngoại ngữ và nội dung vận dụng trong báo cáo SmashPro**
+**Bảng 2.2. Tài liệu ngoại ngữ và nội dung vận dụng**
 
-| Số tham khảo | Tài liệu và nguồn đọc | Nội dung liên quan | Nội dung vận dụng khi phân tích và đánh giá SmashPro |
-| --- | --- | --- | --- |
-| [2] | J. Brooke, “SUS: A ‘quick and dirty’ usability scale,” 1996. [Bản toàn văn do AHRQ lưu trữ](https://digital.ahrq.gov/sites/default/files/docs/survey/systemusabilityscale%2528sus%2529_comp%255B1%255D.pdf) | Thang đo SUS đánh giá cảm nhận về tính dễ sử dụng; khảo sát sau trải nghiệm và tổng hợp điểm. | §8.1 thiết kế khảo sát, §8.3 tính và so sánh SUS trước–sau; đối chiếu 10 câu hỏi hiện có. Điểm SUS không phải phần trăm tác vụ thành công; ngưỡng 80 ở đây lấy từ rubric, không gán cho Brooke. |
-| [12] | PostgreSQL Global Development Group, *PostgreSQL 16 Documentation*, §8.17 “Range Types,” đặc biệt §8.17.10 “Constraints on Ranges.” [Tài liệu chính thức](https://www.postgresql.org/docs/16/rangetypes.html#RANGETYPES-CONSTRAINT) | Biểu diễn khoảng thời gian, biên khoảng và ràng buộc loại trừ cho các khoảng chồng lấn. | §2.1 cơ sở lý thuyết; §4.3 giải thích mô hình thời gian đặt sân và ràng buộc chống trùng. Đối chiếu schema/SDD; không coi chỉ dẫn này là bằng chứng mọi lỗi đồng thời đã được loại bỏ. |
-| [9] | OWASP Foundation, *Application Security Verification Standard*, version 5.0.0, 2025. [Trang chính thức và bản tải](https://asvs.owasp.org/) | Khung yêu cầu để thiết kế, phát triển và kiểm thử an toàn ứng dụng web/dịch vụ web. | §3.4 yêu cầu bảo mật; §4.6 quyết định thiết kế; §6.1 và §6.4 tiêu chí kiểm thử. Chọn yêu cầu thực sự liên quan đến phiên, quyền truy cập và kiểm tra đầu vào; ghi rõ mã và phiên bản khi trích dẫn, không tuyên bố tuân thủ toàn bộ ASVS. |
-| [7] | Microsoft, “Best Practices,” *Playwright Documentation*. [Tài liệu chính thức](https://playwright.dev/docs/best-practices) | Kiểm thử hành vi người dùng nhìn thấy, cô lập ca kiểm thử và kiểm soát dữ liệu/phụ thuộc ngoài. | §6.1 chiến lược và §6.2 E2E/UI; giải thích lựa chọn luồng đặt sân, xin tham gia kèo, giải đấu. Đối chiếu hồ sơ test hiện có trước khi viết các nguyên tắc này đã được áp dụng ở toàn bộ bộ test. |
-| [5] | GitHub, “Understanding GitHub Actions,” *GitHub Docs*. [Tài liệu chính thức](https://docs.github.com/en/actions/get-started/understand-github-actions) | Khái niệm workflow, event, job, step, runner và tự động hóa build/test/deploy; phụ thuộc giữa job. | §2.2 lý do chọn nền tảng CI/CD; §7.1 giải thích pipeline. Liên hệ các chặng của SmashPro; tài liệu lý thuyết không thay lịch sử run/deploy để chứng minh tỷ lệ xanh và thời gian triển khai. |
+| Tài liệu | Nội dung vận dụng | Vị trí trong báo cáo |
+| --- | --- | --- |
+| [2] | Thiết kế thang đo 10 câu, tính điểm SUS và phân biệt cảm nhận dễ sử dụng với kết quả thực hiện tác vụ. | Mục 2.1.6; mục 8.1 và 8.3 |
+| [12] | Biểu diễn khoảng thời gian nửa kín và giải thích ràng buộc loại trừ nhằm ngăn đặt sân chồng lấn. | Mục 2.1.4; mục 4.3 |
+| [9] | Xác định các nhóm yêu cầu bảo mật liên quan xác thực, quản lý phiên, quyền truy cập và kiểm tra đầu vào. | Mục 2.1.2; mục 3.4, 4.6 và 6.4 |
+| [7] | Xây dựng kiểm thử theo hành vi người dùng nhìn thấy, cô lập ca kiểm thử và kiểm soát dữ liệu, phụ thuộc bên ngoài. | Mục 2.1.5; mục 6.1 và 6.2 |
+| [5] | Giải thích workflow, event, job, runner, step và quan hệ phụ thuộc để tổ chức quy trình kiểm tra, đóng gói, triển khai. | Mục 2.2.3; mục 7.1 |
 
-
-Các nguồn được sử dụng theo từng mục đích cụ thể. Tài liệu PostgreSQL làm cơ sở giải thích cách biểu diễn và ngăn chồng lấn thời gian đặt sân; OWASP ASVS hỗ trợ rà soát yêu cầu bảo mật. Hướng dẫn Playwright và GitHub Actions cung cấp cơ sở trình bày chiến lược kiểm thử và tổ chức pipeline. Tài liệu của Brooke là căn cứ phương pháp cho phần khảo sát SUS và cách diễn giải kết quả trước–sau. Kết quả thực tế của hệ thống được trình bày riêng ở các chương tương ứng và phải đi kèm minh chứng nội bộ.
-
-### Tài liệu tham khảo cho mục 2.3
-
-Sử dụng số tham khảo thống nhất với [danh mục tài liệu tham khảo toàn đồ án](13-danh-muc-tai-lieu-tham-khao.md): Brooke [2], PostgreSQL Range Types [12], OWASP ASVS [9], Playwright [7] và GitHub Actions [5]. Thông tin thư mục đầy đủ, đường dẫn và ngày truy cập được ghi trong danh mục chung.
+Tài liệu PostgreSQL và OWASP tạo cơ sở phân tích các ràng buộc dữ liệu và bảo mật; Playwright và GitHub Actions hỗ trợ tổ chức kiểm chứng và phát hành; thang SUS cung cấp phương pháp đánh giá trải nghiệm. Các cơ sở này được kết hợp với yêu cầu nghiệp vụ để lựa chọn thiết kế và đánh giá kết quả của hệ thống.
