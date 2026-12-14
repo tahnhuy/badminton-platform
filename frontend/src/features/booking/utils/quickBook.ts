@@ -80,7 +80,7 @@ export function quickStarts(court: FacilityCourtSchedule, date: string, duration
     };
     for (let minute = Math.ceil(first / step) * step; minute <= last; minute += step) add(minute);
   }
-  return [...starts].sort();
+  return [...starts].sort((left, right) => left.localeCompare(right));
 }
 
 /** Shared by the timeline and panel; never changes the requested window. */

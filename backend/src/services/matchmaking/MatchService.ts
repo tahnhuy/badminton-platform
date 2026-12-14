@@ -70,6 +70,24 @@ export class MatchService {
     };
   }
 
+  private formatMatchFacility(row: any) {
+    if (!row.facilityId) return null;
+    return {
+      id: row.facilityId,
+      name: row.facilityName,
+      address: row.facilityAddress,
+      ward: row.facilityWard,
+      district: row.facilityDistrict,
+      city: row.facilityCity,
+    };
+  }
+
+  private assertViewerCanSeeMatch(playerId: number, players: any[], recruitment: any) {
+    const isParticipant = players.some((player: any) => player.playerId === playerId);
+    const v2Inactive = recruitment?.flowVersion === 2 && !players.some((p: any) => p.playerId === playerId && p.status === 'ACTIVE');
+    if (!isParticipant || v2Inactive) throw new NotFoundError('Không tìm thấy trận đấu', 'MATCH_NOT_FOUND');
+  }
+
   async getMatchDetail(playerId: number, matchId: number) {
     const row = await matchmakingRepository.findMatchDetailById(matchId);
     if (!row) throw new NotFoundError('Không tìm thấy trận đấu', 'MATCH_NOT_FOUND');
@@ -77,24 +95,16 @@ export class MatchService {
     const link = await matchmakingRepository.findMatchLinkByMatchId(matchId);
     const ownerId = link ? await matchmakingRepository.findRequestOwnerId(link.requestId) : null;
     const players = await matchmakingRepository.findMatchPlayers(matchId);
-    const isParticipant = players.some((player: any) => player.playerId === playerId);
-    if (!isParticipant) {
-      throw new NotFoundError('Không tìm thấy trận đấu', 'MATCH_NOT_FOUND');
-    }
+    const recruitment = link ? await matchmakingRepository.findRequestById(link.requestId) : null;
+    this.assertViewerCanSeeMatch(playerId, players, recruitment);
 
     const isOwner = ownerId === playerId;
     const activeCount = players.filter((player: any) => player.status === 'ACTIVE').length;
-    // §24.3: for posts the court and fixed time come from the recruitment (MM-28).
-    const recruitment = link ? await matchmakingRepository.findRequestById(link.requestId) : null;
-    if (recruitment?.flowVersion === 2 && !players.some((p: any) => p.playerId === playerId && p.status === 'ACTIVE')) throw new NotFoundError('Không tìm thấy trận đấu', 'MATCH_NOT_FOUND');
     const required = row.matchType === 'GROUP' && recruitment ? recruitment.minPlayers : requiredPlayers(row.matchType);
     const recruitmentEnd = recruitment && !row.bookingId ? addMinutes(recruitment.startAt, recruitment.durationMinutes) : null;
     const schedule = recruitment ? requestScheduleFields(recruitment) : null;
     const shares = row.bookingId ? await bookingRepository.findCostSharesByBookingId(row.bookingId) : [];
-    const displayNames = new Map<number, string | null>(
-      players.map((player: any) => [Number(player.playerId), player.displayName]),
-    );
-    const costSharing = this.matchCostSharing(shares, row, displayNames);
+    const displayNames = new Map<number, string | null>(players.map((player: any) => [Number(player.playerId), player.displayName]));
 
     return {
       id: row.id,
@@ -108,20 +118,10 @@ export class MatchService {
       price: row.bookingTotalAmount != null ? Number(row.bookingTotalAmount) : null,
       bookingDeadlineAt: row.bookingDeadlineAt,
       bookingWindow: this.matchBookingWindow(schedule, recruitment),
-      costSharing,
+      costSharing: this.matchCostSharing(shares, row, displayNames),
       court: row.courtId ? { id: row.courtId, name: row.courtName } : null,
-      facility: row.facilityId
-        ? {
-            id: row.facilityId,
-            name: row.facilityName,
-            address: row.facilityAddress,
-            ward: row.facilityWard,
-            district: row.facilityDistrict,
-            city: row.facilityCity,
-          }
-        : null,
-      booking:
-        this.matchBookingSummary(row, isOwner),
+      facility: this.formatMatchFacility(row),
+      booking: this.matchBookingSummary(row, isOwner),
       payer: row.bookingId && row.bookingPlayerId != null ? { playerId: row.bookingPlayerId } : null,
       players: players.map((player: any) => ({
         playerId: player.playerId,

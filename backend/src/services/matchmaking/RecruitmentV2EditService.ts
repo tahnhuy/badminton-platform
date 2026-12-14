@@ -37,6 +37,31 @@ function lockedTerms(draft: NormalizedRecruitmentV2) {
 }
 
 export class RecruitmentV2EditService {
+  private async assertEditConstraints(
+    request: RequestRow,
+    bill: { estimateLockedAt: Date | null },
+    before: NormalizedRecruitmentV2,
+    next: NormalizedRecruitmentV2,
+    acceptedCount: number,
+    requestId: number,
+    tx: TransactionContext,
+  ) {
+    if (next.feeModel === 'FIXED' && (next.surchargeMax !== before.surchargeMax || next.surchargeCondition !== before.surchargeCondition)) {
+      throw conflict('MATCHMAKING_FIELD_LOCKED', 'Không hỗ trợ thêm hoặc sửa phụ thu; phí cố định dùng mức chung đã công bố');
+    }
+    const locked = request.termsLockedAt !== null || await recruitmentRepository.hasAcceptanceHistory(requestId, tx);
+    const termsChanged = lockedTerms(before) !== lockedTerms(next);
+    if (locked && termsChanged) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Lịch, tỉnh/thành và điều khoản phí đã khóa từ lần nhận người đầu tiên');
+    const estimateChanged = JSON.stringify(before.precollect) !== JSON.stringify(next.precollect);
+    if (estimateChanged && bill.estimateLockedAt) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Khoản thu trước đã chốt, hãy dùng bảng thực chi để quyết toán chênh lệch');
+    if (next.recruitmentCount < acceptedCount) throw conflict('MATCHMAKING_INVALID_CAPACITY', 'Số cần tuyển không được thấp hơn số người đang giữ suất');
+    const calendarChanged = before.startAt !== next.startAt || before.durationMinutes !== next.durationMinutes;
+    if (request.bookingId && (calendarChanged || before.provinceCode !== next.provinceCode || before.wardCode !== next.wardCode)) {
+      throw conflict('MATCHMAKING_FIELD_LOCKED', 'Lịch chơi và khu vực phải khớp lịch đặt sân đã gắn');
+    }
+    return { termsChanged, estimateChanged, calendarChanged };
+  }
+
   async edit(actorId: number, requestId: number, patch: RecruitmentV2Patch) {
     return runLocked(requestId, [], async (tx, ctx) => {
       const request = ctx.request as RequestRow;
@@ -46,30 +71,21 @@ export class RecruitmentV2EditService {
       const before = savedDraft(request, bill);
       const { expectedVersion: _, ...changes } = patch;
       const next = normalizeV2Draft({ ...before, ...changes }, { preserveHistoricalTerms: true }).modern!;
-      if (next.feeModel === 'FIXED' && (next.surchargeMax !== before.surchargeMax || next.surchargeCondition !== before.surchargeCondition)) {
-        throw conflict('MATCHMAKING_FIELD_LOCKED', 'Không hỗ trợ thêm hoặc sửa phụ thu; phí cố định dùng mức chung đã công bố');
-      }
-      const locked = request.termsLockedAt !== null || await recruitmentRepository.hasAcceptanceHistory(requestId, tx);
-      if (locked && lockedTerms(before) !== lockedTerms(next)) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Lịch, tỉnh/thành và điều khoản phí đã khóa từ lần nhận người đầu tiên');
-      const estimateChanged = JSON.stringify(before.precollect) !== JSON.stringify(next.precollect);
-      if (estimateChanged && bill.estimateLockedAt) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Khoản thu trước đã chốt, hãy dùng bảng thực chi để quyết toán chênh lệch');
-      if (next.recruitmentCount < ctx.accepted.length) throw conflict('MATCHMAKING_INVALID_CAPACITY', 'Số cần tuyển không được thấp hơn số người đang giữ suất');
-      const calendarChanged = before.startAt !== next.startAt || before.durationMinutes !== next.durationMinutes;
-      if (request.bookingId && (calendarChanged || before.provinceCode !== next.provinceCode || before.wardCode !== next.wardCode)) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Lịch chơi và khu vực phải khớp lịch đặt sân đã gắn');
+      const { termsChanged, estimateChanged, calendarChanged } = await this.assertEditConstraints(request, bill, before, next, ctx.accepted.length, requestId, tx);
       await this.assertSkills(next, tx);
       await this.assertSchedule(calendarChanged, next, requestId, [actorId, ...ctx.accepted.map(m => m.playerId)], tx);
       if (calendarChanged && ctx.matchId) {
         await matchModule.lockMatch(ctx.matchId, tx);
-        if (!await matchModule.rescheduleRecruitmentMatch({ matchId: ctx.matchId, scheduledAt: new Date(next.startAt) }, tx)) throw conflict('MATCHMAKING_FIELD_LOCKED', 'Buổi chơi không còn cho phép đổi lịch');
+        if (!(await matchModule.rescheduleRecruitmentMatch({ matchId: ctx.matchId, scheduledAt: new Date(next.startAt) }, tx))) {
+          throw conflict('MATCHMAKING_FIELD_LOCKED', 'Buổi chơi không còn cho phép đổi lịch');
+        }
       }
-      if (lockedTerms(before) !== lockedTerms(next) || estimateChanged) {
-        // Revoke automatic collection for prior terms; keep the original quoted price.
-        // The optional court, headcount and skill edits do not change fee consent.
+      if (termsChanged || estimateChanged) {
         await recruitmentFeeRepository.lock(requestId, tx);
         await recruitmentFeeRepository.revokeAutomaticConsent(bill.id, tx);
       }
       await recruitmentV2Repository.updateTerms(requestId, next, request.version, tx, request.venueSource === 'EXTERNAL');
-      if (JSON.stringify(before.precollect) !== JSON.stringify(next.precollect) || before.feeModel !== next.feeModel) {
+      if (estimateChanged || before.feeModel !== next.feeModel) {
         await recruitmentV2Repository.updateEstimate(bill.id, actorId, next, bill.version, tx);
       }
       return { id: requestId, version: request.version + 1 };

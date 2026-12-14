@@ -119,33 +119,101 @@ export function formatFinanceDataSheet(sheet: ExcelJS.Worksheet, ctx: FinanceTem
   sheet.getRow(1).values = headers;
   sheet.getRow(1).height = 30;
   sheet.getRow(1).eachCell(cell => { cell.fill=fill(COLOR.green);cell.font=font(10,true,COLOR.white);cell.alignment={vertical:'middle',wrapText:true};cell.border={bottom:{style:'medium',color:{argb:'FF'+COLOR.lime}}}; });
-  data.forEach((values,index) => {
-    const row = sheet.getRow(index+2);row.height=44;
-    values.forEach((raw,j) => {
-      const col=j+1, cell=row.getCell(col);
-      let value=raw;
-      if(config.identities.includes(col)) value = raw ? exportIdentity(raw,ctx.identities) : (ctx.type==='refunds' && col===3 ? '—' : 'Hệ thống');
-      else if(config.enums.includes(col) && typeof raw==='string') value=exportLabel(raw);
-      if(ctx.type==='transactions' && col===9 && typeof raw==='string') { const [code,...id]=raw.split(':');value=exportLabel(code)+(id.length?' #'+id.join(':'):''); }
-      if(ctx.type==='revenue' && ctx.filters.groupBy==='source' && (col===1||col===2)) value=exportLabel(raw);
-      if(ctx.type==='revenue' && ctx.filters.groupBy==='owner' && col===2) value=exportIdentity(values[0],ctx.identities);
-      if((ctx.type==='cash-flow' && col===1)||(ctx.type==='revenue' && (ctx.filters.groupBy ?? 'day')==='day' && col<=2)) value=displayDate(raw);
-      if(ctx.type==='reconciliation' && col>=5 && col<=7 && typeof raw==='string') {
-        const numeric = raw.replace(/^'(?=-?\d)/, '');
-        if (/^-?\d+(\.\d+)?$/.test(numeric)) value = Number(numeric);
-      }
-      if(ctx.type==='reconciliation' && col===8) value=RECONCILIATION_MESSAGES[String(values[1])] ?? raw;
-      if(ctx.type==='reconciliation' && col===3 && String(values[2]).toUpperCase()==='WALLET') value=exportIdentity(values[3],ctx.identities);
-      cell.value=typeof value==='string' ? exportSafeText(value) : value;
-      cell.font=font();cell.fill=fill(index%2?COLOR.white:COLOR.paper);cell.alignment={vertical:'middle',wrapText:true,indent:1};
-      cell.border={bottom:{style:'hair',color:{argb:'FF'+COLOR.line}}};
-      if(config.money.includes(col) || (ctx.type==='reconciliation' && col>=5&&col<=7&&typeof value==='number')) {cell.numFmt=FINANCE_MONEY_FORMAT;cell.font=font(10,true);cell.alignment.horizontal='right';}
-      if(value instanceof Date) {cell.numFmt='dd/mm/yyyy hh:mm';cell.font=font(9);cell.alignment={vertical:'middle',horizontal:'left',shrinkToFit:true};}
-      if(col===config.status) {const code=String(raw);const bad=['FAILED','REJECTED','REFUND_FAILED'].includes(code);const wait=['PENDING','PROCESSING','APPROVED','REFUND_PENDING'].includes(code);cell.fill=fill(bad?COLOR.red:wait?COLOR.amber:COLOR.pale);cell.font=font(10,true,bad?COLOR.redInk:wait?COLOR.amberInk:COLOR.green);cell.alignment.horizontal='center';}
-    });
-    row.height = Math.min(150, Math.max(44, ...values.map((_value, index) => {
-      const text = String(row.getCell(index+1).text);
-      const lines = text.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / Math.max(8, config.widths[index]-4))), 0);
+function resolveReconciliationCellValue(col: number, raw: ExcelJS.CellValue, values: ExcelJS.CellValue[], ctx: FinanceTemplateContext): ExcelJS.CellValue {
+  if (col >= 5 && col <= 7 && typeof raw === 'string') {
+    const numeric = raw.replace(/^'(?=-?\d)/, '');
+    return /^-?\d+(\.\d+)?$/.test(numeric) ? Number(numeric) : raw;
+  }
+  if (col === 8) return RECONCILIATION_MESSAGES[String(values[1])] ?? raw;
+  if (col === 3 && String(values[2]).toUpperCase() === 'WALLET') return exportIdentity(values[3], ctx.identities);
+  return raw;
+}
+
+function resolveRevenueCellValue(col: number, raw: ExcelJS.CellValue, values: ExcelJS.CellValue[], ctx: FinanceTemplateContext): ExcelJS.CellValue {
+  const groupBy = ctx.filters.groupBy ?? 'day';
+  if (groupBy === 'source' && (col === 1 || col === 2)) return exportLabel(raw);
+  if (groupBy === 'owner' && col === 2) return exportIdentity(values[0], ctx.identities);
+  if (groupBy === 'day' && col <= 2) return displayDate(raw);
+  return raw;
+}
+
+function resolveBaseCellValue(
+  col: number,
+  raw: ExcelJS.CellValue,
+  config: (typeof FINANCE_EXPORT_CONFIG)[FinanceTemplateContext['type']],
+  ctx: FinanceTemplateContext,
+): ExcelJS.CellValue {
+  if (config.identities.includes(col)) {
+    if (raw) return exportIdentity(raw, ctx.identities);
+    return ctx.type === 'refunds' && col === 3 ? '—' : 'Hệ thống';
+  }
+  if (config.enums.includes(col) && typeof raw === 'string') return exportLabel(raw);
+  return raw;
+}
+
+function resolveFinanceCellValue(
+  col: number,
+  raw: ExcelJS.CellValue,
+  values: ExcelJS.CellValue[],
+  config: (typeof FINANCE_EXPORT_CONFIG)[FinanceTemplateContext['type']],
+  ctx: FinanceTemplateContext,
+): ExcelJS.CellValue {
+  const value = resolveBaseCellValue(col, raw, config, ctx);
+  if (ctx.type === 'transactions' && col === 9 && typeof raw === 'string') {
+    const [code, ...id] = raw.split(':');
+    return exportLabel(code) + (id.length ? ' #' + id.join(':') : '');
+  }
+  if (ctx.type === 'revenue') return resolveRevenueCellValue(col, value, values, ctx);
+  if (ctx.type === 'cash-flow' && col === 1) return displayDate(raw);
+  if (ctx.type === 'reconciliation') return resolveReconciliationCellValue(col, value, values, ctx);
+  return value;
+}
+
+function styleFinanceStatusCell(cell: ExcelJS.Cell, raw: ExcelJS.CellValue): void {
+  const code = String(raw);
+  const bad = ['FAILED', 'REJECTED', 'REFUND_FAILED'].includes(code);
+  const wait = ['PENDING', 'PROCESSING', 'APPROVED', 'REFUND_PENDING'].includes(code);
+  cell.fill = fill(bad ? COLOR.red : wait ? COLOR.amber : COLOR.pale);
+  cell.font = font(10, true, bad ? COLOR.redInk : wait ? COLOR.amberInk : COLOR.green);
+  cell.alignment.horizontal = 'center';
+}
+
+function populateFinanceCell(
+  cell: ExcelJS.Cell,
+  col: number,
+  raw: ExcelJS.CellValue,
+  values: ExcelJS.CellValue[],
+  rowIndex: number,
+  config: (typeof FINANCE_EXPORT_CONFIG)[FinanceTemplateContext['type']],
+  ctx: FinanceTemplateContext,
+): void {
+  const value = resolveFinanceCellValue(col, raw, values, config, ctx);
+  cell.value = typeof value === 'string' ? exportSafeText(value) : value;
+  cell.font = font();
+  cell.fill = fill(rowIndex % 2 ? COLOR.white : COLOR.paper);
+  cell.alignment = { vertical: 'middle', wrapText: true, indent: 1 };
+  cell.border = { bottom: { style: 'hair', color: { argb: 'FF' + COLOR.line } } };
+  const isMoney = config.money.includes(col) || (ctx.type === 'reconciliation' && col >= 5 && col <= 7 && typeof value === 'number');
+  if (isMoney) {
+    cell.numFmt = FINANCE_MONEY_FORMAT;
+    cell.font = font(10, true);
+    cell.alignment.horizontal = 'right';
+  }
+  if (value instanceof Date) {
+    cell.numFmt = 'dd/mm/yyyy hh:mm';
+    cell.font = font(9);
+    cell.alignment = { vertical: 'middle', horizontal: 'left', shrinkToFit: true };
+  }
+  if (col === config.status) styleFinanceStatusCell(cell, raw);
+}
+
+  data.forEach((values, index) => {
+    const row = sheet.getRow(index + 2);
+    row.height = 44;
+    values.forEach((raw, j) => populateFinanceCell(row.getCell(j + 1), j + 1, raw, values, index, config, ctx));
+    row.height = Math.min(150, Math.max(44, ...values.map((_value, idx) => {
+      const text = String(row.getCell(idx + 1).text);
+      const lines = text.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / Math.max(8, config.widths[idx] - 4))), 0);
       return lines * 13 + 12;
     })));
   });

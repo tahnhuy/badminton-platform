@@ -734,6 +734,20 @@ export class BookingService {
     throw new TransactionRetryError();
   }
 
+  private async assertBookingLinksUnchanged(
+    bookingId: number,
+    matchBeforeId: number | null,
+    linkedRecruitment: { flowVersion: number; requestId: number } | null,
+    tx: BookingTransaction,
+  ) {
+    const matchAfter = await bookingRepository.findMatchByBookingId(bookingId, tx);
+    if ((matchAfter?.id ?? null) !== matchBeforeId) throw new TransactionRetryError();
+    const modernAfter = await matchmakingRepository.findModernRequestByBookingId(bookingId, tx);
+    const expectedModernId = linkedRecruitment?.flowVersion === 2 ? linkedRecruitment.requestId : null;
+    if ((modernAfter?.id ?? null) !== expectedModernId) throw new TransactionRetryError();
+    return matchAfter;
+  }
+
   private async cancelBookingTransaction(
     bookingId: number,
     options: {
@@ -744,36 +758,20 @@ export class BookingService {
     },
     tx: BookingTransaction,
   ) {
-    // Matchmaking lock order (Tech Design §24.7.3):
-    // users(10) → request(30) → Match(50) → Booking(80).
-    // Snapshot the link without locks, then take every lock in that order. If a
-    // link appears or changes while waiting, roll back and retry so a concurrent
-    // link/cancel can never deadlock.
     const matchBefore = await bookingRepository.findMatchByBookingId(bookingId, tx);
-    // The Booking owner's USERS row is locked first even without a linked Match:
-    // the cancellation notification inserts a FK reference to it, and confirmation
-    // takes USERS before BOOKING. Locking it after the Booking would deadlock.
     const bookingOwnerId = await bookingRepository.findBookingOwner(bookingId, tx);
     const facilityOwnerId = await bookingRepository.findBookingFacilityOwner(bookingId, tx);
+    const nonTournamentMatchId = matchBefore && !matchBefore.isTournament ? matchBefore.id : null;
     const linkedRecruitment = await this.lockLinkedMatchContext(
       tx,
-      matchBefore && !matchBefore.isTournament ? matchBefore.id : null,
+      nonTournamentMatchId,
       [bookingOwnerId, facilityOwnerId].filter((id): id is number => id !== null),
       bookingId,
     );
-    if (matchBefore && !matchBefore.isTournament) {
-      await matchModule.lockMatch(matchBefore.id, tx);
-    }
+    if (nonTournamentMatchId !== null) await matchModule.lockMatch(nonTournamentMatchId, tx);
     const row = await bookingRepository.lockBookingById(bookingId, tx);
-    if (!row) {
-      throw new NotFoundError('Booking not found', 'BOOKING_NOT_FOUND');
-    }
-    const matchAfter = await bookingRepository.findMatchByBookingId(bookingId, tx);
-    if ((matchAfter?.id ?? null) !== (matchBefore?.id ?? null)) {
-      throw new TransactionRetryError();
-    }
-    const modernAfter = await matchmakingRepository.findModernRequestByBookingId(bookingId, tx);
-    if ((modernAfter?.id ?? null) !== (linkedRecruitment?.flowVersion === 2 ? linkedRecruitment.requestId : null)) throw new TransactionRetryError();
+    if (!row) throw new NotFoundError('Booking not found', 'BOOKING_NOT_FOUND');
+    const matchAfter = await this.assertBookingLinksUnchanged(bookingId, matchBefore?.id ?? null, linkedRecruitment, tx);
 
     await this.assertCancellationActor(options, row, bookingId, tx);
 
@@ -796,12 +794,9 @@ export class BookingService {
       cancellationReason: options.reason,
       cancelledAt: new Date(),
     });
-    if (wasPaid) {
-      await refundService.createBookingRefundIntent(bookingId, options.reason, tx);
-    }
+    if (wasPaid) await refundService.createBookingRefundIntent(bookingId, options.reason, tx);
 
     if (!row.guestName) await this.notifyBooking(tx, row, 'BOOKING_CANCELLED', 'Lịch đặt sân đã bị hủy', this.cancellationContent(options.mode, options.reason));
-
     await this.notifyPlayerCancellationOwner(options, facilityOwnerId, row, tx);
 
     if (linkedRecruitment?.flowVersion === 2) {

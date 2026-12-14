@@ -76,9 +76,10 @@ export function OwnerScheduleGrid({ schedule, detail, opening, active = true, on
               const info = slot.state === 'UNAVAILABLE' ? slot.unavailableReasons?.map(reason => labels[reason] ?? reason).join(' · ') : slot.reason;
               const blockStyle = timelinePosition(start, end, from, to);
               const classes = cn('absolute inset-y-2 flex items-center justify-center overflow-hidden rounded text-xs', TIMELINE_TONES[state]);
-              return slot.bookingId ? <button key={index} type="button" onClick={() => detail(slot.bookingId!)} aria-label={`${label}, xem chi tiết lịch đặt`} title={`${label}${info ? ` · ${info}` : ''}`}
+              if (slot.bookingId) return <button key={index} type="button" onClick={() => detail(slot.bookingId!)} aria-label={`${label}, xem chi tiết lịch đặt`} title={`${label}${info ? ` · ${info}` : ''}`}
                 className={cn(classes, 'outline-none hover:ring-2 hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-ring')} style={blockStyle}>{slot.bookingKind === 'TOURNAMENT' ? 'Giải đấu' : stateLabels[state]}</button>
-                 : slot.state === 'FREE' && onCreate ? <button key={index} type="button" data-free-slot aria-label={`${label}, tạo booking`} title={`${label}, tạo booking`}
+                ;
+              if (slot.state === 'FREE' && onCreate) return <button key={index} type="button" data-free-slot aria-label={`${label}, tạo booking`} title={`${label}, tạo booking`}
                   className={cn(classes, 'select-none outline-none hover:ring-2 hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-ring')} style={blockStyle}
                   onClick={event => {
                     if (suppressClick.current) { suppressClick.current = false; return; }
@@ -87,12 +88,14 @@ export function OwnerScheduleGrid({ schedule, detail, opening, active = true, on
                     const selectedMinute = event.detail === 0 ? first : Math.max(first, Math.min(Math.floor(clickedMinute / step) * step, Math.ceil(to / step) * step - step));
                     onCreate?.({ courtId: court.courtId, startTime: minuteClock(selectedMinute), durationMinutes: minimum });
                   }}>{stateLabels[state]}</button>
-                : slot.state === 'BLOCKED' && slot.blockId ? <LockedSlotPopover key={index} courtId={court.courtId} courtName={court.courtName} date={schedule.date} slot={slot}
+               ;
+              if (slot.state === 'BLOCKED' && slot.blockId) return <LockedSlotPopover key={index} courtId={court.courtId} courtName={court.courtName} date={schedule.date} slot={slot}
                     segments={court.slots.filter(item => item.blockId === slot.blockId)} onUnlocked={onUnlocked}>
                     <button type="button" aria-label={`${label}, xem thông tin khóa sân`} title={`${label}${info ? ` · ${info}` : ''}`}
                       className={cn(classes, 'outline-none hover:ring-2 hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-ring')} style={blockStyle}>{stateLabels[state]}</button>
                   </LockedSlotPopover>
-                : <div key={index} role="img" aria-label={label} title={`${label}${info ? ` · ${info}` : ''}`} className={classes} style={blockStyle}>{stateLabels[state]}</div>;
+               ;
+              return <div key={index} role="img" aria-label={label} title={`${label}${info ? ` · ${info}` : ''}`} className={classes} style={blockStyle}>{stateLabels[state]}</div>;
             })}
             {selection?.courtId === court.courtId && <div aria-live="polite" className={cn('pointer-events-none absolute inset-y-1 z-20 flex items-center justify-center rounded border-2 text-xs font-semibold', selectionPrice(court.slots, selection.from, selection.to) === null || selection.to - selection.from < minimum || selection.to - selection.from > maximum ? 'border-destructive bg-destructive/20' : 'border-primary bg-primary/20')}
               style={timelinePosition(start, end, selection.from, selection.to)}>{minuteClock(selection.from)}–{minuteClock(selection.to)}</div>}

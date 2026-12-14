@@ -130,6 +130,21 @@ export class RecruitmentService implements RecruitmentPort {
     return this.normalize(draft, { now: new Date(), checkLeadTime: options.checkLeadTime ?? true, config }, reader ?? db);
   }
 
+  private normalizeLegacyCourt(court: unknown): NormalizedExternalCourt | null {
+    if (court == null) return null;
+    const kind = (court as { kind?: unknown }).kind;
+    if (kind === 'BOOKING') throw conflict('MATCHMAKING_BOOKING_ACTION_UNAVAILABLE', 'Chưa hỗ trợ liên kết lịch đặt sân cho bài tìm kèo');
+    if (kind !== 'EXTERNAL') throw badRequest('MATCHMAKING_INVALID_COURT', 'Loại sân không hợp lệ');
+    return normalizeExternalCourt(court);
+  }
+
+  private normalizeCostNote(raw: unknown): string | null {
+    const trimmed = typeof raw === 'string' ? raw.trim() : '';
+    if (!trimmed) return null;
+    if ([...trimmed].length > COST_NOTE_MAX) throw new ValidationError('Ghi chú chi phí tối đa 200 ký tự', [{ field: 'costNote', code: 'too_big' }]);
+    return trimmed;
+  }
+
   private async normalize(draft: RecruitmentDraftInput, options: ValidateOptions, reader: Executor): Promise<NormalizedRecruitmentDraft> {
     const { config, now } = options;
     if (!draft || typeof draft !== 'object' || Array.isArray(draft)) {
@@ -155,24 +170,7 @@ export class RecruitmentService implements RecruitmentPort {
     }
 
     const { durationMinutes, companionCount, capacity, minPlayers } = this.normalizeRecruitmentCapacity(matchType, draft, config);
-
     await this.assertDraftSkillRange(draft, reader);
-
-    const trimmed = typeof draft.costNote === 'string' ? draft.costNote.trim() : null;
-    const costNote = trimmed ? trimmed : null;
-    if (costNote && [...costNote].length > COST_NOTE_MAX) {
-      throw new ValidationError('Ghi chú chi phí tối đa 200 ký tự', [{ field: 'costNote', code: 'too_big' }]);
-    }
-
-    let externalCourt: NormalizedExternalCourt | null = null;
-    if (draft.court != null) {
-      const kind = (draft.court as { kind?: unknown }).kind;
-      if (kind === 'BOOKING') {
-        throw conflict('MATCHMAKING_BOOKING_ACTION_UNAVAILABLE', 'Chưa hỗ trợ liên kết lịch đặt sân cho bài tìm kèo');
-      }
-      if (kind !== 'EXTERNAL') throw badRequest('MATCHMAKING_INVALID_COURT', 'Loại sân không hợp lệ');
-      externalCourt = normalizeExternalCourt(draft.court);
-    }
 
     return {
       matchType,
@@ -183,8 +181,8 @@ export class RecruitmentService implements RecruitmentPort {
       companionCount,
       minSkillLevelId: draft.minSkillLevelId,
       maxSkillLevelId: draft.maxSkillLevelId,
-      costNote,
-      externalCourt,
+      costNote: this.normalizeCostNote(draft.costNote),
+      externalCourt: this.normalizeLegacyCourt(draft.court),
     };
   }
 
@@ -426,6 +424,61 @@ export class RecruitmentService implements RecruitmentPort {
    * fields outside the viewer's tier are never built, then the result is cut to the tier's
    * allowlist so no extra field can leak through the shared type.
    */
+  private buildProjectionRosterFields(row: any, requestId: number, modern: boolean, members: any[]) {
+    return {
+      ...(modern ? { court: v2CourtProjection(row) } : {}),
+      acceptedCount: Number(row.accepted_count),
+      externalCourt: row.external_court_name
+        ? { name: row.external_court_name, city: row.external_court_city, ward: row.external_court_ward, provinceCode: row.external_court_province_code, wardCode: row.external_court_ward_code, district: row.external_court_district, address: row.external_court_address, verified: false }
+        : null,
+      members: members
+        .filter((m: any) => m.requestId === requestId)
+        .map((m: any) => ({ playerId: m.playerId, displayName: m.displayName ?? null, avatarUrl: m.avatarUrl ?? null })),
+    };
+  }
+
+  private buildCardProjectionForRow(
+    row: any,
+    access: RecruitmentProjectionAccess,
+    relation: RecruitmentViewerRelation,
+    members: any[],
+  ): RecruitmentCardProjection {
+    const requestId = Number(row.id);
+    const accepted = Number(row.accepted_count);
+    const companions = Number(row.companion_count);
+    const modern = Number(row.flow_version) === 2;
+    const capacity = modern ? Number(row.recruitment_count) + 1 : Number(row.capacity);
+    const filled = 1 + companions + accepted;
+    const candidate: Record<string, unknown> = { access, postId: Number(row.post_id), requestId, viewerRelation: relation };
+    if (access !== 'NONE') {
+      Object.assign(candidate, {
+        hostId: Number(row.player_id),
+        matchType: row.match_type,
+        status: row.effective_status,
+        startAt: new Date(row.start_at),
+        durationMinutes: Number(row.duration_minutes),
+        capacity,
+        minPlayers: modern ? 1 : Number(row.min_players),
+        companionCount: companions,
+        filledSlots: filled,
+        hasOpenSlots: Boolean(row.effective_open) && filled < capacity,
+        ended: Boolean(row.ended),
+        skillRange: {
+          min: { id: Number(row.min_skill_level_id), name: row.min_skill_name ?? null },
+          max: { id: Number(row.max_skill_level_id), name: row.max_skill_name ?? null },
+        },
+        costNote: row.cost_note ?? null,
+      });
+      if (modern) Object.assign(candidate, v2ResponseContext(row, accepted));
+    }
+    const showRoster = access === 'FULL' || access === 'PUBLIC';
+    if (showRoster) Object.assign(candidate, this.buildProjectionRosterFields(row, requestId, modern, members));
+    const allowed = modern && access !== 'NONE'
+      ? [...RECRUITMENT_PROJECTION_FIELDS[access], ...V2_CONTEXT_FIELDS, ...(showRoster ? ['court'] : [])]
+      : RECRUITMENT_PROJECTION_FIELDS[access];
+    return pickFields(candidate, allowed) as unknown as RecruitmentCardProjection;
+  }
+
   async getCardProjection(postIds: readonly number[], viewerId: number, reader?: TransactionContext) {
     const executor = reader ?? db;
     const rows = await recruitmentRepository.findCardRows(postIds, executor);
@@ -446,60 +499,11 @@ export class RecruitmentService implements RecruitmentPort {
       const status = row.effective_status as string;
       tiers.set(requestId, recruitmentAccess(relation, published.has(Number(row.post_id)), status === 'OPEN' || status === 'MATCHED'));
     }
-    // The roster is read only for requests whose tier includes it.
     const rosterIds = requestIds.filter(id => tiers.get(id) === 'FULL' || tiers.get(id) === 'PUBLIC');
     const members = await recruitmentRepository.findAcceptedMembers(rosterIds, executor);
     for (const row of rows) {
       const requestId = Number(row.id);
-      const access = tiers.get(requestId)!;
-      const accepted = Number(row.accepted_count);
-      const companions = Number(row.companion_count);
-      const modern = Number(row.flow_version) === 2;
-      const capacity = modern ? Number(row.recruitment_count) + 1 : Number(row.capacity);
-      const filled = 1 + companions + accepted;
-      const candidate: Record<string, unknown> = {
-        access,
-        postId: Number(row.post_id),
-        requestId,
-        viewerRelation: relations.get(requestId) ?? null,
-      };
-      if (access !== 'NONE') {
-        Object.assign(candidate, {
-          hostId: Number(row.player_id),
-          matchType: row.match_type,
-          status: row.effective_status,
-          startAt: new Date(row.start_at),
-          durationMinutes: Number(row.duration_minutes),
-          capacity,
-          minPlayers: modern ? 1 : Number(row.min_players),
-          companionCount: companions,
-          filledSlots: filled,
-          hasOpenSlots: Boolean(row.effective_open) && filled < capacity,
-          ended: Boolean(row.ended),
-          skillRange: {
-            min: { id: Number(row.min_skill_level_id), name: row.min_skill_name ?? null },
-            max: { id: Number(row.max_skill_level_id), name: row.max_skill_name ?? null },
-          },
-          costNote: row.cost_note ?? null,
-        });
-      }
-      if (modern && access !== 'NONE') Object.assign(candidate, v2ResponseContext(row, accepted));
-      if (access === 'FULL' || access === 'PUBLIC') {
-        if (modern) candidate.court = v2CourtProjection(row);
-        Object.assign(candidate, {
-          acceptedCount: accepted,
-          externalCourt: row.external_court_name
-            ? { name: row.external_court_name, city: row.external_court_city, ward: row.external_court_ward, provinceCode: row.external_court_province_code, wardCode: row.external_court_ward_code, district: row.external_court_district, address: row.external_court_address, verified: false }
-            : null,
-          members: members
-            .filter((m: any) => m.requestId === requestId)
-            .map((m: any) => ({ playerId: m.playerId, displayName: m.displayName ?? null, avatarUrl: m.avatarUrl ?? null })),
-        });
-      }
-      const allowed = modern && access !== 'NONE'
-        ? [...RECRUITMENT_PROJECTION_FIELDS[access], ...V2_CONTEXT_FIELDS, ...(access === 'FULL' || access === 'PUBLIC' ? ['court'] : [])]
-        : RECRUITMENT_PROJECTION_FIELDS[access];
-      result.set(Number(row.post_id), pickFields(candidate, allowed) as unknown as RecruitmentCardProjection);
+      result.set(Number(row.post_id), this.buildCardProjectionForRow(row, tiers.get(requestId)!, relations.get(requestId) ?? null, members));
     }
     return result;
   }

@@ -23,6 +23,12 @@ const tones: Partial<Record<ApplicationStatus, string>> = { PENDING: 'bg-caution
 const labels: Record<ApplicationStatus, string> = { PENDING: 'Chờ duyệt', ACCEPTED: 'Đã được duyệt', DECLINED: 'Đã từ chối', CANCELLED: 'Đã đóng', EXPIRED: 'Đã hết hạn', WITHDRAWN: 'Đã rút khỏi kèo' };
 type Command = { id: number; decision: 'ACCEPTED' | 'DECLINED' | 'CANCELLED' };
 
+function panelLabels(host: boolean, requestId: number | undefined) {
+  if (host) return { heading: 'Yêu cầu tham gia', region: 'Yêu cầu tham gia kèo' };
+  if (requestId) return { heading: 'Yêu cầu tham gia của bạn', region: 'Yêu cầu tham gia của bạn' };
+  return { heading: 'Yêu cầu đã gửi', region: 'Lịch sử xin tham gia' };
+}
+
 /** One composition for host applicants, viewer pending state and the Player's history. */
 export function ApplicationPanel({ requestId, host = false, canApply = false, canDecide = false, expectedVersion, precollectAmount, collectionMethod, onChanged }: {
   requestId?: number; host?: boolean; canApply?: boolean; canDecide?: boolean; expectedVersion?: number; precollectAmount?: string | null; collectionMethod?: 'WALLET' | 'DIRECT'; onChanged?: () => void;
@@ -44,9 +50,10 @@ export function ApplicationPanel({ requestId, host = false, canApply = false, ca
   const rows = resource.error ? [] : resource.data?.data ?? [];
   const viewerPending = rows.some(row => row.status === 'PENDING');
   const filterId = useId();
-  return <section className="flex min-w-0 flex-col gap-4" aria-label={host ? 'Yêu cầu tham gia kèo' : requestId ? 'Yêu cầu tham gia của bạn' : 'Lịch sử xin tham gia'}>
+  const panel = panelLabels(host, requestId);
+  return <section className="flex min-w-0 flex-col gap-4" aria-label={panel.region}>
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <h3 className="text-base font-bold tracking-tight">{host ? 'Yêu cầu tham gia' : requestId ? 'Yêu cầu tham gia của bạn' : 'Yêu cầu đã gửi'}</h3>
+      <h3 className="text-base font-bold tracking-tight">{panel.heading}</h3>
       {(host || !requestId) && <div className="flex min-w-48 flex-col gap-1.5"><Label htmlFor={filterId} className="text-xs font-semibold text-muted-foreground">Trạng thái yêu cầu</Label>
         <Select id={filterId} value={status} onChange={value => { setStatus(value); setPage(1); }} options={[{ value: '', label: 'Tất cả trạng thái' }, ...Object.entries(labels).map(([value, label]) => ({ value, label }))]} /></div>}
     </div>

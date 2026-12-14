@@ -155,65 +155,75 @@ export class SocialInteractionService {
     const parentSnapshot = replyToId ? await socialRepository.findComment(replyToId) : null;
 
     const outcome = await db.transaction(async tx => {
-      // users(10: actor FOR UPDATE, post author KEY SHARE, ascending) → posts(100) →
-      // post_comments(105) → notifications. Recheck the key after waiting.
       await socialRepository.lockUsers([
         { id: viewer.id, mode: 'update' },
         ...(target && target.authorId !== viewer.id ? [{ id: target.authorId, mode: 'key share' as const }] : []),
         ...(parentSnapshot ? [{ id: parentSnapshot.authorId, mode: 'key share' as const }] : []),
       ], tx);
       const existing = await socialRepository.findCommentByClientRequest(viewer.id, clientRequestId, tx);
-      if (existing) {
-        // Authorize current access before any replay content or conflict answer.
-        const existingPost = await socialRepository.findPost(existing.postId, tx);
-        const visible = existingPost ? await postVisibility.filterVisible([existingPost], viewer, tx) : new Set<number>();
-        if (!existingPost || !visible.has(existingPost.id)) throw postNotFound();
-        this.assertInteractive(existingPost);
-        if (existing.creationHash !== creationHash) throw clientIdConflict();
-        if (existing.deletedAt || existing.hiddenAt) throw commentNotFound();
-        return { replay: true, comment: existing, postAuthorId: existingPost.authorId };
-      }
+      if (existing) return this.resolveCommentReplay(existing, viewer, creationHash, tx);
+
       const post = await this.requireVisiblePost(postId, viewer, tx);
       this.assertInteractive(post);
       if (!target || target.authorId !== post.authorId) throw new Error('posts.author_id changed under a comment');
-      const parent = replyToId ? await socialRepository.lockComment(replyToId, tx) : null;
-      if (replyToId && (!parent || parent.postId !== postId || parent.deletedAt || parent.hiddenAt)) throw commentNotFound();
-      if (parent && parent.authorId !== parentSnapshot?.authorId) throw commentNotFound();
+      const parent = await this.resolveReplyParent(replyToId, postId, parentSnapshot?.authorId, tx);
       const quota = await socialRepository.commentQuota(viewer.id, tx);
       if (quota.used >= config.commentsPerMinute) {
         logger.warn('Social quota rejected', { userId: viewer.id, quotaKey: 'SOCIAL_COMMENTS_PER_MINUTE' });
         throw rateLimited(quota.secondsToReset, `Bạn chỉ có thể bình luận tối đa ${config.commentsPerMinute} lần mỗi phút`);
       }
       const comment = await socialRepository.insertComment({ replyToId, postId, authorId: viewer.id, body, clientRequestId, creationHash }, tx);
-      const [commenter] = await socialRepository.findAuthors([viewer.id], tx);
-      const name = commenter?.displayName ?? 'Một người chơi';
-      const events: NotificationEvent[] = [];
-      if (parent && parent.authorId !== viewer.id) {
-        events.push({
-          recipientId: parent.authorId,
-          type: 'SOCIAL_COMMENT_REPLIED',
-          title: 'Trả lời bình luận mới',
-          content: `${name} đã trả lời bình luận của bạn`,
-          resource: { type: 'COMMENT', id: comment.id },
-          dedupKey: `comment-reply:${comment.id}:${parent.authorId}`,
-        });
-      }
-      // When the parent author also owns the post, the reply notification is sufficient.
-      if (post.authorId !== viewer.id && post.authorId !== parent?.authorId) {
-        events.push({
-          recipientId: post.authorId,
-          type: 'SOCIAL_POST_COMMENTED',
-          title: 'Bình luận mới',
-          content: `${name} đã bình luận về bài viết của bạn`,
-          resource: { type: 'POST', id: postId },
-          dedupKey: `post-comment:${comment.id}:${post.authorId}`,
-        });
-      }
-      if (events.length) await notificationService.notify(tx, events);
+      await this.notifyNewComment(tx, viewer.id, postId, post.authorId, comment.id, parent);
       return { replay: false, comment, postAuthorId: post.authorId };
     });
     const [dto] = await this.toDtos([outcome.comment], outcome.postAuthorId, viewer);
     return { replay: outcome.replay, comment: dto };
+  }
+
+  private async resolveCommentReplay(existing: any, viewer: SocialViewer, creationHash: string, tx: any) {
+    const existingPost = await socialRepository.findPost(existing.postId, tx);
+    const visible = existingPost ? await postVisibility.filterVisible([existingPost], viewer, tx) : new Set<number>();
+    if (!existingPost || !visible.has(existingPost.id)) throw postNotFound();
+    this.assertInteractive(existingPost);
+    if (existing.creationHash !== creationHash) throw clientIdConflict();
+    if (existing.deletedAt || existing.hiddenAt) throw commentNotFound();
+    return { replay: true, comment: existing, postAuthorId: existingPost.authorId };
+  }
+
+  private async resolveReplyParent(replyToId: number | null | undefined, postId: number, expectedAuthorId: number | undefined, tx: any) {
+    if (!replyToId) return null;
+    const parent = await socialRepository.lockComment(replyToId, tx);
+    if (!parent || parent.postId !== postId || parent.deletedAt || parent.hiddenAt || parent.authorId !== expectedAuthorId) {
+      throw commentNotFound();
+    }
+    return parent;
+  }
+
+  private async notifyNewComment(tx: any, viewerId: number, postId: number, postAuthorId: number, commentId: number, parent: { authorId: number } | null) {
+    const [commenter] = await socialRepository.findAuthors([viewerId], tx);
+    const name = commenter?.displayName ?? 'Một người chơi';
+    const events: NotificationEvent[] = [];
+    if (parent && parent.authorId !== viewerId) {
+      events.push({
+        recipientId: parent.authorId,
+        type: 'SOCIAL_COMMENT_REPLIED',
+        title: 'Trả lời bình luận mới',
+        content: `${name} đã trả lời bình luận của bạn`,
+        resource: { type: 'COMMENT', id: commentId },
+        dedupKey: `comment-reply:${commentId}:${parent.authorId}`,
+      });
+    }
+    if (postAuthorId !== viewerId && postAuthorId !== parent?.authorId) {
+      events.push({
+        recipientId: postAuthorId,
+        type: 'SOCIAL_POST_COMMENTED',
+        title: 'Bình luận mới',
+        content: `${name} đã bình luận về bài viết của bạn`,
+        resource: { type: 'POST', id: postId },
+        dedupKey: `post-comment:${commentId}:${postAuthorId}`,
+      });
+    }
+    if (events.length) await notificationService.notify(tx, events);
   }
 
   async setCommentReaction(viewer: SocialViewer, commentId: number, type: string | null) {

@@ -27,6 +27,16 @@ export interface DataTableProps<T> {
 }
 /** Column widths are runtime inputs owned by each caller; layout and presentation are shared. */
 function columnStyle<T>(column: ColumnDef<T>): CSSProperties { return { width: column.width, minWidth: column.minWidth }; }
+function columnSortPresentation(sort: TableSort | null | undefined, key: string, canSort: boolean) {
+  const selected = sort?.key === key;
+  const ascending = selected && sort.direction === 'asc';
+  return {
+    selected,
+    Icon: selected ? (ascending ? ArrowUp : ArrowDown) : ArrowUpDown,
+    ariaSort: canSort ? (selected ? (ascending ? 'ascending' : 'descending') : 'none') : undefined,
+    title: selected ? (sort.direction === 'desc' ? 'Bỏ sắp xếp' : 'Sắp xếp giảm dần') : 'Sắp xếp tăng dần',
+  } as const;
+}
 export function DataTable<T>({ data, columns, keyExtractor, isLoading = false, selectable = false, selectedIds = [], onSelectAll, onSelectItem, emptyState, skeletonRows = 6, onRowClick, rowClassName, renderExpandedRow, footer, scrollable = false, sortable = false, sorting, onSortChange }: DataTableProps<T>) {
   const [localSort, setLocalSort] = useState<TableSort | null>(null);
   const activeSort = onSortChange ? sorting : localSort;
@@ -54,10 +64,9 @@ export function DataTable<T>({ data, columns, keyExtractor, isLoading = false, s
             <input type="checkbox" className="size-4 accent-primary" aria-label="Chọn tất cả hàng" checked={isAllSelected} ref={el => { if (el) el.indeterminate = isSomeSelected; }} onChange={e => onSelectAll?.(e.target.checked)} />
           </TableHead>}{columns.map(col => {
             const canSort = sortable && (col.sortable ?? !['actions', 'action', 'open', 'match'].includes(col.key));
-            const selected = activeSort?.key === col.key;
-            const Icon = selected ? activeSort.direction === 'asc' ? ArrowUp : ArrowDown : ArrowUpDown;
-            return <TableHead key={col.key} aria-sort={canSort ? selected ? activeSort.direction === 'asc' ? 'ascending' : 'descending' : 'none' : undefined} className={col.headerClassName || col.className} style={columnStyle(col)}>
-              {canSort ? <button type="button" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md text-left outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" onClick={() => sortColumn(col.key)} title={selected ? activeSort.direction === 'desc' ? 'Bỏ sắp xếp' : 'Sắp xếp giảm dần' : 'Sắp xếp tăng dần'} aria-label={`Sắp xếp theo ${typeof col.header === 'string' ? col.header : col.key}`}>
+            const { selected, Icon, ariaSort, title } = columnSortPresentation(activeSort, col.key, canSort);
+            return <TableHead key={col.key} aria-sort={ariaSort} className={col.headerClassName || col.className} style={columnStyle(col)}>
+              {canSort ? <button type="button" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md text-left outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" onClick={() => sortColumn(col.key)} title={title} aria-label={`Sắp xếp theo ${typeof col.header === 'string' ? col.header : col.key}`}>
                 <span>{col.header}</span><Icon aria-hidden="true" className={cn('size-4 shrink-0', selected ? 'text-primary' : 'text-muted-foreground')} />
               </button> : col.header}
             </TableHead>;

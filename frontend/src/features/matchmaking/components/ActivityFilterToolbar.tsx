@@ -13,6 +13,9 @@ const roles = [{ value: '', label: 'Mọi vai trò' }, { value: 'host', label: '
 const statuses = [{ value: '', label: 'Mọi trạng thái' }, { value: 'OPEN', label: 'Đang mở' }, { value: 'MATCHED', label: 'Đã chốt' }, { value: 'CANCELLED', label: 'Đã hủy' }, { value: 'EXPIRED', label: 'Đã hết hạn' }];
 const sorts = [ { value: 'play_asc', label: 'Ngày chơi: tăng dần' }, { value: 'play_desc', label: 'Ngày chơi: giảm dần' }, { value: 'created_desc', label: 'Ngày tạo: mới nhất' }, { value: 'created_asc', label: 'Ngày tạo: cũ nhất' }];
 type Values = { role: string; status: string; dateFrom: string; dateTo: string; sort: string };
+function activityRangeLabel(value: Pick<Values, 'dateFrom' | 'dateTo'>) {
+  return value.dateFrom || value.dateTo ? [value.dateFrom ? formatIsoDate(value.dateFrom) : 'Từ trước', value.dateTo ? formatIsoDate(value.dateTo) : 'Về sau'].join(' – ') : 'Tất cả';
+}
 export function ActivityFilterToolbar({ value, onChange }: { value: Values; onChange: (patch: Partial<Values>) => void }) {
   const desktop = useMediaQuery('(min-width: 768px)');
   const [sheet, setSheet] = useState<'filters' | 'sort' | null>(null);
@@ -26,7 +29,7 @@ export function ActivityFilterToolbar({ value, onChange }: { value: Values; onCh
     if ((!next.dateFrom || isIsoDate(next.dateFrom)) && (!next.dateTo || isIsoDate(next.dateTo)) && (!next.dateFrom || !next.dateTo || next.dateFrom <= next.dateTo)) onChange(next);
   };
   const preset = (from: string, to: string) => { const next = { dateFrom: from, dateTo: to }; setDates(next); onChange(next); setRangeOpen(false); };
-  const rangeLabel = value.dateFrom || value.dateTo ? [value.dateFrom ? formatIsoDate(value.dateFrom) : 'Từ trước', value.dateTo ? formatIsoDate(value.dateTo) : 'Về sau'].join(' – ') : 'Tất cả';
+  const rangeLabel = activityRangeLabel(value);
   const chips = [
     ...(value.role ? [{ key: 'role', label: roles.find(item => item.value === value.role)?.label ?? value.role, clear: () => onChange({ role: '' }) }] : []),
     ...(value.status ? [{ key: 'status', label: statuses.find(item => item.value === value.status)?.label ?? value.status, clear: () => onChange({ status: '' }) }] : []),

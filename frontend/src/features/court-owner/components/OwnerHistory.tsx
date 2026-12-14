@@ -13,6 +13,17 @@ import { useOwnerResource } from '../hooks/useOwnerResource';
 import { ResourceState, Status } from './OwnerUi';
 import { labels } from '../types/labels';
 import type { OwnerBooking, Meta } from '../types/owner';
+function historyDateRange(timePreset: string, today: string, customFrom: string, customTo: string) {
+  const year = today.slice(0, 4);
+  const month = today.slice(0, 7);
+  const monthEnd = new Date(Date.UTC(Number(year), Number(today.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  switch (timePreset) {
+    case 'day': return { dateFrom: today, dateTo: today };
+    case 'month': return { dateFrom: `${month}-01`, dateTo: monthEnd };
+    case 'year': return { dateFrom: `${year}-01-01`, dateTo: `${year}-12-31` };
+    default: return { dateFrom: customFrom, dateTo: customTo };
+  }
+}
 export function OwnerHistory({ facilityId, detail, revision = 0 }: { revision?: number; facilityId: number; detail: (id: number) => void }) {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
@@ -24,11 +35,7 @@ export function OwnerHistory({ facilityId, detail, revision = 0 }: { revision?: 
   const [customTo, setCustomTo] = useState('');
   useNow(60_000);
   const today = todayIsoDate();
-  const year = today.slice(0, 4);
-  const month = today.slice(0, 7);
-  const monthEnd = new Date(Date.UTC(Number(year), Number(today.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  const dateFrom = timePreset === 'day' ? today : timePreset === 'month' ? `${month}-01` : timePreset === 'year' ? `${year}-01-01` : customFrom;
-  const dateTo = timePreset === 'day' ? today : timePreset === 'month' ? monthEnd : timePreset === 'year' ? `${year}-12-31` : customTo;
+  const { dateFrom, dateTo } = historyDateRange(timePreset, today, customFrom, customTo);
   const resource = useOwnerResource<{ data: OwnerBooking[]; meta: Meta }>(`/facilities/${facilityId}/bookings?page=${page}&limit=${limit}${query ? `&q=${encodeURIComponent(query)}` : ''}${status ? `&status=${status}` : ''}${dateFrom ? `&dateFrom=${dateFrom}` : ''}${dateTo ? `&dateTo=${dateTo}` : ''}`, true);
   useEffect(() => { if (revision > 0) resource.reload(); }, [revision, resource.reload]);
   return <ContentPanel title="Chi tiết lịch đặt" icon={History}>
