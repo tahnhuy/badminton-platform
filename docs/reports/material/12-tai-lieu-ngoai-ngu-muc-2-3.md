@@ -29,3 +29,5 @@ Số thứ tự dưới đây là tạm thời; đổi lại theo thứ tự tr�
 ## Khi chuyển sang bản báo cáo
 
 Bảng trên là ánh xạ đề xuất theo những chức năng và phương pháp được tài liệu nội bộ mô tả. Nhóm cần đọc các phần tương ứng, đối chiếu với sản phẩm/hồ sơ rồi ghi việc vận dụng cụ thể ở chương liên quan và dẫn nguồn tại đó. Việc tìm đủ 5 liên kết chưa tự chứng minh đã vận dụng cả 5 trong quá trình phát triển; không ghi hồi tố rằng đã dùng từ đầu nếu không có căn cứ. Có thể vận dụng ngay khi phân tích, đánh giá và hoàn thiện báo cáo, với cách diễn đạt đúng thời điểm.
+
+Danh mục chung đã được soạn tại [13-danh-muc-tai-lieu-tham-khao.md](13-danh-muc-tai-lieu-tham-khao.md). Khi ghép báo cáo, dùng các số chung ở đó; mục 2.3 trong tài liệu Chương 2 đã được đồng bộ.
