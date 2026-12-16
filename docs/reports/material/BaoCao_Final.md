@@ -2743,11 +2743,9 @@ Từ các hạn chế đã nhận diện và phản hồi của người dùng t
 
 [20] B. Ye, H. Zhu, Z. Yang, Z. He, G. Liu, H. Pan, and H. Guo, “Construction and analysis of the physical fitness evaluation index system for elite male singles badminton players: Based on Delphi and AHP methods,” *Life*, vol. 14, no. 8, Art. no. 944, 2024, doi: 10.3390/life14080944. [Online]. Available: [Bài báo trên website nhà xuất bản](https://www.mdpi.com/2075-1729/14/8/944). [Accessed: Dec. 14, 2026].
 
-**PHỤ LỤC A. ĐỀ CƯƠNG VÀ BẢN CAM KẾT CÓ CHỮ KÝ** 
+**PHỤ LỤC A. ĐỀ CƯƠNG VÀ BẢN CAM KẾT CÓ CHỮ KÝ**
 
-**Hướng dẫn:** Chèn bản scan Đề cương (Mẫu 4) và Bản cam kết sản phẩm cuối cùng cùng bộ metric đánh giá (Mẫu 4B) có chữ ký của sinh viên và giảng viên hướng dẫn, kèm kết luận rà soát của Bộ môn. 
-
-23 
+_[Chèn bản scan Đề cương (Mẫu 4) và Bản cam kết sản phẩm kèm bộ metric đánh giá (Mẫu 4B) có chữ ký của sinh viên và giảng viên hướng dẫn]_
 
 **PHỤ LỤC B. NHẬT KÝ SỬ DỤNG AI**
 
@@ -2793,11 +2791,27 @@ Thông tin công cụ và mô hình được tổng hợp từ nhật ký của 
 
 Bảng B.2 ghi nhận các lỗi kỹ thuật trong phần việc có AI hỗ trợ. Bằng chứng đối chiếu gồm commit xử lý và các ca kiểm thử liên quan. Hồ sơ hội thoại trước khi sửa chưa đầy đủ để xác định nguồn gốc trực tiếp của từng lỗi.
 
-**PHỤ LỤC C. SỔ THEO DÕI TIẾN ĐỘ HẰNG TUẦN** 
+**PHỤ LỤC C. SỔ THEO DÕI TIẾN ĐỘ HẰNG TUẦN**
 
-**Hướng dẫn:** Chèn Sổ theo dõi tiến độ (Mẫu 4C) có xác nhận của giảng viên hướng dẫn. 
+Bảng C.1 tổng hợp tiến độ thực hiện của nhóm từ tuần 1 đến tuần 13; bản scan Sổ theo dõi tiến độ (Mẫu 4C) có xác nhận của giảng viên hướng dẫn được đính kèm theo bản in nộp cuối cùng.
 
-25 
+**Bảng C.1. Tổng hợp tiến độ thực hiện đề tài từ tuần 1 đến tuần 13**
+
+| Tuần | Mốc nộp | Nội dung công việc hoàn thành chính | Trạng thái |
+| :---: | :---: | --- | :---: |
+| 1 | 13/09/2026 | Phân tích đề tài, xác định đối tượng sử dụng, 3 vai trò hệ thống (`Player`, `Court Owner`, `Admin`), hoàn thành tài liệu phạm vi sản phẩm | Đã duyệt |
+| 2 | 13/09/2026 | Chốt kiến trúc PERN, tổ chức thư mục phân lớp backend/frontend và xây dựng hệ thống quy tắc nghiệp vụ | Đã duyệt |
+| 3 | 13/09/2026 | Thiết kế lược đồ cơ sở dữ liệu tổng thể (khóa chính/ngoại, chỉ mục, ràng buộc loại trừ PostgreSQL) đối chiếu quy tắc nghiệp vụ | Đã duyệt |
+| 4 | 13/09/2026 | Khởi tạo kho mã nguồn Git, nền tảng TypeScript, Docker Compose PostgreSQL và khung dự án frontend/backend | Đã duyệt |
+| 5 | 19/10/2026 | Xây dựng hệ thống thiết kế giao diện (Design System) và bộ thành phần UI dùng chung trên Figma | Đã duyệt |
+| 6 | 25/10/2026 | Hoàn thành xác thực phiên máy chủ (`auth_sessions`, khóa đăng nhập), API đăng ký/đăng nhập/đổi mật khẩu và băm mật khẩu NFKC + HMAC + bcrypt | Đã duyệt |
+| 7 | 01/11/2026 | Hoàn thành đặt sân thời gian thực cho Người chơi (tìm sân, kiểm tra lịch trống, giữ chỗ, hủy và cập nhật trạng thái theo thời gian thực) | Đã duyệt |
+| 8 | 08/11/2026 | Hoàn thành phân hệ Ghép kèo (tạo yêu cầu, xin tham gia, mời, quản lý thành viên) và phân hệ Đánh giá sau trận | Đã duyệt |
+| 9 | 16/11/2026 | Hoàn thành Thanh toán & Ví điện tử (sổ cái nguyên tử, VietQR/webhook SePay, hoàn tiền), Hồ sơ người chơi và Quản lý sân cho Chủ sân | Đã duyệt |
+| 10 | 22/11/2026 | Hoàn thành Nhắn tin thời gian thực (WebSocket 1–1 và nhóm, ảnh/tệp, cảm xúc, chưa đọc, chặn), Thông báo và Báo cáo vi phạm | Đã duyệt |
+| 11 | 29/11/2026 | Hoàn thành phân hệ Giải đấu (đơn/đôi, bốc thăm, sinh nhánh đấu, xếp lịch sân ảo, điều hành trận, điểm trình độ), OTP/PIN và bộ kiểm thử tự động | Đã duyệt |
+| 12 | 06/12/2026 | Hoàn thành quản lý ảnh/tiện ích/nội quy cơ sở sân, chuẩn hóa địa danh, hoàn thiện Bảng tin cộng đồng và đồng bộ giao diện | Đã duyệt |
+| 13 | 13/12/2026 | Hoàn thiện pipeline CI/CD 7 chặng, triển khai thực tế lên VPS iNET (`smashpro.cloud`), thực nghiệm người dùng 2 vòng và cải tiến trải nghiệm | Chờ duyệt |
 
 **PHỤ LỤC D. BIÊN BẢN KHẢO SÁT VÀ PHỎNG VẤN**
 
@@ -3003,8 +3017,6 @@ Phạm vi đánh giá giao lưu được xác nhận ngày 16/12/2026. Bảy ca 
 
 Những bằng chứng trên bổ sung cho kết quả lịch sử ngày 13/12/2026. Việc người phụ trách sản phẩm chốt giao diện không thay thế phiếu UAT có chữ ký; độ phủ, tỷ lệ tự động hóa và truy vết toàn hệ thống chỉ được cập nhật khi có lượt thống kê cùng phạm vi, phiên bản và đơn vị đếm.
 
-**Hướng dẫn:** Kế hoạch kiểm thử, danh sách test case, báo cáo độ phủ, danh sách defect và trạng thái của từng defect.
-
 **PHỤ LỤC G. HỒ SƠ CI/CD VÀ TRIỂN KHAI**
 
 ### G.1. Liên kết môi trường triển khai và kho lưu trữ
@@ -3060,6 +3072,10 @@ Giữa vòng 1 và vòng 2 (giai đoạn `09/12/2026 – 13/12/2026`), nhóm th�
 **PHỤ LỤC I. BÁO CÁO KIỂM TRA TRÙNG LẶP**
 
 Tỷ lệ trùng lặp nội dung văn bản chưa được xác định do hồ sơ chưa có kết quả kiểm tra trên phiên bản báo cáo cuối.
+
+**PHỤ LỤC J. MINH CHỨNG KẾT QUẢ NỔI BẬT**
+
+Tại thời điểm nộp báo cáo, đề tài chưa phát sinh bài báo khoa học, giải thưởng, đăng ký sở hữu trí tuệ hoặc văn bản xác nhận đưa vào vận hành của tổ chức bên ngoài.
 
 **PHỤ LỤC K. HƯỚNG DẪN CÀI ĐẶT VÀ SỬ DỤNG**
 
