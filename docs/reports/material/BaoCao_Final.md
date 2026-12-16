@@ -145,6 +145,8 @@ ix
 
 ## 1.1. Thông tin chung của đề tài
 
+Bảng 1.1 xác định tên đề tài, thành viên, thời gian thực hiện và môi trường sản phẩm.
+
 **Bảng 1.1. Thông tin chung của đề tài**
 
 | Mục | Nội dung |
@@ -158,6 +160,8 @@ ix
 | Repository | https://github.com/tahnhuy/badminton-platform |
 | Môi trường triển khai | https://smashpro.cloud |
 
+Phạm vi thời gian và môi trường trên là căn cứ xác định sản phẩm bàn giao; kết quả chất lượng cần gắn với phiên bản được kiểm định.
+
 ## 1.2. Bối cảnh và tính cấp thiết
 
 Bài toán xuất phát từ cách người chơi cầu lông tìm đối thủ, tuyển người chơi vãng lai và trao đổi trong các nhóm Facebook/Zalo. Thông tin buổi chơi thường nằm trong bài đăng, bình luận và tin nhắn riêng. Người tìm kèo phải đọc nhiều nội dung để xác định khu vực, giờ chơi, trình độ mong muốn, chi phí và số chỗ còn lại. Chủ kèo phải tổng hợp yêu cầu tham gia và cập nhật danh sách qua nhiều lượt trao đổi.
@@ -169,6 +173,8 @@ SmashPro được đề xuất để tổ chức các thông tin này thành d�
 ## 1.3. Khảo sát nhu cầu và các bên liên quan
 
 Khảo sát “Nhu cầu tìm bạn chơi, đặt sân và tham gia giải cầu lông” thu được 50 phản hồi từ ngày 25/11/2026 đến ngày 11/12/2026. Mẫu gồm 38 người chỉ chơi cầu lông, 4 người vừa chơi vừa quản lý sân, 5 người dự định bắt đầu chơi và 3 người thuộc nhóm khác. Bảng hỏi được phân nhánh theo vai trò và kinh nghiệm giải đấu.
+
+Bảng 1.2 tổng hợp các nhu cầu nổi bật và chức năng được định hướng từ kết quả khảo sát.
 
 **Bảng 1.2. Kết quả khảo sát nhu cầu chính**
 
@@ -184,11 +190,16 @@ Tỷ lệ được tính theo số câu trả lời nhất quán của từng c�
 
 Kết quả cho thấy tìm người phù hợp và đặt sân là hai nhu cầu trọng tâm. Đồng thời, 42% người trả lời lo ngại độ tin cậy của thông tin, 40% lo ngại dữ liệu cá nhân và 22% không muốn nạp tiền vào số dư nội bộ. Vì vậy, sản phẩm cần chú trọng thông tin chính xác, bảo mật và quy trình thanh toán rõ ràng.
 
-Các bên liên quan gồm **người chơi** (tìm kèo, đặt sân, tham gia giải), **chủ kèo** (tuyển người, quản lý thành viên và phí), **chủ sân** (quản lý lịch, giá và doanh thu), **người tổ chức giải** (quản lý đăng ký, lịch và kết quả) và **quản trị viên** (quản lý vận hành nền tảng). Hệ thống có ba vai trò Player, Court Owner và Admin; Organizer là quyền của Player trong giải do mình tạo.
+Các bên liên quan gồm **người chơi** (tìm kèo, đặt sân, tham gia giải), **chủ kèo** (tuyển người, quản lý thành viên và phí), **chủ sân** (quản lý lịch, giá và doanh thu), **người tổ chức giải** (quản lý đăng ký, lịch và kết quả) và **quản trị viên** (quản lý vận hành nền tảng). Hệ thống có ba vai trò: Người chơi (Player), Chủ sân (Court Owner) và Quản trị viên (Admin). Người tổ chức giải đấu (Tournament Organizer) là quyền ngữ cảnh của Người chơi trong giải do mình tạo.
+
+
+Bảng hỏi, phương pháp xử lý và kết quả khảo sát nhu cầu được trình bày tại Phụ lục D.
 
 ## 1.4. Phân tích các giải pháp hiện có
 
 Ba nền tảng được lựa chọn để phân tích là Facebook, Zalo và Alo Booking (ALOBO). Facebook và Zalo được sử dụng để kết nối, trao đổi trong cộng đồng; Alo Booking là giải pháp chuyên biệt cho đặt lịch và quản lý sân thể thao. Việc so sánh tập trung vào khả năng tìm người chơi, trao đổi và quản lý đặt sân.
+
+Bảng 1.3 so sánh ba nền tảng theo cùng nhóm hoạt động tìm người, trao đổi và đặt sân.
 
 **Bảng 1.3. So sánh Facebook, Zalo và Alo Booking**
 
@@ -199,6 +210,8 @@ Ba nền tảng được lựa chọn để phân tích là Facebook, Zalo và A
 | **Alo Booking (ALOBO)** | Hỗ trợ tìm sân, xem lịch trống, đặt lịch và thanh toán; phía chủ sân có công cụ quản lý lịch, giá, bán dịch vụ và công nợ. Có hình thức lịch vãng lai, cố định và Social. | Việc đặt sân phụ thuộc các cơ sở tham gia nền tảng. Các chức năng đặt lịch và Social chưa đủ cơ sở để xác định mức đáp ứng quy trình tuyển người theo trình độ, quản lý ứng viên và điều hành giải của đề tài. | Kế thừa cách tra cứu lịch và đặt sân tập trung; kết nối với hồ sơ, tìm kèo và quản lý giải đấu. |
 
 Facebook thuận lợi cho việc tiếp cận cộng đồng, Zalo phù hợp trao đổi trực tiếp, còn Alo Booking chuyên sâu về đặt lịch và vận hành sân. Từ những đặc điểm này, SmashPro hướng đến kết nối ba nghiệp vụ tìm kèo, đặt sân và giải đấu trong cùng hệ thống, đồng thời cung cấp hồ sơ người chơi, nhắn tin và theo dõi giao dịch.
+
+Thông tin tính năng được đối chiếu từ tài liệu giới thiệu Facebook Groups [10], hướng dẫn Zalo [4] và tài liệu ALOBO [2], [1], truy cập ngày 16/12/2026. Các hạn chế về quy trình là nhận định phân tích trong phạm vi bài toán cầu lông của đề tài.
 
 ## 1.5. Mục tiêu và KPI nghiệp vụ
 
@@ -219,7 +232,10 @@ Bảng 1.4 trình bày các KPI theo bộ metric sản phẩm đã xác định,
 
 Hiện trạng phản ánh cách sử dụng và khó khăn ghi nhận qua khảo sát nhu cầu. Các chỉ số chưa có phép đo trực tiếp được ghi nhận là chưa đo; kết quả sau triển khai được đối chiếu bằng kiểm thử và demo của từng hạng mục.
 
+
 ## 1.6. Đối tượng và phạm vi đề tài
+
+Phạm vi phân biệt chức năng cam kết với các hướng tạm hoãn hoặc chưa triển khai. Các điều chỉnh về chốt kèo và thanh toán được diễn giải theo quyết định ngày 12/12/2026; giao diện đánh giá sau trận được khôi phục và xác nhận bổ sung ngày 16/12/2026.
 
 - **Đối tượng sử dụng:** người chơi cầu lông, chủ sân và quản trị viên.
 - **Đối tượng nghiên cứu:** quy trình tìm người chơi, quản lý lịch đặt sân và tổ chức giải trên nền web; các vấn đề phân quyền, nhất quán dữ liệu, xử lý đồng thời và cập nhật thời gian thực.
@@ -230,7 +246,7 @@ Hiện trạng phản ánh cách sử dụng và khó khăn ghi nhận qua khả
 - **Tìm kèo:** đăng và lọc buổi chơi, xin tham gia, mời, quản lý danh sách và chủ động chốt. Chủ kèo tuyển thêm N người và không chiếm suất; chi tiết sân là tùy chọn. Việc thu phí phải do người chơi chủ động xác nhận trả ví hoặc chủ ghi nhận trả trực tiếp; chốt danh sách không tự động trừ ví người tham gia.
 - **Đặt sân:** tìm cơ sở/sân, tra cứu giá và lịch trống, giữ chỗ, thanh toán, hủy theo chính sách và theo dõi lịch sử. Chủ sân quản lý cơ sở, giá, lịch bảo trì và xử lý sự cố; không duyệt thủ công từng booking. Có luồng đặt sân hộ tài khoản hoặc khách vãng lai phù hợp với từng nhóm khách.
 - **Ví và thanh toán:** nạp, thanh toán, hoàn tiền, rút tiền và đối soát giao dịch. Chủ kèo thanh toán sân theo luồng thông thường, không áp dụng lại cơ chế trừ ví cả nhóm khi đặt sân.
-- **Giải đấu:** tạo giải, đăng ký, lệ phí, sinh sơ đồ, xếp lịch và cập nhật kết quả. Hệ thống phân biệt giải phong trào và giải chuyên nghiệp; kết quả giải chuyên nghiệp dùng để điều chỉnh điểm phong độ và lưu thành tích. Người tạo giải giữ quyền Organizer trong giải của mình, không có vai trò hệ thống Organizer riêng.
+- **Giải đấu:** tạo giải, đăng ký, lệ phí, sinh sơ đồ, xếp lịch và cập nhật kết quả. Hệ thống phân biệt giải phong trào và giải chuyên nghiệp; kết quả giải chuyên nghiệp dùng để điều chỉnh điểm phong độ và lưu thành tích. Người tạo giải giữ quyền tổ chức giải trong giải của mình, không có vai trò hệ thống thứ tư.
 - **Cộng đồng (Social):** bảng tin chia sẻ độc lập với tìm kèo; đăng, sửa, xóa và quản lý bài viết cá nhân; đăng ảnh/video, thả cảm xúc, bình luận và trả lời bình luận; xem hồ sơ và chia sẻ thành tích giải đấu.
 - **Nhắn tin (Messaging):** hội thoại cá nhân và nhóm theo thời gian thực; nhóm chat gắn với kèo; gửi văn bản, ảnh, video và tệp đính kèm; cảm xúc tin nhắn, trạng thái đang nhập, trực tuyến và số tin chưa đọc; chặn người dùng và kiểm soát quyền truy cập hội thoại.
 - **Thông báo:** thông báo trong ứng dụng về lời mời, yêu cầu tham gia, thay đổi kèo, lịch đặt sân, thanh toán, giải đấu và tương tác cộng đồng; xem danh sách và đánh dấu đã đọc.
@@ -238,9 +254,10 @@ Hiện trạng phản ánh cách sử dụng và khó khăn ghi nhận qua khả
 - **Báo cáo và kiểm duyệt:** người dùng báo cáo nội dung hoặc hành vi vi phạm; quản trị viên xem đối tượng, bằng chứng, xử lý và lưu lịch sử kiểm duyệt.
 - **Quản trị hệ thống:** quản lý người dùng, chủ sân, cơ sở/sân và giải đấu; xét duyệt hồ sơ; cấu hình nghiệp vụ; dashboard thống kê; theo dõi ví, giao dịch, yêu cầu rút tiền và đối soát tài chính.
 
+- **Đánh giá sau trận giao lưu:** người tham gia gửi điểm kỹ năng và thái độ cho người cùng trận đã hoàn tất, kèm nhận xét tùy chọn; xem lịch sử đã gửi và tổng hợp theo quyền. Điểm đánh giá chỉ để tham khảo, không tự thay đổi bậc trình độ; trận giải đấu không áp dụng luồng này.
+
 ### 1.6.2. Ngoài phạm vi
 
-- Đánh giá trình độ và thái độ người chơi sau trận giao lưu.
 - Module quản lý hoàn tiền độc lập dành cho chủ sân; hoàn tiền khi hủy booking vẫn thuộc phạm vi đề tài.
 - Phân cấp quản trị Super Admin.
 - Đánh giá cơ sở sân.
@@ -252,7 +269,7 @@ Hiện trạng phản ánh cách sử dụng và khó khăn ghi nhận qua khả
 
 ## 1.7. Phương pháp thực hiện
 
-Đề tài được thực hiện theo hướng phát triển tăng dần và kiểm chứng theo từng nhóm nghiệp vụ. Quy trình thực hiện đi từ xác định phạm vi đến đặc tả yêu cầu, thiết kế kỹ thuật, lập nhiệm vụ và triển khai mã nguồn. Cách tổ chức này giúp liên kết vấn đề cần giải quyết với hành vi hệ thống và tiêu chí kiểm tra.
+Đề tài được thực hiện theo hướng phát triển tăng dần và kiểm chứng theo từng nhóm nghiệp vụ. Quy trình thực hiện đi từ xác định phạm vi đến đặc tả yêu cầu, thiết kế kỹ thuật, lập nhiệm vụ và triển khai mã nguồn. Cách tổ chức này giúp liên kết vấn đề cần giải quyết với hành vi hệ thống và tiêu chí kiểm tra [19].
 
 Trước hết, nhóm xác định các bên liên quan, xây dựng bộ câu hỏi và mô tả quy trình sử dụng. Từ đó, nhóm phân tích yêu cầu, trường hợp sử dụng, quy tắc nghiệp vụ và ràng buộc phi chức năng. Giai đoạn thiết kế xác định kiến trúc client–server dạng monolith, các lớp xử lý, mô hình dữ liệu, hợp đồng API và giao diện cho từng vai trò.
 
@@ -260,54 +277,59 @@ Trong giai đoạn xây dựng, frontend và backend được tổ chức riêng
 
 Việc kiểm chứng kết hợp kiểm thử đơn vị, tích hợp/API và luồng người dùng bằng Vitest, Supertest và Playwright. Hệ thống được chuẩn bị quy trình CI/CD, triển khai, sao lưu và khôi phục. Sau đó, nhóm thu phản hồi trải nghiệm, phân loại vấn đề, thực hiện cải tiến và đo lại bằng tác vụ cùng thang SUS.
 
-## 1.8. Sản phẩm cam kết và bộ metric đánh giá
+## 1.8. Sản phẩm cam kết và mục tiêu chất lượng
 
 **Sản phẩm cam kết**
 
-- **Ứng dụng web SmashPro:** phục vụ ba vai trò Player, Court Owner và Admin, gồm tài khoản và hồ sơ, cộng đồng, tìm kèo, đặt sân, ví và thanh toán, giải đấu, nhắn tin, thông báo và quản trị theo phạm vi tại mục 1.6.
+- **Ứng dụng web SmashPro:** phục vụ ba vai trò Player, Court Owner và Admin, gồm tài khoản và hồ sơ, cộng đồng, tìm kèo, đặt sân, ví và thanh toán, giải đấu, nhắn tin, đánh giá sau trận, thông báo và quản trị theo phạm vi tại mục 1.6.
 - **Mã nguồn và cơ sở dữ liệu:** mã nguồn frontend/backend, schema, migration và dữ liệu mẫu phục vụ chạy thử, kèm cấu hình và hướng dẫn cài đặt.
 - **Bộ kiểm thử và hồ sơ chất lượng:** kế hoạch kiểm thử, danh mục test case, ma trận truy vết yêu cầu, mã kiểm thử tự động, báo cáo kết quả, độ phủ, phân tích tĩnh và danh sách lỗi.
 - **Hệ thống triển khai và vận hành:** pipeline CI/CD, môi trường triển khai tại https://smashpro.cloud, hướng dẫn triển khai, sao lưu, khôi phục, kiểm tra sức khỏe và cảnh báo.
 - **Tài liệu dự án:** đặc tả yêu cầu SRS, thiết kế SDD, hướng dẫn sử dụng cho từng vai trò, báo cáo phân công và tiến độ, nhật ký sử dụng AI.
 - **Hồ sơ thực nghiệm người dùng:** kịch bản tác vụ, dữ liệu phản hồi ẩn danh, kết quả đánh giá, các cải tiến và so sánh trước–sau.
 
-**Bộ metric đánh giá**
+**Mục tiêu chất lượng sản phẩm**
 
-**Bảng 1.5. Bộ metric đánh giá sản phẩm theo rubric**
+Bảng 1.5 xác định các mục tiêu chất lượng và cách kiểm chứng sản phẩm. Các ngưỡng là mục tiêu đặt ra; kết quả thực tế được công bố ở các chương đánh giá tương ứng.
 
-| Tiêu chí | Metric | Ngưỡng cam kết | Nguồn minh chứng |
-| --- | --- | --- | --- |
-| TC2.1 | Tỷ lệ user story/use case có acceptance criteria | 100% | SRS, backlog; Chương 3 |
-| TC2.1 | Số loại sơ đồ thiết kế đầy đủ | ≥ 4 | SDD; Chương 4 |
-| TC2.1 | Số yêu cầu phi chức năng có ràng buộc định lượng | ≥ 5 | SRS, phần NFR; mục 3.4 |
-| TC2.1 | Tỷ lệ sơ đồ khớp mã nguồn khi đối chiếu 5 điểm ngẫu nhiên | 100% | SDD, mã nguồn; mục 4.7 |
-| TC2.2 | Tỷ lệ chức năng cốt lõi đã cam kết hoạt động | 100% | Danh mục chức năng, biên bản demo/UAT; mục 5.1 |
-| TC2.2 | Số lỗi chặn xuất hiện khi demo | 0 | Biên bản demo/UAT, danh sách lỗi |
-| TC2.2 | Môi trường sản phẩm | Production có người dùng thật | smashpro.cloud, phiên bản triển khai và biên bản trải nghiệm |
-| TC2.2 | Tỷ lệ khối lượng hoàn thành so với cam kết | ≥ 100% | Danh mục sản phẩm cam kết, biên bản nghiệm thu |
-| TC2.3 | Tính đầy đủ của nhật ký sử dụng AI | Đủ các mục, đối chiếu được với lịch sử commit | Nhật ký AI, báo cáo TC2.3; Phụ lục B |
-| TC2.3 | Tỷ lệ vị trí mã AI mà sinh viên giải thích đúng | 100% với ít nhất 5 vị trí được chọn ngẫu nhiên | Mã nguồn, lịch sử Git, biên bản vấn đáp |
-| TC2.3 | Số lỗi/ảo giác của AI được phát hiện và sửa | ≥ 5, kèm phân tích nguyên nhân | Nhật ký AI, commit sửa lỗi, báo cáo TC2.3 |
-| TC2.4 | Số lỗi lint trên 1.000 dòng mã | 0 | Báo cáo Oxlint, số dòng mã trong phạm vi đo |
-| TC2.4 | Số issue Blocker/Critical từ phân tích tĩnh | 0 | Báo cáo ESLint/SonarJS; mục 5.4 |
-| TC2.4 | Tỷ lệ mã trùng lặp | ≤ 3% | Báo cáo jscpd, phạm vi tệp được phân tích |
-| TC2.4 | Tỷ lệ tuần có commit trong kỳ đồ án | ≥ 90% | Lịch sử Git, khoảng thời gian thực hiện |
-| TC2.4 | Tỷ lệ thay đổi qua Pull Request có review | ≥ 90% | Lịch sử Pull Request và review |
-| TC2.4 | Số secret/khóa API thật bị lộ trong repository | 0 | Báo cáo Gitleaks, biên bản phân loại cảnh báo |
-| TC2.5 | Độ phủ dòng lệnh của mô-đun cốt lõi | ≥ 70% | Báo cáo coverage, danh sách mô-đun cốt lõi |
-| TC2.5 | Tỷ lệ test case được tự động hóa | ≥ 70% | Danh mục test case, mã kiểm thử, báo cáo chạy test |
-| TC2.5 | Tỷ lệ test pass ở lần chạy CI cuối cùng | 100% | Log GitHub Actions gắn commit kiểm định |
-| TC2.5 | Số defect Critical/Blocker còn tồn | 0 | Danh sách defect và kết quả kiểm thử hồi quy |
-| TC2.5 | Số tầng kiểm thử được triển khai | ≥ 4 | Kế hoạch và mã nguồn kiểm thử; Chương 6 |
-| TC2.6 | Số chặng trong pipeline | ≥ 6 | Workflow CI/CD, sơ đồ pipeline |
-| TC2.6 | Tỷ lệ pipeline chạy thành công | ≥ 90% | Lịch sử run GitHub Actions trong kỳ thống kê |
-| TC2.6 | Số lần triển khai tự động trong kỳ | ≥ 10 | Lịch sử deploy, log triển khai |
-| TC2.6 | Thời gian từ commit đến khi lên staging | ≤ 15 phút | Mốc commit, log pipeline và triển khai |
-| TC2.6 | Cơ chế giám sát sau triển khai | Monitoring và cảnh báo | Health check, log, cấu hình giám sát và cảnh báo |
-| TC2.7 | Số người dùng thực thuộc nhóm mục tiêu | ≥ 10 | Danh sách ẩn danh, biên bản thực nghiệm |
-| TC2.7 | Tỷ lệ hoàn thành tác vụ | ≥ 90% | Phiếu tác vụ, số lượt thực giao và hoàn thành độc lập |
-| TC2.7 | Điểm SUS trung bình | ≥ 80/100 | Phiếu SUS, bảng tính điểm |
-| TC2.7 | Số vòng cải tiến có đo lại trước–sau | ≥ 1, có so sánh trước–sau | Phản hồi, thay đổi sản phẩm và kết quả hai vòng; Chương 8 |
+**Bảng 1.5. Mục tiêu chất lượng sản phẩm**
+
+| Chỉ số chất lượng | Mục tiêu | Cách kiểm chứng |
+| --- | --- | --- |
+| Tỷ lệ user story/use case có acceptance criteria | 100% | SRS, backlog; Chương 3 |
+| Số loại sơ đồ thiết kế đầy đủ | ≥ 4 | SDD; Chương 4 |
+| Số yêu cầu phi chức năng có ràng buộc định lượng | ≥ 5 | SRS, phần NFR; mục 3.4 |
+| Tỷ lệ sơ đồ khớp mã nguồn khi đối chiếu 5 điểm ngẫu nhiên | 100% | SDD, mã nguồn; mục 4.7 |
+| Tỷ lệ chức năng cốt lõi đã cam kết hoạt động | 100% | Danh mục chức năng, biên bản demo/UAT; mục 5.1 |
+| Số lỗi chặn xuất hiện khi demo | 0 | Biên bản demo/UAT, danh sách lỗi |
+| Môi trường sản phẩm | Production có người dùng thật | smashpro.cloud, phiên bản triển khai và biên bản trải nghiệm |
+| Tỷ lệ khối lượng hoàn thành so với cam kết | ≥ 100% | Danh mục sản phẩm cam kết, biên bản nghiệm thu |
+| Tính đầy đủ của nhật ký sử dụng AI | Đủ các mục, đối chiếu được với lịch sử commit | Nhật ký AI; Phụ lục B |
+| Tỷ lệ vị trí mã AI mà sinh viên giải thích đúng | 100% với ít nhất 5 vị trí được chọn ngẫu nhiên | Mã nguồn, lịch sử Git, biên bản vấn đáp |
+| Số lỗi/ảo giác của AI được phát hiện và sửa | ≥ 5, kèm phân tích nguyên nhân | Nhật ký AI và commit sửa lỗi; Phụ lục B |
+| Số lỗi lint trên 1.000 dòng mã | 0 | Báo cáo Oxlint, số dòng mã trong phạm vi đo |
+| Số issue Blocker/Critical từ phân tích tĩnh | 0 | Báo cáo ESLint/SonarJS; mục 5.4 |
+| Tỷ lệ mã trùng lặp | ≤ 3% | Báo cáo jscpd, phạm vi tệp được phân tích |
+| Tỷ lệ tuần có commit trong kỳ đồ án | ≥ 90% | Lịch sử Git, khoảng thời gian thực hiện |
+| Tỷ lệ thay đổi qua Pull Request có review | ≥ 90% | Lịch sử Pull Request và review |
+| Số secret/khóa API thật bị lộ trong repository | 0 | Báo cáo Gitleaks, biên bản phân loại cảnh báo |
+| Độ phủ dòng lệnh của mô-đun cốt lõi | ≥ 70% | Báo cáo coverage, danh sách mô-đun cốt lõi |
+| Tỷ lệ test case được tự động hóa | ≥ 70% | Danh mục test case, mã kiểm thử, báo cáo chạy test |
+| Tỷ lệ test pass ở lần chạy CI cuối cùng | 100% | Log GitHub Actions gắn commit kiểm định |
+| Số defect Critical/Blocker còn tồn | 0 | Danh sách defect và kết quả kiểm thử hồi quy |
+| Số tầng kiểm thử được triển khai | ≥ 4 | Kế hoạch và mã nguồn kiểm thử; Chương 6 |
+| Số chặng trong pipeline | ≥ 6 | Workflow CI/CD, sơ đồ pipeline |
+| Tỷ lệ pipeline chạy thành công | ≥ 90% | Lịch sử run GitHub Actions trong kỳ thống kê |
+| Số lần triển khai tự động trong kỳ | ≥ 10 | Lịch sử deploy, log triển khai |
+| Thời gian từ commit đến khi lên staging | ≤ 15 phút | Mốc commit, log pipeline và triển khai |
+| Cơ chế giám sát sau triển khai | Monitoring và cảnh báo | Health check, log, cấu hình giám sát và cảnh báo |
+| Số người dùng thực thuộc nhóm mục tiêu | ≥ 10 | Danh sách ẩn danh, biên bản thực nghiệm |
+| Tỷ lệ hoàn thành tác vụ | ≥ 90% | Phiếu tác vụ, số lượt thực giao và hoàn thành độc lập |
+| Điểm SUS trung bình | ≥ 80/100 | Phiếu SUS, bảng tính điểm |
+| Số vòng cải tiến có đo lại trước–sau | ≥ 1, có so sánh trước–sau | Phản hồi, thay đổi sản phẩm và kết quả hai vòng; Chương 8 |
+
+Các chỉ số về hoạt động phát triển và chất lượng kỹ thuật bổ sung cho KPI nghiệp vụ ở mục 1.5; chúng không thay thế kết quả đo thực tế hay biên bản nghiệm thu.
+
 
 ## 1.9. Kế hoạch thực hiện và phân công công việc
 
@@ -322,12 +344,16 @@ Quá trình thực hiện được chia thành các giai đoạn từ tìm hiể
 | Tuần 5 | Thiết kế giao diện theo vai trò | Thiết kế nền tảng, màn Player/Court Owner/Admin |
 | Tuần 6 | Xác thực, phân quyền và quản trị nền tảng | Luồng tài khoản, quản lý người dùng/cơ sở |
 | Tuần 7 | Đặt sân cho người chơi | Tìm lịch trống, giữ chỗ, booking và kiểm thử liên quan |
-| Tuần 8–9 | Ghép trận, thanh toán, hồ sơ và chủ sân | Luồng tham gia kèo, ví, hồ sơ, quản lý lịch/giá; đánh giá sau trận là chức năng lịch sử sau đó đưa ngoài MVP |
+| Tuần 8–9 | Ghép trận, thanh toán, hồ sơ và chủ sân | Luồng tham gia kèo, ví, hồ sơ, quản lý lịch/giá; xây dựng đánh giá kỹ năng/thái độ sau trận; giao diện gửi mới được khôi phục ở giai đoạn hoàn thiện |
 | Tuần 10 | Nhắn tin, Social, thông báo và quản trị vận hành | Tích hợp chức năng hỗ trợ với nghiệp vụ cốt lõi |
 | Tuần 11 | Giải đấu, bảo mật và tích hợp tài chính | Luồng giải, khảo sát trình độ, OTP, dữ liệu demo và kiểm thử |
 | Tuần 12 | Ảnh cơ sở, tìm sân, timeline, Social và nhắn tin | Giao diện và dữ liệu được hoàn thiện; sửa lỗi tích hợp |
 | Tuần 13 | CI/CD, tổng hợp phản hồi và cải tiến | Hồ sơ triển khai, cải tiến đăng ký/ví/booking/kèo, bài viết cá nhân và video |
 | Tuần 14–15 | Hoàn thiện báo cáo, kiểm tra trùng lặp, chuẩn bị bảo vệ | Báo cáo và hồ sơ minh chứng |
+
+Các giai đoạn có phần giao nhau để phản hồi từ tích hợp và kiểm thử có thể quay lại điều chỉnh triển khai trước khi bàn giao.
+
+Bảng 1.7 phân công trách nhiệm và nêu các commit tiêu biểu để đối chiếu phần việc của từng thành viên.
 
 **Bảng 1.7. Phân công công việc và bằng chứng tiêu biểu**
 
@@ -336,6 +362,8 @@ Quá trình thực hiện được chia thành các giai đoạn từ tìm hiể
 | Nguyễn Nhật Huy | Nền tảng dự án/CSDL; booking; quản trị; ví, hoàn tiền và tài chính; hồ sơ/chủ sân; nền tảng Social/thông báo; CI/CD ban đầu | Xuyên suốt các giai đoạn nền tảng, nghiệp vụ và tích hợp | Schema/migration `71836db9`; booking `6fa98cf6`; ví/thanh toán `1ec97727`; CI/CD `e698b30b` |
 | Đặng Ngọc Tài | Auth; kiến trúc backend; messaging; design system/UI; khảo sát trình độ; giải đấu; dữ liệu demo; cải tiến tìm sân/tìm kèo; tiếp tục cải tiến CI/CD | Xuyên suốt thiết kế, triển khai các module và hoàn thiện trải nghiệm | Auth `faa5229c`; messaging `9005d502`; khảo sát `78ebcb34`; giải đấu `7c027f7d`; tìm kèo `70b52583` |
 | Cả hai thành viên | Phân tích yêu cầu, review chéo, tích hợp, kiểm thử, thu phản hồi và sửa lỗi | Theo từng giai đoạn và trước bàn giao | Báo cáo tuần, tài liệu nghiệp vụ, test và lịch sử Git |
+
+Phân công theo nhóm việc vẫn cần phối hợp ở các ranh giới dữ liệu, quyền và thanh toán; kết quả tích hợp là trách nhiệm chung của nhóm.
 
 ## 1.10. Theo dõi tiến độ và các thay đổi so với đề cương
 
@@ -353,10 +381,13 @@ Nhóm theo dõi tiến độ qua báo cáo tuần và danh sách công việc. T
 | 25/11/2026 | Cho phép trình độ tăng hoặc giảm theo điểm phong độ từ kết quả giải chuyên nghiệp. | Phản ánh phong độ thi đấu thay vì chỉ ghi nhận thăng hạng. | GVHD |
 | 10/12/2026 | Tuyển thêm người theo số lượng không tính chủ kèo; cho phép chốt khi chưa đủ người; thông tin sân chi tiết là tùy chọn. | Phù hợp hoạt động tuyển vãng lai và các nhóm đã có sân hoặc tự đặt sân bên ngoài. | GVHD |
 | 12/12/2026 | Bỏ tự động trừ ví người tham gia khi chốt kèo; người chơi chủ động trả ví hoặc chủ kèo ghi nhận thu trực tiếp. | Bảo đảm người tham gia chủ động xác nhận thanh toán và phân biệt tiền sân với phí tham gia. | GVHD |
+| 16/12/2026 | Khôi phục và xác nhận giao diện gửi đánh giá sau trận giao lưu, giữ lịch sử; không dùng rating để nâng trình. | Cho phép ghi nhận trải nghiệm kỹ năng/thái độ của người cùng trận; tách phản hồi giao lưu khỏi cập nhật phong độ qua giải chuyên nghiệp. | Người phụ trách sản phẩm |
+
+Các thay đổi tập trung vào việc tách trạng thái tham gia khỏi thanh toán và gắn trình độ với kết quả giải; phạm vi báo cáo được diễn giải theo quyết định mới nhất.
 
 ## 1.11. Bố cục của báo cáo
 
-Ngoài chương này, báo cáo còn 8 chương. Chương 2 trình bày cơ sở lý thuyết, công nghệ sử dụng và tài liệu ngoại ngữ được vận dụng. Chương 3 phân tích nghiệp vụ, quy tắc và yêu cầu hệ thống. Chương 4 trình bày kiến trúc, thiết kế dữ liệu, luồng xử lý, triển khai và các đánh đổi thiết kế. Chương 5 mô tả việc xây dựng sản phẩm, tổ chức mã nguồn, kiểm soát chất lượng và sử dụng AI. Chương 6 trình bày chiến lược, các tầng kiểm thử, truy vết yêu cầu, kết quả và quản lý lỗi. Chương 7 mô tả CI/CD, triển khai, quản lý phiên bản, rollback và giám sát. Chương 8 trình bày thực nghiệm người dùng, phản hồi, cải tiến và so sánh trước–sau. Chương 9 đối chiếu kết quả với mục tiêu, nêu đóng góp, hạn chế và hướng phát triển.
+Ngoài chương này, báo cáo gồm 9 chương. Chương 2 trình bày cơ sở lý thuyết, công nghệ sử dụng và tài liệu ngoại ngữ được vận dụng. Chương 3 phân tích nghiệp vụ, quy tắc và yêu cầu hệ thống. Chương 4 trình bày kiến trúc, thiết kế dữ liệu, luồng xử lý, triển khai và các đánh đổi thiết kế. Chương 5 mô tả việc xây dựng sản phẩm, tổ chức mã nguồn, kiểm soát chất lượng và sử dụng AI. Chương 6 trình bày chiến lược, các tầng kiểm thử, truy vết yêu cầu, kết quả và quản lý lỗi. Chương 7 mô tả CI/CD, triển khai, quản lý phiên bản, rollback và giám sát. Chương 8 trình bày thực nghiệm người dùng, phản hồi, cải tiến và so sánh trước–sau. Chương 9 đối chiếu kết quả với mục tiêu, nêu đóng góp, hạn chế và hướng phát triển.
 
 Ngoài nội dung chín chương, báo cáo có phần đầu, danh mục tài liệu tham khảo và các phụ lục minh chứng.
 
@@ -366,19 +397,19 @@ Ngoài nội dung chín chương, báo cáo có phần đầu, danh mục tài l
 
 ### 2.1.1. Yêu cầu phần mềm và tiêu chí chấp nhận
 
-Yêu cầu chức năng xác định các hoạt động hệ thống cần hỗ trợ; yêu cầu phi chức năng xác định điều kiện về chất lượng khi thực hiện các hoạt động đó. User story mô tả nhu cầu theo góc nhìn người sử dụng, trong khi use case mô tả tương tác giữa tác nhân và hệ thống để đạt một mục tiêu. Tiêu chí chấp nhận (acceptance criteria) xác định điều kiện để kiểm tra một yêu cầu đã được đáp ứng.
+Yêu cầu chức năng xác định các hoạt động hệ thống cần hỗ trợ; yêu cầu phi chức năng xác định điều kiện về chất lượng khi thực hiện các hoạt động đó. User story mô tả nhu cầu theo góc nhìn người sử dụng, trong khi use case mô tả tương tác giữa tác nhân và hệ thống để đạt một mục tiêu. Tiêu chí chấp nhận (Acceptance Criteria – AC) xác định điều kiện để kiểm tra một yêu cầu đã được đáp ứng.
 
-SmashPro sử dụng các trường hợp sử dụng gắn với Player, Court Owner và Admin để mô tả nghiệp vụ. Mỗi trường hợp đi kèm tiêu chí chấp nhận làm cơ sở thiết kế và xây dựng ca kiểm thử. Chẳng hạn, đặt sân phải bảo đảm hai người không thể cùng xác nhận lịch có thời gian chồng lấn trên một sân. Việc xác định kết quả mong đợi ngay từ bước phân tích giúp kiểm chứng chức năng bằng hành vi cụ thể.
+SmashPro sử dụng các trường hợp sử dụng gắn với Người chơi (Player), Chủ sân (Court Owner) và Quản trị viên (Admin) để mô tả nghiệp vụ. Mỗi trường hợp đi kèm tiêu chí chấp nhận làm cơ sở thiết kế và xây dựng ca kiểm thử. Chẳng hạn, đặt sân phải bảo đảm hai người không thể cùng xác nhận lịch có thời gian chồng lấn trên một sân. Việc xác định kết quả mong đợi ngay từ bước phân tích giúp kiểm chứng chức năng bằng hành vi cụ thể.
 
 ### 2.1.2. Chất lượng phần mềm và yêu cầu phi chức năng
 
 Chất lượng phần mềm được xem xét thông qua khả năng đáp ứng đúng nghiệp vụ và các thuộc tính như hiệu năng, bảo mật, tính tin cậy, khả năng sử dụng và khả năng bảo trì. Các thuộc tính này cần được chuyển thành yêu cầu hoặc chỉ số có thể kiểm tra, thay vì chỉ mô tả bằng những nhận xét như “nhanh”, “an toàn” hoặc “dễ dùng”.
 
-Đối với SmashPro, tính đúng đắn và tin cậy thể hiện ở việc không đặt trùng sân, không thu tiền trùng và giữ nhất quán danh sách tham gia. Bảo mật gắn với quản lý phiên và quyền truy cập tài nguyên; hiệu năng gắn với thời gian phản hồi và cập nhật dữ liệu; khả năng sử dụng được đánh giá qua tác vụ và thang SUS. Các yêu cầu này định hướng lựa chọn thiết kế ở Chương 4 và kiểm chứng chất lượng ở Chương 6. OWASP ASVS cung cấp khung yêu cầu bảo mật về xác thực, quản lý phiên, kiểm soát truy cập và kiểm tra dữ liệu đầu vào [9].
+Đối với SmashPro, tính đúng đắn và tin cậy thể hiện ở việc không đặt trùng sân, không thu tiền trùng và giữ nhất quán danh sách tham gia. Bảo mật gắn với quản lý phiên và quyền truy cập tài nguyên; hiệu năng gắn với thời gian phản hồi và cập nhật dữ liệu; khả năng sử dụng được đánh giá qua tác vụ và thang đo mức độ khả dụng hệ thống (System Usability Scale – SUS). Các yêu cầu này định hướng lựa chọn thiết kế ở Chương 4 và kiểm chứng chất lượng ở Chương 6. Tiêu chuẩn kiểm chứng bảo mật ứng dụng (Application Security Verification Standard – ASVS) của OWASP cung cấp khung yêu cầu bảo mật về xác thực, quản lý phiên, kiểm soát truy cập và kiểm tra dữ liệu đầu vào [13].
 
 ### 2.1.3. Kiến trúc máy khách–máy chủ và phân lớp
 
-Kiến trúc máy khách–máy chủ phân chia trách nhiệm giữa giao diện người dùng, máy chủ ứng dụng và cơ sở dữ liệu. Trong kiến trúc phân lớp, mỗi lớp đảm nhiệm một nhóm trách nhiệm, giúp hạn chế phụ thuộc và tạo điều kiện kiểm thử, bảo trì.
+Kiến trúc máy khách–máy chủ phân chia trách nhiệm giữa giao diện người dùng, máy chủ ứng dụng và cơ sở dữ liệu. Trong kiến trúc phân lớp, mỗi lớp đảm nhiệm một nhóm trách nhiệm, giúp hạn chế phụ thuộc và tạo điều kiện kiểm thử, bảo trì. REST tổ chức giao tiếp theo tài nguyên và giao diện thống nhất; việc dùng HTTP không tự chứng minh API tuân thủ đầy đủ REST [7].
 
 SmashPro sử dụng giao diện React, backend đơn thể và PostgreSQL. Backend gồm các lớp tiếp nhận yêu cầu, điều khiển, dịch vụ nghiệp vụ và truy cập dữ liệu. Cách tổ chức này tách hiển thị khỏi xử lý nghiệp vụ, đồng thời cho phép các phân hệ tìm kèo, đặt sân, ví và giải đấu phối hợp trên cùng cơ sở dữ liệu. Mô hình phù hợp với quy mô nhóm và các thao tác cần cập nhật nhiều đối tượng trong một giao dịch.
 
@@ -386,25 +417,43 @@ SmashPro sử dụng giao diện React, backend đơn thể và PostgreSQL. Back
 
 Giao dịch là đơn vị xử lý gồm nhiều thao tác được xác nhận hoặc hủy cùng nhau. Khi nhiều yêu cầu thực thi đồng thời, cơ chế cô lập, khóa và ràng buộc dữ liệu giúp bảo vệ các điều kiện phải luôn đúng của hệ thống. Tính lũy đẳng bảo đảm việc gửi lại cùng một yêu cầu hợp lệ không tạo thêm tác động nghiệp vụ ngoài lần xử lý đầu tiên.
 
-Các khái niệm này cần thiết vì SmashPro có những tài nguyên dùng chung như khung giờ sân, số chỗ trong kèo và số dư ví. Hệ thống phải kiểm soát tình huống nhiều người đặt cùng giờ, nhận thành viên đồng thời hoặc nhận lại thông báo thanh toán. Cơ chế cô lập giao dịch giúp kiểm soát tương tác giữa các thao tác đồng thời [13]. Kiểu khoảng và ràng buộc loại trừ hỗ trợ biểu diễn thời gian và ngăn chồng lấn lịch sân [12].
+Các khái niệm này cần thiết vì SmashPro có những tài nguyên dùng chung như khung giờ sân, số chỗ trong kèo và số dư ví. Hệ thống phải kiểm soát tình huống nhiều người đặt cùng giờ, nhận thành viên đồng thời hoặc nhận lại thông báo thanh toán. Cơ chế cô lập giao dịch giúp kiểm soát tương tác giữa các thao tác đồng thời [17]. Kiểu khoảng và ràng buộc loại trừ hỗ trợ biểu diễn thời gian và ngăn chồng lấn lịch sân [16].
 
 ### 2.1.5. Kiểm thử và tích hợp, triển khai liên tục
 
 Kiểm thử phần mềm xác minh hành vi thực tế so với yêu cầu. Kiểm thử đơn vị tập trung vào thành phần riêng lẻ; kiểm thử tích hợp kiểm tra sự phối hợp giữa các thành phần; kiểm thử đầu cuối đánh giá toàn bộ luồng thao tác của người dùng. Việc kết hợp nhiều tầng giúp phát hiện cả sai sót trong quy tắc nghiệp vụ và lỗi phát sinh khi các phân hệ làm việc cùng nhau.
 
-SmashPro cần kiểm thử riêng các phép tính trình độ, sơ đồ giải, đồng thời kiểm tra các luồng đặt sân, thanh toán và tham gia kèo xuyên suốt giao diện–máy chủ–cơ sở dữ liệu. Kiểm thử giao diện tập trung vào hành vi người dùng quan sát được và bảo đảm các ca kiểm thử được cô lập [7].
+SmashPro cần kiểm thử riêng các phép tính trình độ, sơ đồ giải, đồng thời kiểm tra các luồng đặt sân, thanh toán và tham gia kèo xuyên suốt giao diện–máy chủ–cơ sở dữ liệu. Kiểm thử giao diện tập trung vào hành vi người dùng quan sát được và bảo đảm các ca kiểm thử được cô lập [11].
 
-Tích hợp liên tục (CI) tự động kiểm tra thay đổi mã nguồn qua các bước lint, build và test. Quy trình phân phối, triển khai liên tục (CD) tổ chức đóng gói và đưa phiên bản đạt điều kiện lên môi trường đích. Đề tài sử dụng CI/CD để phát hiện lỗi trước khi phát hành và triển khai đúng phiên bản đã kiểm tra, kết hợp migration, sao lưu và kiểm tra sức khỏe. Workflow tổ chức quy trình tự động thành các job và step, với quan hệ phụ thuộc xác định thứ tự thực thi [5].
+Tích hợp liên tục (Continuous Integration – CI) tự động kiểm tra thay đổi mã nguồn qua các bước lint, build và test. Quy trình phân phối, triển khai liên tục (Continuous Delivery/Deployment – CD) tổ chức đóng gói và đưa phiên bản đạt điều kiện lên môi trường đích. Đề tài sử dụng CI/CD để phát hiện lỗi trước khi phát hành và triển khai đúng phiên bản đã kiểm tra, kết hợp migration, sao lưu và kiểm tra sức khỏe. Tự động hóa các bước phát hành giúp tái lập quy trình và giảm thao tác thủ công [9]. Workflow tổ chức quy trình tự động thành các job và step, với quan hệ phụ thuộc xác định thứ tự thực thi [8].
 
 ### 2.1.6. Thang đo tính dễ sử dụng SUS
 
-System Usability Scale (SUS) là thang đo cảm nhận tổng thể về tính dễ sử dụng, gồm 10 phát biểu với mức trả lời từ 1 đến 5. Điểm của câu lẻ được tính bằng giá trị trả lời trừ 1; câu chẵn bằng 5 trừ giá trị trả lời. Tổng điểm được nhân 2,5 để quy đổi về thang 0–100 [2].
+System Usability Scale (SUS) là thang đo cảm nhận tổng thể về tính dễ sử dụng, gồm 10 phát biểu với mức trả lời từ 1 đến 5. Điểm của câu lẻ được tính bằng giá trị trả lời trừ 1; câu chẵn bằng 5 trừ giá trị trả lời. Tổng điểm được nhân 2,5 để quy đổi về thang 0–100 [5].
 
 SmashPro sử dụng SUS sau khi người tham gia trải nghiệm các chức năng để đánh giá và so sánh trước–sau cải tiến. Điểm SUS được kết hợp với tỷ lệ hoàn thành tác vụ độc lập và phản hồi định tính nhằm xác định những bước gây khó khăn. SUS phản ánh cảm nhận sử dụng, còn tỷ lệ hoàn thành phản ánh kết quả thực hiện; hai chỉ số được tính riêng trong Chương 8.
+
+### 2.1.7. Sinh nhánh và lập lịch giải đấu
+
+Trong thể thức loại trực tiếp, mỗi trận xác định một người hoặc đội đi tiếp. Với N đăng ký, nhánh đầy đủ sử dụng số vị trí là lũy thừa nhỏ nhất của 2 không nhỏ hơn N; vị trí còn thiếu tạo suất miễn vòng đầu (BYE). Cách biểu diễn trận nguồn và trận kế tiếp cho phép chuyển người thắng qua các vòng mà không tạo lại toàn bộ nhánh.
+
+Lập lịch phải xét đồng thời sân, người tham dự, thứ tự trận nguồn và thời gian nghỉ. Phương pháp tham lam chọn phương án khả dụng sớm nhất cho từng trận, dễ tái lập nhưng không bảo đảm lịch tối ưu toàn cục. SmashPro dùng sân ảo để lập lịch giải; nhãn sân không tạo lượt đặt sân thật. Thuật toán cụ thể được trình bày tại mục 4.4.5.
+
+### 2.1.8. Đánh giá trình độ
+
+Đánh giá trình độ ban đầu kết hợp nhiều nhóm tiêu chí thay vì chỉ hỏi một mức tự khai. Nghiên cứu về xây dựng hệ tiêu chí thể lực cho vận động viên cầu lông cho thấy cách tiếp cận đa tiêu chí [20]; đối tượng vận động viên nam đơn đỉnh cao khác với người chơi phong trào nên nghiên cứu này không xác nhận độ chính xác của bộ khảo sát SmashPro. Trọng số và giới hạn bậc của sản phẩm là quy tắc thiết kế, chưa được hiệu chỉnh bằng mẫu thực nghiệm độc lập.
+
+Điểm tổng hợp có thể được giới hạn theo kỹ năng nền tảng và kinh nghiệm để giảm trường hợp một vài câu trả lời cao che khuất hạn chế quan trọng. Sau đăng ký, kết quả giải chuyên nghiệp cập nhật điểm phong độ; đánh giá giao lưu ghi nhận hai điểm kỹ năng và thái độ từ 1 đến 5 cùng nhận xét tùy chọn. Các phản hồi này phục vụ tham khảo và tổng hợp theo quyền, không quyết định nâng trình. Giao diện cho gửi sau khi trận giao lưu hoàn tất; trận giải đấu không dùng luồng đánh giá này. Công thức và giới hạn cụ thể được giải thích tại mục 4.4.5–4.4.6.
+
+### 2.1.9. Quản lý phiên máy chủ
+
+Phiên máy chủ (opaque server-side session) lưu trạng thái xác thực ở backend; trình duyệt chỉ giữ mã phiên qua cookie. Quản lý phiên cần xét tạo mã, thời hạn, thu hồi và thuộc tính cookie [15]. SmashPro dùng cookie `sid` với `HttpOnly; Secure; SameSite=Lax`, kết hợp header `X-CSRF-Token` để bảo vệ yêu cầu thay đổi dữ liệu.
 
 ## 2.2. Công nghệ sử dụng và lý do lựa chọn
 
 SmashPro được xây dựng trên nền tảng PERN gồm PostgreSQL, Express.js, React và Node.js, sử dụng TypeScript cho cả frontend và backend. Các thành phần được lựa chọn theo yêu cầu quản lý dữ liệu quan hệ, xử lý giao dịch, cập nhật thời gian thực và khả năng triển khai với quy mô nhóm thực hiện.
+
+Bảng 2.1 trình bày công nghệ được sử dụng, lý do lựa chọn và phương án đối chiếu.
 
 **Bảng 2.1. Công nghệ sử dụng và lý do lựa chọn**
 
@@ -425,6 +474,8 @@ SmashPro được xây dựng trên nền tảng PERN gồm PostgreSQL, Express.
 | Đóng gói | Docker, Docker Compose | Cung cấp môi trường PostgreSQL nhất quán và hỗ trợ đóng gói ứng dụng trong quy trình phát hành. | Cài đặt toàn bộ dịch vụ trực tiếp trên máy chủ |
 | Vận hành | Cloud Server iNET, Debian 12, Nginx, systemd | Chủ động cấu hình môi trường, HTTPS, chuyển tiếp API/WebSocket và quản lý tiến trình backend. | Dịch vụ PaaS quản lý sẵn |
 
+Các lựa chọn ưu tiên hệ sinh thái TypeScript và giao dịch quan hệ; đổi lại, nhóm phải tự duy trì quy ước phân lớp, quản lý máy chủ và sao lưu dữ liệu.
+
 ### 2.2.1. Lựa chọn nền tảng phát triển
 
 React phù hợp với giao diện có nhiều trạng thái như lịch sân, danh sách kèo, hội thoại và sơ đồ giải. Các thành phần dùng chung giúp thống nhất cách hiển thị biểu mẫu, thông báo và bảng dữ liệu giữa các vai trò. TanStack Query quản lý dữ liệu máy chủ; React Hook Form và Zod hỗ trợ nhập liệu. Dữ liệu từ trình duyệt vẫn được kiểm tra lại ở máy chủ trước khi ghi nhận nghiệp vụ.
@@ -443,7 +494,7 @@ Media được lưu trên hệ thống tệp của máy chủ. Ảnh và tệp r
 
 Vitest và Supertest hỗ trợ kiểm thử logic và API trong hệ sinh thái Node.js; các ca cần xác minh giao dịch sử dụng PostgreSQL kiểm thử riêng. Playwright kiểm tra luồng người dùng trên trình duyệt, bao gồm trạng thái tải, lỗi và quyền truy cập. Các công cụ phân tích tĩnh bổ sung góc nhìn chất lượng mã nhưng không thay thế kiểm thử hành vi.
 
-GitHub Actions tổ chức pipeline theo workflow, job và step, cho phép khai báo quan hệ phụ thuộc giữa các bước kiểm tra và triển khai [5]. Đề tài vận dụng cơ chế này để kiểm tra mã nguồn, chạy test, đánh giá độ phủ, đóng gói và phát hành phiên bản.
+GitHub Actions tổ chức pipeline theo workflow, job và step, cho phép khai báo quan hệ phụ thuộc giữa các bước kiểm tra và triển khai [8]. Đề tài vận dụng cơ chế này để kiểm tra mã nguồn, chạy test, đánh giá độ phủ, đóng gói và phát hành phiên bản.
 
 Trên máy chủ, Nginx tiếp nhận HTTPS và chuyển tiếp yêu cầu tới backend; systemd quản lý tiến trình ứng dụng; PostgreSQL được vận hành bằng Docker Compose. Dữ liệu lưu bền và tệp tải lên được tách khỏi bản phát hành. So với PaaS, cách triển khai này cung cấp quyền kiểm soát cấu hình cao hơn nhưng yêu cầu nhóm chủ động theo dõi tài nguyên, cập nhật môi trường và kiểm tra khả năng phục hồi.
 
@@ -455,11 +506,11 @@ Các tài liệu ngoại ngữ được sử dụng để xây dựng cơ sở p
 
 | Tài liệu | Nội dung vận dụng | Vị trí trong báo cáo |
 | --- | --- | --- |
-| [2] | Thiết kế thang đo 10 câu, tính điểm SUS và phân biệt cảm nhận dễ sử dụng với kết quả thực hiện tác vụ. | Mục 2.1.6; mục 8.1 và 8.3 |
-| [12] | Biểu diễn khoảng thời gian nửa kín và giải thích ràng buộc loại trừ nhằm ngăn đặt sân chồng lấn. | Mục 2.1.4; mục 4.3 |
-| [9] | Xác định các nhóm yêu cầu bảo mật liên quan xác thực, quản lý phiên, quyền truy cập và kiểm tra đầu vào. | Mục 2.1.2; mục 3.4, 4.6 và 6.4 |
-| [7] | Xây dựng kiểm thử theo hành vi người dùng nhìn thấy, cô lập ca kiểm thử và kiểm soát dữ liệu, phụ thuộc bên ngoài. | Mục 2.1.5; mục 6.1 và 6.2 |
-| [5] | Giải thích workflow, event, job, runner, step và quan hệ phụ thuộc để tổ chức quy trình kiểm tra, đóng gói, triển khai. | Mục 2.2.3; mục 7.1 |
+| [5] | Thiết kế thang đo 10 câu, tính điểm SUS và phân biệt cảm nhận dễ sử dụng với kết quả thực hiện tác vụ. | Mục 2.1.6; mục 8.1 và 8.3 |
+| [16] | Biểu diễn khoảng thời gian nửa kín và giải thích ràng buộc loại trừ nhằm ngăn đặt sân chồng lấn. | Mục 2.1.4; mục 4.3 |
+| [13] | Xác định các nhóm yêu cầu bảo mật liên quan xác thực, quản lý phiên, quyền truy cập và kiểm tra đầu vào. | Mục 2.1.2; mục 3.4, 4.6 và 6.4 |
+| [11] | Xây dựng kiểm thử theo hành vi người dùng nhìn thấy, cô lập ca kiểm thử và kiểm soát dữ liệu, phụ thuộc bên ngoài. | Mục 2.1.5; mục 6.1 và 6.2 |
+| [8] | Giải thích workflow, event, job, runner, step và quan hệ phụ thuộc để tổ chức quy trình kiểm tra, đóng gói, triển khai. | Mục 2.2.3; mục 7.1 |
 
 Tài liệu PostgreSQL và OWASP tạo cơ sở phân tích các ràng buộc dữ liệu và bảo mật; Playwright và GitHub Actions hỗ trợ tổ chức kiểm chứng và phát hành; thang SUS cung cấp phương pháp đánh giá trải nghiệm. Các cơ sở này được kết hợp với yêu cầu nghiệp vụ để lựa chọn thiết kế và đánh giá kết quả của hệ thống.
 
@@ -469,7 +520,7 @@ Tài liệu PostgreSQL và OWASP tạo cơ sở phân tích các ràng buộc d�
 
 ### 3.1.1. Tác nhân tham gia hệ thống
 
-SmashPro phục vụ ba vai trò tài khoản: người chơi (Player), chủ sân (Court Owner) và quản trị viên (Admin). Người chơi tạo kèo được quyền quản lý kèo của mình; người tạo giải giữ quyền ban tổ chức (Organizer) trong phạm vi giải đó. Các quyền này phụ thuộc quan hệ với tài nguyên, không hình thành vai trò tài khoản riêng.
+SmashPro phục vụ ba vai trò tài khoản: người chơi (Player), chủ sân (Court Owner) và quản trị viên (Admin). Người chơi tạo kèo được quyền quản lý kèo của mình; người tạo giải giữ quyền Người tổ chức giải đấu (Tournament Organizer) trong phạm vi giải đó. Các quyền này phụ thuộc quan hệ với tài nguyên, không hình thành vai trò tài khoản riêng.
 
 Người chơi sử dụng hồ sơ, cộng đồng, tìm kèo, đặt sân, ví, nhắn tin và giải đấu. Chủ sân quản lý cơ sở, sân, giá, lịch và doanh thu. Quản trị viên quản lý tài khoản, xét duyệt cơ sở, xử lý vi phạm, cấu hình và tài chính toàn hệ thống. Khách chưa đăng nhập được truy cập các chức năng công khai, đăng ký tài khoản và gửi đề nghị hợp tác. Dịch vụ thanh toán và email tham gia với vai trò hệ thống bên ngoài để thông báo giao dịch nạp ví và gửi mã xác minh.
 
@@ -477,9 +528,7 @@ Người chơi sử dụng hồ sơ, cộng đồng, tìm kèo, đặt sân, ví
 
 Trong quy trình tìm người chơi qua Facebook hoặc Zalo, chủ kèo đăng thông tin và nhận đăng ký bằng bình luận hoặc tin nhắn. Danh sách tham gia, trình độ, số chỗ và phí được tổng hợp qua trao đổi. Việc đặt sân tiếp tục được thực hiện bằng liên hệ riêng với chủ sân. Khi lịch hoặc thành viên thay đổi, người tổ chức phải cập nhật lại cho các bên.
 
-Hoạt động tổ chức giải cũng có thể phân tán giữa biểu mẫu đăng ký, danh sách theo dõi lệ phí, sơ đồ thi đấu và nhóm trao đổi. Việc đối chiếu nhiều nơi làm tăng khối lượng cập nhật và nguy cơ thông tin không thống nhất. Hình 3.1 mô tả quy trình tổng quát trước khi các nghiệp vụ được kết nối trên cùng nền tảng.
-
-**Hình 3.1. Quy trình tìm người và đặt sân hiện tại**
+Hoạt động tổ chức giải cũng có thể phân tán giữa biểu mẫu đăng ký, danh sách theo dõi lệ phí, sơ đồ thi đấu và nhóm trao đổi. Việc đối chiếu nhiều nơi làm tăng khối lượng cập nhật và nguy cơ thông tin không thống nhất. Các sơ đồ quy trình dưới đây biểu diễn luồng nghiệp vụ; chúng không phải sơ đồ use case UML. UML cung cấp cơ sở phân biệt tác nhân, tương tác và hành vi hệ thống [12]. Hình 3.1 mô tả quy trình tổng quát trước khi các nghiệp vụ được kết nối trên cùng nền tảng.
 
 ```mermaid
 flowchart TD
@@ -499,11 +548,13 @@ flowchart TD
     L --> M([Kết thúc])
 ```
 
+**Hình 3.1. Quy trình tìm người và đặt sân hiện tại**
+
+Điểm nghẽn nằm ở các vòng đối chiếu thủ công khi lịch hoặc thành viên thay đổi. Quy trình đề xuất cần lưu trạng thái chung để các bên tra cứu cùng một kết quả.
+
 ### 3.1.3. Quy trình đặt sân đề xuất
 
 Người chơi tìm sân theo khu vực, xem thông tin cơ sở, giá và lịch trống. Sau khi chọn khung giờ, hệ thống kiểm tra điều kiện đặt và tạo lượt giữ chỗ. Người chơi chủ động thanh toán bằng ví; thanh toán hợp lệ chuyển lịch sang đã xác nhận mà không cần chủ sân duyệt. Hệ thống tự giải phóng chỗ chưa thanh toán quá hạn và cập nhật trạng thái theo thời gian. Luồng chính và các trường hợp không đủ điều kiện được thể hiện ở Hình 3.2.
-
-**Hình 3.2. Quy trình đặt sân trên SmashPro**
 
 ```mermaid
 flowchart TD
@@ -527,6 +578,8 @@ flowchart TD
     N --> O
 ```
 
+**Hình 3.2. Quy trình đặt sân trên SmashPro**
+
 Chủ sân có thể tạo lịch hộ khách có tài khoản hoặc khách vãng lai. Với khách có tài khoản, người nhận lịch thanh toán trong thời gian giữ chỗ. Lịch khách vãng lai được xác nhận theo luồng riêng, không tạo giao dịch thu hoặc hoàn qua ví của người chơi.
 
 ### 3.1.4. Quy trình tuyển người và tổ chức buổi chơi
@@ -534,8 +587,6 @@ Chủ sân có thể tạo lịch hộ khách có tài khoản hoặc khách vã
 Chủ kèo nhập thời gian, khu vực, khoảng trình độ, số người cần tuyển và cách tính phí. Người chơi gửi yêu cầu hoặc nhận lời mời; hệ thống kiểm tra điều kiện trước khi ghi nhận suất. Chủ kèo chủ động chốt danh sách, kể cả khi chưa đủ số người dự kiến hoặc chưa có chi tiết sân.
 
 Việc tham gia và thanh toán được tách riêng. Chấp nhận lời mời, duyệt thành viên hoặc chốt danh sách không tự trừ ví. Sau buổi chơi, chủ quyết toán nếu áp dụng chia chi phí thực tế, xử lý khoản thừa hoặc thiếu và chủ động nhận phần tiền ví đủ điều kiện. Hình 3.3 thể hiện các bước được hệ thống hỗ trợ và tự động hóa.
-
-**Hình 3.3. Quy trình tuyển người, thu phí và hoàn tất buổi chơi**
 
 ```mermaid
 flowchart TD
@@ -562,6 +613,8 @@ flowchart TD
     S --> T([Kết thúc])
 ```
 
+**Hình 3.3. Quy trình tuyển người, thu phí và hoàn tất buổi chơi**
+
 Trước giờ bắt đầu, chủ có thể mở tuyển bù mà vẫn giữ buổi chơi và các thành viên đã nhận. Người rút hoặc bị loại mất quyền nhóm chat liên kết; lịch sử trao đổi và tài chính vẫn được lưu. Lịch đặt sân gắn với kèo là thông tin tùy chọn; hủy lịch đặt sân không tự động hủy buổi chơi.
 
 ### 3.1.5. Quy trình tổ chức giải đấu
@@ -569,8 +622,6 @@ Trước giờ bắt đầu, chủ có thể mở tuyển bù mà vẫn giữ bu
 Người chơi tạo giải chuyên nghiệp đơn hoặc đôi, thiết lập khoảng trình độ, lệ phí, thời gian và số sân ảo. Người tham dự đáp ứng điều kiện được đăng ký và trả lệ phí bằng ví. Sau khi đóng đăng ký, ban tổ chức xếp hạt giống, bốc thăm và sinh lịch, sau đó điều hành trận đấu và nhập kết quả.
 
 Hệ thống kiểm tra điểm set, chuyển người thắng sang vòng tiếp theo và công bố thông tin cho người theo dõi. Khi giải hoàn tất, hệ thống ghi thành tích, cập nhật điểm phong độ và chuyển lệ phí đủ điều kiện cho ban tổ chức đúng một lần. Quy trình được thể hiện ở Hình 3.4.
-
-**Hình 3.4. Quy trình tổ chức giải chuyên nghiệp**
 
 ```mermaid
 flowchart TD
@@ -593,6 +644,8 @@ flowchart TD
     P --> Q([Kết thúc])
     J --> Q
 ```
+
+**Hình 3.4. Quy trình tổ chức giải chuyên nghiệp**
 
 Người đăng ký được rút và hoàn lệ phí trong thời hạn cho phép. Sau khi đóng đăng ký, người vắng mặt được xử lý bằng kết quả bỏ cuộc theo quy định, không tự rút để nhận hoàn tiền. Nhãn sân trong giải phục vụ lập lịch, không tạo booking sân thật.
 
@@ -633,53 +686,66 @@ Các quy tắc trong Bảng 3.1 xác định điều kiện xử lý về quyề
 | BR-SK-05 | Khảo sát trình độ thực hiện một lần, kết quả gắn với phiên bản câu hỏi và tham số tại thời điểm đăng ký. |
 | BR-SK-06 | Điểm phong độ trong khoảng 0–100, điều chỉnh qua kết quả giải chuyên nghiệp; kết quả giao lưu không làm thay đổi bậc trình độ. |
 | BR-SC-01 | Bài chia sẻ tối đa 2.000 ký tự, mặc định tối đa 10 bài/người/ngày; bảng tin cộng đồng tách khỏi khu vực tìm kèo. |
+| BR-RT-01 | Chỉ Người chơi tham gia cùng trận giao lưu đã hoàn tất được gửi đánh giá; không tự đánh giá, không đánh giá người ngoài trận hoặc trận giải đấu. |
+| BR-RT-02 | Điểm kỹ năng và thái độ là số nguyên 1–5; nhận xét tùy chọn tối đa 500 ký tự; mỗi lần gửi 1–3 người khác nhau. |
+| BR-RT-03 | Mỗi bộ trận–người gửi–người nhận chỉ ghi một đánh giá; gửi lại không tạo bản ghi hoặc thông báo thứ hai. Đánh giá đã gửi không được sửa/xóa. |
+| BR-RT-04 | Đánh giá giao lưu không tự thay đổi bậc trình độ. Người chơi xem lịch sử đã gửi của mình; chi tiết đánh giá nhận thuộc quyền quản trị. Tổng hợp công khai ẩn điểm khi chưa đủ 3 đánh giá. |
 | BR-MS-02 | Mỗi cặp người chơi có một hội thoại riêng; chỉ thành viên có quyền mới được đọc, gửi và tải tệp trong hội thoại. |
+
+Các quy tắc về lịch, suất và tiền cần được kiểm tra lại trong đường ghi có giao dịch; kiểm tra trên giao diện chỉ hỗ trợ người sử dụng và không bảo vệ được thao tác đồng thời.
 
 ## 3.3. Yêu cầu chức năng
 
-Yêu cầu được mô tả theo nhu cầu của tác nhân và kết quả có thể kiểm chứng. Bảng 3.2 trình bày các nhóm chức năng chính; mã UC gắn với từng nghiệp vụ giúp truy vết sang các ca kiểm thử tại Chương 6. Tiêu chí chấp nhận bao gồm điều kiện thực hiện, kết quả mong đợi và trường hợp bị từ chối.
+Yêu cầu được mô tả theo nhu cầu của tác nhân và kết quả có thể kiểm chứng. Bảng 3.2 trình bày các nhóm chức năng chính; mã UC gắn với từng nghiệp vụ giúp truy vết sang các ca kiểm thử tại Chương 6. Tiêu chí chấp nhận (Acceptance Criteria – AC) bao gồm điều kiện thực hiện, kết quả mong đợi và trường hợp bị từ chối; cách đặc tả gắn yêu cầu với kiểm chứng dựa trên cơ sở kỹ nghệ yêu cầu [19]. Bảng 3.2 gán mã AC-C3-01–AC-C3-40 cho 40 nhóm điều kiện chấp nhận hiện hành, đồng thời giữ các mã đối chiếu đã dùng ở Chương 6. Một nhóm chỉ được chấp nhận khi thỏa toàn bộ điều kiện trong ô tương ứng; có thể cần nhiều ca kiểm thử để kiểm chứng một nhóm. Bảng ánh xạ được trình bày tại Phụ lục F.
 
 **Bảng 3.2. Yêu cầu chức năng và tiêu chí chấp nhận**
 
-| Mã | Nhu cầu người dùng | Tiêu chí chấp nhận |
-| --- | --- | --- |
-| UC-AUTH-01 | Là khách, tôi muốn đăng ký tài khoản để sử dụng nền tảng. | Khi thông tin, khảo sát và OTP hợp lệ, tài khoản được tạo; email đã dùng hoặc OTP không hợp lệ bị từ chối. Đăng ký không yêu cầu PIN rút tiền. |
-| UC-AUTH-02 | Là người dùng, tôi muốn đăng nhập để truy cập chức năng đúng vai trò. | Đúng thông tin và tài khoản hoạt động thì cho đăng nhập; sai thông tin trả thông báo chung; sai liên tiếp 5 lần khóa đăng nhập 15 phút. |
-| UC-AUTH-03–06 | Là người dùng, tôi muốn quản lý phiên, mật khẩu và PIN để bảo vệ tài khoản. | Đăng xuất làm phiên mất hiệu lực; đổi/đặt lại mật khẩu tuân thủ xác minh tương ứng; PIN sai bị từ chối khi rút tiền; PIN không được hiển thị dưới dạng rõ. |
-| UC-PRF-01 | Là người chơi mới, tôi muốn nhận bậc trình độ ban đầu để tìm buổi chơi phù hợp. | Hoàn thành 16 câu thì tính điểm theo sáu nhóm tiêu chí và quy tắc giới hạn, trả một trong bảy bậc tạm thời; lưu phiên bản khảo sát và không cho làm lại. Chi tiết thuật toán được trình bày tại mục 4.4.6. |
-| UC-PRF-02–04 | Là người chơi, tôi muốn quản lý hồ sơ và xem hồ sơ người khác để kết nối. | Chỉ chủ hồ sơ được sửa thông tin cá nhân; người khác xem tên, ảnh, bậc và thành tích công khai, không xem email, số điện thoại hoặc điểm phong độ chi tiết. |
-| UC-SOC-01–02 | Là người chơi, tôi muốn đăng và quản lý bài chia sẻ của mình. | Bài hợp lệ được xuất bản và hỗ trợ ảnh hoặc video; người khác không được sửa/xóa; bài đã xóa không xuất hiện trên bảng tin. |
-| UC-SOC-03–04 | Là người chơi, tôi muốn bày tỏ cảm xúc và thảo luận trên bài viết. | Mỗi người có tối đa một cảm xúc trên một bài; đổi loại thay cảm xúc cũ, gỡ loại bỏ cảm xúc; bình luận và trả lời được ghi nhận, phân trang và kiểm tra quyền xóa. |
-| UC-SOC-05–06 | Là người chơi, tôi muốn xem bảng tin, tìm lại bài của mình và chia sẻ thành tích. | Không hiển thị nội dung bị xóa/ẩn hoặc bị loại do chặn; lọc được bài của tác giả; chỉ người có quyền chia sẻ kết quả giải đã hoàn tất, mỗi người một bài kết quả cho mỗi giải. |
-| UC-MM-01–02 | Là chủ kèo, tôi muốn đăng buổi chơi; là người chơi, tôi muốn tìm kèo phù hợp. | Bài có thời gian, khu vực, khoảng trình độ, số tuyển dương và cách tính phí; sân chi tiết tùy chọn. Bộ lọc trả đúng điều kiện; số trống không tính chủ hoặc yêu cầu đang chờ. |
-| UC-MM-03–05 | Là người chơi, tôi muốn xin tham gia hoặc nhận lời mời; là chủ kèo, tôi muốn chọn thành viên. | Chấp nhận chỉ thành công khi còn suất, đúng trình độ, không xung đột lịch và không có quan hệ chặn; yêu cầu đang chờ có thể hủy và không giữ suất. |
-| UC-MM-06 | Là chủ kèo, tôi muốn chủ động chốt danh sách để tổ chức buổi chơi. | Trước giờ bắt đầu, chủ chốt được dù chưa đủ người hoặc chưa có sân; tạo buổi chơi và danh sách, không tự trừ ví. Người khác không có quyền chốt. |
-| UC-MM-07, UC-MM-10 | Là chủ kèo, tôi muốn quản lý thành viên và nhóm trao đổi. | Người chưa trả được tự rút trước giờ; người đã trả không tự rút. Chủ loại người đã trả tạo nghĩa vụ hoàn đúng nguồn; người rời mất quyền nhóm chat liên kết, tin nhắn cũ được giữ. |
-| UC-MM-08 | Là chủ kèo, tôi muốn bổ sung địa điểm hoặc liên kết lịch sân đã đặt. | Liên kết booking phải thuộc quyền và phù hợp thời gian; có thể nhập sân ngoài hoặc bỏ liên kết; hủy booking không tự hủy kèo. |
-| UC-MM-09 | Là thành viên, tôi muốn chủ động trả phí và biết trạng thái thanh toán. | Chỉ trả ví cho phần của mình sau xác nhận; chủ ghi nhận thu ngoài; thiếu tiền không mất suất; gửi lại yêu cầu không bị thu hai lần. |
-| UC-MM-11–12, UC-MM-15 | Là chủ kèo, tôi muốn sửa, hủy hoặc tuyển bù để quản lý thay đổi. | Tuyển bù trước giờ giữ nguyên buổi và người đã nhận; sửa/hủy kiểm tra quyền, thời gian và nghĩa vụ hoàn. Kèo chưa chốt đến giờ hết hạn; kèo đã chốt diễn ra theo lịch, không tự thu phí. |
-| UC-MM-13–14 | Là chủ kèo, tôi muốn quyết toán và nhận tiền sau buổi chơi. | Chia theo đồng nguyên, chủ chịu phần dư; phần thừa hoàn đúng nguồn. Chỉ nhận tiền sau giờ kết thúc, buổi không hủy và đã quyết toán nếu áp dụng; không nhận khoản phải hoàn hoặc nhận trùng. |
-| UC-BK-01–02 | Là người chơi, tôi muốn tra cứu sân, giá và giờ trống trước khi đặt. | Chỉ sân đủ điều kiện nhận đặt mới; giờ thiếu bảng giá hoặc bị khóa không được chọn; giá tính đủ các khoảng bao phủ thời gian đã chọn. |
-| UC-BK-03–04 | Là người chơi, tôi muốn giữ chỗ và thanh toán để xác nhận lịch sân. | Giữ chỗ hợp lệ có hạn mặc định 10 phút và không chồng lịch; trả ví thành công xác nhận booking, thiếu tiền không xác nhận; không thanh toán lại lịch đã hết hạn. |
-| UC-BK-05–07 | Là người chơi, tôi muốn xem và hủy lịch đặt của mình theo chính sách. | Lọc được lịch thuộc quyền; hủy chưa trả tiền nhả chỗ, hủy đã trả hợp lệ hoàn 100% về ví. Hệ thống xử lý hết hạn và chuyển trạng thái theo thời gian. |
-| UC-OWN-01–03 | Là chủ sân, tôi muốn quản lý cơ sở, sân và bảng giá. | Chỉ quản lý cơ sở thuộc quyền; cơ sở mới chờ duyệt chưa nhận đặt; đổi bảng giá không đổi giá booking cũ; đổi giờ mở cửa không làm mất khung giờ booking còn hiệu lực. |
-| UC-OWN-04–05 | Là chủ sân, tôi muốn khóa bảo trì và xử lý sự cố. | Khóa không được chồng booking còn hiệu lực; hủy do sự cố phải nêu lý do, hoàn ví cho khoản đã trả và thông báo tài khoản liên quan. |
-| UC-OWN-06–12 | Là chủ sân, tôi muốn quản lý hình ảnh, thông tin công bố, doanh thu và đặt hộ khách. | Ảnh/thông tin cần duyệt không thay nội dung công bố khi còn chờ; dữ liệu doanh thu theo cơ sở thuộc quyền; đặt hộ kiểm tra sân, lịch và giá; khách vãng lai không phát sinh giao dịch ví. |
-| UC-WAL-01–02 | Là người dùng, tôi muốn nạp ví và tra cứu số dư, giao dịch. | Nạp hợp lệ được ghi nhận đúng yêu cầu; cùng giao dịch nhà cung cấp chỉ cộng một lần; chỉ xem ví và lịch sử thuộc quyền. |
-| UC-WAL-03–04 | Là người dùng, tôi muốn quản lý ngân hàng, rút và nhận hoàn tiền. | Rút yêu cầu PIN đúng, số dư khả dụng đủ và giữ tiền; từ chối/thất bại giải phóng khoản giữ; thử lại hoàn tiền không hoàn trùng. |
-| UC-TRN-01–02 | Là người tổ chức, tôi muốn tạo giải và quản lý đợt đăng ký. | Giải có cấu hình hợp lệ; người tạo quản lý trong phạm vi giải; không đổi lệ phí sau đăng ký đầu tiên; đóng đăng ký dưới hai suất thì hủy và hoàn lệ phí. |
-| UC-TRN-03–04 | Là người chơi, tôi muốn đăng ký đơn hoặc cùng đồng đội tham gia giải đôi. | Đăng ký đúng hạn, còn suất, đủ trình độ và số dư thì thu lệ phí, xác nhận ngay; thiếu tiền không tạo đăng ký thành công. Đội đôi đủ hai người, đội trưởng trả lệ phí; mỗi người một đăng ký xác nhận trong giải. |
-| UC-TRN-05–06 | Là ban tổ chức, tôi muốn bốc thăm và xếp lịch để điều hành giải. | Ít nhất hai đăng ký mới sinh nhánh; BYE và hạt giống được bố trí hợp lệ; lịch tự động tránh trùng sân/người và bảo đảm nghỉ. Không bốc lại; sửa lịch tay của trận chưa bắt đầu có cảnh báo xung đột. |
-| UC-TRN-07–09 | Là ban tổ chức, tôi muốn nhập kết quả và hoàn tất giải để công bố thành tích. | Điểm set sai bị từ chối; người thắng chuyển vòng; chỉ hoàn tất khi chung kết có người thắng. Sửa kết quả theo thời hạn và trạng thái trận tiếp theo; hoàn tất không chuyển lệ phí hai lần. |
-| UC-TRN-10–11, UC-TRN-14 | Là người chơi, tôi muốn theo dõi giải, thành tích và trao đổi với người tham gia. | Yêu cầu đăng nhập; giải nháp giới hạn quyền xem; kết quả cập nhật trực tiếp và có làm mới dự phòng; bảng thành tích tách đơn/đôi; nhóm giải tuân thủ quyền và trạng thái hoạt động. |
-| UC-TRN-12–13 | Là ban tổ chức hoặc quản trị viên, tôi muốn xử lý hủy giải và loại đăng ký đúng quyền. | Loại đăng ký trước bốc thăm phải có lý do và hoàn đủ lệ phí; ban tổ chức hủy trước khi diễn ra, Admin hủy giải chưa kết thúc có lý do; giải hủy không chuyển lệ phí cho ban tổ chức. |
-| UC-MSG-01–03 | Là người chơi, tôi muốn nhắn riêng, tạo nhóm và gửi tệp. | Tin gửi được cho đúng hội thoại; mất kết nối có thể đồng bộ tin thiếu; mặc định nhóm tối đa 50 người; người ngoài không tải được tệp dù biết địa chỉ. |
-| UC-MSG-04–06 | Là người chơi, tôi muốn quản lý tương tác và quyền liên hệ. | Cảm xúc, thu hồi theo quyền; ẩn tin chỉ tác động người thực hiện; đã đọc cập nhật số chưa đọc; chặn có hiệu lực hai chiều với nhắn tin và liên hệ tham gia kèo. |
-| UC-NTF-01 | Là người dùng, tôi muốn nhận thông báo để theo dõi hoạt động liên quan. | Chỉ xem thông báo gửi cho mình; đánh dấu đã đọc cập nhật trạng thái; danh sách chưa đọc làm mới theo chu kỳ khi tab hiển thị. |
-| UC-RPT-01 | Là người dùng, tôi muốn báo cáo vi phạm để nền tảng xử lý. | Báo cáo gắn đúng một đối tượng hợp lệ; lưu nội dung và bằng chứng theo quyền, không cho truy cập bằng chứng ngoài phạm vi được phép. |
-| UC-ADM-01–08 | Là quản trị viên, tôi muốn quản lý tài khoản, xét duyệt, vi phạm, cấu hình và tài chính. | Người sai vai trò bị từ chối; từ chối hồ sơ và điều chỉnh tiền phải có lý do; thao tác có lịch sử; danh sách, thống kê và xuất dữ liệu tuân theo điều kiện lọc và quyền truy cập. |
-| UC-PAR-01–02 | Là người đề nghị hợp tác, tôi muốn gửi thông tin cơ sở và nhận kết quả xét duyệt. | Hồ sơ hợp lệ được ghi nhận; quản trị viên xử lý theo trạng thái và gửi kết quả; duyệt tài khoản chủ sân không tự động duyệt cơ sở. |
-| UC-MED-01, UC-LOC-01 | Là người dùng, tôi muốn sử dụng media và địa phương thống nhất khi nhập liệu. | Media được kiểm tra định dạng, dung lượng và quyền của tài nguyên cha; tắt tải mới vẫn giữ quyền xem media cũ. Tỉnh/thành phố và phường/xã phải là tổ hợp hợp lệ. |
+| Mã | Nhu cầu người dùng | Mã AC hiện hành; mã đối chiếu | Tiêu chí chấp nhận hiện hành |
+| --- | --- | --- | --- |
+| UC-AUTH-01 | Là khách, tôi muốn đăng ký tài khoản để sử dụng nền tảng. | `AC-C3-01`; `AUTH-AC-01`, `AUTH-AC-02`, `AC-SRC-087`, `AC-SRC-091` | Khi thông tin, khảo sát và OTP hợp lệ, tài khoản được tạo; email đã dùng hoặc OTP không hợp lệ bị từ chối. Đăng ký không yêu cầu PIN rút tiền. |
+| UC-AUTH-02 | Là người dùng, tôi muốn đăng nhập để truy cập chức năng đúng vai trò. | `AC-C3-02`; `AC-SRC-096`, `AUTH-AC-03` | Đúng thông tin và tài khoản hoạt động thì cho đăng nhập; sai thông tin trả thông báo chung; sai liên tiếp 5 lần khóa đăng nhập 15 phút. |
+| UC-AUTH-03–06 | Là người dùng, tôi muốn quản lý phiên, mật khẩu và PIN để bảo vệ tài khoản. | `AC-C3-03`; `AC-SRC-107`, `AC-SRC-109`, `AC-SRC-110`, `AC-SRC-113`, `AC-SRC-114` | Đăng xuất làm phiên mất hiệu lực; đổi/đặt lại mật khẩu tuân thủ xác minh tương ứng; PIN sai bị từ chối khi rút tiền; PIN không được hiển thị dưới dạng rõ. |
+| UC-PRF-01 | Là người chơi mới, tôi muốn nhận bậc trình độ ban đầu để tìm buổi chơi phù hợp. | `AC-C3-04`; `PRF-AC-03`, `PRF-AC-04` | Hoàn thành 16 câu thì tính điểm theo sáu nhóm tiêu chí và quy tắc giới hạn, trả một trong bảy bậc tạm thời; lưu phiên bản khảo sát và không cho làm lại. Chi tiết thuật toán được trình bày tại mục 4.4.6. |
+| UC-PRF-02–04 | Là người chơi, tôi muốn quản lý hồ sơ và xem hồ sơ người khác để kết nối. | `AC-C3-05`; `AC-SRC-142`, `AC-SRC-143`, `AC-SRC-145`, `PRF-AC-01`, `PRF-AC-02` | Chỉ chủ hồ sơ được sửa thông tin cá nhân; người khác xem tên, ảnh, bậc và thành tích công khai, không xem email, số điện thoại hoặc điểm phong độ chi tiết. |
+| UC-SOC-01–02 | Là người chơi, tôi muốn đăng và quản lý bài chia sẻ của mình. | `AC-C3-06`; `AC-SRC-150`, `AC-SRC-152`, `AC-SRC-154` | Bài hợp lệ được xuất bản và hỗ trợ ảnh hoặc video; người khác không được sửa/xóa; bài đã xóa không xuất hiện trên bảng tin. |
+| UC-SOC-03–04 | Là người chơi, tôi muốn bày tỏ cảm xúc và thảo luận trên bài viết. | `AC-C3-07`; `SOC-AC-01` | Mỗi người có tối đa một cảm xúc trên một bài; đổi loại thay cảm xúc cũ, gỡ loại bỏ cảm xúc; bình luận và trả lời được ghi nhận, phân trang và kiểm tra quyền xóa. |
+| UC-SOC-05–06 | Là người chơi, tôi muốn xem bảng tin, tìm lại bài của mình và chia sẻ thành tích. | `AC-C3-08`; `SOC-AC-01`, `TRN-AC-12` | Không hiển thị nội dung bị xóa/ẩn hoặc bị loại do chặn; lọc được bài của tác giả; chỉ người có quyền chia sẻ kết quả giải đã hoàn tất, mỗi người một bài kết quả cho mỗi giải. |
+| UC-MM-01–02 | Là chủ kèo, tôi muốn đăng buổi chơi; là người chơi, tôi muốn tìm kèo phù hợp. | `AC-C3-09`; `SOC-AC-01` | Bài có thời gian, khu vực, khoảng trình độ, số tuyển dương và cách tính phí; sân chi tiết tùy chọn. Bộ lọc trả đúng điều kiện; số trống không tính chủ hoặc yêu cầu đang chờ. |
+| UC-MM-03–05 | Là người chơi, tôi muốn xin tham gia hoặc nhận lời mời; là chủ kèo, tôi muốn chọn thành viên. | `AC-C3-10`; `MM-AC-01`, `MM-AC-02` | Chấp nhận chỉ thành công khi còn suất, đúng trình độ, không xung đột lịch và không có quan hệ chặn; yêu cầu đang chờ có thể hủy và không giữ suất. |
+| UC-MM-06 | Là chủ kèo, tôi muốn chủ động chốt danh sách để tổ chức buổi chơi. | `AC-C3-11`; `MM-AC-03` | Trước giờ bắt đầu, chủ chốt được dù chưa đủ người hoặc chưa có sân; tạo buổi chơi và danh sách, không tự trừ ví. Người khác không có quyền chốt. |
+| UC-MM-07, UC-MM-10 | Là chủ kèo, tôi muốn quản lý thành viên và nhóm trao đổi. | `AC-C3-12`; `MM-AC-04`, `MM-AC-06` | Người chưa trả được tự rút trước giờ; người đã trả không tự rút. Chủ loại người đã trả tạo nghĩa vụ hoàn đúng nguồn; người rời mất quyền nhóm chat liên kết, tin nhắn cũ được giữ. |
+| UC-MM-08 | Là chủ kèo, tôi muốn bổ sung địa điểm hoặc liên kết lịch sân đã đặt. | `AC-C3-13`; `MM-AC-05` | Liên kết booking phải thuộc quyền và phù hợp thời gian; có thể nhập sân ngoài hoặc bỏ liên kết; hủy booking không tự hủy kèo. |
+| UC-MM-09 | Là thành viên, tôi muốn chủ động trả phí và biết trạng thái thanh toán. | `AC-C3-14`; `WAL-AC-01`, `WAL-AC-05` | Chỉ trả ví cho phần của mình sau xác nhận; chủ ghi nhận thu ngoài; thiếu tiền không mất suất; gửi lại yêu cầu không bị thu hai lần. |
+| UC-MM-11–12, UC-MM-15 | Là chủ kèo, tôi muốn sửa, hủy hoặc tuyển bù để quản lý thay đổi. | `AC-C3-15`; `MM-AC-03`, `MM-AC-04` | Tuyển bù trước giờ giữ nguyên buổi và người đã nhận; sửa/hủy kiểm tra quyền, thời gian và nghĩa vụ hoàn. Kèo chưa chốt đến giờ hết hạn; kèo đã chốt diễn ra theo lịch, không tự thu phí. |
+| UC-MM-13–14 | Là chủ kèo, tôi muốn quyết toán và nhận tiền sau buổi chơi. | `AC-C3-16`; `WAL-AC-01`, `WAL-AC-05` | Chia theo đồng nguyên, chủ chịu phần dư; phần thừa hoàn đúng nguồn. Chỉ nhận tiền sau giờ kết thúc, buổi không hủy và đã quyết toán nếu áp dụng; không nhận khoản phải hoàn hoặc nhận trùng. |
+| UC-BK-01–02 | Là người chơi, tôi muốn tra cứu sân, giá và giờ trống trước khi đặt. | `AC-C3-17`; `AC-SRC-043`, `CO-AC-02` | Chỉ sân đủ điều kiện nhận đặt mới; giờ thiếu bảng giá hoặc bị khóa không được chọn; giá tính đủ các khoảng bao phủ thời gian đã chọn. |
+| UC-BK-03–04 | Là người chơi, tôi muốn giữ chỗ và thanh toán để xác nhận lịch sân. | `AC-C3-18`; `AC-SRC-035`, `AC-SRC-036`, `AC-SRC-037`, `WAL-AC-03` | Giữ chỗ hợp lệ có hạn mặc định 10 phút và không chồng lịch; trả ví thành công xác nhận booking, thiếu tiền không xác nhận; không thanh toán lại lịch đã hết hạn. |
+| UC-BK-05–07 | Là người chơi, tôi muốn xem và hủy lịch đặt của mình theo chính sách. | `AC-C3-19`; `AC-SRC-039`, `AC-SRC-040`, `AC-SRC-041`, `AC-SRC-042` | Lọc được lịch thuộc quyền; hủy chưa trả tiền nhả chỗ, hủy đã trả hợp lệ hoàn 100% về ví. Hệ thống xử lý hết hạn và chuyển trạng thái theo thời gian. |
+| UC-OWN-01–03 | Là chủ sân, tôi muốn quản lý cơ sở, sân và bảng giá. | `AC-C3-20`; `CO-AC-01`, `CO-AC-02`, `CO-AC-05` | Chỉ quản lý cơ sở thuộc quyền; cơ sở mới chờ duyệt chưa nhận đặt; đổi bảng giá không đổi giá booking cũ; đổi giờ mở cửa không làm mất khung giờ booking còn hiệu lực. |
+| UC-OWN-04–05 | Là chủ sân, tôi muốn khóa bảo trì và xử lý sự cố. | `AC-C3-21`; `CO-AC-03`, `CO-AC-04` | Khóa không được chồng booking còn hiệu lực; hủy do sự cố phải nêu lý do, hoàn ví cho khoản đã trả và thông báo tài khoản liên quan. |
+| UC-OWN-06–12 | Là chủ sân, tôi muốn quản lý hình ảnh, thông tin công bố, doanh thu và đặt hộ khách. | `AC-C3-22`; `AC-SRC-044`, `AC-SRC-045` | Ảnh/thông tin cần duyệt không thay nội dung công bố khi còn chờ; dữ liệu doanh thu theo cơ sở thuộc quyền; đặt hộ kiểm tra sân, lịch và giá; khách vãng lai không phát sinh giao dịch ví. |
+| UC-WAL-01–02 | Là người dùng, tôi muốn nạp ví và tra cứu số dư, giao dịch. | `AC-C3-23`; `WAL-AC-01`, `WAL-AC-02` | Nạp hợp lệ được ghi nhận đúng yêu cầu; cùng giao dịch nhà cung cấp chỉ cộng một lần; chỉ xem ví và lịch sử thuộc quyền. |
+| UC-WAL-03–04 | Là người dùng, tôi muốn quản lý ngân hàng, rút và nhận hoàn tiền. | `AC-C3-24`; `WAL-AC-01`, `WAL-AC-03`, `WAL-AC-04` | Rút yêu cầu PIN đúng, số dư khả dụng đủ và giữ tiền; từ chối/thất bại giải phóng khoản giữ; thử lại hoàn tiền không hoàn trùng. |
+| UC-TRN-01–02 | Là người tổ chức, tôi muốn tạo giải và quản lý đợt đăng ký. | `AC-C3-25`; `TRN-AC-01`, `TRN-AC-02` | Giải có cấu hình hợp lệ; người tạo quản lý trong phạm vi giải; không đổi lệ phí sau đăng ký đầu tiên; đóng đăng ký dưới hai suất thì hủy và hoàn lệ phí. |
+| UC-TRN-03–04 | Là người chơi, tôi muốn đăng ký đơn hoặc cùng đồng đội tham gia giải đôi. | `AC-C3-26`; `TRN-AC-03`, `TRN-AC-04`, `TRN-AC-05`, `TRN-AC-13` | Đăng ký đúng hạn, còn suất, đủ trình độ và số dư thì thu lệ phí, xác nhận ngay; thiếu tiền không tạo đăng ký thành công. Đội đôi đủ hai người, đội trưởng trả lệ phí; mỗi người một đăng ký xác nhận trong giải. |
+| UC-TRN-05–06 | Là ban tổ chức, tôi muốn bốc thăm và xếp lịch để điều hành giải. | `AC-C3-27`; `TRN-AC-06`, `TRN-AC-07` | Ít nhất hai đăng ký mới sinh nhánh; BYE và hạt giống được bố trí hợp lệ; lịch tự động tránh trùng sân/người và bảo đảm nghỉ. Không bốc lại; sửa lịch tay của trận chưa bắt đầu có cảnh báo xung đột. |
+| UC-TRN-07–09 | Là ban tổ chức, tôi muốn nhập kết quả và hoàn tất giải để công bố thành tích. | `AC-C3-28`; `TRN-AC-08`, `TRN-AC-14` | Điểm set sai bị từ chối; người thắng chuyển vòng; chỉ hoàn tất khi chung kết có người thắng. Sửa kết quả theo thời hạn và trạng thái trận tiếp theo; hoàn tất không chuyển lệ phí hai lần. |
+| UC-TRN-10–11, UC-TRN-14 | Là người chơi, tôi muốn theo dõi giải, thành tích và trao đổi với người tham gia. | `AC-C3-29`; `TRN-AC-11`, `TRN-AC-12` | Yêu cầu đăng nhập; giải nháp giới hạn quyền xem; kết quả cập nhật trực tiếp và có làm mới dự phòng; bảng thành tích tách đơn/đôi; nhóm giải tuân thủ quyền và trạng thái hoạt động. |
+| UC-TRN-12–13 | Là ban tổ chức hoặc quản trị viên, tôi muốn xử lý hủy giải và loại đăng ký đúng quyền. | `AC-C3-30`; `TRN-AC-02`, `TRN-AC-04`, `TRN-AC-09` | Loại đăng ký trước bốc thăm phải có lý do và hoàn đủ lệ phí; ban tổ chức hủy trước khi diễn ra, Admin hủy giải chưa kết thúc có lý do; giải hủy không chuyển lệ phí cho ban tổ chức. |
+| UC-MSG-01–03 | Là người chơi, tôi muốn nhắn riêng, tạo nhóm và gửi tệp. | `AC-C3-31`; `MSG-AC-01`, `MSG-AC-02` | Tin gửi được cho đúng hội thoại; mất kết nối có thể đồng bộ tin thiếu; mặc định nhóm tối đa 50 người; người ngoài không tải được tệp dù biết địa chỉ. |
+| UC-MSG-04–06 | Là người chơi, tôi muốn quản lý tương tác và quyền liên hệ. | `AC-C3-32`; `MSG-AC-03`, `AC-SRC-082` | Cảm xúc, thu hồi theo quyền; ẩn tin chỉ tác động người thực hiện; đã đọc cập nhật số chưa đọc; chặn có hiệu lực hai chiều với nhắn tin và liên hệ tham gia kèo. |
+| UC-NTF-01 | Là người dùng, tôi muốn nhận thông báo để theo dõi hoạt động liên quan. | `AC-C3-33`; `NTF-AC-01`, `NTF-AC-02`, `NTF-AC-03`, `NTF-AC-04`, `NTF-AC-05` | Chỉ xem thông báo gửi cho mình; đánh dấu đã đọc cập nhật trạng thái; danh sách chưa đọc làm mới theo chu kỳ khi tab hiển thị. |
+| UC-RPT-01 | Là người dùng, tôi muốn báo cáo vi phạm để nền tảng xử lý. | `AC-C3-34`; `AC-SRC-024`, `AC-SRC-027` | Báo cáo gắn đúng một đối tượng hợp lệ; lưu nội dung và bằng chứng theo quyền, không cho truy cập bằng chứng ngoài phạm vi được phép. |
+| UC-ADM-01–08 | Là quản trị viên, tôi muốn quản lý tài khoản, xét duyệt, vi phạm, cấu hình và tài chính. | `AC-C3-35`; `AC-SRC-001`, `AC-SRC-002`, `AC-SRC-033`, `AC-SRC-111`, `WAL-AC-07` | Người sai vai trò bị từ chối; từ chối hồ sơ và điều chỉnh tiền phải có lý do; thao tác có lịch sử; danh sách, thống kê và xuất dữ liệu tuân theo điều kiện lọc và quyền truy cập. |
+| UC-PAR-01–02 | Là người đề nghị hợp tác, tôi muốn gửi thông tin cơ sở và nhận kết quả xét duyệt. | `AC-C3-36`; Chưa có mã tương ứng trong ma trận lịch sử | Hồ sơ hợp lệ được ghi nhận; quản trị viên xử lý theo trạng thái và gửi kết quả; duyệt tài khoản chủ sân không tự động duyệt cơ sở. |
+| UC-MED-01, UC-LOC-01 | Là người dùng, tôi muốn sử dụng media và địa phương thống nhất khi nhập liệu. | `AC-C3-37`; Chưa có mã tương ứng trong ma trận lịch sử | Media được kiểm tra định dạng, dung lượng và quyền của tài nguyên cha; tắt tải mới vẫn giữ quyền xem media cũ. Tỉnh/thành phố và phường/xã phải là tổ hợp hợp lệ. |
+| UC-RT-01 | Là người chơi, tôi muốn đánh giá người cùng trận giao lưu để ghi nhận trải nghiệm sau buổi chơi. | `AC-C3-38`; `AC-SRC-064`, `AC-SRC-066`–`AC-SRC-070`, `AC-SRC-078` | Chỉ gửi khi trận giao lưu đã hoàn tất, người gửi và người nhận cùng tham gia, không tự đánh giá. Mỗi lần có 1–3 người khác nhau; hai điểm nguyên 1–5 và nhận xét không quá 500 ký tự. Gửi lại không ghi trùng; không thay đổi bậc trình độ. |
+| UC-RT-02 | Là người chơi, tôi muốn biết người chưa đánh giá và xem lịch sử đã gửi để tiếp tục khi cần. | `AC-C3-39`; `AC-SRC-066`, `AC-SRC-072`, `AC-SRC-077`, `AC-SRC-079` | Danh sách tách người chưa đánh giá và đã gửi; có thể gửi lần lượt rồi tiếp tục sau. Lịch sử chỉ trả đánh giá đã gửi của tài khoản hiện tại, có phân trang; không cho sửa/xóa nội dung đã gửi. |
+| UC-RT-03 | Là người xem hồ sơ hoặc quản trị viên, tôi muốn xem thông tin đánh giá đúng quyền. | `AC-C3-40`; `AC-SRC-073`–`AC-SRC-076` | Người khác chỉ xem tổng hợp của hồ sơ đủ điều kiện; dưới 3 đánh giá phải ẩn điểm trung bình và phân bố. Chủ hồ sơ và Admin được xem tổng hợp đầy đủ; chi tiết nhận xét đánh giá nhận chỉ Admin được truy cập. |
+
+Một dòng có thể tổng hợp nhiều trường hợp sử dụng; các mã AC liên quan giúp xác định nhóm kiểm chứng, không biến một ca kiểm thử thành bằng chứng bao phủ toàn bộ dòng.
+
+Các mã AC-C3-* định danh điều kiện hiện hành của báo cáo, không thay số các AC lịch sử hoặc được cộng vào tỷ lệ truy vết 181/184 đã thống kê. Mã đối chiếu chỉ liên kết điều kiện cùng nội dung, không xác nhận bao phủ toàn bộ nhóm. Các mã MM-AC-03–05 và WAL-AC-05 còn mô tả thiết kế trước ngày 12/12/2026: tự tạo trận khi đủ người, khóa thành viên theo booking hoặc trừ ví cả nhóm. Vì vậy, kết quả kiểm thử các mã cũ không xác nhận điều kiện mới về chốt thủ công, người chơi chủ động trả phí hoặc hoàn đúng nguồn. Phần chưa có bằng chứng tương ứng được ghi rõ tại Phụ lục F, không ghi nhận là đã kiểm chứng.
 
 ### 3.3.1. Đặc tả luồng đặt sân và thanh toán
 
@@ -699,9 +765,15 @@ Ban tổ chức bắt đầu trận, nhập điểm các set hoặc ghi nhận v
 
 Khi chung kết có người thắng, ban tổ chức xác nhận hoàn tất. Hệ thống ghi nhận thứ hạng, tính phong độ, cập nhật bậc theo quy tắc và chuyển lệ phí đủ điều kiện. Thao tác gửi lại không được tạo thêm giao dịch tiền hoặc ghi nhận thành tích trùng.
 
+### 3.3.4. Đặc tả luồng đánh giá sau trận giao lưu
+
+Người tham gia mở trận cũ hoặc trang quản lý kèo mới. Khi trạng thái trận tại máy chủ là đã hoàn tất, giao diện tải danh sách người chưa đánh giá, cho chọn người, nhập hai điểm kỹ năng/thái độ và nhận xét tùy chọn. Gửi thành công cập nhật phần đã đánh giá và lịch sử; khi lỗi, dữ liệu nhập được giữ để xử lý và gửi lại.
+
+Máy chủ xác thực phiên, chống CSRF, kiểm tra cùng trận, trạng thái hoàn tất, dữ liệu điểm và điều kiện không tự đánh giá. Trận giải đấu bị từ chối. Giao dịch chỉ phát thông báo cho đánh giá mới được ghi; yêu cầu lặp không tạo bản ghi trùng. Nội dung sau gửi là bất biến; cấu hình điều chỉnh trình độ từ rating được giữ tắt.
+
 ## 3.4. Yêu cầu phi chức năng
 
-Các yêu cầu phi chức năng trong Bảng 3.3 xác định ràng buộc để đánh giá tính an toàn, nhất quán, khả năng cập nhật và bảo trì. Giá trị chu kỳ xử lý phản ánh cấu hình thiết kế, không đồng nghĩa với thời gian hoàn tất tối đa khi tiến trình hoặc dịch vụ gặp sự cố.
+Yêu cầu bảo mật được tham chiếu theo OWASP ASVS [13]; bảo vệ yêu cầu dùng cookie cần xét cơ chế chống giả mạo yêu cầu liên trang (Cross-Site Request Forgery – CSRF) [14]. Các yêu cầu phi chức năng trong Bảng 3.3 xác định ràng buộc để đánh giá tính an toàn, nhất quán, khả năng cập nhật và bảo trì. Giá trị chu kỳ xử lý phản ánh cấu hình thiết kế, không đồng nghĩa với thời gian hoàn tất tối đa khi tiến trình hoặc dịch vụ gặp sự cố.
 
 **Bảng 3.3. Yêu cầu phi chức năng**
 
@@ -721,6 +793,8 @@ Các yêu cầu phi chức năng trong Bảng 3.3 xác định ràng buộc đ�
 | NFR-12 | Tính xác định | Cùng đầu vào và hạt ngẫu nhiên phải cho cùng kết quả bốc thăm, xếp lịch và tính phong độ; thay đổi kết quả hợp lệ phải tính lại theo thứ tự xử lý lịch sử. |
 | NFR-13 | Dữ liệu riêng tư | Media riêng tư không được phục vụ trực tiếp như tệp công khai; mỗi lần tải phải kiểm quyền; hồ sơ công khai không lộ email, số điện thoại và điểm phong độ chi tiết. |
 
+Các giới hạn cấu hình và yêu cầu về bất biến dữ liệu là hai nhóm khác nhau: chu kỳ quét có thể thay đổi, còn điều kiện không đặt trùng và không ghi tiền lặp phải được giữ ở mọi cấu hình hợp lệ.
+
 ## 3.5. Từ điển dữ liệu
 
 ### 3.5.1. Các đối tượng dữ liệu nghiệp vụ
@@ -738,6 +812,7 @@ Bảng 3.4 xác định ý nghĩa và ràng buộc chính của các đối tư�
 | Booking | Sân, người đặt, ngày giờ, số tiền, thời hạn, trạng thái | Một lượt sử dụng sân; giá được chụp tại thời điểm tạo và không chồng booking còn hiệu lực. |
 | Khoảng bảo trì | Sân, ngày giờ, trạng thái | Chặn nhận đặt mới trong khoảng hợp lệ, không chồng booking còn hiệu lực. |
 | Ví và giao dịch | Số dư, khoản giữ, số tiền, loại, tham chiếu | Phân biệt số dư và số dư khả dụng; chống ghi trùng và lưu lịch sử đối soát. |
+| Đánh giá sau trận | Trận, người gửi, người nhận, điểm kỹ năng/thái độ, nhận xét, thời điểm | Một bản ghi cho mỗi trận–người gửi–người nhận; hai điểm nguyên 1–5; người gửi và nhận khác nhau, cùng thuộc trận; không sửa/xóa sau gửi. |
 | Kèo | Chủ, lịch, khu vực, trình độ, số tuyển, phí | Bài tuyển thêm người; số tuyển không gồm chủ, chi tiết sân tùy chọn. |
 | Yêu cầu và lời mời | Người gửi/nhận, kèo, trạng thái, thời hạn | Đang chờ không giữ suất; chấp nhận phải kiểm tra điều kiện tại thời điểm thao tác. |
 | Buổi chơi và thành viên | Kèo, danh sách, thời gian, trạng thái | Hình thành sau khi chủ chốt; trạng thái buổi tách với trạng thái tuyển bù. |
@@ -750,6 +825,8 @@ Bảng 3.4 xác định ý nghĩa và ràng buộc chính của các đối tư�
 | Thông báo | Người nhận, sự kiện, tài nguyên đích, trạng thái đọc | Chỉ người nhận được xem; truy cập tài nguyên đích vẫn phải kiểm quyền. |
 | Báo cáo vi phạm | Người báo cáo, đối tượng, lý do, bằng chứng, kết quả | Mỗi báo cáo đúng một đối tượng; bằng chứng và thao tác xử lý có kiểm soát quyền. |
 | Đề nghị hợp tác | Liên hệ, cơ sở dự kiến, trạng thái, kết quả | Theo dõi xét duyệt chủ sân; duyệt tài khoản và duyệt cơ sở là các quyết định riêng. |
+
+Các thực thể tài chính và thành viên được giữ riêng để thay đổi nội dung hiển thị không làm mất lịch sử đối soát hoặc quyền truy cập theo tài nguyên.
 
 ### 3.5.2. Các thuộc tính chính của Booking
 
@@ -775,9 +852,13 @@ Booking liên kết người đặt với sân và khung giờ sử dụng. Bả
 | cancelled_at | timestamp | Thời điểm hủy, có thể trống khi chưa hủy. |
 | created_at, updated_at | timestamp | Thời điểm tạo và cập nhật. |
 
+Giá, thời hạn và phiên bản được lưu cùng booking để thao tác sau đó kiểm tra trên dữ liệu đã chốt, thay vì suy lại từ cấu hình mới.
+
 ### 3.5.3. Trạng thái và vòng đời dữ liệu
 
 Trạng thái thể hiện tiến trình xử lý của đối tượng, không chỉ phục vụ hiển thị. Mỗi lần chuyển trạng thái phải kiểm tra tác nhân, thời điểm và điều kiện nghiệp vụ tương ứng.
+
+Các vòng đời và nhánh kết thúc chính được tổng hợp trong Bảng 3.6.
 
 **Bảng 3.6. Trạng thái nghiệp vụ chính**
 
@@ -796,11 +877,9 @@ Lịch sử tài chính, thành viên và kết quả thi đấu được giữ 
 
 ## 4.1. Sơ đồ ngữ cảnh
 
-SmashPro là nền tảng web kết nối các hoạt động cộng đồng, tìm kèo, đặt sân và tổ chức giải cầu lông. Ranh giới hệ thống bao gồm giao diện người dùng, xử lý nghiệp vụ, lưu trữ và tác vụ nền. Người chơi, chủ sân và quản trị viên tương tác qua trình duyệt; dịch vụ thanh toán và email cung cấp khả năng tích hợp bên ngoài.
+SmashPro là nền tảng web kết nối các hoạt động cộng đồng, tìm kèo, đặt sân và tổ chức giải cầu lông. Ranh giới hệ thống bao gồm giao diện người dùng, xử lý nghiệp vụ, lưu trữ và tác vụ nền. Người chơi (Player), Chủ sân (Court Owner) và Quản trị viên (Admin) tương tác qua trình duyệt; dịch vụ thanh toán và email cung cấp khả năng tích hợp bên ngoài.
 
-Hình 4.1 thể hiện các tác nhân và luồng thông tin chính. Ban tổ chức là người chơi có quyền quản lý giải do mình tạo, không phải một loại tài khoản riêng. Quản trị viên quản lý vận hành và xử lý vi phạm, không nhập kết quả thi đấu thay ban tổ chức.
-
-**Hình 4.1. Sơ đồ ngữ cảnh hệ thống SmashPro**
+Hình 4.1 thể hiện các tác nhân và luồng thông tin chính. Người tổ chức giải đấu (Tournament Organizer), gọi là ban tổ chức trong chương này, là người chơi có quyền quản lý giải do mình tạo, không phải một loại tài khoản riêng. Quản trị viên quản lý vận hành và xử lý vi phạm, không nhập kết quả thi đấu thay ban tổ chức.
 
 ```mermaid
 flowchart LR
@@ -818,6 +897,8 @@ flowchart LR
     MAIL -->|Kết quả gửi| S
 ```
 
+**Hình 4.1. Sơ đồ ngữ cảnh hệ thống SmashPro**
+
 Thanh toán booking và lệ phí giải sử dụng số dư ví. Webhook nạp tiền được đối chiếu với yêu cầu nạp trước khi cộng số dư; thông báo từ phía trình duyệt không được xem là bằng chứng hoàn tất giao dịch.
 
 ## 4.2. Kiến trúc và sơ đồ thành phần
@@ -825,8 +906,6 @@ Thanh toán booking và lệ phí giải sử dụng số dư ví. Webhook nạp
 ### 4.2.1. Kiến trúc tổng thể
 
 Hệ thống sử dụng kiến trúc máy khách–máy chủ với backend đơn thể phân lớp. Frontend React đảm nhiệm hiển thị và tương tác; Express tiếp nhận HTTP và điều phối nghiệp vụ; PostgreSQL lưu trạng thái dùng chung giữa các phân hệ. Hình 4.2 thể hiện cấu trúc thành phần và đường đi của dữ liệu.
-
-**Hình 4.2. Sơ đồ thành phần của SmashPro**
 
 ```mermaid
 flowchart TB
@@ -865,9 +944,13 @@ flowchart TB
     SVC --> EXT
 ```
 
+**Hình 4.2. Sơ đồ thành phần của SmashPro**
+
 Các phân hệ dùng chung PostgreSQL nhưng không tùy ý thao tác dữ liệu do phân hệ khác quản lý. Những thao tác phối hợp được biểu diễn qua hợp đồng có kiểu, chẳng hạn thanh toán, quản lý trận và kiểm tra booking. Lớp dịch vụ sở hữu ranh giới giao dịch và truyền ngữ cảnh giao dịch cho các thành phần tham gia.
 
 ### 4.2.2. Trách nhiệm các lớp
+
+Bảng 4.1 phân định trách nhiệm giữa giao diện, lớp xử lý nghiệp vụ và truy cập dữ liệu.
 
 **Bảng 4.1. Trách nhiệm thành phần và lớp xử lý**
 
@@ -882,11 +965,13 @@ Các phân hệ dùng chung PostgreSQL nhưng không tùy ý thao tác dữ li�
 | WebSocket hub | Quản lý kết nối, kiểm quyền theo dõi, phát sự kiện hội thoại và cập nhật giải. |
 | Tác vụ nền | Xử lý hết hạn, chuyển trạng thái, hoàn tiền, chi phí kèo, email và dọn dữ liệu tạm. |
 
+Ranh giới này giữ truy vấn cơ sở dữ liệu ngoài controller và đặt điều phối giao dịch ở service; các tác vụ nền phải dùng cùng quy tắc nghiệp vụ với yêu cầu HTTP.
+
 ### 4.2.3. Giao tiếp và bảo mật
 
-API được tổ chức dưới tiền tố `/api/v1/`, trao đổi JSON và dùng multipart cho tệp đính kèm. HTTP phục vụ truy vấn, thao tác nghiệp vụ và khôi phục lịch sử; WebSocket phục vụ các cập nhật trực tiếp của hội thoại và giải. Trạng thái lưu trong cơ sở dữ liệu là căn cứ xử lý nghiệp vụ, còn sự kiện trực tiếp giúp giao diện cập nhật sau thay đổi.
+Thiết kế giao tiếp tham khảo các nguyên tắc REST về tài nguyên và giao diện thống nhất [7]. API được tổ chức dưới tiền tố `/api/v1/`, trao đổi JSON và dùng multipart cho tệp đính kèm. HTTP phục vụ truy vấn, thao tác nghiệp vụ và khôi phục lịch sử; WebSocket phục vụ các cập nhật trực tiếp của hội thoại và giải. Trạng thái lưu trong cơ sở dữ liệu là căn cứ xử lý nghiệp vụ, còn sự kiện trực tiếp giúp giao diện cập nhật sau thay đổi.
 
-Phiên được lưu tại máy chủ, trình duyệt giữ mã phiên trong cookie `sid` có thuộc tính `HttpOnly`, `Secure` và `SameSite=Lax`. API kiểm tra tài khoản và quyền với tài nguyên ở mỗi thao tác cần bảo vệ. Các yêu cầu thay đổi dữ liệu có phiên phải gửi token CSRF hợp lệ; webhook được xác thực bằng cơ chế riêng trước khi xử lý nội dung.
+Thiết kế bảo mật tham chiếu các nhóm yêu cầu ASVS về xác thực và kiểm soát truy cập [13]. Phiên được lưu tại máy chủ, trình duyệt giữ mã phiên trong cookie `sid` có thuộc tính `HttpOnly`, `Secure` và `SameSite=Lax`. API kiểm tra tài khoản và quyền với tài nguyên ở mỗi thao tác cần bảo vệ [15]. Các yêu cầu thay đổi dữ liệu có phiên phải gửi token chống giả mạo yêu cầu liên trang (Cross-Site Request Forgery – CSRF) hợp lệ qua `X-CSRF-Token` [14]; webhook được xác thực bằng cơ chế riêng trước khi xử lý nội dung.
 
 Ảnh đại diện được phục vụ qua đường dẫn công khai. Media riêng tư được lưu ngoài thư mục tĩnh và chỉ tải qua API kiểm quyền của bài viết hoặc hội thoại. Tác vụ nền hoạt động cùng backend; mỗi lượt xử lý phải kiểm tra trạng thái đã hoàn thành để tránh tác động lặp khi chạy lại.
 
@@ -894,9 +979,7 @@ Phiên được lưu tại máy chủ, trình duyệt giữ mã phiên trong coo
 
 ### 4.3.1. Nhóm tài khoản, sân, booking và ví
 
-Dữ liệu được tổ chức theo các nhóm quan hệ để phục vụ truy vấn và kiểm soát toàn vẹn. Hình 4.3 thể hiện các thực thể chính liên quan người sử dụng, cơ sở, booking và tài chính. Mỗi thực thể trong các ERD đều hiển thị khóa chính, khóa ngoại liên quan và những thuộc tính nghiệp vụ chính được chọn để giải thích quan hệ; đây không phải danh sách đầy đủ mọi cột trong cơ sở dữ liệu. PK là khóa chính, FK là khóa ngoại và UK là khóa duy nhất. Các thực thể dùng chung được lặp lại cùng những thuộc tính cần thiết để từng sơ đồ có thể được đọc độc lập; tên bảng và thuộc tính tương ứng với mô hình lưu trữ.
-
-**Hình 4.3. ERD nhóm tài khoản, đặt sân và ví**
+Dữ liệu được tổ chức theo các nhóm quan hệ để phục vụ truy vấn và kiểm soát toàn vẹn. Hình 4.3 thể hiện các thực thể chính liên quan người sử dụng, cơ sở, booking và tài chính. Mỗi thực thể trong các sơ đồ thực thể–quan hệ (Entity Relationship Diagram – ERD) đều hiển thị khóa chính, khóa ngoại liên quan và những thuộc tính nghiệp vụ chính được chọn để giải thích quan hệ; đây không phải danh sách đầy đủ mọi cột trong cơ sở dữ liệu. PK (Primary Key) là khóa chính, FK (Foreign Key) là khóa ngoại và UK (Unique Key) là khóa duy nhất. Các thực thể dùng chung được lặp lại cùng những thuộc tính cần thiết để từng sơ đồ có thể được đọc độc lập; tên bảng và thuộc tính tương ứng với mô hình lưu trữ.
 
 ```mermaid
 erDiagram
@@ -1009,6 +1092,8 @@ erDiagram
     }
 ```
 
+**Hình 4.3. ERD nhóm tài khoản, đặt sân và ví**
+
 `bookings` lưu ngày, giờ, giá và thời hạn tại thời điểm đặt. `booking_pricing_details` lưu các khoảng giá được áp dụng, giúp giải thích tổng tiền mà không phụ thuộc bảng giá sau này. `payments` có thể gắn với booking hoặc đăng ký giải; ràng buộc kiểm tra yêu cầu đúng một đích thanh toán.
 
 `wallet_accounts` lưu số dư; `wallet_ledger_entries` lưu lịch sử biến động và số dư sau giao dịch. Các khoản giữ trong `wallet_holds` được dùng để tính số dư khả dụng. Yêu cầu nạp và giao dịch nhà cung cấp được lưu riêng để đối soát và chống cộng tiền lặp.
@@ -1017,10 +1102,11 @@ erDiagram
 
 Thiết kế tách bài tuyển người, quyết định nhận thành viên, buổi chơi và các khoản thu/hoàn. Hình 4.4 biểu diễn quan hệ giữa các đối tượng này. `matchmaking_invitations` lưu cả lời mời và yêu cầu tham gia, được phân biệt bằng loại bản ghi; trạng thái được nhận mới giữ suất.
 
-**Hình 4.4. ERD nhóm tìm kèo và chi phí buổi chơi**
-
 ```mermaid
 erDiagram
+    matches ||--o{ player_ratings : "có đánh giá"
+    users ||--o{ player_ratings : "gửi"
+    users ||--o{ player_ratings : "nhận"
     users ||--o{ posts : "đăng bài"
     posts ||--o| matchmaking_requests : "gắn bài tuyển"
     users ||--o{ matchmaking_requests : "làm chủ"
@@ -1151,7 +1237,19 @@ erDiagram
         varchar status
         timestamp expires_at
     }
+    player_ratings {
+        bigint id PK
+        bigint match_id FK
+        bigint rater_id FK
+        bigint rated_player_id FK
+        integer skill_rating
+        integer attitude_rating
+        text comment
+        timestamp created_at
+    }
 ```
+
+**Hình 4.4. ERD nhóm tìm kèo, chi phí và đánh giá sau trận**
 
 `recruitment_count` biểu diễn số người tuyển thêm, không tính chủ. `recruitment_open` biểu diễn còn nhận thêm người, độc lập với việc đã có buổi chơi. `closure_revision` ghi nhận lần chốt để phân biệt thành viên và thông báo trong các đợt tuyển bù.
 
@@ -1160,8 +1258,6 @@ Mỗi kèo có tối đa một bảng phí. Phần phí có thể thuộc chủ,
 ### 4.3.3. Nhóm giải đấu, đăng ký và kết quả
 
 Hình 4.5 mô tả dữ liệu giải chuyên nghiệp. Đăng ký đơn gắn với một người chơi, đăng ký đôi gắn với đội. `tournament_matches` bổ sung thông tin vòng, vị trí, nguồn người tham dự và nhãn sân cho bản ghi trận dùng chung trong `matches`.
-
-**Hình 4.5. ERD nhóm giải đấu và thành tích**
 
 ```mermaid
 erDiagram
@@ -1258,9 +1354,13 @@ erDiagram
     }
 ```
 
+**Hình 4.5. ERD nhóm giải đấu và thành tích**
+
 Đăng ký có điều kiện loại trừ: đơn có người chơi và không có đội; đôi có đội và không có người chơi trực tiếp tại trường đăng ký. Các chỉ mục duy nhất giới hạn đăng ký đang xác nhận và số hạt giống trong cùng giải. Mỗi vị trí trận được xác định bằng giải, vòng và chỉ số trận. Nhãn sân là dữ liệu lập lịch của giải, không tạo booking sân thật.
 
 ### 4.3.4. Ràng buộc và chỉ mục
+
+Bảng 4.2 tổng hợp các ràng buộc và cơ chế phối hợp nhằm bảo vệ dữ liệu khi ghi đồng thời.
 
 **Bảng 4.2. Các ràng buộc dữ liệu quan trọng**
 
@@ -1269,21 +1369,20 @@ erDiagram
 | Lịch sân | Cột khoảng thời gian sinh tự động và GiST exclusion trên sân, khoảng thời gian, trạng thái còn hiệu lực | Ngăn hai booking chồng nhau, kể cả khi ghi đồng thời. |
 | Booking và bảo trì | Khóa theo sân/ngày và kiểm tra chéo khoảng chiếm chỗ | Không tạo lịch hoặc khóa bảo trì đè lên tài nguyên đang được sử dụng. |
 | Ví | CHECK số dư không âm; khóa tài khoản ví khi thay đổi | Giữ nhất quán số dư với giao dịch. |
+| Đánh giá giao lưu | UNIQUE trận/người gửi/người nhận; CHECK điểm nguyên 1–5 và không tự đánh giá; khóa ngoại tới thành viên trận; trigger bất biến | Chống gửi trùng, người ngoài trận và sửa/xóa lịch sử đánh giá. |
 | Bút toán | Chỉ mục duy nhất theo người dùng và khóa lũy đẳng khác rỗng | Không ghi hai lần cùng yêu cầu tài chính. |
 | Yêu cầu nạp | Mã tham chiếu duy nhất; chỉ mục duy nhất theo nhà cung cấp và mã giao dịch | Không cộng ví lặp từ webhook. |
 | Thành viên kèo | Chỉ mục duy nhất theo kèo/người với trạng thái đang chờ hoặc được nhận | Không có nhiều yêu cầu hoạt động cho cùng người trong một kèo. |
 | Bảng phí | Một bảng cho mỗi kèo; định danh phần phí duy nhất trong bảng | Không tạo trùng nghĩa vụ phí của cùng đối tượng. |
 | Đăng ký giải | CHECK đơn/đôi; chỉ mục duy nhất cho đăng ký xác nhận và hạt giống | Bảo đảm đúng đối tượng tham gia và cấu trúc nhánh. |
 
-Khoảng booking được tạo theo ngày, giờ và múi giờ `Asia/Ho_Chi_Minh`, dùng biên `[bắt đầu, kết thúc)`. Ràng buộc chống chồng lấn áp dụng cho `PENDING_PAYMENT`, `CONFIRMED` và `IN_PROGRESS`. Vì điều kiện chỉ mục không tự thay đổi theo đồng hồ, lượt giữ chỗ quá hạn phải được chuyển trạng thái trước khi tạo lượt mới. Cơ chế này được phối hợp giữa tác vụ nền và đường ghi booking.
+Kiểu khoảng và ràng buộc loại trừ của PostgreSQL cho phép bảo vệ điều kiện không chồng lấn ngay tại cơ sở dữ liệu [16]. Giao dịch và khóa kiểm soát tương tác giữa các yêu cầu đồng thời [17]. Khoảng booking được tạo theo ngày, giờ và múi giờ `Asia/Ho_Chi_Minh`, dùng biên `[bắt đầu, kết thúc)`. Ràng buộc chống chồng lấn áp dụng cho `PENDING_PAYMENT`, `CONFIRMED` và `IN_PROGRESS`. Vì điều kiện chỉ mục không tự thay đổi theo đồng hồ, lượt giữ chỗ quá hạn phải được chuyển trạng thái trước khi tạo lượt mới. Cơ chế này được phối hợp giữa tác vụ nền và đường ghi booking.
 
 ## 4.4. Sơ đồ tuần tự của luồng chính
 
 ### 4.4.1. Giữ chỗ và thanh toán booking
 
-Hình 4.6 phân biệt giao dịch tạo lượt giữ chỗ với giao dịch thanh toán. Máy chủ kiểm tra lại trạng thái tại thời điểm thanh toán, không sử dụng trực tiếp giá hoặc kết luận lịch trống từ giao diện làm căn cứ ghi tiền.
-
-**Hình 4.6. Sơ đồ tuần tự giữ chỗ và thanh toán booking bằng ví**
+Các sơ đồ tuần tự vận dụng ký pháp tương tác UML [12]; sơ đồ ngữ cảnh, thành phần và triển khai trong chương được giản lược để giải thích kiến trúc, không khẳng định tuân thủ đầy đủ mọi ký pháp UML. Hình 4.6 phân biệt giao dịch tạo lượt giữ chỗ với giao dịch thanh toán. Máy chủ kiểm tra lại trạng thái tại thời điểm thanh toán, không sử dụng trực tiếp giá hoặc kết luận lịch trống từ giao diện làm căn cứ ghi tiền.
 
 ```mermaid
 sequenceDiagram
@@ -1326,13 +1425,13 @@ sequenceDiagram
     end
 ```
 
+**Hình 4.6. Sơ đồ tuần tự giữ chỗ và thanh toán booking bằng ví**
+
 Yêu cầu lặp được kiểm tra theo trạng thái booking và payment đã thành công để trả lại kết quả, không trừ ví lần nữa. Lịch quá hạn không được mở lại. Trường hợp xác nhận phát sinh tín hiệu phải hoàn được xử lý theo nhánh hoàn tiền thay vì kết chuyển doanh thu.
 
 ### 4.4.2. Nạp ví qua webhook
 
 Luồng nạp ví ở Hình 4.7 tách việc khởi tạo yêu cầu khỏi ghi nhận chuyển khoản. Chữ ký được kiểm tra trên nội dung webhook gốc trước khi phân tích và đối chiếu giao dịch.
-
-**Hình 4.7. Sơ đồ tuần tự xử lý webhook nạp ví SePay**
 
 ```mermaid
 sequenceDiagram
@@ -1370,13 +1469,13 @@ sequenceDiagram
     end
 ```
 
+**Hình 4.7. Sơ đồ tuần tự xử lý webhook nạp ví SePay**
+
 Yêu cầu sai nhà cung cấp, hết hạn hoặc không khớp số tiền không được cộng ví. Chỉ mục và khóa lũy đẳng bảo vệ cả trường hợp webhook được gửi lại hoặc xử lý đồng thời.
 
 ### 4.4.3. Chốt danh sách và chủ động trả phí kèo
 
 Hình 4.8 thể hiện hai thao tác độc lập. Chốt cập nhật danh sách, buổi chơi và thông báo; trả phí chỉ được thực hiện khi chính thành viên gửi xác nhận cho phần phí của mình.
-
-**Hình 4.8. Sơ đồ tuần tự chốt kèo và trả phí tham gia**
 
 ```mermaid
 sequenceDiagram
@@ -1410,13 +1509,13 @@ sequenceDiagram
     end
 ```
 
+**Hình 4.8. Sơ đồ tuần tự chốt kèo và trả phí tham gia**
+
 Bảng phí có phiên bản và mã yêu cầu của máy khách để phát hiện dữ liệu cũ và thao tác lặp. Phần tiền đã thu được theo dõi riêng với phần có thể nhận sau buổi; nghĩa vụ hoàn được trừ trước khi xác định số chuyển cho chủ.
 
 ### 4.4.4. Hoàn tất giải và ghi nhận kết quả
 
 Hình 4.9 mô tả kết thúc một giải sau khi chung kết đã có người thắng. Các thay đổi về trạng thái, thành tích, phong độ và lệ phí được phối hợp trong giao dịch, sau đó thông tin được cập nhật cho người theo dõi.
-
-**Hình 4.9. Sơ đồ tuần tự hoàn tất giải đấu**
 
 ```mermaid
 sequenceDiagram
@@ -1446,6 +1545,8 @@ sequenceDiagram
         T-->>O: Giải hoàn tất
     end
 ```
+
+**Hình 4.9. Sơ đồ tuần tự hoàn tất giải đấu**
 
 Điểm xếp hạng thành tích tách khỏi điểm phong độ. Điểm phong độ dùng xét bậc trình độ và chỉ chủ hồ sơ được xem chi tiết; thành tích phục vụ bảng xếp hạng và công bố kết quả.
 
@@ -1477,7 +1578,9 @@ K = \frac{\sum_{i=1}^{9}q_i}{27}\times100,\qquad
 X = 0{,}70Y + 0{,}30F
 $$
 
-Trong đó, `Y` là điểm thời gian chơi thực tế, không tính các giai đoạn nghỉ; `F` là điểm tần suất chơi mỗi tuần. Các lựa chọn được quy đổi theo thứ tự trong bảng dưới đây. Những tỷ lệ như `100/3` được giữ nguyên độ chính xác khi tính toán.
+Trong đó, `Y` là điểm thời gian chơi thực tế, không tính các giai đoạn nghỉ; `F` là điểm tần suất chơi mỗi tuần. Các lựa chọn được quy đổi theo thứ tự trong Bảng 4.3. Những tỷ lệ như `100/3` được giữ nguyên độ chính xác khi tính toán.
+
+**Bảng 4.3. Chuẩn hóa điểm thành phần khảo sát trình độ**
 
 | Thành phần | Các lựa chọn theo thứ tự từ thấp đến cao | Điểm quy đổi tương ứng |
 | --- | --- | --- |
@@ -1506,7 +1609,9 @@ $$
 
 Kỹ thuật và khả năng duy trì pha cầu chiếm tổng cộng 60% trọng số, thể hiện ưu tiên của thiết kế đối với năng lực chơi trực tiếp. Các trọng số là tham số của phiên bản khảo sát, chưa phải trọng số được hiệu chỉnh bằng dữ liệu thực nghiệm.
 
-Gọi `Band(s)` là thứ hạng của bậc chứa điểm `s`, từ 1 đến 7:
+Bảng 4.4 xác định `Band(s)`, tức thứ hạng của bậc chứa điểm `s`, từ 1 đến 7.
+
+**Bảng 4.4. Quy đổi điểm khảo sát thành bậc trình độ**
 
 | Thứ hạng | Mã bậc | Khoảng điểm S |
 | --- | --- | --- |
@@ -1517,6 +1622,8 @@ Gọi `Band(s)` là thứ hạng của bậc chứa điểm `s`, từ 1 đến 7
 | 5 | AVERAGE_PLUS | 60 ≤ S < 70 |
 | 6 | GOOD | 70 ≤ S < 80 |
 | 7 | EXCELLENT | 80 ≤ S ≤ 100 |
+
+Các dải điểm tăng không đều ở các bậc cao; thuật toán phải so sánh trên điểm chưa làm tròn để tránh đổi bậc tại ranh giới.
 
 **Giới hạn theo năng lực nền tảng và kinh nghiệm**
 
@@ -1559,11 +1666,40 @@ Bộ câu hỏi, điểm đáp án, trọng số, mức trừ và các quy tắc
 
 Bậc khảo sát ban đầu có trạng thái tạm thời. Khi khởi tạo điểm phong độ cho quá trình tính kết quả giải, hệ thống kẹp điểm khảo sát vào dải điểm của bậc đã gán; trường hợp không có khảo sát sử dụng trung điểm dải. Sau đó áp dụng thuật toán cập nhật phong độ tại mục 4.4.5. Các ký hiệu K, R, S trong mục khảo sát chỉ có ý nghĩa cục bộ, khác với hệ số K, điểm phong độ R và kết quả trận S trong công thức giải đấu.
 
+### 4.4.7. Thiết kế luồng đánh giá sau trận giao lưu
+
+Hình 4.10 mô tả luồng gửi đánh giá dùng chung cho trang trận cũ và trang quản lý kèo mới. Trạng thái tại máy chủ quyết định quyền gửi; thời điểm trên đồng hồ trình duyệt không thay thế điều kiện trận đã hoàn tất.
+
+```mermaid
+sequenceDiagram
+    actor P as Người chơi
+    participant UI as Trang trận hoặc kèo và RatingModal
+    participant API as RatingController
+    participant S as RatingService
+    participant DB as PostgreSQL
+    P->>UI: Mở đánh giá sau buổi chơi
+    UI->>API: GET danh sách chưa đánh giá
+    API->>S: getPendingPlayers
+    S->>DB: Kiểm trận hoàn tất, loại trận và người tham gia
+    S-->>UI: Người chưa đánh giá và đánh giá đã gửi
+    P->>UI: Chọn 1–3 người, nhập hai điểm và nhận xét
+    UI->>API: POST đánh giá, cookie phiên và CSRF
+    API->>S: createRatings với dữ liệu đã kiểm tra
+    S->>DB: Bắt đầu giao dịch, kiểm quyền và khóa theo thứ tự
+    S->>DB: INSERT, bỏ qua bộ khóa đã tồn tại
+    S->>DB: Ghi thông báo cho bản ghi mới và xác nhận giao dịch
+    Note over S,DB: Điều chỉnh trình độ từ rating đang tắt
+    S-->>UI: Đánh giá mới và các người đã được đánh giá trước
+    UI->>API: Tải lại danh sách và lịch sử khi cần
+```
+
+**Hình 4.10. Sơ đồ tuần tự gửi đánh giá sau trận giao lưu**
+
+Khóa duy nhất `(rater_id, rated_player_id, match_id)` bảo vệ cả gửi lại lẫn yêu cầu đồng thời. Hai khóa ngoại ghép với thành viên trận ngăn người gửi hoặc nhận không thuộc trận; trigger không cho sửa/xóa bản ghi. Máy chủ từ chối trận chưa hoàn tất, tự đánh giá và trận giải đấu; chỉ mục và giao dịch bảo vệ dữ liệu ngay cả khi bỏ qua giao diện. Tổng hợp đánh giá áp dụng kiểm quyền và ngưỡng 3 đánh giá trước khi công khai điểm.
+
 ## 4.5. Sơ đồ triển khai
 
-Hình 4.10 mô tả kiến trúc triển khai trên máy chủ iNET và đường phát hành qua GitHub Actions. Trình duyệt truy cập cùng tên miền cho giao diện, API và WebSocket. Nginx phục vụ frontend tĩnh và chuyển tiếp yêu cầu tới backend; systemd quản lý tiến trình Node.js; PostgreSQL 16 chạy bằng Docker Compose.
-
-**Hình 4.10. Sơ đồ triển khai và phát hành SmashPro**
+Hình 4.11 mô tả kiến trúc triển khai trên máy chủ iNET và đường phát hành qua GitHub Actions. Trình duyệt truy cập cùng tên miền cho giao diện, API và WebSocket. Nginx phục vụ frontend tĩnh và chuyển tiếp yêu cầu tới backend; systemd quản lý tiến trình Node.js; PostgreSQL 16 chạy bằng Docker Compose.
 
 ```mermaid
 flowchart TB
@@ -1603,6 +1739,8 @@ flowchart TB
     SEND --> ALERT
 ```
 
+**Hình 4.11. Sơ đồ triển khai và phát hành SmashPro**
+
 Job triển khai chỉ chạy từ nhánh `main` khi push hoặc kích hoạt thủ công và các điều kiện kiểm định đã thành công. Gói phát hành được kiểm tra SHA-256, chuyển qua SSH rồi thực thi script phía máy chủ. Job đóng gói ảnh Docker là một chặng của pipeline; đường triển khai hiện tại sử dụng gói release và tiến trình systemd.
 
 Script triển khai khóa lượt phát hành, chuẩn bị thư mục theo phiên bản, liên kết dữ liệu dùng chung, dừng ứng dụng, sao lưu và chạy migration trước khi chuyển bản hiện hành. Sau khởi động, readiness kiểm tra ứng dụng và kết nối cơ sở dữ liệu. Khôi phục mã ứng dụng phải xét tính tương thích với schema; đổi lại release không tự đảo migration.
@@ -1611,7 +1749,9 @@ Media, cấu hình bí mật và bản sao lưu được tách khỏi thư mục
 
 ## 4.6. Quyết định thiết kế và đánh đổi
 
-**Bảng 4.3. Các quyết định thiết kế chính**
+Bảng 4.5 trình bày quyết định thiết kế, phương án thay thế và chi phí vận hành hoặc bảo trì đi kèm.
+
+**Bảng 4.5. Các quyết định thiết kế chính**
 
 | Quyết định | Phương án đối chiếu | Lý do lựa chọn | Đánh đổi chấp nhận |
 | --- | --- | --- | --- |
@@ -1626,11 +1766,13 @@ Media, cấu hình bí mật và bản sao lưu được tách khỏi thư mục
 | Sinh nhánh có hạt và xếp lịch tham lam | Bốc thăm không tái lập, xếp tay hoàn toàn | Tái lập và kiểm thử được; tự động đáp ứng các ràng buộc thời gian và sân. | Lịch tham lam không bảo đảm tối ưu toàn cục; sửa tay có thể tạo cảnh báo xung đột. |
 | Tác vụ nền trong backend | Hệ thống hàng đợi riêng | Tận dụng trạng thái bền vững, giảm thành phần vận hành. | Khi backend dừng, xử lý định kỳ tạm ngừng và phải quét bù khi hoạt động lại. |
 
+Các đánh đổi chủ yếu nằm ở việc giữ hệ thống vận hành gọn trong khi tăng trách nhiệm quản lý giao dịch, dữ liệu lưu bền và phục hồi sau lỗi.
+
 ## 4.7. Đối chiếu thiết kế với mã nguồn
 
-Thiết kế được đối chiếu với cấu trúc và luồng xử lý tại phiên bản mã nguồn `42351557d3c3`. Bảng 4.4 liên kết từng nhóm sơ đồ với vị trí triển khai; Bảng 4.5 trình bày năm điểm kiểm tra cụ thể về dữ liệu, giao dịch và vòng đời nghiệp vụ.
+Thiết kế nền được đối chiếu với cấu trúc và luồng xử lý tại phiên bản mã nguồn `42351557d3c3`; phần đánh giá sau trận được bổ sung theo mã nguồn local đã khôi phục ngày 16/12/2026, chưa có mã commit phát hành riêng. Bảng 4.6 liên kết từng nhóm sơ đồ với vị trí triển khai; Bảng 4.7 trình bày năm điểm kiểm tra cụ thể về dữ liệu, giao dịch và vòng đời nghiệp vụ.
 
-**Bảng 4.4. Ánh xạ sơ đồ với mã nguồn**
+**Bảng 4.6. Ánh xạ sơ đồ với mã nguồn**
 
 | Sơ đồ | Vị trí triển khai | Nội dung đối chiếu |
 | --- | --- | --- |
@@ -1643,9 +1785,14 @@ Thiết kế được đối chiếu với cấu trúc và luồng xử lý tạ
 | Tuần tự webhook — Hình 4.7 | `backend/src/app.ts`; `backend/src/services/payments/WalletTopUpService.ts` | Tiếp nhận raw body, xác thực, đối chiếu và cộng ví chống lặp. |
 | Tuần tự kèo — Hình 4.8 | `backend/src/services/matchmaking/RecruitmentLifecycleService.ts`, `RecruitmentFeeService.ts` | Chốt không thu tiền; thành viên xác nhận trả phần phí của mình. |
 | Tuần tự giải — Hình 4.9 | `backend/src/services/tournaments/TournamentService.ts`, `TournamentFeeService.ts`, `TournamentRankingService.ts`, `SkillRatingService.ts` | Điều kiện hoàn tất, lệ phí, thành tích và tính lại phong độ. |
-| Triển khai — Hình 4.10 | `.github/workflows/ci.yml`; `scripts/server/deploy.sh`, `nginx-smashpro.conf`, `rollback.sh`; `docker-compose.yml` | Quan hệ job, artifact, SSH, chuyển release, reverse proxy và PostgreSQL. |
+| Đánh giá — Hình 4.4 và 4.11 | `frontend/src/features/ratings/components/RatingModal.tsx`; `backend/src/services/ratings/RatingService.ts`, `repositories/ratings/RatingRepository.ts`, `db/schema/ratings.ts`, `db/migrations/0008_ratings_two_dimensions.sql` | Hai chiều điểm, quyền cùng trận, chống trùng và lịch sử bất biến; trang kèo mới dùng lại modal/API. |
+| Triển khai — Hình 4.11 | `.github/workflows/ci.yml`; `scripts/server/deploy.sh`, `nginx-smashpro.conf`, `rollback.sh`; `docker-compose.yml` | Quan hệ job, artifact, SSH, chuyển release, reverse proxy và PostgreSQL. |
 
-**Bảng 4.5. Đối chiếu năm điểm thiết kế với xử lý hiện tại**
+Ánh xạ theo nhóm sơ đồ cho phép kiểm tra đường đi từ thiết kế đến triển khai; kết quả vẫn phụ thuộc phiên bản mã nguồn đã nêu, không suy rộng sang mọi bản phát hành.
+
+Bảng 4.7 kiểm tra năm điểm cụ thể về ràng buộc dữ liệu, thanh toán, kèo, giải và phát hành.
+
+**Bảng 4.7. Đối chiếu năm điểm thiết kế với xử lý hiện tại**
 
 | Điểm kiểm tra | Thiết kế | Kết quả đối chiếu mã nguồn |
 | --- | --- | --- |
@@ -1653,7 +1800,7 @@ Thiết kế được đối chiếu với cấu trúc và luồng xử lý tạ
 | 2. Thanh toán booking | Hình 4.6 | `createWalletBookingPayment` khóa người và booking, kiểm hạn, gọi trừ ví, ghi payment rồi xác nhận booking trong cùng giao dịch; có nhánh trả kết quả thanh toán đã thành công. |
 | 3. Chốt và trả phí kèo | Hình 4.8 | `close` ghi danh sách, phiên chốt, buổi chơi và thông báo; `RecruitmentFeeService` yêu cầu người trả ví là chủ phần phí và kiểm số còn phải trả trước khi trừ. |
 | 4. Giải và lịch thi đấu | Hình 4.5, mục 4.4.5 | `tournament_matches` có `next_match_id`, vị trí chuyển vòng và `court_label`; bộ sinh nhánh xử lý BYE, bộ xếp lịch nhận số sân ảo và thời gian nghỉ, không tạo booking để lập lịch giải. |
-| 5. Phát hành | Hình 4.10 | Job deploy tải gói đã kiểm định, kiểm checksum, truyền qua SSH và gọi script theo SHA; script sao lưu, migration, đổi release, khởi động bằng systemd và kiểm tra sau triển khai. |
+| 5. Phát hành | Hình 4.11 | Job deploy tải gói đã kiểm định, kiểm checksum, truyền qua SSH và gọi script theo SHA; script sao lưu, migration, đổi release, khởi động bằng systemd và kiểm tra sau triển khai. |
 
 Năm nhóm sơ đồ gồm ngữ cảnh, thành phần, ERD, tuần tự và triển khai mô tả các góc nhìn bổ sung của cùng hệ thống. Các sơ đồ sử dụng chung tên đối tượng và ranh giới xử lý để kết nối yêu cầu ở Chương 3 với xây dựng, kiểm thử và vận hành ở các chương tiếp theo.
 
@@ -1661,7 +1808,7 @@ Năm nhóm sơ đồ gồm ngữ cảnh, thành phần, ERD, tuần tự và tri
 
 ## 5.1. Kết quả xây dựng so với cam kết
 
-SmashPro được xây dựng thành ứng dụng web phục vụ người chơi, chủ sân và quản trị viên. Frontend sử dụng React và TypeScript; backend sử dụng Express và Node.js, kết nối PostgreSQL qua Drizzle ORM. Các chức năng được tổ chức theo nghiệp vụ và tích hợp qua tài khoản, hồ sơ, ví, thông báo và dữ liệu dùng chung.
+SmashPro được xây dựng thành ứng dụng web phục vụ Người chơi (Player), Chủ sân (Court Owner) và Quản trị viên (Admin). Frontend sử dụng React và TypeScript; backend sử dụng Express và Node.js, kết nối PostgreSQL qua Drizzle ORM. Các chức năng được tổ chức theo nghiệp vụ và tích hợp qua tài khoản, hồ sơ, ví, thông báo và dữ liệu dùng chung.
 
 Bảng 5.1 đối chiếu các hạng mục sản phẩm với kết quả triển khai và các bộ kiểm thử tương ứng. Trạng thái triển khai thể hiện chức năng đã có trong ứng dụng; kết quả nghiệm thu người dùng được đánh giá riêng với kết quả kiểm thử tự động.
 
@@ -1678,17 +1825,19 @@ Bảng 5.1 đối chiếu các hạng mục sản phẩm với kết quả tri�
 | F-07 | Quản lý cơ sở, giá, lịch sân và đặt hộ khách | Đã triển khai | Giao diện chủ sân, kiểm thử quản lý lịch và đặt hộ khách |
 | F-08 | Đăng ký, bốc thăm, lập lịch và điều hành giải | Đã triển khai | Giao diện giải đấu, kiểm thử sơ đồ, lịch và kết quả |
 | F-09 | Nhắn tin cá nhân, nhóm và gửi media | Đã triển khai | Giao diện hội thoại, kiểm thử gửi nhận và quyền truy cập |
-| F-10 | Đánh giá sau trận giao lưu | Đã triển khai | API gửi đánh giá kỹ năng, thái độ và giao diện lịch sử đánh giá |
+| F-10 | Đánh giá sau trận giao lưu | Đã triển khai | Giao diện gửi điểm kỹ năng/thái độ và nhận xét; xem lịch sử; kiểm thử giao diện gửi, chống thao tác lặp, lỗi và truy cập từ kèo mới |
 | F-11 | Nhận, tra cứu và đánh dấu đã đọc thông báo | Đã triển khai | Giao diện thông báo, kiểm thử sự kiện và trạng thái đọc |
 | F-12 | Quản trị tài khoản, xét duyệt, cấu hình và tài chính | Đã triển khai | Giao diện quản trị, kiểm thử chức năng và phân quyền |
 
+Các nhóm chức năng dùng chung tài khoản, dữ liệu và ví nên đánh giá hoàn thành phải xét cả luồng tích hợp. Đánh giá sau trận được mở ở cả trang trận cũ và trang kèo mới, chỉ khi trận giao lưu đã hoàn tất.
+
 Các chức năng hợp tác chủ sân, danh mục địa phương và media dùng chung hỗ trợ các nhóm nghiệp vụ trên.
 
-Ở phiên bản kiểm định `c06f1a6` ngày 13/12/2026, lượt CI số 32 ghi nhận 100% test pass. Bộ danh mục kiểm thử có 135/154 ca trong phạm vi được tự động hóa, tương đương 87,66%; độ phủ dòng lệnh mô-đun cốt lõi đạt 88,90%. Các chỉ số này phản ánh kết quả trong phạm vi kiểm thử, không phải tỷ lệ nghiệm thu chức năng. Phiếu UAT chưa có kết quả xác nhận nên chưa xác lập tỷ lệ chức năng được người dùng nghiệm thu. Đánh giá sau trận giao lưu ghi nhận kỹ năng và thái độ để tham khảo, không dùng để nâng trình người chơi.
+Ở phiên bản kiểm định `c06f1a6` ngày 13/12/2026, lượt CI số 32 ghi nhận 100% test pass. Bộ danh mục kiểm thử có 135/154 ca trong phạm vi được tự động hóa, tương đương 87,66%; độ phủ dòng lệnh mô-đun cốt lõi đạt 88,90%. Các chỉ số này phản ánh kết quả trong phạm vi kiểm thử, không phải tỷ lệ nghiệm thu chức năng. Phiếu UAT chưa có kết quả xác nhận nên chưa xác lập tỷ lệ chức năng được người dùng nghiệm thu. Giao diện gửi đánh giá sau trận giao lưu được khôi phục và người phụ trách sản phẩm xác nhận ngày 16/12/2026. Điểm kỹ năng/thái độ dùng để tham khảo; cấu hình tự điều chỉnh bậc từ rating giữ tắt, còn phong độ được cập nhật qua kết quả giải chuyên nghiệp. Đợt hồi quy giao diện bổ sung đạt 17/17 bài kiểm thử, được báo cáo riêng ở mục 6.4.4; kết quả local này không thay thế số liệu CI ngày 13/12/2026 hoặc xác nhận UAT.
 
 ## 5.2. Giao diện và xử lý các trường hợp biên
 
-Giao diện SmashPro được tổ chức theo sáu luồng nghiệp vụ chính: đăng ký và quản lý hồ sơ, tìm kèo và tuyển người, đặt sân, giải đấu, cộng đồng và nhắn tin. Các màn hình dưới đây minh họa trình tự thao tác và cách hệ thống hỗ trợ người dùng trong từng luồng.
+Giao diện SmashPro được tổ chức theo bảy luồng nghiệp vụ chính: đăng ký và quản lý hồ sơ, tìm kèo và tuyển người, đặt sân, giải đấu, cộng đồng, nhắn tin và đánh giá sau trận. Các màn hình dưới đây minh họa trình tự thao tác và cách hệ thống hỗ trợ người dùng trong từng luồng.
 
 ### 5.2.1. Đăng ký và hồ sơ người chơi
 
@@ -1705,6 +1854,8 @@ Sau đăng nhập, người chơi quản lý tên và ảnh đại diện trên 
 ![Hồ sơ cá nhân người chơi](images/chuong-5/hinh-5-02-ho-so.png)
 
 **Hình 5.2. Màn hình quản lý hồ sơ người chơi**
+
+Việc tách thông tin được phép sửa khỏi trình độ chỉ xem giúp hạn chế thay đổi hồ sơ làm sai dữ liệu đánh giá. Quyền xem dữ liệu liên hệ phải tiếp tục được kiểm tra ở API, kể cả khi giao diện đã ẩn trường.
 
 ### 5.2.2. Tìm kèo và tuyển người
 
@@ -1758,7 +1909,7 @@ Trong trang chi tiết, thông tin, người tham gia, nhánh đấu và lịch 
 
 **Hình 5.9. Màn hình nhánh đấu và các suất miễn vòng đầu**
 
-Đăng ký phải đáp ứng hạn, suất, trình độ và số dư; giải đôi yêu cầu đội đủ hai người. Ban tổ chức có quyền bốc thăm, xếp lịch và nhập kết quả trong giải của mình. Máy chủ kiểm tra điểm set và điều kiện sửa kết quả trước khi chuyển người thắng; người theo dõi không có quyền điều hành giải.
+Đăng ký phải đáp ứng hạn, suất, trình độ và số dư; giải đôi yêu cầu đội đủ hai người. Người tổ chức giải đấu (Tournament Organizer), gọi là ban tổ chức, có quyền bốc thăm, xếp lịch và nhập kết quả trong giải của mình. Máy chủ kiểm tra điểm set và điều kiện sửa kết quả trước khi chuyển người thắng; người theo dõi không có quyền điều hành giải.
 
 ### 5.2.5. Cộng đồng và tương tác bài viết
 
@@ -1792,9 +1943,29 @@ Hội thoại cá nhân sử dụng cùng bố cục, có thông tin người nh
 
 Quyền đọc, gửi và tải tệp được kiểm tra tại máy chủ. Khi người dùng rời nhóm liên kết kèo, quyền hội thoại cũ không tiếp tục cho phép truy cập. Tin nhắn được lưu trước khi cập nhật tới các kết nối hợp lệ; sau mất mạng, giao diện đồng bộ phần còn thiếu. Tệp không đúng định dạng hoặc vượt giới hạn bị từ chối mà không được xem là tin đã gửi thành công.
 
-### 5.2.7. Kiểm tra dữ liệu, phân quyền và xử lý trạng thái biên
+### 5.2.7. Đánh giá sau trận giao lưu
+
+Sau khi trận giao lưu hoàn tất, người tham gia mở chức năng đánh giá từ trang trận hoặc trang quản lý kèo. Hình 5.14 minh họa hộp thoại chọn người cùng trận, hai thang điểm kỹ năng/thái độ từ 1 đến 5 và nhận xét tùy chọn tối đa 500 ký tự. Mỗi lần gửi tối đa ba người; có thể tiếp tục đánh giá những người còn lại ở lần sau.
+
+![Hộp thoại đánh giá sau trận giao lưu với dữ liệu minh họa](images/chuong-5/hinh-5-14-danh-gia-sau-tran.png)
+
+**Hình 5.14. Giao diện gửi đánh giá sau trận giao lưu với dữ liệu minh họa**
+
+Giao diện yêu cầu đủ hai điểm cho người được chọn, khóa thao tác khi đang gửi và chỉ ghi nhận thành công sau phản hồi máy chủ. Khi lỗi, lựa chọn và nội dung nhập được giữ để sửa hoặc thử lại. Người đã được đánh giá chuyển sang vùng chỉ xem; gửi lại không tạo đánh giá trùng. Điểm phản hồi không tự thay đổi bậc trình độ.
+
+Hình 5.15 thể hiện lịch sử đánh giá đã gửi, có điểm hai chiều, nhận xét và thông tin buổi chơi. Người chơi chỉ truy cập lịch sử đã gửi của mình; quyền xem tổng hợp hoặc chi tiết đánh giá nhận được kiểm tra tại máy chủ.
+
+![Lịch sử đánh giá đã gửi với dữ liệu minh họa](images/chuong-5/hinh-5-15-lich-su-danh-gia.png)
+
+**Hình 5.15. Giao diện lịch sử đánh giá đã gửi với dữ liệu minh họa**
+
+Lịch sử tách khỏi thao tác gửi mới để người chơi tra cứu mà không cần mở lại từng trận. Không có thao tác sửa/xóa đánh giá đã gửi; trạng thái không có dữ liệu được phân biệt với lỗi tải. Máy chủ từ chối gửi đánh giá cho trận chưa hoàn tất, người ngoài trận, chính người gửi hoặc trận giải đấu.
+
+### 5.2.8. Kiểm tra dữ liệu, phân quyền và xử lý trạng thái biên
 
 Kiểm tra tại biểu mẫu hỗ trợ sửa lỗi sớm; kiểm tra ở API, dịch vụ và cơ sở dữ liệu bảo vệ nghiệp vụ khi bỏ qua giao diện. Mỗi thao tác phải đồng thời đáp ứng vai trò và quan hệ với tài nguyên. Lỗi được phản hồi bằng mã ứng dụng và nội dung có thể xử lý, không đưa stack trace hoặc chi tiết SQL ra giao diện.
+
+Bảng 5.2 mô tả cách giao diện và máy chủ phối hợp xử lý trạng thái rỗng, lỗi và thiếu quyền.
 
 **Bảng 5.2. Xử lý các trường hợp biên trên giao diện**
 
@@ -1834,7 +2005,11 @@ Backend và frontend được tách riêng. Backend tổ chức theo lớp rồi
 | `frontend/e2e/` | Kiểm thử luồng người dùng và trạng thái giao diện. |
 | `.github/workflows/`, `scripts/server/` | Tự động hóa kiểm định, phát hành, sao lưu và khôi phục. |
 
+Cấu trúc này giữ phần dùng chung ở đầu mối riêng và đặt điều phối theo nghiệp vụ; thay đổi một chức năng cần rà cả hợp đồng giữa các lớp thay vì chỉ sửa route.
+
 ### 5.3.2. Quy ước lập trình
+
+Bảng 5.4 xác định quy ước phân chia trách nhiệm, đặt tên và bảo vệ dữ liệu khi lập trình.
 
 **Bảng 5.4. Quy ước lập trình và quản lý dữ liệu**
 
@@ -1856,6 +2031,8 @@ Giới hạn quy ước về độ dài tệp và hàm lần lượt là 1.000 v
 ### 5.4.1. Phạm vi công cụ và kết quả
 
 Đợt phân tích chất lượng sử dụng ESLint 9.39.5 kết hợp SonarJS 4.2.3 trên 935 tệp TypeScript/TSX, Oxlint 1.97.0 cho lint, jscpd 4.0.5 cho mã trùng lặp và Gitleaks 8.30.1 cho dữ liệu bí mật. Phân tích SonarJS và jscpd không bao gồm dependency, đầu ra build, mã kiểm thử và migration; vẫn bao gồm seed, script và helper trong vùng mã nguồn. Lint có kiểm tra mã test.
+
+Bảng 5.5 tổng hợp kết quả đo theo công cụ và ngưỡng chất lượng đã đặt ra.
 
 **Bảng 5.5. Kết quả phân tích tĩnh và quét secret**
 
@@ -1879,7 +2056,7 @@ Không có issue nghiêm trọng không đồng nghĩa toàn bộ mã không cò
 | Cảnh báo Oxlint frontend | 99 |
 | Cảnh báo Oxlint backend | 0 |
 
-Các cảnh báo frontend tập trung vào cập nhật state trong effect, dependency của hook, tính thuần và tính bất biến. Ngưỡng độ phức tạp nhận thức trong cấu hình SonarJS là 15. Độ phức tạp nhận thức phản ánh khó khăn khi đọc luồng điều khiển và được sử dụng để ưu tiên rà soát các hàm phức tạp, tách biệt với kết quả kiểm thử hành vi [3].
+Các cảnh báo frontend tập trung vào cập nhật state trong effect, dependency của hook, tính thuần và tính bất biến. Ngưỡng độ phức tạp nhận thức trong cấu hình SonarJS là 15. Độ phức tạp nhận thức phản ánh khó khăn khi đọc luồng điều khiển và được sử dụng để ưu tiên rà soát các hàm phức tạp, tách biệt với kết quả kiểm thử hành vi [6].
 
 Bộ kiểm tra giao diện đạt trên phạm vi 378 tệp UI; còn một stylesheet theo cấu trúc cũ. Các số liệu là kết quả của phạm vi đo xác định, không bao gồm kết luận cho hạ tầng máy chủ hoặc toàn bộ thư viện bên ngoài.
 
@@ -1919,6 +2096,8 @@ Sáu PR có review trước merge là #44, #59, #69, #72, #75 và #77. Hai tỷ 
 
 Nhóm sử dụng ChatGPT, Gemini, Claude và Google Stitch để hỗ trợ các công việc phân tích, thiết kế, triển khai và kiểm thử. Figma phục vụ chỉnh sửa thiết kế giao diện. AI tạo đề xuất và bản nháp; sinh viên chịu trách nhiệm chọn phương án, kiểm tra nghiệp vụ, sửa lỗi và giải thích kết quả.
 
+Bảng 5.8 phân định công việc AI hỗ trợ và phần sinh viên phải trực tiếp kiểm soát.
+
 **Bảng 5.8. Phạm vi AI hỗ trợ và trách nhiệm kiểm soát**
 
 | Công việc | Nội dung hỗ trợ | Trách nhiệm của sinh viên |
@@ -1928,6 +2107,8 @@ Nhóm sử dụng ChatGPT, Gemini, Claude và Google Stitch để hỗ trợ cá
 | Lập trình | Sinh khung xử lý, truy vấn, thành phần giao diện và tích hợp. | Rà soát quyền, transaction, thứ tự khóa, phản hồi lỗi và hành vi thực tế. |
 | Kiểm thử | Đề xuất dữ liệu, ca kiểm thử và tình huống lỗi. | Kiểm tra kết quả mong đợi, dữ liệu biên và tính độc lập; không coi test do AI tạo là đúng mặc định. |
 | Triển khai và tài liệu | Đề xuất workflow, script và mô tả kỹ thuật. | Kiểm tra môi trường, sao lưu, migration, khôi phục và nội dung khớp triển khai. |
+
+AI hỗ trợ nhiều giai đoạn nhưng không thay thế người xác nhận yêu cầu và kiểm chứng dữ liệu; quyền, giao dịch và thay đổi trạng thái là các điểm cần review trực tiếp.
 
 ### 5.6.2. Quy trình kiểm soát đầu ra
 
@@ -1951,6 +2132,9 @@ Bảng 5.9 trình bày bảy trường hợp có phân tích kỹ thuật và co
 | 6 | OTP còn hạn bị dọn hoặc giới hạn gửi tính sai trên máy UTC+7; kiểm tra cleanup và thời hạn mã. | Tham số Date được serialize theo múi giờ máy chủ, không thống nhất quy ước UTC của timestamp. | Chuẩn hóa tham số ngày UTC và cách truyền thời điểm ở repository. | `60879aa1` |
 | 7 | Gửi lại OTP không gia hạn đúng; kiểm tra gửi lại khi mã hết hạn nhưng phiên đăng ký còn hiệu lực. | Dùng lại hạn cũ và chưa tách hạn mã với hạn phiên đăng ký. | Tính lại hạn mã trong giới hạn phiên; phiên hết hạn trả trạng thái kết thúc tương ứng. | `60879aa1` |
 
+Các trường hợp cho thấy lỗi tập trung ở thời hạn, đồng thời và ánh xạ dữ liệu. Commit là điểm đối chiếu cách xử lý, còn kết quả kiểm thử mới xác nhận hành vi sau sửa.
+
+
 ## 5.7. Tài liệu kỹ thuật và nợ kỹ thuật
 
 ### 5.7.1. Tài liệu bàn giao
@@ -1972,6 +2156,8 @@ Môi trường phát triển chạy frontend và backend bằng Node.js, Postgre
 
 ### 5.7.2. Nợ kỹ thuật và hướng xử lý
 
+Bảng 5.11 sắp xếp nợ kỹ thuật theo tác động, mức ưu tiên và điều kiện hoàn tất.
+
 **Bảng 5.11. Nợ kỹ thuật và kế hoạch xử lý**
 
 | Nội dung | Tác động | Ưu tiên | Kế hoạch và điều kiện hoàn tất |
@@ -1983,59 +2169,239 @@ Môi trường phát triển chạy frontend và backend bằng Node.js, Postgre
 | Một số commit message chưa cụ thể | Khó xác định hành vi đã thay đổi khi truy vết. | Trung bình | Áp dụng tiêu đề rõ phân hệ và hành động cho thay đổi tiếp theo; giữ nguyên lịch sử đã công bố. |
 | Nhật ký AI chưa đầy đủ tới từng phiên và phần mã | Chưa xác định trọn vẹn chuỗi đề xuất, review và sửa lỗi. | Cao | Gắn phiên, phạm vi mã, người review và kết quả kiểm chứng; giữ riêng bằng chứng nguồn gốc với commit triển khai. |
 
-**CHƯƠNG 6. KIỂM THỬ PHẦN MỀM** 
+Ưu tiên xử lý chênh lệch phạm vi và kiểm soát thay đổi trước, sau đó giảm cảnh báo theo từng phân hệ. Điều kiện hoàn tất phải có bằng chứng hành vi và kết quả kiểm tra tương ứng.
 
-**Hướng dẫn:** Chương này phục vụ tiêu chí TC2.5. Mức 5 yêu cầu: có kế hoạch kiểm thử rõ ràng; triển khai ít nhất 4 tầng kiểm thử, chọn trong các tầng unit, integration, API, E2E/UI và phi chức năng; độ phủ dòng lệnh của mô-đun cốt lõi từ 70% trở lên; từ 70% test case được tự động hóa; 100% test pass ở lần chạy CI cuối; không còn defect mức Critical/Blocker khi bảo vệ; test case truy vết được tới acceptance criteria và bao phủ cả ca âm, ca biên. 
+# CHƯƠNG 6. KIỂM THỬ PHẦN MỀM
 
-## **6.1. KẾ HOẠCH KIỂM THỬ** 
+Chương này trình bày kế hoạch kiểm thử, chiến lược phân tầng, ma trận truy vết yêu cầu, kết quả thực thi tự động và quy trình quản lý lỗi (defect) của nền tảng SmashPro. Mục tiêu của hoạt động kiểm thử là xác minh tính đúng đắn của các luồng nghiệp vụ cốt lõi, bảo đảm toàn vẹn dữ liệu trong các thao tác đồng thời và duy trì độ ổn định của hệ thống trước mỗi lần phát hành.
 
-**Ví dụ minh họa (số liệu giả định):** Kế hoạch kiểm thử xác định phạm vi (12 chức năng cốt lõi và 6 yêu cầu phi chức năng), môi trường (CI và staging), tiêu chí bắt đầu, tiêu chí kết thúc và vai trò của từng thành viên. Tài liệu đầy đủ đặt ở Phụ lục F. 
+---
 
-## **6.2. CÁC TẦNG KIỂM THỬ** 
+## 6.1. KẾ HOẠCH KIỂM THỬ
 
-**Bảng 6.1. Các tầng kiểm thử đã triển khai** 
+Hoạt động kiểm thử được hoạch định ngay từ giai đoạn phân tích thiết kế nhằm xây dựng bộ kiểm chứng lặp lại được, cô lập với dữ liệu vận hành và bao phủ cả các luồng hợp lệ lẫn các tình huống lỗi [19]. Kế hoạch kiểm thử chi tiết được lưu trữ tại Phụ lục F.
 
-|**Tầng**|**Công cụ**|**Số test case**|**Tự động**<br>**hóa**|
-|---|---|---|---|
-|Unit|JUnit 5,Vitest|186|100%|
-|Integration|SpringBoot Test,Testcontainers|42|100%|
-|API|Postman,Newman|64|100%|
-|E2E/UI|Playwright|28|100%|
-|Phi chức năng|k6 (hiệu năng), OWASP ZAP (bảo<br>mật)|6|4/6|
-|Kiểm thử thủ công|Kịch bản viết sẵn|20|0%|
+### 6.1.1. Mục tiêu và nguyên tắc thực hiện
 
-**Ví dụ minh họa (số liệu giả định):** Tổng cộng có 346 test case, trong đó 324 test case được tự động hóa (93,6%). 
+Nhóm thực hiện áp dụng bốn nguyên tắc kỹ thuật xuyên suốt quá trình kiểm thử:
 
-## **6.3. TRUY VẾT TEST CASE VỚI ACCEPTANCE CRITERIA** 
+1. **Cô lập môi trường dữ liệu và dịch vụ ngoài:** Mọi bài kiểm thử có thao tác ghi hoặc xóa chỉ thực thi trên cơ sở dữ liệu kiểm thử riêng (`badminton_test`, cổng `5433`) được cấu hình trong `backend/vitest.config.ts`. Luồng thanh toán sử dụng cổng giả lập (`PAYMENT_PROVIDER=MOCK`), tệp phương tiện riêng tư được lưu tại thư mục tạm của hệ điều hành, không tác động tới cơ sở dữ liệu phát triển hay môi trường triển khai thực tế.
+2. **Kiểm chứng trực tiếp trên PostgreSQL thật:** Các bài kiểm thử tầng tích hợp và API chạy trực tiếp trên PostgreSQL 16 thay vì cơ sở dữ liệu giả lập trong bộ nhớ, nhằm kiểm tra chính xác ràng buộc loại trừ chống đặt trùng khung giờ, khóa giao dịch đồng thời và bất biến số dư ví điện tử [17].
+3. **Giữ nguyên tiêu chuẩn kiểm định:** Không lược bỏ điều kiện khẳng định (assertion), không bỏ qua ca kiểm thử lỗi và không hạ cấp kiểm tra phân quyền để làm vượt qua quy trình kiểm định tự động.
+4. **Phân tách rõ số ca kiểm thử và số tệp mã kiểm thử:** Tỷ lệ tự động hóa được thống kê dựa trên danh mục ca kiểm thử nghiệp vụ thống nhất, không dùng số lượng tệp kiểm thử thay cho số lượng ca kiểm thử.
 
-**Bảng 6.2. Ví dụ ma trận truy vết** 
+### 6.1.2. Phạm vi, môi trường và tiêu chí vào/ra
 
-|**User story**|**Acceptance criteria**|**Test case**|
-|---|---|---|
-|US-03|AC-03.1,AC-03.2|UT-BK-12,IT-BK-04,E2E-04|
-|US-07|AC-07.1|IT-AP-02,E2E-09|
+- **Phạm vi chức năng:** Bao phủ các phân hệ cốt lõi gồm Xác thực và phân quyền (Người chơi – Player, Chủ sân – Court Owner, Quản trị viên – Admin), Hồ sơ người chơi và khảo sát trình độ, Bảng tin cộng đồng, Ghép kèo (Matchmaking), Đặt sân thời gian thực (Booking), Thanh toán và ví điện tử (bao gồm Chia tiền sân – Split Bill theo cơ chế người chơi chủ động thanh toán phần của mình), Quản lý cơ sở sân của Chủ sân, Giải đấu (Tournaments), Nhắn tin thời gian thực (Messaging), Thông báo và Quản trị hệ thống. Đánh giá sau trận giao lưu thuộc phạm vi hiện hành sau khi giao diện được khôi phục và xác nhận ngày 16/12/2026; gồm gửi điểm kỹ năng/thái độ, nhận xét, danh sách chưa đánh giá, lịch sử và tổng hợp theo quyền. Trận giải đấu không áp dụng luồng này; đánh giá giao lưu không tự nâng trình. Các bảng thống kê ngày 13/12/2026 giữ nguyên phạm vi lịch sử, còn hồi quy bổ sung được tách ở mục 6.4.4.
+- **Phạm vi phi chức năng:** Tập trung kiểm chứng kiểm soát phiên và phân quyền truy cập, chống giả mạo yêu cầu liên trang (CSRF), giới hạn tần suất yêu cầu (rate limit), xử lý tranh chấp đặt sân đồng thời, độ trễ truyền tin WebSocket và hiệu năng cơ sở của các API tra cứu sân [13], [14], [17].
+- **Môi trường thực thi:**
+  - *Môi trường cục bộ:* Node.js 22, PostgreSQL 16 (Docker, cổng `5433`), Vitest `5.1.2`, Supertest `7.3.0` và Playwright `1.63.0` với các cấu hình chạy phân hoạch theo nhóm chức năng.
+  - *Môi trường tích hợp liên tục (GitHub Actions):* Luồng chính `.github/workflows/ci.yml` thực thi kiểm định bảo mật, phân tích tĩnh, biên dịch, 4 nhánh (shard) kiểm thử backend song song trên PostgreSQL 16 và kiểm tra cổng độ phủ; luồng `.github/workflows/e2e-nightly.yml` thực thi tách biệt bộ kiểm thử đầu–cuối (E2E) trên trình duyệt bằng Playwright theo lịch hằng đêm hoặc kích hoạt thủ công.
+- **Tiêu chí bắt đầu và kết thúc:** Quá trình kiểm thử tự động bắt đầu sau khi mã nguồn vượt qua bước biên dịch TypeScript, kiểm tra quy ước mã nguồn và khởi tạo lược đồ cơ sở dữ liệu sạch. Một phiên bản được chấp nhận khi đạt các mục tiêu chất lượng: độ phủ dòng lệnh các mô-đun cốt lõi đạt tối thiểu `70%`, tỷ lệ ca kiểm thử tự động hóa đạt tối thiểu `70%`, `100%` bài kiểm thử trên lượt chạy CI cuối đạt kết quả pass và không còn lỗi mức Blocker hoặc Critical mở. Về kiểm thử chấp nhận người dùng (UAT), bộ 14 kịch bản nghiệm thu đã được biên soạn sẵn nhưng chưa tổ chức ký xác nhận chính thức với đại diện người dùng ngoài.
 
-## **6.4. KẾT QUẢ KIỂM THỬ** 
+---
 
-**Bảng 6.3. Kết quả kiểm thử so với cam kết** 
+## 6.2. CÁC TẦNG KIỂM THỬ
 
-|**Metric**|**Cam kết**||**Kếtquả**|
-|---|---|---|---|
-|Độ phủ dònglệnh của mô-đun cốt lõi|≥ 70%|76%||
+Hệ thống SmashPro triển khai chiến lược kiểm thử gồm bốn tầng bổ trợ nhau: kiểm thử đơn vị (Unit), kiểm thử tích hợp và API (Integration/API), kiểm thử hệ thống (System gồm E2E/UI và phi chức năng) và kiểm thử chấp nhận (Acceptance) [11], [18].
 
-16 
+### 6.2.1. Tổ chức mã nguồn kiểm thử
 
-|**Metric**|**Cam kết**|**Kếtquả**|
-|---|---|---|
-|Tỷlệtest case được tựđộnghóa|≥ 70%|93,6%|
-|Tỷlệtestpass ở lần chạyCI cuối|100%|100%|
-|Số defect Critical/Blocker còn tồn|0|0|
+Toàn bộ kho mã nguồn duy trì **236 tệp kiểm thử tự động**, gồm **148 tệp** ở backend (`20` tệp Unit thuần không sử dụng cơ sở dữ liệu được quản lý tại `backend/src/__tests__/unit-suite-paths.ts` và `128` tệp Integration/API/phi chức năng) cùng **88 tệp** đặc tả Playwright tại `frontend/e2e/`. Cấu trúc thư mục kiểm thử tiêu biểu được minh họa dưới đây:
 
-## **6.5. QUẢN LÝ DEFECT** 
+```text
+badminton-platform/
+├── backend/src/
+│   ├── __tests__/
+│   │   ├── unit-suite-paths.ts              # Danh mục 20 bộ Unit test thuần (không CSDL)
+│   │   ├── auth-endpoints.test.ts           # Đăng ký OTP, đăng nhập, phiên, RBAC, CSRF
+│   │   ├── booking-write.test.ts            # Giữ chỗ, tính giá khung giờ, hủy và hoàn tiền
+│   │   ├── booking-lock-order.test.ts       # Tranh chấp đặt sân đồng thời trên PostgreSQL
+│   │   ├── matchmaking-applications.test.ts # Xin tham gia, duyệt kèo, chống trùng lịch
+│   │   ├── wallet-ledger.test.ts            # Sổ cái ví nguyên tử, idempotency, chống âm số dư
+│   │   ├── bracketGenerator.test.ts         # Sinh nhánh đấu, hạt giống và suất miễn đấu (BYE)
+│   │   ├── scheduleGenerator.test.ts        # Xếp lịch tự động theo khung giờ và sân
+│   │   ├── vnpay-signature.test.ts          # Kiểm tra chữ ký HMAC-SHA512 cổng thanh toán
+│   │   ├── skill-survey-engine.test.ts      # Công thức tính điểm khảo sát trình độ
+│   │   ├── performance-baseline.test.ts     # Đo thời gian phản hồi tìm sân và khung giờ trống
+│   │   └── security-dependency-regression.test.ts # Hồi quy bảo mật sau nâng cấp thư viện
+│   └── services/tournaments/                # Unit test xếp hạng và tính điểm giải đấu
+└── frontend/e2e/
+    ├── sign-in.spec.ts                      # Luồng đăng nhập, duy trì phiên và bảo vệ tuyến
+    ├── booking-flow.spec.ts                 # Luồng tìm sân, chọn khung giờ và thanh toán
+    ├── booking-match-e2e.spec.ts            # Luồng liên kết đặt sân và chia tiền kèo
+    ├── admin-finance.spec.ts                # Quản trị ví, đối soát và yêu cầu rút tiền
+    └── *-ui.spec.ts                         # Kiểm thử giao diện, trạng thái biên và responsive
+```
 
-**Ví dụ minh họa (số liệu giả định):** Defect được ghi trên GitHub Issues với nhãn mức độ và trạng thái. Trong kỳ, nhóm ghi nhận 37 defect (2 Critical, 9 Major, 26 Minor). Toàn bộ defect Critical và Major đã được sửa, và mỗi defect đều có regression test đi kèm. 
+Trong đó, nhóm kiểm thử kỹ thuật trọng tâm tập trung vào bốn bài toán có rủi ro cao nhất của hệ thống:
+- **Thuật toán thuần túy (Unit):** Kiểm chứng độc lập các bộ xử lý không phụ thuộc cơ sở dữ liệu như sinh nhánh giải đấu (`bracketGenerator.test.ts`), xếp lịch thi đấu (`scheduleGenerator.test.ts`), tính điểm khảo sát trình độ (`skill-survey-engine.test.ts`) và xác thực chữ ký thanh toán (`vnpay-signature.test.ts`).
+- **Toàn vẹn giao dịch và đồng thời (Integration/API):** Kiểm chứng các kịch bản hai người chơi đặt cùng một khung giờ song song (`booking-lock-order.test.ts`), đối soát sổ cái ví nguyên tử và chống lặp yêu cầu bằng khóa idempotency (`wallet-ledger.test.ts`).
+- **Bảo mật truy cập:** Kiểm tra chặt chẽ cơ chế phiên máy chủ, từ chối nâng quyền qua payload đăng ký, kiểm soát CSRF và phân quyền giữa ba vai trò hệ thống (`auth-endpoints.test.ts`, `auth-middleware.test.ts`).
+- **Tương tác đầu–cuối trên trình duyệt (E2E/UI):** Phân hoạch bộ Playwright thành bốn cấu hình chạy nối tiếp (kiểm thử giao diện giả lập, các luồng cốt lõi chạy với backend và cơ sở dữ liệu thật, nhóm đặc tả mở rộng và luồng giải đấu trực tiếp) nhằm cân bằng tốc độ kiểm định và độ tin cậy trên dữ liệu thật [11].
 
-17 
+### 6.2.2. Tổng hợp các tầng kiểm thử
+
+Trên danh mục **154 ca kiểm thử nghiệp vụ** thuộc phạm vi thống kê lịch sử ngày 13/12/2026 (lượt đó tách riêng 9 ca đang cần đối chiếu phạm vi, gồm 7 ca đánh giá sau trận và 2 ca thuộc xác thực/giải đấu), phân bổ theo từng tầng kiểm thử được tổng hợp tại Bảng 6.1.
+
+**Bảng 6.1. Các tầng kiểm thử đã triển khai của hệ thống SmashPro**
+
+| Tầng kiểm thử | Công cụ và hạ tầng | Số ca kiểm thử | Tự động hóa | Quy mô mã kiểm thử |
+| --- | --- | ---: | --- | --- |
+| Unit (thuần, không CSDL) | Vitest `5.1.2` | 5 | 5/5 (100,00%) | 20 tệp (232 ca thực thi độc lập) |
+| Integration / API (kèm bảo mật và đồng thời) | Vitest `5.1.2`, Supertest `7.3.0`, PostgreSQL 16 | 132 | 121/132 (91,67%) | 128 tệp backend |
+| System (E2E/UI và phi chức năng) | Playwright `1.63.0`, kịch bản đo hiệu năng và WebSocket | 16 | 9/16 (56,25%) | 88 tệp Playwright và kịch bản hiệu năng |
+| Acceptance (UAT thủ công) | Bộ 14 kịch bản nghiệm thu | 1 | 0/1 (0,00% — thủ công) | Kịch bản kiểm thử thủ công |
+| **Tổng cộng (phạm vi chính)** | **4 tầng kiểm thử** | **154** | **135/154 (87,66%)** | **236 tệp kiểm thử tự động** |
+
+Số liệu tại Bảng 6.1 cho thấy tỷ lệ tự động hóa đạt **87,66%** (135/154 ca), vượt mục tiêu `70%` đề ra. Các ca còn lại gồm 12 ca đã có mã kiểm thử nhưng mới xác minh một phần điều kiện kỳ vọng, 6 ca đang ở kế hoạch bổ sung tách riêng và 1 cổng nghiệm thu thủ công. Trọng tâm tự động hóa nằm ở tầng Integration/API (132 ca) do đặc thù nghiệp vụ của SmashPro đặt yêu cầu cao về tính nhất quán giao dịch trên PostgreSQL.
+
+---
+
+## 6.3. TRUY VẾT TEST CASE VỚI ACCEPTANCE CRITERIA
+
+Để bảo đảm các yêu cầu chức năng và phi chức năng đặc tả tại Chương 3 đều được kiểm chứng đầy đủ, nhóm lập ma trận truy vết liên kết trực tiếp từng tiêu chí chấp nhận (Acceptance Criteria – AC) với ca kiểm thử và tệp mã nguồn kiểm thử tương ứng [19]. Toàn bộ ma trận chi tiết được lưu tại Phụ lục F.
+
+Số liệu 135/154 phản ánh bộ danh mục tại mốc kiểm định lịch sử. Việc đưa đánh giá sau trận trở lại phạm vi hiện hành không tự làm tăng số ca đã chạy hoặc tỷ lệ tự động hóa; 17 bài kiểm thử giao diện bổ sung không được cộng trực tiếp vào danh mục ca nghiệp vụ.
+
+### 6.3.1. Độ phủ tiêu chí chấp nhận và tỷ trọng ca âm, ca biên
+
+- **Độ phủ truy vết:** Trong tập **184 tiêu chí chấp nhận** thuộc phạm vi thống kê của lượt kiểm định ngày 13/12/2026, có **181 / 184 AC (98,37%)** đã được ánh xạ trực tiếp tới ca kiểm thử tương ứng. Ba tiêu chí còn lại thuộc nhóm điều kiện xác minh tổng thể ở mức hệ thống (áp dụng sạch toàn bộ migration, độ phủ mã lỗi toàn cục và kiểm tra kỹ thuật tổng hợp), đã được kiểm chứng thông qua các bước tự động trên pipeline CI thay vì tách thành ca nghiệp vụ riêng lẻ.
+- **Tỷ trọng ca âm và ca biên:** Trên toàn bộ 163 ca kiểm thử đã thiết kế tại mốc thống kê lịch sử (bao gồm cả nhóm 9 ca tách riêng), có **48 ca dương (29,45%)**, **71 ca âm (43,56%)** và **44 ca biên (26,99%)**. Tổng tỷ trọng ca âm và ca biên chiếm **70,55%**, tập trung kiểm chứng các tình huống từ chối truy cập trái phép, sai định dạng dữ liệu, vượt quyền vai trò, đặt trùng khung giờ, số dư bằng 0, chữ ký webhook không hợp lệ và các giới hạn về số lượng người chơi/đội tham gia giải đấu.
+
+### 6.3.2. Ma trận truy vết tiêu biểu
+
+Bảng 6.2 trích dẫn một số liên kết truy vết tiêu biểu đại diện cho các phân hệ chính của hệ thống SmashPro.
+
+**Bảng 6.2. Trích ma trận truy vết tiêu biểu giữa yêu cầu, Acceptance Criteria và ca kiểm thử**
+
+| Phân hệ / Yêu cầu | Mã AC | Mã ca kiểm thử | Loại ca | Tệp kiểm thử tự động |
+| --- | --- | --- | --- | --- |
+| Xác thực — Đăng ký qua OTP không tự đăng nhập | `AC-SRC-087`, `AUTH-AC-01` | `TC-AUTH-01` | Ca dương (API) | `backend/src/__tests__/auth-endpoints.test.ts` |
+| Xác thực — Chặn nâng quyền qua payload đăng ký | `AC-SRC-091`, `AUTH-AC-02` | `TC-AUTH-05` | Ca âm (Bảo mật) | `backend/src/__tests__/auth-endpoints.test.ts` |
+| Xác thực — Đăng nhập, duy trì phiên và đăng xuất | `AC-SRC-096`, `AC-SRC-107` | `TC-AUTH-06` | Ca dương (E2E) | `frontend/e2e/sign-in.spec.ts` |
+| Ghép kèo — Xin tham gia ngoài khoảng trình độ | `MM-AC-01` | `TC-MM-01` | Ca biên (API) | `backend/src/__tests__/matchmaking-applications.test.ts` |
+| Đặt sân — Tạo giữ chỗ kèm giá chụp và hạn giữ | `AC-SRC-035` | `TC-BK-01` | Ca dương (API) | `backend/src/__tests__/booking-write.test.ts` |
+| Đặt sân — Hai người chơi đặt cùng slot đồng thời | `AC-SRC-036` | `TC-BK-02` | Ca biên (Đồng thời) | `backend/src/__tests__/booking-lock-order.test.ts` |
+| Ví điện tử — Ghi có/ghi nợ nguyên tử, chống âm số dư | `WAL-AC-01` | `TC-WAL-01` | Ca biên (API) | `backend/src/__tests__/wallet-ledger.test.ts` |
+| Giải đấu — Tạo giải đúng quyền và khóa theo trạng thái | `TRN-AC-01` | `TC-TRN-01` | Ca âm (API) | `backend/src/__tests__/tournament-core.test.ts` |
+| Đánh giá — Gửi, chống trùng và kiểm tra cùng trận | `AC-C3-38`, `AC-SRC-064`, `AC-SRC-066`–`AC-SRC-070` | `TC-RT-01`–`TC-RT-04` | Ca dương/âm/biên (API); ánh xạ mã nguồn | `backend/src/__tests__/ratings.test.ts` |
+| Đánh giá — Danh sách, lịch sử, bất biến và quyền tổng hợp | `AC-C3-39`, `AC-C3-40`, `AC-SRC-072`–`AC-SRC-079` | `TC-RT-05`, `TC-RT-06` | Ca quyền/biên; ánh xạ mã nguồn | `backend/src/__tests__/ratings.test.ts`; `frontend/e2e/ratings-ui.spec.ts` |
+| Đánh giá — Mở modal từ kèo mới | `AC-C3-38`, `AC-C3-39` | Hai bài hồi quy bổ sung ở 390 px và 1280 px | Giao diện (API mô phỏng) | `frontend/e2e/ratings-ui.spec.ts` |
+| Quản trị — Khóa tài khoản, chặn tác động Admin khác | `AC-SRC-033`, `AC-SRC-111` | `TC-ADM-02` | Ca âm (API) | `backend/src/__tests__/admin-users.test.ts` |
+
+Ma trận truy vết tại Bảng 6.2 giúp xác định bộ kiểm thử liên quan khi thay đổi nghiệp vụ. Bảng 3.2 sử dụng thêm AC-C3-01–AC-C3-40 để định danh các nhóm điều kiện hiện hành; Phụ lục F ánh xạ chúng với mã lịch sử. Tỷ lệ 181/184 là số liệu của tập đã thống kê, không chứng minh mọi điều kiện AC-C3-* đã được kiểm thử. Đặc biệt, kết quả cho thiết kế kèo và chia tiền cũ không thay thế kiểm chứng quy tắc chốt ngày 12/12/2026.
+
+---
+
+## 6.4. KẾT QUẢ KIỂM THỬ
+
+Phần này tổng hợp kết quả lịch sử và phần hồi quy bổ sung có mốc đo riêng. Mục 6.4.1–6.4.3 trình bày lượt chạy CI chốt phiên bản ngày `13/12/2026`, kết quả đo độ phủ mã nguồn trên các mô-đun cốt lõi và kết quả các bộ kiểm thử bổ trợ.
+
+### 6.4.1. Tổng hợp kết quả so với mục tiêu chất lượng
+
+Bảng 6.3 đối chiếu các chỉ số chất lượng kiểm thử thực đo của hệ thống SmashPro so với mục tiêu nhóm đã đặt ra.
+
+**Bảng 6.3. Kết quả kiểm thử tổng hợp so với mục tiêu đề ra**
+
+| Chỉ số | Mục tiêu | Kết quả thực đo | Mốc ghi nhận |
+| --- | --- | --- | --- |
+| Độ phủ dòng lệnh của các mô-đun cốt lõi | ≥ 70% | **88,90%** | 5.663 / 6.370 dòng trên 116 tệp nguồn (độ phủ nhánh 74,24%) |
+| Tỷ lệ ca kiểm thử được tự động hóa | ≥ 70% | **87,66%** | 135 / 154 ca kiểm thử thuộc phạm vi chính |
+| Tỷ lệ bài kiểm thử đạt (pass) ở lượt CI cuối | 100% | **100%** | CI Run #32 ngày `13/12/2026`, nhánh `main` (commit `c06f1a6`), tổng thời gian 11 phút 53 giây |
+| Số lỗi mức Critical / Blocker còn tồn | 0 | **0** | 0 lỗi Blocker/Critical mở tại mốc chốt phiên bản |
+
+Toàn bộ các chỉ số chính tại Bảng 6.3 đều đạt và vượt mục tiêu. Về phạm vi thực thi tự động trên GitHub Actions, lượt CI Run #32 thuộc luồng chính `.github/workflows/ci.yml` chạy trọn vẹn chặng quét bảo mật, phân tích tĩnh, biên dịch, **4 nhánh kiểm thử backend** trên PostgreSQL 16 và cổng kiểm tra độ phủ `coverage-gate`. Bộ kiểm thử giao diện Playwright được tách sang luồng `.github/workflows/e2e-nightly.yml` (chạy định kỳ hằng đêm trên 2 nhánh kèm bộ giải đấu trực tiếp) và được kiểm chứng đầy đủ qua lượt chạy phân hoạch cục bộ nhằm giữ thời gian phản hồi của pipeline phát hành chính ở mức dưới 15 phút.
+
+### 6.4.2. Độ phủ mã nguồn theo mô-đun cốt lõi
+
+Phép đo độ phủ sử dụng bộ thu thập `@vitest/coverage-v8` (`5.1.2`) cấu hình cố định tại `backend/vitest.config.ts`, bao phủ toàn bộ các lớp `services`, `repositories`, `controllers`, `routes`, `validation` của năm nhóm mô-đun cốt lõi cùng các middleware bảo mật (`auth`, `csrf`, `rate-limit`). Trên CI, kịch bản `backend/scripts/merge-coverage.mjs` hợp nhất dữ liệu độ phủ từ 4 nhánh chạy song song và áp dụng cổng chặn tự động `--min-lines 70`: nếu độ phủ dòng giảm xuống dưới `70%`, quá trình đóng gói phát hành sẽ tự động dừng lại. Kết quả độ phủ chi tiết được trình bày tại Bảng 6.4.
+
+**Bảng 6.4. Độ phủ mã nguồn chi tiết theo từng nhóm mô-đun cốt lõi**
+
+| Mô-đun cốt lõi | Số tệp nguồn | Dòng đã phủ / Tổng dòng | Độ phủ dòng (%) | Nhánh đã phủ / Tổng nhánh | Độ phủ nhánh (%) | Đánh giá |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Tournaments (Giải đấu, nhánh, lịch, điểm) | 28 | 1.664 / 1.703 | 97,71% | 1.166 / 1.428 | 81,65% | Vượt mục tiêu |
+| Booking (Đặt sân và giữ chỗ) | 12 | 667 / 722 | 92,38% | 409 / 519 | 78,81% | Vượt mục tiêu |
+| Matchmaking & Match (Ghép kèo và trận đấu) | 29 | 1.657 / 1.879 | 88,19% | 1.188 / 1.631 | 72,84% | Vượt mục tiêu |
+| Auth & Security Middleware (Xác thực, CSRF, Rate limit) | 22 | 879 / 1.052 | 83,56% | 519 / 706 | 73,51% | Vượt mục tiêu |
+| Payments & Wallet (Ví, thanh toán, Webhook) | 25 | 796 / 1.014 | 78,50% | 530 / 851 | 62,28% | Vượt mục tiêu |
+| **Tổng cộng mô-đun cốt lõi** | **116** | **5.663 / 6.370** | **88,90%** | **3.812 / 5.135** | **74,24%** | **Đạt (+18,90%)** |
+
+Cả năm nhóm mô-đun cốt lõi đều vượt mốc `70%` độ phủ dòng, đạt tổng cộng **88,90%**. Trong đó, phân hệ Giải đấu đạt độ phủ cao nhất (`97,71%`) nhờ logic thuật toán có thể kiểm thử toàn diện trên nhiều cấu hình số đội; phân hệ Thanh toán và Ví đạt `78,50%` do còn một số nhánh xử lý lỗi phản hồi đặc thù từ cổng thanh toán ngoài ít phát sinh trong môi trường giả lập.
+
+### 6.4.3. Kết quả kiểm thử bổ trợ (Unit độc lập, E2E/UI và Phi chức năng)
+
+Ngoài lượt chạy CI backend, kết quả thực thi các bộ kiểm thử đơn vị độc lập, giao diện đầu–cuối và phi chức năng được tổng hợp tại Bảng 6.5.
+
+**Bảng 6.5. Kết quả các bộ kiểm thử bổ trợ**
+
+| Bộ kiểm thử | Kết quả thực đo | Phạm vi kiểm chứng |
+| --- | --- | --- |
+| Unit độc lập (không CSDL) | **232 / 232 PASS** | Thực thi toàn bộ 20 tệp thuần logic tách biệt cơ sở dữ liệu |
+| Playwright E2E/UI (4 cấu hình phân hoạch) | **618 / 618 PASS** | Kiểm định cục bộ ngày `28/11/2026` (519 UI giả lập, 15 luồng cốt lõi trên backend thật, 83 đặc tả mở rộng, 1 giải đấu trực tiếp); lượt `E2E Nightly` trên `main` đạt trạng thái xanh tại Run #23 (`05/12/2026`) |
+| Độ trễ nhắn tin thời gian thực (WebSocket) | **10 / 10 mẫu PASS**, tối đa **20,33 ms** | Đạt yêu cầu `≤ 2.000 ms` đo từ lúc gửi yêu cầu HTTP đến khi máy khách nhận sự kiện WebSocket |
+| Hiệu năng cơ sở Search & Availability | **50 mẫu/endpoint**, 5 kết nối đồng thời, **0 lỗi** | `p95` tìm kiếm sân đạt **20,23 ms**; `p95` kiểm tra khung giờ trống đạt **16,82 ms** (trên tập dữ liệu mẫu nhỏ) |
+| Cạnh tranh đặt sân đồng thời | **PASS** (2 yêu cầu song song) | Đúng 1 giao dịch nhận `201 Created`, giao dịch còn lại nhận `409 Conflict` (`BOOKING_SLOT_UNAVAILABLE`), tạo duy nhất 1 bản ghi giữ chỗ |
+
+Các kết quả ở Bảng 6.5 cho thấy hệ thống đáp ứng tốt yêu cầu về tính đúng đắn giao diện, khả năng chống xung đột dữ liệu khi đặt sân đồng thời và độ trễ nhắn tin thời gian thực. Tuy nhiên, phép đo hiệu năng cơ sở mới dừng ở tập dữ liệu mẫu nhỏ và chưa thay thế cho kiểm thử tải quy mô lớn trên hạ tầng production.
+
+---
+
+### 6.4.4. Hồi quy bổ sung khi khôi phục giao diện đánh giá
+
+Ngày 16/12/2026, nhóm khôi phục luồng gửi đánh giá ở trang trận cũ và trang quản lý kèo mới, sau đó chạy 15 bài kiểm thử giao diện sẵn có và hai bài mới cho kèo mới ở chiều rộng 390 px và 1280 px. Bảng 6.6 tổng hợp kết quả local; các bài Playwright sử dụng API mô phỏng, không phải lượt kiểm định lại toàn bộ hệ thống trên dữ liệu production.
+
+**Bảng 6.6. Kết quả kiểm tra bổ sung chức năng đánh giá sau trận**
+
+| Phạm vi | Kết quả | Giới hạn diễn giải |
+| --- | --- | --- |
+| 15 bài giao diện hiện có | 15/15 đạt | Gửi điểm, phản hồi lặp, lịch sử, kiểm quyền hiển thị, lỗi tải/gửi, giữ bản nháp, bàn phím và chờ máy chủ xác nhận; API mô phỏng. |
+| Hai bài truy cập từ kèo mới | 2/2 đạt | Chuyển từ trang trận sang kèo mới, mở modal ở 390 px và 1280 px, kiểm tra không tràn ngang; API mô phỏng. |
+| Đọc qua service với PostgreSQL local | Hai trận mẫu đều hoàn tất; mỗi trận trả ba người chưa được đánh giá | Xác minh quyền đọc và tải danh sách thật; không ghi nhận là đã gửi đánh giá thành công qua trình duyệt trên backend thật. |
+| Build và lint frontend | Lệnh hoàn tất thành công; bộ kiểm tra UI đạt | Lint còn cảnh báo hiện có; không suy ra đã hết nợ kỹ thuật. |
+| Phê duyệt tính năng | Người phụ trách sản phẩm xác nhận sau khi được bàn giao ngày 16/12/2026 | Không thay thế phiếu UAT có chữ ký hoặc kết quả thực nghiệm người dùng. |
+
+Tổng cộng 17/17 bài kiểm thử giao diện đạt trong đợt bổ sung. Kết quả API, CI và độ phủ của mốc 13/12/2026 vẫn được giữ nguyên theo phiên bản của chúng. Qua đối chiếu danh mục nguồn, 9 ca từng bị tách gồm TC-RT-01–TC-RT-07, một ca xác thực công khai và một ca phong độ giải chuyên nghiệp. Việc khôi phục đánh giá chỉ giải quyết phạm vi của bảy ca TC-RT; không tự thay đổi hai ca còn lại hoặc chứng nhận kết quả chạy mới cho cả bảy ca. Các bài kiểm tra cũ về tự điều chỉnh bậc khi cố ý bật cấu hình không được dùng làm bằng chứng cho yêu cầu hiện hành “rating không nâng trình”; cần kiểm chứng riêng với cấu hình sản phẩm giữ tắt. Phụ lục F phân biệt các liên kết mã nguồn, kết quả hồi quy local và bằng chứng chưa chạy lại.
+
+## 6.5. QUẢN LÝ DEFECT
+
+Mọi lỗi phát sinh trong quá trình phát triển và kiểm thử được quản lý tập trung theo vòng đời rõ ràng, tách biệt giữa lỗi ứng dụng với các cảnh báo bảo mật thư viện phụ thuộc (Software Composition Analysis – SCA).
+
+### 6.5.1. Vòng đời xử lý lỗi và phân loại mức độ nghiêm trọng
+
+Mỗi lỗi được theo dõi qua năm trạng thái tuần tự: **Open** (ghi nhận kèm bước tái hiện) → **In Progress** (phân tích nguyên nhân và sửa mã) → **Fixed** (hợp nhất bản sửa kèm kiểm thử hồi quy) → **Retested** (chạy lại bộ kiểm thử xác nhận không tái diễn) → **Closed** (đóng lỗi kèm bằng chứng thực thi). Tiêu chí phân loại mức độ nghiêm trọng gồm:
+
+- **Blocker:** Làm gián đoạn hoàn toàn luồng nghiệp vụ cốt lõi hoặc không thể biên dịch, khởi chạy hệ thống.
+- **Critical:** Gây sai lệch tài chính, thất thoát dữ liệu nghiêm trọng, vượt quyền truy cập trái phép hoặc vô hiệu hóa chức năng cốt lõi.
+- **Major:** Ảnh hưởng đáng kể tới chức năng hoặc thao tác người dùng nhưng không gây hỏng dữ liệu và có thể khắc phục cục bộ.
+- **Minor:** Lỗi hiển thị nhỏ, sai lệch bố cục ở độ phân giải biên hoặc sai khác nhỏ về giao diện không ảnh hưởng luồng nghiệp vụ.
+
+### 6.5.2. Các lỗi ứng dụng đã xử lý và kiểm thử hồi quy
+
+Bảng 6.7 tổng hợp các lỗi ứng dụng và lỗi hồi quy tích hợp tiêu biểu đã được phát hiện, khắc phục và kiểm chứng hồi quy trước khi chốt phiên bản.
+
+**Bảng 6.7. Danh sách các lỗi ứng dụng và tích hợp đã xử lý kèm kiểm thử hồi quy**
+
+| Mã lỗi | Mô tả lỗi | Mức độ | Biện pháp khắc phục | Bằng chứng kiểm thử hồi quy | Trạng thái |
+| --- | --- | --- | --- | --- | --- |
+| `BUG-01` | Thanh điều hướng (sidebar) che khuất thao tác ở một số màn hình quản trị | Major | Điều chỉnh bố cục và luồng điều hướng giao diện quản trị | Bộ kiểm thử UI quản trị và 2 ca quản trị tài chính chạy backend thật (`15/15` Core) đều pass | Closed |
+| `BUG-02` | Bảng điều khiển quản trị gặp lỗi khi dữ liệu chuỗi thời gian bị rỗng | Major | Bổ sung kiểm tra phòng vệ cho dữ liệu chuỗi thời gian | 4 ca hồi quy trong `admin-dashboard-ui.spec.ts` pass trong bộ UI (`519/519`) | Closed |
+| `INV-01` | Hiển thị lệch lịch sử điều chỉnh điểm trình độ người chơi | Minor | Đồng bộ dữ liệu truy vấn lịch sử điều chỉnh | Ca kiểm thử lịch sử trình độ trên backend thật (`15/15` Core) pass | Closed |
+| `INV-02` | Tràn chiều ngang (horizontal overflow) tại màn hình đăng nhập ở độ rộng 320 px | Minor | Chỉnh sửa bố cục đáp ứng (responsive) cho màn hình hẹp | Ca kiểm thử responsive xác nhận `scrollWidth ≤ 320` trên toàn bộ kích thước kiểm tra | Closed |
+| `TEST-04` | Hai tệp kiểm thử migration lệch thứ tự lược đồ mới sau khi hợp nhất tính năng | Major | Cập nhật điều kiện khẳng định khớp lược đồ cơ sở dữ liệu mới (commit `37d2fae`) | `15/15` ca migration pass; CI Run #32 trên `main` đạt `100%` | Closed |
+
+### 6.5.3. Phân loại và kiểm soát cảnh báo thư viện phụ thuộc (SCA)
+
+Bên cạnh lỗi ứng dụng, nhóm duy trì cơ chế quét tự động lỗ hổng thư viện phụ thuộc qua `scripts/check-security-audit.mjs` trên mỗi lượt chạy CI:
+
+- **Các cảnh báo đã vá và đóng:** Qua hai đợt nâng cấp tương thích (`proxy-addr`, `body-parser`, `multer`, `zod`, `vite`, `vitest`, `qs`, `ip-address` ngày `28/11/2026`; `ws@8.23.2` và `react-router-dom@^7.18.7` ngày `12/12/2026`), nhóm đã bổ sung 4 ca kiểm thử hồi quy bảo mật trong `security-dependency-regression.test.ts` và loại bỏ toàn bộ cảnh báo mức Critical cũng như các cảnh báo High có bản vá tương thích.
+- **Các cảnh báo phụ thuộc gián tiếp đang theo dõi có kiểm soát:**
+  - *Mức Moderate (công cụ phát triển):* `drizzle-kit` kéo gián tiếp `esbuild@0.18.20` (`GHSA-67mh-4wv8-2f99`), chỉ sử dụng cục bộ khi chạy lệnh migration và không tồn tại trong môi trường runtime production.
+  - *Mức Moderate (runtime):* `exceljs@4.4.0` kéo gián tiếp `uuid@8.3.2` (`GHSA-w5hq-g745-h8pq`), tuy nhiên nhánh gọi thực tế trong thư viện chỉ dùng `uuid.v4()` không truyền `buffer/offset`, nằm ngoài điều kiện kích hoạt lỗ hổng.
+  - *Mức High (phụ thuộc gián tiếp đã chặn tĩnh trên CI):* `exceljs@4.4.0` kéo gián tiếp `unzipper <= 0.12.4` (`GHSA-2756-j7rr-9464`). SmashPro chỉ sử dụng ExcelJS cho thao tác **xuất tệp (write-only)** và xử lý tệp tải lên qua `yauzl@3.4.0` không giải nén ra hệ thống tệp. Kịch bản `scripts/check-security-audit.mjs` quét tĩnh mã nguồn trên mỗi lượt CI để chặn mọi lời gọi tới `unzipper` hoặc các phương thức đọc tệp nén của ExcelJS.
+
+Tại thời điểm chốt phiên bản (`13/12/2026`), hệ thống SmashPro không còn lỗi ứng dụng nào ở mức **Blocker** hoặc **Critical** đang mở; toàn bộ các lỗi đã khắc phục đều có bài kiểm thử hồi quy xác nhận. Chi tiết danh mục ca kiểm thử, báo cáo độ phủ và nhật ký lỗi được lưu trữ tại Phụ lục F.
 
 **CHƯƠNG 7. TRIỂN KHAI CI/CD VÀ VẬN HÀNH** 
 
@@ -2142,39 +2508,47 @@ _[Chèn hình tại đây]_
 
 ## Tài liệu tiếng Việt
 
-[1] Khoa Công nghệ Thông tin, *Bộ tài liệu quy định, quy trình, rubric và biểu mẫu đồ án môn học, khóa luận tốt nghiệp*, tài liệu hướng dẫn nội bộ, không ghi năm. [Thư mục tài liệu trên Google Drive](https://drive.google.com/drive/u/2/folders/1XEac4cy0L7ZdA0Hbc6frpfI4-kPPMHmI).
+[1] ALOBO, “ALOBO – Phần mềm chuyên biệt cho đặt lịch trực tuyến & quản lý sân Pickleball – Cầu Lông – Tennis – Bóng Đá.” [Online]. Available: [Giới thiệu nền tảng](https://www.alobo.vn/). [Accessed: Dec. 16, 2026].
 
-## Tài liệu tiếng nước ngoài
+[2] ALOBO, “Cách Đặt Sân Cầu Lông Online Nhanh Chóng Với ALOBO,” Aug. 14, 2024. [Online]. Available: [Hướng dẫn đặt sân](https://www.alobo.vn/cach-dat-san-cau-long-online-vo-cung-don-gian-qua-ung-dung-alobo/). [Accessed: Dec. 16, 2026].
 
-[2] J. Brooke, “SUS: A ‘quick and dirty’ usability scale,” in *Usability Evaluation in Industry*, P. W. Jordan, B. Thomas, B. A. Weerdmeester, and I. L. McClelland, Eds. London, U.K.: Taylor & Francis, 1996, pp. 189–194. [Online]. Available: [Bản toàn văn do AHRQ lưu trữ](https://digital.ahrq.gov/sites/default/files/docs/survey/systemusabilityscale%2528sus%2529_comp%255B1%255D.pdf). [Accessed: Dec. 14, 2026].
+[3] Khoa Công nghệ Thông tin, *Bộ tài liệu quy định, quy trình, rubric và biểu mẫu đồ án môn học, khóa luận tốt nghiệp*, tài liệu hướng dẫn nội bộ, không ghi năm. [Thư mục tài liệu trên Google Drive](https://drive.google.com/drive/u/2/folders/1XEac4cy0L7ZdA0Hbc6frpfI4-kPPMHmI).
 
-[3] G. A. Campbell, *Cognitive Complexity: A New Way of Measuring Understandability*, ver. 1.7. SonarSource, Aug. 2023. [Online]. Available: [Bản chính thức SonarSource](https://www.sonarsource.com/docs/CognitiveComplexity.pdf). [Accessed: Dec. 14, 2026].
+[4] Zalo, “Các tiện ích cơ bản khi nhắn tin trên Zalo máy tính,” *Zalo Help*. [Online]. Available: [Hướng dẫn chính thức](https://help.zalo.me/huong-dan/chuyen-muc/nhan-tin-va-goi/nhan-tin/cac-tien-ich-co-ban-khi-nhan-tin-tren-zalo-may-tinh/). [Accessed: Dec. 16, 2026].
 
-[4] R. T. Fielding, “Architectural styles and the design of network-based software architectures,” Ph.D. dissertation, University of California, Irvine, CA, USA, 2000. [Online]. Available: [Luận án do tác giả công bố](https://ics.uci.edu/~fielding/pubs/dissertation/top.htm). [Accessed: Dec. 14, 2026].
+## Tài liệu tiếng Anh
 
-[5] GitHub, “Understanding GitHub Actions,” *GitHub Docs*. [Online]. Available: [Tài liệu chính thức](https://docs.github.com/en/actions/get-started/understand-github-actions). [Accessed: Dec. 14, 2026].
+[5] J. Brooke, “SUS: A ‘quick and dirty’ usability scale,” in *Usability Evaluation in Industry*, P. W. Jordan, B. Thomas, B. A. Weerdmeester, and I. L. McClelland, Eds. London, U.K.: Taylor & Francis, 1996, pp. 189–194. [Online]. Available: [Bản toàn văn do AHRQ lưu trữ](https://digital.ahrq.gov/sites/default/files/docs/survey/systemusabilityscale%2528sus%2529_comp%255B1%255D.pdf). [Accessed: Dec. 14, 2026].
 
-[6] J. Humble and D. Farley, *Continuous Delivery: Reliable Software Releases through Build, Test, and Deployment Automation*. Boston, MA, USA: Addison-Wesley, 2010. [Online]. Available: [Bản đọc thử chính thức của nhà xuất bản](https://ptgmedia.pearsoncmg.com/images/9780321601919/samplepages/0321601912.pdf). [Accessed: Dec. 14, 2026].
+[6] G. A. Campbell, *Cognitive Complexity: A New Way of Measuring Understandability*, ver. 1.7. SonarSource, Aug. 2023. [Online]. Available: [Bản chính thức SonarSource](https://www.sonarsource.com/docs/CognitiveComplexity.pdf). [Accessed: Dec. 14, 2026].
 
-[7] Microsoft, “Best Practices,” *Playwright Documentation*. [Online]. Available: [Tài liệu chính thức](https://playwright.dev/docs/best-practices). [Accessed: Dec. 14, 2026].
+[7] R. T. Fielding, “Architectural styles and the design of network-based software architectures,” Ph.D. dissertation, University of California, Irvine, CA, USA, 2000. [Online]. Available: [Luận án do tác giả công bố](https://ics.uci.edu/~fielding/pubs/dissertation/top.htm). [Accessed: Dec. 14, 2026].
 
-[8] Object Management Group, *OMG Unified Modeling Language (OMG UML)*, ver. 2.5.1, Dec. 2017. [Online]. Available: [Đặc tả chính thức](https://www.omg.org/spec/UML/2.5.1/). [Accessed: Dec. 14, 2026].
+[8] GitHub, “Understanding GitHub Actions,” *GitHub Docs*. [Online]. Available: [Tài liệu chính thức](https://docs.github.com/en/actions/get-started/understand-github-actions). [Accessed: Dec. 14, 2026].
 
-[9] OWASP Foundation, *Application Security Verification Standard*, ver. 5.0.0, May 2025. [Online]. Available: [Tiêu chuẩn mở chính thức](https://asvs.owasp.org/). [Accessed: Dec. 14, 2026].
+[9] J. Humble and D. Farley, *Continuous Delivery: Reliable Software Releases through Build, Test, and Deployment Automation*. Boston, MA, USA: Addison-Wesley, 2010. [Online]. Available: [Bản đọc thử chính thức của nhà xuất bản](https://ptgmedia.pearsoncmg.com/images/9780321601919/samplepages/0321601912.pdf). [Accessed: Dec. 14, 2026].
 
-[10] OWASP Foundation, “Cross-Site Request Forgery Prevention Cheat Sheet,” *OWASP Cheat Sheet Series*. [Online]. Available: [Tài liệu chính thức](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html). [Accessed: Dec. 14, 2026].
+[10] Meta, “Create an engaging online community with Facebook Groups,” *Meta for Business*. [Online]. Available: [Tài liệu giới thiệu Facebook Groups](https://business-auth.facebook.com/business/learn/lessons/create-a-group). [Accessed: Dec. 16, 2026].
 
-[11] OWASP Foundation, “Session Management Cheat Sheet,” *OWASP Cheat Sheet Series*. [Online]. Available: [Tài liệu chính thức](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html). [Accessed: Dec. 14, 2026].
+[11] Microsoft, “Best Practices,” *Playwright Documentation*. [Online]. Available: [Tài liệu chính thức](https://playwright.dev/docs/best-practices). [Accessed: Dec. 14, 2026].
 
-[12] PostgreSQL Global Development Group, “8.17. Range Types,” *PostgreSQL 16 Documentation*. [Online]. Available: [Tài liệu chính thức, cố định phiên bản 16](https://www.postgresql.org/docs/16/rangetypes.html). [Accessed: Dec. 14, 2026].
+[12] Object Management Group, *OMG Unified Modeling Language (OMG UML)*, ver. 2.5.1, Dec. 2017. [Online]. Available: [Đặc tả chính thức](https://www.omg.org/spec/UML/2.5.1/). [Accessed: Dec. 14, 2026].
 
-[13] PostgreSQL Global Development Group, “13.2. Transaction Isolation,” *PostgreSQL 16 Documentation*. [Online]. Available: [Tài liệu chính thức, cố định phiên bản 16](https://www.postgresql.org/docs/16/transaction-iso.html). [Accessed: Dec. 14, 2026].
+[13] OWASP Foundation, *Application Security Verification Standard*, ver. 5.0.0, May 2025. [Online]. Available: [Tiêu chuẩn mở chính thức](https://asvs.owasp.org/). [Accessed: Dec. 14, 2026].
 
-[14] Vitest Team, “Getting Started,” *Vitest Documentation*. [Online]. Available: [Tài liệu chính thức](https://vitest.dev/guide/). [Accessed: Dec. 14, 2026].
+[14] OWASP Foundation, “Cross-Site Request Forgery Prevention Cheat Sheet,” *OWASP Cheat Sheet Series*. [Online]. Available: [Tài liệu chính thức](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html). [Accessed: Dec. 14, 2026].
 
-[15] H. Washizaki, Ed., *Guide to the Software Engineering Body of Knowledge (SWEBOK Guide)*, ver. 4.0a. IEEE Computer Society, bản phát hành Aug. 2026. [Online]. Available: [Bản PDF chính thức](https://ieeecs-media.computer.org/media/education/swebok/swebok-v4.pdf). [Accessed: Dec. 14, 2026].
+[15] OWASP Foundation, “Session Management Cheat Sheet,” *OWASP Cheat Sheet Series*. [Online]. Available: [Tài liệu chính thức](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html). [Accessed: Dec. 14, 2026].
 
-[16] B. Ye, H. Zhu, Z. Yang, Z. He, G. Liu, H. Pan, and H. Guo, “Construction and analysis of the physical fitness evaluation index system for elite male singles badminton players: Based on Delphi and AHP methods,” *Life*, vol. 14, no. 8, Art. no. 944, 2024, doi: 10.3390/life14080944. [Online]. Available: [Bài báo trên website nhà xuất bản](https://www.mdpi.com/2075-1729/14/8/944). [Accessed: Dec. 14, 2026].
+[16] PostgreSQL Global Development Group, “8.17. Range Types,” *PostgreSQL 16 Documentation*. [Online]. Available: [Tài liệu chính thức, cố định phiên bản 16](https://www.postgresql.org/docs/16/rangetypes.html). [Accessed: Dec. 14, 2026].
+
+[17] PostgreSQL Global Development Group, “13.2. Transaction Isolation,” *PostgreSQL 16 Documentation*. [Online]. Available: [Tài liệu chính thức, cố định phiên bản 16](https://www.postgresql.org/docs/16/transaction-iso.html). [Accessed: Dec. 14, 2026].
+
+[18] Vitest Team, “Getting Started,” *Vitest Documentation*. [Online]. Available: [Tài liệu chính thức](https://vitest.dev/guide/). [Accessed: Dec. 14, 2026].
+
+[19] H. Washizaki, Ed., *Guide to the Software Engineering Body of Knowledge (SWEBOK Guide)*, ver. 4.0a. IEEE Computer Society, bản phát hành Aug. 2026. [Online]. Available: [Bản PDF chính thức](https://ieeecs-media.computer.org/media/education/swebok/swebok-v4.pdf). [Accessed: Dec. 14, 2026].
+
+[20] B. Ye, H. Zhu, Z. Yang, Z. He, G. Liu, H. Pan, and H. Guo, “Construction and analysis of the physical fitness evaluation index system for elite male singles badminton players: Based on Delphi and AHP methods,” *Life*, vol. 14, no. 8, Art. no. 944, 2024, doi: 10.3390/life14080944. [Online]. Available: [Bài báo trên website nhà xuất bản](https://www.mdpi.com/2075-1729/14/8/944). [Accessed: Dec. 14, 2026].
 
 **PHỤ LỤC A. ĐỀ CƯƠNG VÀ BẢN CAM KẾT CÓ CHỮ KÝ** 
 
@@ -2357,6 +2731,76 @@ Quy ước triển khai gồm phân lớp backend, giao diện theo phân hệ, 
 Các hạn chế còn tồn tại gồm cảnh báo frontend/SonarJS, stylesheet cũ, kích thước gói frontend lớn, tỷ lệ review thấp và sự chưa thống nhất giữa tài liệu quy ước với script lint. Kế hoạch xử lý được trình bày tại mục 5.7.
 
 **PHỤ LỤC F. HỒ SƠ KIỂM THỬ**
+
+### F.1. Đối chiếu điều kiện chấp nhận hiện hành
+
+Bảng F.1 liên kết 40 nhóm điều kiện trong Bảng 3.2 với các mã dùng trong hồ sơ kiểm thử lịch sử. Mỗi mã AC-C3-* tham chiếu toàn bộ điều kiện của một dòng yêu cầu, không phải một ca kiểm thử bổ sung. Liên kết có mã lịch sử chỉ xác định nơi tìm bằng chứng; mức bao phủ phải xét từng điều kiện và phiên bản nghiệp vụ. Không tăng số ca, số AC đã kiểm chứng hoặc tỷ lệ đạt từ bảng đối chiếu này.
+
+**Bảng F.1. Ánh xạ điều kiện hiện hành và mã AC lịch sử**
+
+| AC hiện hành | Yêu cầu | Mã đối chiếu | Giới hạn sử dụng bằng chứng |
+| --- | --- | --- | --- |
+| `AC-C3-01` | UC-AUTH-01 | `AUTH-AC-01`, `AUTH-AC-02`, `AC-SRC-087`, `AC-SRC-091` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-02` | UC-AUTH-02 | `AC-SRC-096`, `AUTH-AC-03` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-03` | UC-AUTH-03–06 | `AC-SRC-107`; `AC-SRC-109`, `AC-SRC-110`, `AC-SRC-113`, `AC-SRC-114` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-04` | UC-PRF-01 | `PRF-AC-03`, `PRF-AC-04` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-05` | UC-PRF-02–04 | `AC-SRC-142`, `AC-SRC-143`, `AC-SRC-145`, `PRF-AC-01`, `PRF-AC-02` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-06` | UC-SOC-01–02 | `AC-SRC-150`, `AC-SRC-152`, `AC-SRC-154` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-07` | UC-SOC-03–04 | `SOC-AC-01` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-08` | UC-SOC-05–06 | `SOC-AC-01`, `TRN-AC-12` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-09` | UC-MM-01–02 | `SOC-AC-01` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-10` | UC-MM-03–05 | `MM-AC-01`, `MM-AC-02` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-11` | UC-MM-06 | `MM-AC-03` | Quy tắc kèo/thu phí đã đổi; không suy ra đạt từ ca cho thiết kế cũ. Cần bằng chứng đúng điều kiện hiện hành. |
+| `AC-C3-12` | UC-MM-07, UC-MM-10 | `MM-AC-04`, `MM-AC-06` | Quy tắc kèo/thu phí đã đổi; không suy ra đạt từ ca cho thiết kế cũ. Cần bằng chứng đúng điều kiện hiện hành. |
+| `AC-C3-13` | UC-MM-08 | `MM-AC-05` | Quy tắc kèo/thu phí đã đổi; không suy ra đạt từ ca cho thiết kế cũ. Cần bằng chứng đúng điều kiện hiện hành. |
+| `AC-C3-14` | UC-MM-09 | `WAL-AC-01`, `WAL-AC-05` | Quy tắc kèo/thu phí đã đổi; không suy ra đạt từ ca cho thiết kế cũ. Cần bằng chứng đúng điều kiện hiện hành. |
+| `AC-C3-15` | UC-MM-11–12, UC-MM-15 | `MM-AC-03`, `MM-AC-04` | Quy tắc kèo/thu phí đã đổi; không suy ra đạt từ ca cho thiết kế cũ. Cần bằng chứng đúng điều kiện hiện hành. |
+| `AC-C3-16` | UC-MM-13–14 | `WAL-AC-01`, `WAL-AC-05` | Quy tắc kèo/thu phí đã đổi; không suy ra đạt từ ca cho thiết kế cũ. Cần bằng chứng đúng điều kiện hiện hành. |
+| `AC-C3-17` | UC-BK-01–02 | `AC-SRC-043`, `CO-AC-02` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-18` | UC-BK-03–04 | `AC-SRC-035`, `AC-SRC-036`, `AC-SRC-037`, `WAL-AC-03` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-19` | UC-BK-05–07 | `AC-SRC-039`, `AC-SRC-040`, `AC-SRC-041`, `AC-SRC-042` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-20` | UC-OWN-01–03 | `CO-AC-01`, `CO-AC-02`, `CO-AC-05` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-21` | UC-OWN-04–05 | `CO-AC-03`, `CO-AC-04` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-22` | UC-OWN-06–12 | `AC-SRC-044`, `AC-SRC-045` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-23` | UC-WAL-01–02 | `WAL-AC-01`, `WAL-AC-02` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-24` | UC-WAL-03–04 | `WAL-AC-01`, `WAL-AC-03`, `WAL-AC-04` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-25` | UC-TRN-01–02 | `TRN-AC-01`, `TRN-AC-02` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-26` | UC-TRN-03–04 | `TRN-AC-03`, `TRN-AC-04`, `TRN-AC-05`, `TRN-AC-13` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-27` | UC-TRN-05–06 | `TRN-AC-06`, `TRN-AC-07` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-28` | UC-TRN-07–09 | `TRN-AC-08`, `TRN-AC-14` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-29` | UC-TRN-10–11, UC-TRN-14 | `TRN-AC-11`, `TRN-AC-12` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-30` | UC-TRN-12–13 | `TRN-AC-02`, `TRN-AC-04`, `TRN-AC-09` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-31` | UC-MSG-01–03 | `MSG-AC-01`, `MSG-AC-02` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-32` | UC-MSG-04–06 | `MSG-AC-03`, `AC-SRC-082` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-33` | UC-NTF-01 | `NTF-AC-01`, `NTF-AC-02`, `NTF-AC-03`, `NTF-AC-04`, `NTF-AC-05` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-34` | UC-RPT-01 | `AC-SRC-024`, `AC-SRC-027` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-35` | UC-ADM-01–08 | `AC-SRC-001`, `AC-SRC-002`, `AC-SRC-033`, `AC-SRC-111`, `WAL-AC-07` | Đối chiếu từng điều kiện; mã liên quan không chứng minh toàn bộ nhóm đã đạt. |
+| `AC-C3-36` | UC-PAR-01–02 | Chưa có mã tương ứng trong ma trận lịch sử | Chưa có ánh xạ lịch sử đầy đủ; không ghi nhận đã được kiểm chứng. |
+| `AC-C3-37` | UC-MED-01, UC-LOC-01 | Chưa có mã tương ứng trong ma trận lịch sử | Chưa có ánh xạ lịch sử đầy đủ; không ghi nhận đã được kiểm chứng. |
+| `AC-C3-38` | UC-RT-01 | `AC-SRC-064`, `AC-SRC-066`–`AC-SRC-070`, `AC-SRC-078` | 17 bài giao diện local kiểm tra phần giao diện; quyền, ràng buộc và bất biến trình độ cần xét bằng chứng API riêng. |
+| `AC-C3-39` | UC-RT-02 | `AC-SRC-066`, `AC-SRC-072`, `AC-SRC-077`, `AC-SRC-079` | Giao diện lịch sử và modal đã hồi quy; ca bất biến cơ sở dữ liệu được ánh xạ mã nguồn, chưa chạy lại trong đợt khôi phục. |
+| `AC-C3-40` | UC-RT-03 | `AC-SRC-073`–`AC-SRC-076` | Các bài giao diện kiểm tra hiển thị Player/Admin; không thay thế chạy API kiểm quyền và ngưỡng tổng hợp. |
+
+Bảng đối chiếu giữ được lịch sử kiểm định mà không đồng nhất thiết kế cũ với phạm vi mới. Kết quả chạy bổ sung chỉ được ghi nhận khi có phiên bản, ca kiểm thử và đầu ra thực tế tương ứng.
+
+
+### F.2. Kiểm chứng đánh giá sau trận sau khi khôi phục giao diện
+
+Phạm vi đánh giá giao lưu được xác nhận ngày 16/12/2026. Bảy ca TC-RT-01–TC-RT-07 trong hồ sơ cũ được đối chiếu lại về phạm vi, không sửa hồi tố kết quả chạy hoặc tự gán đạt cho hành vi chưa kiểm chứng. Bảng F.2 phân biệt mã ca nghiệp vụ, mã nhóm điều kiện hiện hành và bằng chứng của đợt bổ sung.
+
+**Bảng F.2. Đối chiếu kiểm chứng chức năng đánh giá sau trận**
+
+| Ca hoặc nhóm kiểm chứng | Điều kiện liên quan | Bằng chứng và giới hạn |
+| --- | --- | --- |
+| TC-RT-01, TC-RT-02 | AC-C3-38, AC-C3-39 | API đã có kiểm thử gửi và chống trùng trong mã nguồn; giao diện gửi/nhận phản hồi lặp đã hồi quy với API mô phỏng. Chưa chạy lại bộ API trong đợt khôi phục. |
+| TC-RT-03, TC-RT-04 | AC-C3-38 | Có mã kiểm thử chặn tự đánh giá, ngoài trận, chưa hoàn tất và dữ liệu sai; không ghi nhận kết quả chạy mới từ việc chỉ đọc mã. |
+| TC-RT-05, TC-RT-06 | AC-C3-39, AC-C3-40 | Có kiểm thử danh sách, quyền tổng hợp và bất biến; giao diện lịch sử, phân trang, lỗi và quyền hiển thị đã hồi quy. Bất biến DB cần kết quả API riêng. |
+| TC-RT-07 | AC-C3-38 | Cấu hình local giữ tắt tự điều chỉnh bậc. Ca cũ cố ý bật điều chỉnh không chứng minh yêu cầu mới; chưa ghi nhận đạt cho ca nghiệp vụ này. |
+| RT-UI-MODERN-390, RT-UI-MODERN-1280 | AC-C3-38, AC-C3-39 | Hai bài Playwright đạt ở 390 px và 1280 px, kiểm tra chuyển từ trang trận sang kèo mới, mở modal và không tràn ngang; API mô phỏng. |
+| Bộ giao diện đầy đủ của đợt bổ sung | Phần giao diện của AC-C3-38–AC-C3-40 | 15 bài hiện có và 2 bài mới đạt, tổng 17/17; không quy đổi thành 17 ca nghiệp vụ độc lập. |
+| Kiểm tra với PostgreSQL local | Quyền đọc trận và danh sách chưa đánh giá | Hai buổi mẫu, mỗi buổi ba người chưa đánh giá; không chứa thông tin đăng nhập trong phụ lục. Chỉ xác minh đọc dữ liệu, không giả định đã gửi qua backend thật. |
+
+Những bằng chứng trên bổ sung cho kết quả lịch sử ngày 13/12/2026. Việc người phụ trách sản phẩm chốt giao diện không thay thế phiếu UAT có chữ ký; độ phủ, tỷ lệ tự động hóa và truy vết toàn hệ thống chỉ được cập nhật khi có lượt thống kê cùng phạm vi, phiên bản và đơn vị đếm.
 
 **Hướng dẫn:** Kế hoạch kiểm thử, danh sách test case, báo cáo độ phủ, danh sách defect và trạng thái của từng defect.
 

@@ -1,12 +1,13 @@
 # CHƯƠNG 4. THIẾT KẾ HỆ THỐNG
 
+Các thuật ngữ sử dụng trong chương: mã xác thực dùng một lần (One-Time Password – OTP).
+
+
 ## 4.1. Sơ đồ ngữ cảnh
 
-SmashPro là nền tảng web kết nối các hoạt động cộng đồng, tìm kèo, đặt sân và tổ chức giải cầu lông. Ranh giới hệ thống bao gồm giao diện người dùng, xử lý nghiệp vụ, lưu trữ và tác vụ nền. Người chơi, chủ sân và quản trị viên tương tác qua trình duyệt; dịch vụ thanh toán và email cung cấp khả năng tích hợp bên ngoài.
+SmashPro là nền tảng web kết nối các hoạt động cộng đồng, tìm kèo, đặt sân và tổ chức giải cầu lông. Ranh giới hệ thống bao gồm giao diện người dùng, xử lý nghiệp vụ, lưu trữ và tác vụ nền. Người chơi (Player), Chủ sân (Court Owner) và Quản trị viên (Admin) tương tác qua trình duyệt; dịch vụ thanh toán và email cung cấp khả năng tích hợp bên ngoài.
 
-Hình 4.1 thể hiện các tác nhân và luồng thông tin chính. Ban tổ chức là người chơi có quyền quản lý giải do mình tạo, không phải một loại tài khoản riêng. Quản trị viên quản lý vận hành và xử lý vi phạm, không nhập kết quả thi đấu thay ban tổ chức.
-
-**Hình 4.1. Sơ đồ ngữ cảnh hệ thống SmashPro**
+Hình 4.1 thể hiện các tác nhân và luồng thông tin chính. Người tổ chức giải đấu (Tournament Organizer), gọi là ban tổ chức trong chương này, là người chơi có quyền quản lý giải do mình tạo, không phải một loại tài khoản riêng. Quản trị viên quản lý vận hành và xử lý vi phạm, không nhập kết quả thi đấu thay ban tổ chức.
 
 ```mermaid
 flowchart LR
@@ -24,6 +25,8 @@ flowchart LR
     MAIL -->|Kết quả gửi| S
 ```
 
+**Hình 4.1. Sơ đồ ngữ cảnh hệ thống SmashPro**
+
 Thanh toán booking và lệ phí giải sử dụng số dư ví. Webhook nạp tiền được đối chiếu với yêu cầu nạp trước khi cộng số dư; thông báo từ phía trình duyệt không được xem là bằng chứng hoàn tất giao dịch.
 
 ## 4.2. Kiến trúc và sơ đồ thành phần
@@ -31,8 +34,6 @@ Thanh toán booking và lệ phí giải sử dụng số dư ví. Webhook nạp
 ### 4.2.1. Kiến trúc tổng thể
 
 Hệ thống sử dụng kiến trúc máy khách–máy chủ với backend đơn thể phân lớp. Frontend React đảm nhiệm hiển thị và tương tác; Express tiếp nhận HTTP và điều phối nghiệp vụ; PostgreSQL lưu trạng thái dùng chung giữa các phân hệ. Hình 4.2 thể hiện cấu trúc thành phần và đường đi của dữ liệu.
-
-**Hình 4.2. Sơ đồ thành phần của SmashPro**
 
 ```mermaid
 flowchart TB
@@ -71,9 +72,13 @@ flowchart TB
     SVC --> EXT
 ```
 
+**Hình 4.2. Sơ đồ thành phần của SmashPro**
+
 Các phân hệ dùng chung PostgreSQL nhưng không tùy ý thao tác dữ liệu do phân hệ khác quản lý. Những thao tác phối hợp được biểu diễn qua hợp đồng có kiểu, chẳng hạn thanh toán, quản lý trận và kiểm tra booking. Lớp dịch vụ sở hữu ranh giới giao dịch và truyền ngữ cảnh giao dịch cho các thành phần tham gia.
 
 ### 4.2.2. Trách nhiệm các lớp
+
+Bảng 4.1 phân định trách nhiệm giữa giao diện, lớp xử lý nghiệp vụ và truy cập dữ liệu.
 
 **Bảng 4.1. Trách nhiệm thành phần và lớp xử lý**
 
@@ -88,11 +93,13 @@ Các phân hệ dùng chung PostgreSQL nhưng không tùy ý thao tác dữ li�
 | WebSocket hub | Quản lý kết nối, kiểm quyền theo dõi, phát sự kiện hội thoại và cập nhật giải. |
 | Tác vụ nền | Xử lý hết hạn, chuyển trạng thái, hoàn tiền, chi phí kèo, email và dọn dữ liệu tạm. |
 
+Ranh giới này giữ truy vấn cơ sở dữ liệu ngoài controller và đặt điều phối giao dịch ở service; các tác vụ nền phải dùng cùng quy tắc nghiệp vụ với yêu cầu HTTP.
+
 ### 4.2.3. Giao tiếp và bảo mật
 
-API được tổ chức dưới tiền tố `/api/v1/`, trao đổi JSON và dùng multipart cho tệp đính kèm. HTTP phục vụ truy vấn, thao tác nghiệp vụ và khôi phục lịch sử; WebSocket phục vụ các cập nhật trực tiếp của hội thoại và giải. Trạng thái lưu trong cơ sở dữ liệu là căn cứ xử lý nghiệp vụ, còn sự kiện trực tiếp giúp giao diện cập nhật sau thay đổi.
+Thiết kế giao tiếp tham khảo các nguyên tắc REST về tài nguyên và giao diện thống nhất [7]. API được tổ chức dưới tiền tố `/api/v1/`, trao đổi JSON và dùng multipart cho tệp đính kèm. HTTP phục vụ truy vấn, thao tác nghiệp vụ và khôi phục lịch sử; WebSocket phục vụ các cập nhật trực tiếp của hội thoại và giải. Trạng thái lưu trong cơ sở dữ liệu là căn cứ xử lý nghiệp vụ, còn sự kiện trực tiếp giúp giao diện cập nhật sau thay đổi.
 
-Phiên được lưu tại máy chủ, trình duyệt giữ mã phiên trong cookie `sid` có thuộc tính `HttpOnly`, `Secure` và `SameSite=Lax`. API kiểm tra tài khoản và quyền với tài nguyên ở mỗi thao tác cần bảo vệ. Các yêu cầu thay đổi dữ liệu có phiên phải gửi token CSRF hợp lệ; webhook được xác thực bằng cơ chế riêng trước khi xử lý nội dung.
+Thiết kế bảo mật tham chiếu các nhóm yêu cầu ASVS về xác thực và kiểm soát truy cập [13]. Phiên được lưu tại máy chủ, trình duyệt giữ mã phiên trong cookie `sid` có thuộc tính `HttpOnly`, `Secure` và `SameSite=Lax`. API kiểm tra tài khoản và quyền với tài nguyên ở mỗi thao tác cần bảo vệ [15]. Các yêu cầu thay đổi dữ liệu có phiên phải gửi token chống giả mạo yêu cầu liên trang (Cross-Site Request Forgery – CSRF) hợp lệ qua `X-CSRF-Token` [14]; webhook được xác thực bằng cơ chế riêng trước khi xử lý nội dung.
 
 Ảnh đại diện được phục vụ qua đường dẫn công khai. Media riêng tư được lưu ngoài thư mục tĩnh và chỉ tải qua API kiểm quyền của bài viết hoặc hội thoại. Tác vụ nền hoạt động cùng backend; mỗi lượt xử lý phải kiểm tra trạng thái đã hoàn thành để tránh tác động lặp khi chạy lại.
 
@@ -100,9 +107,7 @@ Phiên được lưu tại máy chủ, trình duyệt giữ mã phiên trong coo
 
 ### 4.3.1. Nhóm tài khoản, sân, booking và ví
 
-Dữ liệu được tổ chức theo các nhóm quan hệ để phục vụ truy vấn và kiểm soát toàn vẹn. Hình 4.3 thể hiện các thực thể chính liên quan người sử dụng, cơ sở, booking và tài chính. Mỗi thực thể trong các ERD đều hiển thị khóa chính, khóa ngoại liên quan và những thuộc tính nghiệp vụ chính được chọn để giải thích quan hệ; đây không phải danh sách đầy đủ mọi cột trong cơ sở dữ liệu. PK là khóa chính, FK là khóa ngoại và UK là khóa duy nhất. Các thực thể dùng chung được lặp lại cùng những thuộc tính cần thiết để từng sơ đồ có thể được đọc độc lập; tên bảng và thuộc tính tương ứng với mô hình lưu trữ.
-
-**Hình 4.3. ERD nhóm tài khoản, đặt sân và ví**
+Dữ liệu được tổ chức theo các nhóm quan hệ để phục vụ truy vấn và kiểm soát toàn vẹn. Hình 4.3 thể hiện các thực thể chính liên quan người sử dụng, cơ sở, booking và tài chính. Mỗi thực thể trong các sơ đồ thực thể–quan hệ (Entity Relationship Diagram – ERD) đều hiển thị khóa chính, khóa ngoại liên quan và những thuộc tính nghiệp vụ chính được chọn để giải thích quan hệ; đây không phải danh sách đầy đủ mọi cột trong cơ sở dữ liệu. PK (Primary Key) là khóa chính, FK (Foreign Key) là khóa ngoại và UK (Unique Key) là khóa duy nhất. Các thực thể dùng chung được lặp lại cùng những thuộc tính cần thiết để từng sơ đồ có thể được đọc độc lập; tên bảng và thuộc tính tương ứng với mô hình lưu trữ.
 
 ```mermaid
 erDiagram
@@ -215,6 +220,8 @@ erDiagram
     }
 ```
 
+**Hình 4.3. ERD nhóm tài khoản, đặt sân và ví**
+
 `bookings` lưu ngày, giờ, giá và thời hạn tại thời điểm đặt. `booking_pricing_details` lưu các khoảng giá được áp dụng, giúp giải thích tổng tiền mà không phụ thuộc bảng giá sau này. `payments` có thể gắn với booking hoặc đăng ký giải; ràng buộc kiểm tra yêu cầu đúng một đích thanh toán.
 
 `wallet_accounts` lưu số dư; `wallet_ledger_entries` lưu lịch sử biến động và số dư sau giao dịch. Các khoản giữ trong `wallet_holds` được dùng để tính số dư khả dụng. Yêu cầu nạp và giao dịch nhà cung cấp được lưu riêng để đối soát và chống cộng tiền lặp.
@@ -223,10 +230,11 @@ erDiagram
 
 Thiết kế tách bài tuyển người, quyết định nhận thành viên, buổi chơi và các khoản thu/hoàn. Hình 4.4 biểu diễn quan hệ giữa các đối tượng này. `matchmaking_invitations` lưu cả lời mời và yêu cầu tham gia, được phân biệt bằng loại bản ghi; trạng thái được nhận mới giữ suất.
 
-**Hình 4.4. ERD nhóm tìm kèo và chi phí buổi chơi**
-
 ```mermaid
 erDiagram
+    matches ||--o{ player_ratings : "có đánh giá"
+    users ||--o{ player_ratings : "gửi"
+    users ||--o{ player_ratings : "nhận"
     users ||--o{ posts : "đăng bài"
     posts ||--o| matchmaking_requests : "gắn bài tuyển"
     users ||--o{ matchmaking_requests : "làm chủ"
@@ -357,7 +365,19 @@ erDiagram
         varchar status
         timestamp expires_at
     }
+    player_ratings {
+        bigint id PK
+        bigint match_id FK
+        bigint rater_id FK
+        bigint rated_player_id FK
+        integer skill_rating
+        integer attitude_rating
+        text comment
+        timestamp created_at
+    }
 ```
+
+**Hình 4.4. ERD nhóm tìm kèo, chi phí và đánh giá sau trận**
 
 `recruitment_count` biểu diễn số người tuyển thêm, không tính chủ. `recruitment_open` biểu diễn còn nhận thêm người, độc lập với việc đã có buổi chơi. `closure_revision` ghi nhận lần chốt để phân biệt thành viên và thông báo trong các đợt tuyển bù.
 
@@ -366,8 +386,6 @@ Mỗi kèo có tối đa một bảng phí. Phần phí có thể thuộc chủ,
 ### 4.3.3. Nhóm giải đấu, đăng ký và kết quả
 
 Hình 4.5 mô tả dữ liệu giải chuyên nghiệp. Đăng ký đơn gắn với một người chơi, đăng ký đôi gắn với đội. `tournament_matches` bổ sung thông tin vòng, vị trí, nguồn người tham dự và nhãn sân cho bản ghi trận dùng chung trong `matches`.
-
-**Hình 4.5. ERD nhóm giải đấu và thành tích**
 
 ```mermaid
 erDiagram
@@ -464,9 +482,13 @@ erDiagram
     }
 ```
 
+**Hình 4.5. ERD nhóm giải đấu và thành tích**
+
 Đăng ký có điều kiện loại trừ: đơn có người chơi và không có đội; đôi có đội và không có người chơi trực tiếp tại trường đăng ký. Các chỉ mục duy nhất giới hạn đăng ký đang xác nhận và số hạt giống trong cùng giải. Mỗi vị trí trận được xác định bằng giải, vòng và chỉ số trận. Nhãn sân là dữ liệu lập lịch của giải, không tạo booking sân thật.
 
 ### 4.3.4. Ràng buộc và chỉ mục
+
+Bảng 4.2 tổng hợp các ràng buộc và cơ chế phối hợp nhằm bảo vệ dữ liệu khi ghi đồng thời.
 
 **Bảng 4.2. Các ràng buộc dữ liệu quan trọng**
 
@@ -475,21 +497,20 @@ erDiagram
 | Lịch sân | Cột khoảng thời gian sinh tự động và GiST exclusion trên sân, khoảng thời gian, trạng thái còn hiệu lực | Ngăn hai booking chồng nhau, kể cả khi ghi đồng thời. |
 | Booking và bảo trì | Khóa theo sân/ngày và kiểm tra chéo khoảng chiếm chỗ | Không tạo lịch hoặc khóa bảo trì đè lên tài nguyên đang được sử dụng. |
 | Ví | CHECK số dư không âm; khóa tài khoản ví khi thay đổi | Giữ nhất quán số dư với giao dịch. |
+| Đánh giá giao lưu | UNIQUE trận/người gửi/người nhận; CHECK điểm nguyên 1–5 và không tự đánh giá; khóa ngoại tới thành viên trận; trigger bất biến | Chống gửi trùng, người ngoài trận và sửa/xóa lịch sử đánh giá. |
 | Bút toán | Chỉ mục duy nhất theo người dùng và khóa lũy đẳng khác rỗng | Không ghi hai lần cùng yêu cầu tài chính. |
 | Yêu cầu nạp | Mã tham chiếu duy nhất; chỉ mục duy nhất theo nhà cung cấp và mã giao dịch | Không cộng ví lặp từ webhook. |
 | Thành viên kèo | Chỉ mục duy nhất theo kèo/người với trạng thái đang chờ hoặc được nhận | Không có nhiều yêu cầu hoạt động cho cùng người trong một kèo. |
 | Bảng phí | Một bảng cho mỗi kèo; định danh phần phí duy nhất trong bảng | Không tạo trùng nghĩa vụ phí của cùng đối tượng. |
 | Đăng ký giải | CHECK đơn/đôi; chỉ mục duy nhất cho đăng ký xác nhận và hạt giống | Bảo đảm đúng đối tượng tham gia và cấu trúc nhánh. |
 
-Khoảng booking được tạo theo ngày, giờ và múi giờ `Asia/Ho_Chi_Minh`, dùng biên `[bắt đầu, kết thúc)`. Ràng buộc chống chồng lấn áp dụng cho `PENDING_PAYMENT`, `CONFIRMED` và `IN_PROGRESS`. Vì điều kiện chỉ mục không tự thay đổi theo đồng hồ, lượt giữ chỗ quá hạn phải được chuyển trạng thái trước khi tạo lượt mới. Cơ chế này được phối hợp giữa tác vụ nền và đường ghi booking.
+Kiểu khoảng và ràng buộc loại trừ của PostgreSQL cho phép bảo vệ điều kiện không chồng lấn ngay tại cơ sở dữ liệu [16]. Giao dịch và khóa kiểm soát tương tác giữa các yêu cầu đồng thời [17]. Khoảng booking được tạo theo ngày, giờ và múi giờ `Asia/Ho_Chi_Minh`, dùng biên `[bắt đầu, kết thúc)`. Ràng buộc chống chồng lấn áp dụng cho `PENDING_PAYMENT`, `CONFIRMED` và `IN_PROGRESS`. Vì điều kiện chỉ mục không tự thay đổi theo đồng hồ, lượt giữ chỗ quá hạn phải được chuyển trạng thái trước khi tạo lượt mới. Cơ chế này được phối hợp giữa tác vụ nền và đường ghi booking.
 
 ## 4.4. Sơ đồ tuần tự của luồng chính
 
 ### 4.4.1. Giữ chỗ và thanh toán booking
 
-Hình 4.6 phân biệt giao dịch tạo lượt giữ chỗ với giao dịch thanh toán. Máy chủ kiểm tra lại trạng thái tại thời điểm thanh toán, không sử dụng trực tiếp giá hoặc kết luận lịch trống từ giao diện làm căn cứ ghi tiền.
-
-**Hình 4.6. Sơ đồ tuần tự giữ chỗ và thanh toán booking bằng ví**
+Các sơ đồ tuần tự vận dụng ký pháp tương tác UML [12]; sơ đồ ngữ cảnh, thành phần và triển khai trong chương được giản lược để giải thích kiến trúc, không khẳng định tuân thủ đầy đủ mọi ký pháp UML. Hình 4.6 phân biệt giao dịch tạo lượt giữ chỗ với giao dịch thanh toán. Máy chủ kiểm tra lại trạng thái tại thời điểm thanh toán, không sử dụng trực tiếp giá hoặc kết luận lịch trống từ giao diện làm căn cứ ghi tiền.
 
 ```mermaid
 sequenceDiagram
@@ -532,13 +553,13 @@ sequenceDiagram
     end
 ```
 
+**Hình 4.6. Sơ đồ tuần tự giữ chỗ và thanh toán booking bằng ví**
+
 Yêu cầu lặp được kiểm tra theo trạng thái booking và payment đã thành công để trả lại kết quả, không trừ ví lần nữa. Lịch quá hạn không được mở lại. Trường hợp xác nhận phát sinh tín hiệu phải hoàn được xử lý theo nhánh hoàn tiền thay vì kết chuyển doanh thu.
 
 ### 4.4.2. Nạp ví qua webhook
 
 Luồng nạp ví ở Hình 4.7 tách việc khởi tạo yêu cầu khỏi ghi nhận chuyển khoản. Chữ ký được kiểm tra trên nội dung webhook gốc trước khi phân tích và đối chiếu giao dịch.
-
-**Hình 4.7. Sơ đồ tuần tự xử lý webhook nạp ví SePay**
 
 ```mermaid
 sequenceDiagram
@@ -576,13 +597,13 @@ sequenceDiagram
     end
 ```
 
+**Hình 4.7. Sơ đồ tuần tự xử lý webhook nạp ví SePay**
+
 Yêu cầu sai nhà cung cấp, hết hạn hoặc không khớp số tiền không được cộng ví. Chỉ mục và khóa lũy đẳng bảo vệ cả trường hợp webhook được gửi lại hoặc xử lý đồng thời.
 
 ### 4.4.3. Chốt danh sách và chủ động trả phí kèo
 
 Hình 4.8 thể hiện hai thao tác độc lập. Chốt cập nhật danh sách, buổi chơi và thông báo; trả phí chỉ được thực hiện khi chính thành viên gửi xác nhận cho phần phí của mình.
-
-**Hình 4.8. Sơ đồ tuần tự chốt kèo và trả phí tham gia**
 
 ```mermaid
 sequenceDiagram
@@ -616,13 +637,13 @@ sequenceDiagram
     end
 ```
 
+**Hình 4.8. Sơ đồ tuần tự chốt kèo và trả phí tham gia**
+
 Bảng phí có phiên bản và mã yêu cầu của máy khách để phát hiện dữ liệu cũ và thao tác lặp. Phần tiền đã thu được theo dõi riêng với phần có thể nhận sau buổi; nghĩa vụ hoàn được trừ trước khi xác định số chuyển cho chủ.
 
 ### 4.4.4. Hoàn tất giải và ghi nhận kết quả
 
 Hình 4.9 mô tả kết thúc một giải sau khi chung kết đã có người thắng. Các thay đổi về trạng thái, thành tích, phong độ và lệ phí được phối hợp trong giao dịch, sau đó thông tin được cập nhật cho người theo dõi.
-
-**Hình 4.9. Sơ đồ tuần tự hoàn tất giải đấu**
 
 ```mermaid
 sequenceDiagram
@@ -652,6 +673,8 @@ sequenceDiagram
         T-->>O: Giải hoàn tất
     end
 ```
+
+**Hình 4.9. Sơ đồ tuần tự hoàn tất giải đấu**
 
 Điểm xếp hạng thành tích tách khỏi điểm phong độ. Điểm phong độ dùng xét bậc trình độ và chỉ chủ hồ sơ được xem chi tiết; thành tích phục vụ bảng xếp hạng và công bố kết quả.
 
@@ -683,7 +706,9 @@ K = \frac{\sum_{i=1}^{9}q_i}{27}\times100,\qquad
 X = 0{,}70Y + 0{,}30F
 $$
 
-Trong đó, `Y` là điểm thời gian chơi thực tế, không tính các giai đoạn nghỉ; `F` là điểm tần suất chơi mỗi tuần. Các lựa chọn được quy đổi theo thứ tự trong bảng dưới đây. Những tỷ lệ như `100/3` được giữ nguyên độ chính xác khi tính toán.
+Trong đó, `Y` là điểm thời gian chơi thực tế, không tính các giai đoạn nghỉ; `F` là điểm tần suất chơi mỗi tuần. Các lựa chọn được quy đổi theo thứ tự trong Bảng 4.3. Những tỷ lệ như `100/3` được giữ nguyên độ chính xác khi tính toán.
+
+**Bảng 4.3. Chuẩn hóa điểm thành phần khảo sát trình độ**
 
 | Thành phần | Các lựa chọn theo thứ tự từ thấp đến cao | Điểm quy đổi tương ứng |
 | --- | --- | --- |
@@ -712,7 +737,9 @@ $$
 
 Kỹ thuật và khả năng duy trì pha cầu chiếm tổng cộng 60% trọng số, thể hiện ưu tiên của thiết kế đối với năng lực chơi trực tiếp. Các trọng số là tham số của phiên bản khảo sát, chưa phải trọng số được hiệu chỉnh bằng dữ liệu thực nghiệm.
 
-Gọi `Band(s)` là thứ hạng của bậc chứa điểm `s`, từ 1 đến 7:
+Bảng 4.4 xác định `Band(s)`, tức thứ hạng của bậc chứa điểm `s`, từ 1 đến 7.
+
+**Bảng 4.4. Quy đổi điểm khảo sát thành bậc trình độ**
 
 | Thứ hạng | Mã bậc | Khoảng điểm S |
 | --- | --- | --- |
@@ -723,6 +750,8 @@ Gọi `Band(s)` là thứ hạng của bậc chứa điểm `s`, từ 1 đến 7
 | 5 | AVERAGE_PLUS | 60 ≤ S < 70 |
 | 6 | GOOD | 70 ≤ S < 80 |
 | 7 | EXCELLENT | 80 ≤ S ≤ 100 |
+
+Các dải điểm tăng không đều ở các bậc cao; thuật toán phải so sánh trên điểm chưa làm tròn để tránh đổi bậc tại ranh giới.
 
 **Giới hạn theo năng lực nền tảng và kinh nghiệm**
 
@@ -765,11 +794,40 @@ Bộ câu hỏi, điểm đáp án, trọng số, mức trừ và các quy tắc
 
 Bậc khảo sát ban đầu có trạng thái tạm thời. Khi khởi tạo điểm phong độ cho quá trình tính kết quả giải, hệ thống kẹp điểm khảo sát vào dải điểm của bậc đã gán; trường hợp không có khảo sát sử dụng trung điểm dải. Sau đó áp dụng thuật toán cập nhật phong độ tại mục 4.4.5. Các ký hiệu K, R, S trong mục khảo sát chỉ có ý nghĩa cục bộ, khác với hệ số K, điểm phong độ R và kết quả trận S trong công thức giải đấu.
 
+### 4.4.7. Thiết kế luồng đánh giá sau trận giao lưu
+
+Hình 4.10 mô tả luồng gửi đánh giá dùng chung cho trang trận cũ và trang quản lý kèo mới. Trạng thái tại máy chủ quyết định quyền gửi; thời điểm trên đồng hồ trình duyệt không thay thế điều kiện trận đã hoàn tất.
+
+```mermaid
+sequenceDiagram
+    actor P as Người chơi
+    participant UI as Trang trận hoặc kèo và RatingModal
+    participant API as RatingController
+    participant S as RatingService
+    participant DB as PostgreSQL
+    P->>UI: Mở đánh giá sau buổi chơi
+    UI->>API: GET danh sách chưa đánh giá
+    API->>S: getPendingPlayers
+    S->>DB: Kiểm trận hoàn tất, loại trận và người tham gia
+    S-->>UI: Người chưa đánh giá và đánh giá đã gửi
+    P->>UI: Chọn 1–3 người, nhập hai điểm và nhận xét
+    UI->>API: POST đánh giá, cookie phiên và CSRF
+    API->>S: createRatings với dữ liệu đã kiểm tra
+    S->>DB: Bắt đầu giao dịch, kiểm quyền và khóa theo thứ tự
+    S->>DB: INSERT, bỏ qua bộ khóa đã tồn tại
+    S->>DB: Ghi thông báo cho bản ghi mới và xác nhận giao dịch
+    Note over S,DB: Điều chỉnh trình độ từ rating đang tắt
+    S-->>UI: Đánh giá mới và các người đã được đánh giá trước
+    UI->>API: Tải lại danh sách và lịch sử khi cần
+```
+
+**Hình 4.10. Sơ đồ tuần tự gửi đánh giá sau trận giao lưu**
+
+Khóa duy nhất `(rater_id, rated_player_id, match_id)` bảo vệ cả gửi lại lẫn yêu cầu đồng thời. Hai khóa ngoại ghép với thành viên trận ngăn người gửi hoặc nhận không thuộc trận; trigger không cho sửa/xóa bản ghi. Máy chủ từ chối trận chưa hoàn tất, tự đánh giá và trận giải đấu; chỉ mục và giao dịch bảo vệ dữ liệu ngay cả khi bỏ qua giao diện. Tổng hợp đánh giá áp dụng kiểm quyền và ngưỡng 3 đánh giá trước khi công khai điểm.
+
 ## 4.5. Sơ đồ triển khai
 
-Hình 4.10 mô tả kiến trúc triển khai trên máy chủ iNET và đường phát hành qua GitHub Actions. Trình duyệt truy cập cùng tên miền cho giao diện, API và WebSocket. Nginx phục vụ frontend tĩnh và chuyển tiếp yêu cầu tới backend; systemd quản lý tiến trình Node.js; PostgreSQL 16 chạy bằng Docker Compose.
-
-**Hình 4.10. Sơ đồ triển khai và phát hành SmashPro**
+Hình 4.11 mô tả kiến trúc triển khai trên máy chủ iNET và đường phát hành qua GitHub Actions. Trình duyệt truy cập cùng tên miền cho giao diện, API và WebSocket. Nginx phục vụ frontend tĩnh và chuyển tiếp yêu cầu tới backend; systemd quản lý tiến trình Node.js; PostgreSQL 16 chạy bằng Docker Compose.
 
 ```mermaid
 flowchart TB
@@ -809,6 +867,8 @@ flowchart TB
     SEND --> ALERT
 ```
 
+**Hình 4.11. Sơ đồ triển khai và phát hành SmashPro**
+
 Job triển khai chỉ chạy từ nhánh `main` khi push hoặc kích hoạt thủ công và các điều kiện kiểm định đã thành công. Gói phát hành được kiểm tra SHA-256, chuyển qua SSH rồi thực thi script phía máy chủ. Job đóng gói ảnh Docker là một chặng của pipeline; đường triển khai hiện tại sử dụng gói release và tiến trình systemd.
 
 Script triển khai khóa lượt phát hành, chuẩn bị thư mục theo phiên bản, liên kết dữ liệu dùng chung, dừng ứng dụng, sao lưu và chạy migration trước khi chuyển bản hiện hành. Sau khởi động, readiness kiểm tra ứng dụng và kết nối cơ sở dữ liệu. Khôi phục mã ứng dụng phải xét tính tương thích với schema; đổi lại release không tự đảo migration.
@@ -817,7 +877,9 @@ Media, cấu hình bí mật và bản sao lưu được tách khỏi thư mục
 
 ## 4.6. Quyết định thiết kế và đánh đổi
 
-**Bảng 4.3. Các quyết định thiết kế chính**
+Bảng 4.5 trình bày quyết định thiết kế, phương án thay thế và chi phí vận hành hoặc bảo trì đi kèm.
+
+**Bảng 4.5. Các quyết định thiết kế chính**
 
 | Quyết định | Phương án đối chiếu | Lý do lựa chọn | Đánh đổi chấp nhận |
 | --- | --- | --- | --- |
@@ -832,11 +894,13 @@ Media, cấu hình bí mật và bản sao lưu được tách khỏi thư mục
 | Sinh nhánh có hạt và xếp lịch tham lam | Bốc thăm không tái lập, xếp tay hoàn toàn | Tái lập và kiểm thử được; tự động đáp ứng các ràng buộc thời gian và sân. | Lịch tham lam không bảo đảm tối ưu toàn cục; sửa tay có thể tạo cảnh báo xung đột. |
 | Tác vụ nền trong backend | Hệ thống hàng đợi riêng | Tận dụng trạng thái bền vững, giảm thành phần vận hành. | Khi backend dừng, xử lý định kỳ tạm ngừng và phải quét bù khi hoạt động lại. |
 
+Các đánh đổi chủ yếu nằm ở việc giữ hệ thống vận hành gọn trong khi tăng trách nhiệm quản lý giao dịch, dữ liệu lưu bền và phục hồi sau lỗi.
+
 ## 4.7. Đối chiếu thiết kế với mã nguồn
 
-Thiết kế được đối chiếu với cấu trúc và luồng xử lý tại phiên bản mã nguồn `42351557d3c3`. Bảng 4.4 liên kết từng nhóm sơ đồ với vị trí triển khai; Bảng 4.5 trình bày năm điểm kiểm tra cụ thể về dữ liệu, giao dịch và vòng đời nghiệp vụ.
+Thiết kế nền được đối chiếu với cấu trúc và luồng xử lý tại phiên bản mã nguồn `42351557d3c3`; phần đánh giá sau trận được bổ sung theo mã nguồn local đã khôi phục ngày 16/12/2026, chưa có mã commit phát hành riêng. Bảng 4.6 liên kết từng nhóm sơ đồ với vị trí triển khai; Bảng 4.7 trình bày năm điểm kiểm tra cụ thể về dữ liệu, giao dịch và vòng đời nghiệp vụ.
 
-**Bảng 4.4. Ánh xạ sơ đồ với mã nguồn**
+**Bảng 4.6. Ánh xạ sơ đồ với mã nguồn**
 
 | Sơ đồ | Vị trí triển khai | Nội dung đối chiếu |
 | --- | --- | --- |
@@ -849,9 +913,14 @@ Thiết kế được đối chiếu với cấu trúc và luồng xử lý tạ
 | Tuần tự webhook — Hình 4.7 | `backend/src/app.ts`; `backend/src/services/payments/WalletTopUpService.ts` | Tiếp nhận raw body, xác thực, đối chiếu và cộng ví chống lặp. |
 | Tuần tự kèo — Hình 4.8 | `backend/src/services/matchmaking/RecruitmentLifecycleService.ts`, `RecruitmentFeeService.ts` | Chốt không thu tiền; thành viên xác nhận trả phần phí của mình. |
 | Tuần tự giải — Hình 4.9 | `backend/src/services/tournaments/TournamentService.ts`, `TournamentFeeService.ts`, `TournamentRankingService.ts`, `SkillRatingService.ts` | Điều kiện hoàn tất, lệ phí, thành tích và tính lại phong độ. |
-| Triển khai — Hình 4.10 | `.github/workflows/ci.yml`; `scripts/server/deploy.sh`, `nginx-smashpro.conf`, `rollback.sh`; `docker-compose.yml` | Quan hệ job, artifact, SSH, chuyển release, reverse proxy và PostgreSQL. |
+| Đánh giá — Hình 4.4 và 4.11 | `frontend/src/features/ratings/components/RatingModal.tsx`; `backend/src/services/ratings/RatingService.ts`, `repositories/ratings/RatingRepository.ts`, `db/schema/ratings.ts`, `db/migrations/0008_ratings_two_dimensions.sql` | Hai chiều điểm, quyền cùng trận, chống trùng và lịch sử bất biến; trang kèo mới dùng lại modal/API. |
+| Triển khai — Hình 4.11 | `.github/workflows/ci.yml`; `scripts/server/deploy.sh`, `nginx-smashpro.conf`, `rollback.sh`; `docker-compose.yml` | Quan hệ job, artifact, SSH, chuyển release, reverse proxy và PostgreSQL. |
 
-**Bảng 4.5. Đối chiếu năm điểm thiết kế với xử lý hiện tại**
+Ánh xạ theo nhóm sơ đồ cho phép kiểm tra đường đi từ thiết kế đến triển khai; kết quả vẫn phụ thuộc phiên bản mã nguồn đã nêu, không suy rộng sang mọi bản phát hành.
+
+Bảng 4.7 kiểm tra năm điểm cụ thể về ràng buộc dữ liệu, thanh toán, kèo, giải và phát hành.
+
+**Bảng 4.7. Đối chiếu năm điểm thiết kế với xử lý hiện tại**
 
 | Điểm kiểm tra | Thiết kế | Kết quả đối chiếu mã nguồn |
 | --- | --- | --- |
@@ -859,6 +928,6 @@ Thiết kế được đối chiếu với cấu trúc và luồng xử lý tạ
 | 2. Thanh toán booking | Hình 4.6 | `createWalletBookingPayment` khóa người và booking, kiểm hạn, gọi trừ ví, ghi payment rồi xác nhận booking trong cùng giao dịch; có nhánh trả kết quả thanh toán đã thành công. |
 | 3. Chốt và trả phí kèo | Hình 4.8 | `close` ghi danh sách, phiên chốt, buổi chơi và thông báo; `RecruitmentFeeService` yêu cầu người trả ví là chủ phần phí và kiểm số còn phải trả trước khi trừ. |
 | 4. Giải và lịch thi đấu | Hình 4.5, mục 4.4.5 | `tournament_matches` có `next_match_id`, vị trí chuyển vòng và `court_label`; bộ sinh nhánh xử lý BYE, bộ xếp lịch nhận số sân ảo và thời gian nghỉ, không tạo booking để lập lịch giải. |
-| 5. Phát hành | Hình 4.10 | Job deploy tải gói đã kiểm định, kiểm checksum, truyền qua SSH và gọi script theo SHA; script sao lưu, migration, đổi release, khởi động bằng systemd và kiểm tra sau triển khai. |
+| 5. Phát hành | Hình 4.11 | Job deploy tải gói đã kiểm định, kiểm checksum, truyền qua SSH và gọi script theo SHA; script sao lưu, migration, đổi release, khởi động bằng systemd và kiểm tra sau triển khai. |
 
 Năm nhóm sơ đồ gồm ngữ cảnh, thành phần, ERD, tuần tự và triển khai mô tả các góc nhìn bổ sung của cùng hệ thống. Các sơ đồ sử dụng chung tên đối tượng và ranh giới xử lý để kết nối yêu cầu ở Chương 3 với xây dựng, kiểm thử và vận hành ở các chương tiếp theo.

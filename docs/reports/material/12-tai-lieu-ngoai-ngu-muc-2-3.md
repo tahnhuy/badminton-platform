@@ -1,5 +1,7 @@
 # Năm tài liệu ngoại ngữ cho mục 2.3
 
+Số trích dẫn dùng chung với [danh mục tài liệu tham khảo toàn báo cáo](13-danh-muc-tai-lieu-tham-khao.md); số thứ tự trong bảng chỉ là thứ tự trình bày.
+
 Ngày tra cứu: **14/12/2026**. Các liên kết dưới đây đã được mở để kiểm tra nội dung. Đây là nguồn gốc/tài liệu chính thức có thể đọc trực tuyến miễn phí. Các mô tả là diễn giải ngắn; không sao chép toàn văn và không kèm mã nguồn.
 
 ## Bảng tổng hợp đưa vào mục 2.3
@@ -16,15 +18,15 @@ Ngày tra cứu: **14/12/2026**. Các liên kết dưới đây đã được m�
 
 Số thứ tự dưới đây là tạm thời; đổi lại theo thứ tự trích dẫn trong báo cáo cuối. Các trang tài liệu sống không ghi năm xuất bản khi chưa xác định được; giữ ngày truy cập.
 
-[1] J. Brooke, “SUS: A ‘quick and dirty’ usability scale,” in *Usability Evaluation in Industry*, P. W. Jordan, B. Thomas, B. A. Weerdmeester, and I. L. McClelland, Eds. London, U.K.: Taylor & Francis, 1996, pp. 189–194. [Online]. Available: https://digital.ahrq.gov/sites/default/files/docs/survey/systemusabilityscale%2528sus%2529_comp%255B1%255D.pdf. [Accessed: Dec. 14, 2026].
+[5] J. Brooke, “SUS: A ‘quick and dirty’ usability scale,” in *Usability Evaluation in Industry*, P. W. Jordan, B. Thomas, B. A. Weerdmeester, and I. L. McClelland, Eds. London, U.K.: Taylor & Francis, 1996, pp. 189–194. [Online]. Available: https://digital.ahrq.gov/sites/default/files/docs/survey/systemusabilityscale%2528sus%2529_comp%255B1%255D.pdf. [Accessed: Dec. 14, 2026].
 
-[2] PostgreSQL Global Development Group, “8.17. Range Types,” *PostgreSQL 16 Documentation*. [Online]. Available: https://www.postgresql.org/docs/16/rangetypes.html. [Accessed: Dec. 14, 2026].
+[16] PostgreSQL Global Development Group, “8.17. Range Types,” *PostgreSQL 16 Documentation*. [Online]. Available: https://www.postgresql.org/docs/16/rangetypes.html. [Accessed: Dec. 14, 2026].
 
-[3] OWASP Foundation, *Application Security Verification Standard*, ver. 5.0.0, May 2025. [Online]. Available: https://asvs.owasp.org/. [Accessed: Dec. 14, 2026].
+[13] OWASP Foundation, *Application Security Verification Standard*, ver. 5.0.0, May 2025. [Online]. Available: https://asvs.owasp.org/. [Accessed: Dec. 14, 2026].
 
-[4] Microsoft, “Best Practices,” *Playwright Documentation*. [Online]. Available: https://playwright.dev/docs/best-practices. [Accessed: Dec. 14, 2026].
+[11] Microsoft, “Best Practices,” *Playwright Documentation*. [Online]. Available: https://playwright.dev/docs/best-practices. [Accessed: Dec. 14, 2026].
 
-[5] GitHub, “Understanding GitHub Actions,” *GitHub Docs*. [Online]. Available: https://docs.github.com/en/actions/get-started/understand-github-actions. [Accessed: Dec. 14, 2026].
+[8] GitHub, “Understanding GitHub Actions,” *GitHub Docs*. [Online]. Available: https://docs.github.com/en/actions/get-started/understand-github-actions. [Accessed: Dec. 14, 2026].
 
 ## Khi chuyển sang bản báo cáo
 

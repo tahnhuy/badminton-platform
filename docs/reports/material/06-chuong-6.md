@@ -6,21 +6,21 @@ Chương này trình bày kế hoạch kiểm thử, chiến lược phân tần
 
 ## 6.1. KẾ HOẠCH KIỂM THỬ
 
-Hoạt động kiểm thử được hoạch định ngay từ giai đoạn phân tích thiết kế nhằm xây dựng bộ kiểm chứng lặp lại được, cô lập với dữ liệu vận hành và bao phủ cả các luồng hợp lệ lẫn các tình huống lỗi [15]. Kế hoạch kiểm thử chi tiết được lưu trữ tại Phụ lục F.
+Hoạt động kiểm thử được hoạch định ngay từ giai đoạn phân tích thiết kế nhằm xây dựng bộ kiểm chứng lặp lại được, cô lập với dữ liệu vận hành và bao phủ cả các luồng hợp lệ lẫn các tình huống lỗi [19]. Kế hoạch kiểm thử chi tiết được lưu trữ tại Phụ lục F.
 
 ### 6.1.1. Mục tiêu và nguyên tắc thực hiện
 
 Nhóm thực hiện áp dụng bốn nguyên tắc kỹ thuật xuyên suốt quá trình kiểm thử:
 
 1. **Cô lập môi trường dữ liệu và dịch vụ ngoài:** Mọi bài kiểm thử có thao tác ghi hoặc xóa chỉ thực thi trên cơ sở dữ liệu kiểm thử riêng (`badminton_test`, cổng `5433`) được cấu hình trong `backend/vitest.config.ts`. Luồng thanh toán sử dụng cổng giả lập (`PAYMENT_PROVIDER=MOCK`), tệp phương tiện riêng tư được lưu tại thư mục tạm của hệ điều hành, không tác động tới cơ sở dữ liệu phát triển hay môi trường triển khai thực tế.
-2. **Kiểm chứng trực tiếp trên PostgreSQL thật:** Các bài kiểm thử tầng tích hợp và API chạy trực tiếp trên PostgreSQL 16 thay vì cơ sở dữ liệu giả lập trong bộ nhớ, nhằm kiểm tra chính xác ràng buộc loại trừ chống đặt trùng khung giờ, khóa giao dịch đồng thời và bất biến số dư ví điện tử [13].
+2. **Kiểm chứng trực tiếp trên PostgreSQL thật:** Các bài kiểm thử tầng tích hợp và API chạy trực tiếp trên PostgreSQL 16 thay vì cơ sở dữ liệu giả lập trong bộ nhớ, nhằm kiểm tra chính xác ràng buộc loại trừ chống đặt trùng khung giờ, khóa giao dịch đồng thời và bất biến số dư ví điện tử [17].
 3. **Giữ nguyên tiêu chuẩn kiểm định:** Không lược bỏ điều kiện khẳng định (assertion), không bỏ qua ca kiểm thử lỗi và không hạ cấp kiểm tra phân quyền để làm vượt qua quy trình kiểm định tự động.
 4. **Phân tách rõ số ca kiểm thử và số tệp mã kiểm thử:** Tỷ lệ tự động hóa được thống kê dựa trên danh mục ca kiểm thử nghiệp vụ thống nhất, không dùng số lượng tệp kiểm thử thay cho số lượng ca kiểm thử.
 
 ### 6.1.2. Phạm vi, môi trường và tiêu chí vào/ra
 
-- **Phạm vi chức năng:** Bao phủ các phân hệ cốt lõi gồm Xác thực và phân quyền (Người chơi – Player, Chủ sân – Court Owner, Quản trị viên – Admin), Hồ sơ người chơi và khảo sát trình độ, Bảng tin cộng đồng, Ghép kèo (Matchmaking), Đặt sân thời gian thực (Booking), Thanh toán và ví điện tử (bao gồm Chia tiền sân – Split Bill theo cơ chế người chơi chủ động thanh toán phần của mình), Quản lý cơ sở sân của Chủ sân, Giải đấu (Tournaments), Nhắn tin thời gian thực (Messaging), Thông báo và Quản trị hệ thống. Đối với tính năng đánh giá sau trận vốn đã tạm hoãn luồng gửi mới trong phiên bản phát hành hiện tại, các ca kiểm thử liên quan được tách riêng khỏi thống kê chính để bảo đảm tính nhất quán.
-- **Phạm vi phi chức năng:** Tập trung kiểm chứng kiểm soát phiên và phân quyền truy cập, chống giả mạo yêu cầu liên trang (CSRF), giới hạn tần suất yêu cầu (rate limit), xử lý tranh chấp đặt sân đồng thời, độ trễ truyền tin WebSocket và hiệu năng cơ sở của các API tra cứu sân [9], [10], [13].
+- **Phạm vi chức năng:** Bao phủ các phân hệ cốt lõi gồm Xác thực và phân quyền (Người chơi – Player, Chủ sân – Court Owner, Quản trị viên – Admin), Hồ sơ người chơi và khảo sát trình độ, Bảng tin cộng đồng, Ghép kèo (Matchmaking), Đặt sân thời gian thực (Booking), Thanh toán và ví điện tử (bao gồm Chia tiền sân – Split Bill theo cơ chế người chơi chủ động thanh toán phần của mình), Quản lý cơ sở sân của Chủ sân, Giải đấu (Tournaments), Nhắn tin thời gian thực (Messaging), Thông báo và Quản trị hệ thống. Đánh giá sau trận giao lưu thuộc phạm vi hiện hành sau khi giao diện được khôi phục và xác nhận ngày 16/12/2026; gồm gửi điểm kỹ năng/thái độ, nhận xét, danh sách chưa đánh giá, lịch sử và tổng hợp theo quyền. Trận giải đấu không áp dụng luồng này; đánh giá giao lưu không tự nâng trình. Các bảng thống kê ngày 13/12/2026 giữ nguyên phạm vi lịch sử, còn hồi quy bổ sung được tách ở mục 6.4.4.
+- **Phạm vi phi chức năng:** Tập trung kiểm chứng kiểm soát phiên và phân quyền truy cập, chống giả mạo yêu cầu liên trang (CSRF), giới hạn tần suất yêu cầu (rate limit), xử lý tranh chấp đặt sân đồng thời, độ trễ truyền tin WebSocket và hiệu năng cơ sở của các API tra cứu sân [13], [14], [17].
 - **Môi trường thực thi:**
   - *Môi trường cục bộ:* Node.js 22, PostgreSQL 16 (Docker, cổng `5433`), Vitest `5.1.2`, Supertest `7.3.0` và Playwright `1.63.0` với các cấu hình chạy phân hoạch theo nhóm chức năng.
   - *Môi trường tích hợp liên tục (GitHub Actions):* Luồng chính `.github/workflows/ci.yml` thực thi kiểm định bảo mật, phân tích tĩnh, biên dịch, 4 nhánh (shard) kiểm thử backend song song trên PostgreSQL 16 và kiểm tra cổng độ phủ; luồng `.github/workflows/e2e-nightly.yml` thực thi tách biệt bộ kiểm thử đầu–cuối (E2E) trên trình duyệt bằng Playwright theo lịch hằng đêm hoặc kích hoạt thủ công.
@@ -30,7 +30,7 @@ Nhóm thực hiện áp dụng bốn nguyên tắc kỹ thuật xuyên suốt qu
 
 ## 6.2. CÁC TẦNG KIỂM THỬ
 
-Hệ thống SmashPro triển khai chiến lược kiểm thử gồm bốn tầng bổ trợ nhau: kiểm thử đơn vị (Unit), kiểm thử tích hợp và API (Integration/API), kiểm thử hệ thống (System gồm E2E/UI và phi chức năng) và kiểm thử chấp nhận (Acceptance) [7], [14].
+Hệ thống SmashPro triển khai chiến lược kiểm thử gồm bốn tầng bổ trợ nhau: kiểm thử đơn vị (Unit), kiểm thử tích hợp và API (Integration/API), kiểm thử hệ thống (System gồm E2E/UI và phi chức năng) và kiểm thử chấp nhận (Acceptance) [11], [18].
 
 ### 6.2.1. Tổ chức mã nguồn kiểm thử
 
@@ -65,11 +65,11 @@ Trong đó, nhóm kiểm thử kỹ thuật trọng tâm tập trung vào bốn 
 - **Thuật toán thuần túy (Unit):** Kiểm chứng độc lập các bộ xử lý không phụ thuộc cơ sở dữ liệu như sinh nhánh giải đấu (`bracketGenerator.test.ts`), xếp lịch thi đấu (`scheduleGenerator.test.ts`), tính điểm khảo sát trình độ (`skill-survey-engine.test.ts`) và xác thực chữ ký thanh toán (`vnpay-signature.test.ts`).
 - **Toàn vẹn giao dịch và đồng thời (Integration/API):** Kiểm chứng các kịch bản hai người chơi đặt cùng một khung giờ song song (`booking-lock-order.test.ts`), đối soát sổ cái ví nguyên tử và chống lặp yêu cầu bằng khóa idempotency (`wallet-ledger.test.ts`).
 - **Bảo mật truy cập:** Kiểm tra chặt chẽ cơ chế phiên máy chủ, từ chối nâng quyền qua payload đăng ký, kiểm soát CSRF và phân quyền giữa ba vai trò hệ thống (`auth-endpoints.test.ts`, `auth-middleware.test.ts`).
-- **Tương tác đầu–cuối trên trình duyệt (E2E/UI):** Phân hoạch bộ Playwright thành bốn cấu hình chạy nối tiếp (kiểm thử giao diện giả lập, các luồng cốt lõi chạy với backend và cơ sở dữ liệu thật, nhóm đặc tả mở rộng và luồng giải đấu trực tiếp) nhằm cân bằng tốc độ kiểm định và độ tin cậy trên dữ liệu thật [7].
+- **Tương tác đầu–cuối trên trình duyệt (E2E/UI):** Phân hoạch bộ Playwright thành bốn cấu hình chạy nối tiếp (kiểm thử giao diện giả lập, các luồng cốt lõi chạy với backend và cơ sở dữ liệu thật, nhóm đặc tả mở rộng và luồng giải đấu trực tiếp) nhằm cân bằng tốc độ kiểm định và độ tin cậy trên dữ liệu thật [11].
 
 ### 6.2.2. Tổng hợp các tầng kiểm thử
 
-Trên danh mục **154 ca kiểm thử nghiệp vụ chính thức** thuộc phạm vi phát hành hiện hành (chưa tính 9 ca thuộc tính năng đánh giá sau trận được tách riêng), phân bổ theo từng tầng kiểm thử được tổng hợp tại Bảng 6.1.
+Trên danh mục **154 ca kiểm thử nghiệp vụ** thuộc phạm vi thống kê lịch sử ngày 13/12/2026 (lượt đó tách riêng 9 ca đang cần đối chiếu phạm vi, gồm 7 ca đánh giá sau trận và 2 ca thuộc xác thực/giải đấu), phân bổ theo từng tầng kiểm thử được tổng hợp tại Bảng 6.1.
 
 **Bảng 6.1. Các tầng kiểm thử đã triển khai của hệ thống SmashPro**
 
@@ -87,12 +87,14 @@ Số liệu tại Bảng 6.1 cho thấy tỷ lệ tự động hóa đạt **87,
 
 ## 6.3. TRUY VẾT TEST CASE VỚI ACCEPTANCE CRITERIA
 
-Để bảo đảm các yêu cầu chức năng và phi chức năng đặc tả tại Chương 3 đều được kiểm chứng đầy đủ, nhóm lập ma trận truy vết liên kết trực tiếp từng tiêu chí chấp nhận (Acceptance Criteria – AC) với ca kiểm thử và tệp mã nguồn kiểm thử tương ứng [15]. Toàn bộ ma trận chi tiết được lưu tại Phụ lục F.
+Để bảo đảm các yêu cầu chức năng và phi chức năng đặc tả tại Chương 3 đều được kiểm chứng đầy đủ, nhóm lập ma trận truy vết liên kết trực tiếp từng tiêu chí chấp nhận (Acceptance Criteria – AC) với ca kiểm thử và tệp mã nguồn kiểm thử tương ứng [19]. Toàn bộ ma trận chi tiết được lưu tại Phụ lục F.
+
+Số liệu 135/154 phản ánh bộ danh mục tại mốc kiểm định lịch sử. Việc đưa đánh giá sau trận trở lại phạm vi hiện hành không tự làm tăng số ca đã chạy hoặc tỷ lệ tự động hóa; 17 bài kiểm thử giao diện bổ sung không được cộng trực tiếp vào danh mục ca nghiệp vụ.
 
 ### 6.3.1. Độ phủ tiêu chí chấp nhận và tỷ trọng ca âm, ca biên
 
-- **Độ phủ truy vết:** Trong tổng số **184 tiêu chí chấp nhận** đang áp dụng cho phiên bản hiện tại, có **181 / 184 AC (98,37%)** đã được ánh xạ trực tiếp tới ca kiểm thử tương ứng. Ba tiêu chí còn lại thuộc nhóm điều kiện xác minh tổng thể ở mức hệ thống (áp dụng sạch toàn bộ migration, độ phủ mã lỗi toàn cục và kiểm tra kỹ thuật tổng hợp), đã được kiểm chứng thông qua các bước tự động trên pipeline CI thay vì tách thành ca nghiệp vụ riêng lẻ.
-- **Tỷ trọng ca âm và ca biên:** Trên toàn bộ 163 ca kiểm thử đã thiết kế (bao gồm cả nhóm ca tách riêng), có **48 ca dương (29,45%)**, **71 ca âm (43,56%)** và **44 ca biên (26,99%)**. Tổng tỷ trọng ca âm và ca biên chiếm **70,55%**, tập trung kiểm chứng các tình huống từ chối truy cập trái phép, sai định dạng dữ liệu, vượt quyền vai trò, đặt trùng khung giờ, số dư bằng 0, chữ ký webhook không hợp lệ và các giới hạn về số lượng người chơi/đội tham gia giải đấu.
+- **Độ phủ truy vết:** Trong tập **184 tiêu chí chấp nhận** thuộc phạm vi thống kê của lượt kiểm định ngày 13/12/2026, có **181 / 184 AC (98,37%)** đã được ánh xạ trực tiếp tới ca kiểm thử tương ứng. Ba tiêu chí còn lại thuộc nhóm điều kiện xác minh tổng thể ở mức hệ thống (áp dụng sạch toàn bộ migration, độ phủ mã lỗi toàn cục và kiểm tra kỹ thuật tổng hợp), đã được kiểm chứng thông qua các bước tự động trên pipeline CI thay vì tách thành ca nghiệp vụ riêng lẻ.
+- **Tỷ trọng ca âm và ca biên:** Trên toàn bộ 163 ca kiểm thử đã thiết kế tại mốc thống kê lịch sử (bao gồm cả nhóm 9 ca tách riêng), có **48 ca dương (29,45%)**, **71 ca âm (43,56%)** và **44 ca biên (26,99%)**. Tổng tỷ trọng ca âm và ca biên chiếm **70,55%**, tập trung kiểm chứng các tình huống từ chối truy cập trái phép, sai định dạng dữ liệu, vượt quyền vai trò, đặt trùng khung giờ, số dư bằng 0, chữ ký webhook không hợp lệ và các giới hạn về số lượng người chơi/đội tham gia giải đấu.
 
 ### 6.3.2. Ma trận truy vết tiêu biểu
 
@@ -110,15 +112,18 @@ Bảng 6.2 trích dẫn một số liên kết truy vết tiêu biểu đại di
 | Đặt sân — Hai người chơi đặt cùng slot đồng thời | `AC-SRC-036` | `TC-BK-02` | Ca biên (Đồng thời) | `backend/src/__tests__/booking-lock-order.test.ts` |
 | Ví điện tử — Ghi có/ghi nợ nguyên tử, chống âm số dư | `WAL-AC-01` | `TC-WAL-01` | Ca biên (API) | `backend/src/__tests__/wallet-ledger.test.ts` |
 | Giải đấu — Tạo giải đúng quyền và khóa theo trạng thái | `TRN-AC-01` | `TC-TRN-01` | Ca âm (API) | `backend/src/__tests__/tournament-core.test.ts` |
+| Đánh giá — Gửi, chống trùng và kiểm tra cùng trận | `AC-C3-38`, `AC-SRC-064`, `AC-SRC-066`–`AC-SRC-070` | `TC-RT-01`–`TC-RT-04` | Ca dương/âm/biên (API); ánh xạ mã nguồn | `backend/src/__tests__/ratings.test.ts` |
+| Đánh giá — Danh sách, lịch sử, bất biến và quyền tổng hợp | `AC-C3-39`, `AC-C3-40`, `AC-SRC-072`–`AC-SRC-079` | `TC-RT-05`, `TC-RT-06` | Ca quyền/biên; ánh xạ mã nguồn | `backend/src/__tests__/ratings.test.ts`; `frontend/e2e/ratings-ui.spec.ts` |
+| Đánh giá — Mở modal từ kèo mới | `AC-C3-38`, `AC-C3-39` | Hai bài hồi quy bổ sung ở 390 px và 1280 px | Giao diện (API mô phỏng) | `frontend/e2e/ratings-ui.spec.ts` |
 | Quản trị — Khóa tài khoản, chặn tác động Admin khác | `AC-SRC-033`, `AC-SRC-111` | `TC-ADM-02` | Ca âm (API) | `backend/src/__tests__/admin-users.test.ts` |
 
-Ma trận truy vết tại Bảng 6.2 giúp nhóm nhanh chóng xác định chính xác tập bài kiểm thử cần chạy lại mỗi khi có thay đổi nghiệp vụ, đồng thời bảo đảm không có yêu cầu cốt lõi nào thiếu kiểm chứng tự động.
+Ma trận truy vết tại Bảng 6.2 giúp xác định bộ kiểm thử liên quan khi thay đổi nghiệp vụ. Bảng 3.2 sử dụng thêm AC-C3-01–AC-C3-40 để định danh các nhóm điều kiện hiện hành; Phụ lục F ánh xạ chúng với mã lịch sử. Tỷ lệ 181/184 là số liệu của tập đã thống kê, không chứng minh mọi điều kiện AC-C3-* đã được kiểm thử. Đặc biệt, kết quả cho thiết kế kèo và chia tiền cũ không thay thế kiểm chứng quy tắc chốt ngày 12/12/2026.
 
 ---
 
 ## 6.4. KẾT QUẢ KIỂM THỬ
 
-Phần này tổng hợp kết quả thực thi kiểm thử trên lượt chạy CI chốt phiên bản ngày `13/12/2026`, kết quả đo độ phủ mã nguồn trên các mô-đun cốt lõi và kết quả các bộ kiểm thử bổ trợ.
+Phần này tổng hợp kết quả lịch sử và phần hồi quy bổ sung có mốc đo riêng. Mục 6.4.1–6.4.3 trình bày lượt chạy CI chốt phiên bản ngày `13/12/2026`, kết quả đo độ phủ mã nguồn trên các mô-đun cốt lõi và kết quả các bộ kiểm thử bổ trợ.
 
 ### 6.4.1. Tổng hợp kết quả so với mục tiêu chất lượng
 
@@ -170,6 +175,22 @@ Các kết quả ở Bảng 6.5 cho thấy hệ thống đáp ứng tốt yêu c
 
 ---
 
+### 6.4.4. Hồi quy bổ sung khi khôi phục giao diện đánh giá
+
+Ngày 16/12/2026, nhóm khôi phục luồng gửi đánh giá ở trang trận cũ và trang quản lý kèo mới, sau đó chạy 15 bài kiểm thử giao diện sẵn có và hai bài mới cho kèo mới ở chiều rộng 390 px và 1280 px. Bảng 6.6 tổng hợp kết quả local; các bài Playwright sử dụng API mô phỏng, không phải lượt kiểm định lại toàn bộ hệ thống trên dữ liệu production.
+
+**Bảng 6.6. Kết quả kiểm tra bổ sung chức năng đánh giá sau trận**
+
+| Phạm vi | Kết quả | Giới hạn diễn giải |
+| --- | --- | --- |
+| 15 bài giao diện hiện có | 15/15 đạt | Gửi điểm, phản hồi lặp, lịch sử, kiểm quyền hiển thị, lỗi tải/gửi, giữ bản nháp, bàn phím và chờ máy chủ xác nhận; API mô phỏng. |
+| Hai bài truy cập từ kèo mới | 2/2 đạt | Chuyển từ trang trận sang kèo mới, mở modal ở 390 px và 1280 px, kiểm tra không tràn ngang; API mô phỏng. |
+| Đọc qua service với PostgreSQL local | Hai trận mẫu đều hoàn tất; mỗi trận trả ba người chưa được đánh giá | Xác minh quyền đọc và tải danh sách thật; không ghi nhận là đã gửi đánh giá thành công qua trình duyệt trên backend thật. |
+| Build và lint frontend | Lệnh hoàn tất thành công; bộ kiểm tra UI đạt | Lint còn cảnh báo hiện có; không suy ra đã hết nợ kỹ thuật. |
+| Phê duyệt tính năng | Người phụ trách sản phẩm xác nhận sau khi được bàn giao ngày 16/12/2026 | Không thay thế phiếu UAT có chữ ký hoặc kết quả thực nghiệm người dùng. |
+
+Tổng cộng 17/17 bài kiểm thử giao diện đạt trong đợt bổ sung. Kết quả API, CI và độ phủ của mốc 13/12/2026 vẫn được giữ nguyên theo phiên bản của chúng. Qua đối chiếu danh mục nguồn, 9 ca từng bị tách gồm TC-RT-01–TC-RT-07, một ca xác thực công khai và một ca phong độ giải chuyên nghiệp. Việc khôi phục đánh giá chỉ giải quyết phạm vi của bảy ca TC-RT; không tự thay đổi hai ca còn lại hoặc chứng nhận kết quả chạy mới cho cả bảy ca. Các bài kiểm tra cũ về tự điều chỉnh bậc khi cố ý bật cấu hình không được dùng làm bằng chứng cho yêu cầu hiện hành “rating không nâng trình”; cần kiểm chứng riêng với cấu hình sản phẩm giữ tắt. Phụ lục F phân biệt các liên kết mã nguồn, kết quả hồi quy local và bằng chứng chưa chạy lại.
+
 ## 6.5. QUẢN LÝ DEFECT
 
 Mọi lỗi phát sinh trong quá trình phát triển và kiểm thử được quản lý tập trung theo vòng đời rõ ràng, tách biệt giữa lỗi ứng dụng với các cảnh báo bảo mật thư viện phụ thuộc (Software Composition Analysis – SCA).
@@ -185,9 +206,9 @@ Mỗi lỗi được theo dõi qua năm trạng thái tuần tự: **Open** (ghi
 
 ### 6.5.2. Các lỗi ứng dụng đã xử lý và kiểm thử hồi quy
 
-Bảng 6.6 tổng hợp các lỗi ứng dụng và lỗi hồi quy tích hợp tiêu biểu đã được phát hiện, khắc phục và kiểm chứng hồi quy trước khi chốt phiên bản.
+Bảng 6.7 tổng hợp các lỗi ứng dụng và lỗi hồi quy tích hợp tiêu biểu đã được phát hiện, khắc phục và kiểm chứng hồi quy trước khi chốt phiên bản.
 
-**Bảng 6.6. Danh sách các lỗi ứng dụng và tích hợp đã xử lý kèm kiểm thử hồi quy**
+**Bảng 6.7. Danh sách các lỗi ứng dụng và tích hợp đã xử lý kèm kiểm thử hồi quy**
 
 | Mã lỗi | Mô tả lỗi | Mức độ | Biện pháp khắc phục | Bằng chứng kiểm thử hồi quy | Trạng thái |
 | --- | --- | --- | --- | --- | --- |

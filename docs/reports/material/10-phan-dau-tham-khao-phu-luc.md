@@ -16,9 +16,9 @@ Quy cách trang, chữ, lề, đánh số và tài liệu tham khảo: tra [Mẫ
 
 ## Tài liệu tham khảo
 
-Đã bổ sung [danh mục 16 tài liệu cho toàn đồ án](13-danh-muc-tai-lieu-tham-khao.md), có cách ghi thư mục và vị trí sử dụng. Dùng danh mục này để chọn nguồn thực sự dẫn trong bản nộp; các lưu ý dưới đây vẫn áp dụng cho việc xác nhận đã vận dụng.
+Đã bổ sung [danh mục 20 tài liệu cho toàn đồ án](13-danh-muc-tai-lieu-tham-khao.md), có cách ghi thư mục và vị trí sử dụng. Dùng danh mục này để chọn nguồn thực sự dẫn trong bản nộp; các lưu ý dưới đây vẫn áp dụng cho việc xác nhận đã vận dụng.
 
-Tách tài liệu tiếng Việt và tiếng nước ngoài như mẫu. Với mỗi tài liệu, ghi đủ tác giả/tổ chức, tên, phiên bản/năm, nguồn/DOI/URL nếu có và vị trí đã vận dụng trong báo cáo. Dùng thống nhất kiểu trích dẫn của hướng dẫn trình bày.
+Tách 4 tài liệu tiếng Việt ([1]–[4]) và 16 tài liệu tiếng Anh ([5]–[20]); đánh số liên tục, thống nhất với các chương và bản báo cáo tổng hợp. Với mỗi tài liệu, ghi đủ tác giả/tổ chức, tên, phiên bản/năm, nguồn/DOI/URL nếu có và vị trí đã vận dụng trong báo cáo. Dùng thống nhất kiểu trích dẫn của hướng dẫn trình bày.
 
 Nguồn nội bộ để tìm các tham chiếu đã dùng: [SDD](nguon/bao-cao/SDD-badminton-platform.md), [báo cáo CI/CD](nguon/bao-cao/Bao_Cao_Trien_Khai_CICD_TC2_6.md), [nghiên cứu công thức trình độ](nguon/khao-sat-va-nghien-cuu/bao-cao-cong-thuc-danh-gia-trinh-do.md), [nghiên cứu nâng trình](nguon/khao-sat-va-nghien-cuu/bao-cao-cong-thuc-nang-trinh.md). Đây là chỉ dẫn tìm nguồn, chưa xác nhận đạt số lượng tài liệu ngoại ngữ đã vận dụng.
 
@@ -41,3 +41,7 @@ Nhóm cần đối chiếu ít nhất 5 nguồn ngoại ngữ chất lượng v�
 | K — Hướng dẫn cài đặt và sử dụng | [TC2.4 §4](nguon/bao-cao/Bao_Cao_Chat_Luong_Ma_Nguon_TC2_4.md), [kịch bản demo](nguon/kiem-thu/demo-guide-main-flows.md), [kiểm thử luồng UI](nguon/kiem-thu/manual-ui-test-key-flows.md) | Viết hướng dẫn ngắn theo phiên bản nộp; thông tin tài khoản dùng thử cấp qua kênh phù hợp, tránh đưa mật khẩu thật vào báo cáo. |
 
 Các PDF và bảng tính là bản sao tài liệu nguồn tại thời điểm tập hợp. Chưa kiểm định PDF có đồng bộ với Markdown mới nhất hay không; ưu tiên đối chiếu bản Markdown và ngày chốt trước khi xuất báo cáo.
+
+## Cập nhật hồ sơ đánh giá sau trận — 16/12/2026
+
+Phụ lục F của bản tổng hợp đã bổ sung Bảng F.2 cho phạm vi đánh giá sau trận, liên kết AC-C3-38–AC-C3-40 với ca API lịch sử và hai bài giao diện kèo mới. [Bảng đối chiếu hiện hành](../testing/ratings-current.csv) ghi rõ ca chỉ được rà mã nguồn và ca đã chạy local; không sửa hồi tố dữ liệu tại `nguon/kiem-thu/`. Các ảnh 5.14–5.15 là ảnh chụp giao diện ứng dụng với dữ liệu minh họa, không phải bằng chứng nghiệm thu production.

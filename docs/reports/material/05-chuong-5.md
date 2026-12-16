@@ -1,8 +1,11 @@
 # CHƯƠNG 5. XÂY DỰNG SẢN PHẨM VÀ QUẢN LÝ CHẤT LƯỢNG MÃ NGUỒN
 
+Các thuật ngữ sử dụng trong chương: mã xác thực dùng một lần (One-Time Password – OTP); kiểm thử chấp nhận của người dùng (User Acceptance Testing – UAT); tích hợp liên tục (Continuous Integration – CI); mô hình ngôn ngữ lớn (Large Language Model – LLM); trí tuệ nhân tạo (Artificial Intelligence – AI).
+
+
 ## 5.1. Kết quả xây dựng so với cam kết
 
-SmashPro được xây dựng thành ứng dụng web phục vụ người chơi, chủ sân và quản trị viên. Frontend sử dụng React và TypeScript; backend sử dụng Express và Node.js, kết nối PostgreSQL qua Drizzle ORM. Các chức năng được tổ chức theo nghiệp vụ và tích hợp qua tài khoản, hồ sơ, ví, thông báo và dữ liệu dùng chung.
+SmashPro được xây dựng thành ứng dụng web phục vụ Người chơi (Player), Chủ sân (Court Owner) và Quản trị viên (Admin). Frontend sử dụng React và TypeScript; backend sử dụng Express và Node.js, kết nối PostgreSQL qua Drizzle ORM. Các chức năng được tổ chức theo nghiệp vụ và tích hợp qua tài khoản, hồ sơ, ví, thông báo và dữ liệu dùng chung.
 
 Bảng 5.1 đối chiếu các hạng mục sản phẩm với kết quả triển khai và các bộ kiểm thử tương ứng. Trạng thái triển khai thể hiện chức năng đã có trong ứng dụng; kết quả nghiệm thu người dùng được đánh giá riêng với kết quả kiểm thử tự động.
 
@@ -19,17 +22,19 @@ Bảng 5.1 đối chiếu các hạng mục sản phẩm với kết quả tri�
 | F-07 | Quản lý cơ sở, giá, lịch sân và đặt hộ khách | Đã triển khai | Giao diện chủ sân, kiểm thử quản lý lịch và đặt hộ khách |
 | F-08 | Đăng ký, bốc thăm, lập lịch và điều hành giải | Đã triển khai | Giao diện giải đấu, kiểm thử sơ đồ, lịch và kết quả |
 | F-09 | Nhắn tin cá nhân, nhóm và gửi media | Đã triển khai | Giao diện hội thoại, kiểm thử gửi nhận và quyền truy cập |
-| F-10 | Đánh giá sau trận giao lưu | Đã triển khai | API gửi đánh giá kỹ năng, thái độ và giao diện lịch sử đánh giá |
+| F-10 | Đánh giá sau trận giao lưu | Đã triển khai | Giao diện gửi điểm kỹ năng/thái độ và nhận xét; xem lịch sử; kiểm thử giao diện gửi, chống thao tác lặp, lỗi và truy cập từ kèo mới |
 | F-11 | Nhận, tra cứu và đánh dấu đã đọc thông báo | Đã triển khai | Giao diện thông báo, kiểm thử sự kiện và trạng thái đọc |
 | F-12 | Quản trị tài khoản, xét duyệt, cấu hình và tài chính | Đã triển khai | Giao diện quản trị, kiểm thử chức năng và phân quyền |
 
+Các nhóm chức năng dùng chung tài khoản, dữ liệu và ví nên đánh giá hoàn thành phải xét cả luồng tích hợp. Đánh giá sau trận được mở ở cả trang trận cũ và trang kèo mới, chỉ khi trận giao lưu đã hoàn tất.
+
 Các chức năng hợp tác chủ sân, danh mục địa phương và media dùng chung hỗ trợ các nhóm nghiệp vụ trên.
 
-Ở phiên bản kiểm định `c06f1a6` ngày 13/12/2026, lượt CI số 32 ghi nhận 100% test pass. Bộ danh mục kiểm thử có 135/154 ca trong phạm vi được tự động hóa, tương đương 87,66%; độ phủ dòng lệnh mô-đun cốt lõi đạt 88,90%. Các chỉ số này phản ánh kết quả trong phạm vi kiểm thử, không phải tỷ lệ nghiệm thu chức năng. Phiếu UAT chưa có kết quả xác nhận nên chưa xác lập tỷ lệ chức năng được người dùng nghiệm thu. Đánh giá sau trận giao lưu ghi nhận kỹ năng và thái độ để tham khảo, không dùng để nâng trình người chơi.
+Ở phiên bản kiểm định `c06f1a6` ngày 13/12/2026, lượt CI số 32 ghi nhận 100% test pass. Bộ danh mục kiểm thử có 135/154 ca trong phạm vi được tự động hóa, tương đương 87,66%; độ phủ dòng lệnh mô-đun cốt lõi đạt 88,90%. Các chỉ số này phản ánh kết quả trong phạm vi kiểm thử, không phải tỷ lệ nghiệm thu chức năng. Phiếu UAT chưa có kết quả xác nhận nên chưa xác lập tỷ lệ chức năng được người dùng nghiệm thu. Giao diện gửi đánh giá sau trận giao lưu được khôi phục và người phụ trách sản phẩm xác nhận ngày 16/12/2026. Điểm kỹ năng/thái độ dùng để tham khảo; cấu hình tự điều chỉnh bậc từ rating giữ tắt, còn phong độ được cập nhật qua kết quả giải chuyên nghiệp. Đợt hồi quy giao diện bổ sung đạt 17/17 bài kiểm thử, được báo cáo riêng ở mục 6.4.4; kết quả local này không thay thế số liệu CI ngày 13/12/2026 hoặc xác nhận UAT.
 
 ## 5.2. Giao diện và xử lý các trường hợp biên
 
-Giao diện SmashPro được tổ chức theo sáu luồng nghiệp vụ chính: đăng ký và quản lý hồ sơ, tìm kèo và tuyển người, đặt sân, giải đấu, cộng đồng và nhắn tin. Các màn hình dưới đây minh họa trình tự thao tác và cách hệ thống hỗ trợ người dùng trong từng luồng.
+Giao diện SmashPro được tổ chức theo bảy luồng nghiệp vụ chính: đăng ký và quản lý hồ sơ, tìm kèo và tuyển người, đặt sân, giải đấu, cộng đồng, nhắn tin và đánh giá sau trận. Các màn hình dưới đây minh họa trình tự thao tác và cách hệ thống hỗ trợ người dùng trong từng luồng.
 
 ### 5.2.1. Đăng ký và hồ sơ người chơi
 
@@ -46,6 +51,8 @@ Sau đăng nhập, người chơi quản lý tên và ảnh đại diện trên 
 ![Hồ sơ cá nhân người chơi](images/chuong-5/hinh-5-02-ho-so.png)
 
 **Hình 5.2. Màn hình quản lý hồ sơ người chơi**
+
+Việc tách thông tin được phép sửa khỏi trình độ chỉ xem giúp hạn chế thay đổi hồ sơ làm sai dữ liệu đánh giá. Quyền xem dữ liệu liên hệ phải tiếp tục được kiểm tra ở API, kể cả khi giao diện đã ẩn trường.
 
 ### 5.2.2. Tìm kèo và tuyển người
 
@@ -99,7 +106,7 @@ Trong trang chi tiết, thông tin, người tham gia, nhánh đấu và lịch 
 
 **Hình 5.9. Màn hình nhánh đấu và các suất miễn vòng đầu**
 
-Đăng ký phải đáp ứng hạn, suất, trình độ và số dư; giải đôi yêu cầu đội đủ hai người. Ban tổ chức có quyền bốc thăm, xếp lịch và nhập kết quả trong giải của mình. Máy chủ kiểm tra điểm set và điều kiện sửa kết quả trước khi chuyển người thắng; người theo dõi không có quyền điều hành giải.
+Đăng ký phải đáp ứng hạn, suất, trình độ và số dư; giải đôi yêu cầu đội đủ hai người. Người tổ chức giải đấu (Tournament Organizer), gọi là ban tổ chức, có quyền bốc thăm, xếp lịch và nhập kết quả trong giải của mình. Máy chủ kiểm tra điểm set và điều kiện sửa kết quả trước khi chuyển người thắng; người theo dõi không có quyền điều hành giải.
 
 ### 5.2.5. Cộng đồng và tương tác bài viết
 
@@ -133,9 +140,29 @@ Hội thoại cá nhân sử dụng cùng bố cục, có thông tin người nh
 
 Quyền đọc, gửi và tải tệp được kiểm tra tại máy chủ. Khi người dùng rời nhóm liên kết kèo, quyền hội thoại cũ không tiếp tục cho phép truy cập. Tin nhắn được lưu trước khi cập nhật tới các kết nối hợp lệ; sau mất mạng, giao diện đồng bộ phần còn thiếu. Tệp không đúng định dạng hoặc vượt giới hạn bị từ chối mà không được xem là tin đã gửi thành công.
 
-### 5.2.7. Kiểm tra dữ liệu, phân quyền và xử lý trạng thái biên
+### 5.2.7. Đánh giá sau trận giao lưu
+
+Sau khi trận giao lưu hoàn tất, người tham gia mở chức năng đánh giá từ trang trận hoặc trang quản lý kèo. Hình 5.14 minh họa hộp thoại chọn người cùng trận, hai thang điểm kỹ năng/thái độ từ 1 đến 5 và nhận xét tùy chọn tối đa 500 ký tự. Mỗi lần gửi tối đa ba người; có thể tiếp tục đánh giá những người còn lại ở lần sau.
+
+![Hộp thoại đánh giá sau trận giao lưu với dữ liệu minh họa](images/chuong-5/hinh-5-14-danh-gia-sau-tran.png)
+
+**Hình 5.14. Giao diện gửi đánh giá sau trận giao lưu với dữ liệu minh họa**
+
+Giao diện yêu cầu đủ hai điểm cho người được chọn, khóa thao tác khi đang gửi và chỉ ghi nhận thành công sau phản hồi máy chủ. Khi lỗi, lựa chọn và nội dung nhập được giữ để sửa hoặc thử lại. Người đã được đánh giá chuyển sang vùng chỉ xem; gửi lại không tạo đánh giá trùng. Điểm phản hồi không tự thay đổi bậc trình độ.
+
+Hình 5.15 thể hiện lịch sử đánh giá đã gửi, có điểm hai chiều, nhận xét và thông tin buổi chơi. Người chơi chỉ truy cập lịch sử đã gửi của mình; quyền xem tổng hợp hoặc chi tiết đánh giá nhận được kiểm tra tại máy chủ.
+
+![Lịch sử đánh giá đã gửi với dữ liệu minh họa](images/chuong-5/hinh-5-15-lich-su-danh-gia.png)
+
+**Hình 5.15. Giao diện lịch sử đánh giá đã gửi với dữ liệu minh họa**
+
+Lịch sử tách khỏi thao tác gửi mới để người chơi tra cứu mà không cần mở lại từng trận. Không có thao tác sửa/xóa đánh giá đã gửi; trạng thái không có dữ liệu được phân biệt với lỗi tải. Máy chủ từ chối gửi đánh giá cho trận chưa hoàn tất, người ngoài trận, chính người gửi hoặc trận giải đấu.
+
+### 5.2.8. Kiểm tra dữ liệu, phân quyền và xử lý trạng thái biên
 
 Kiểm tra tại biểu mẫu hỗ trợ sửa lỗi sớm; kiểm tra ở API, dịch vụ và cơ sở dữ liệu bảo vệ nghiệp vụ khi bỏ qua giao diện. Mỗi thao tác phải đồng thời đáp ứng vai trò và quan hệ với tài nguyên. Lỗi được phản hồi bằng mã ứng dụng và nội dung có thể xử lý, không đưa stack trace hoặc chi tiết SQL ra giao diện.
+
+Bảng 5.2 mô tả cách giao diện và máy chủ phối hợp xử lý trạng thái rỗng, lỗi và thiếu quyền.
 
 **Bảng 5.2. Xử lý các trường hợp biên trên giao diện**
 
@@ -175,7 +202,11 @@ Backend và frontend được tách riêng. Backend tổ chức theo lớp rồi
 | `frontend/e2e/` | Kiểm thử luồng người dùng và trạng thái giao diện. |
 | `.github/workflows/`, `scripts/server/` | Tự động hóa kiểm định, phát hành, sao lưu và khôi phục. |
 
+Cấu trúc này giữ phần dùng chung ở đầu mối riêng và đặt điều phối theo nghiệp vụ; thay đổi một chức năng cần rà cả hợp đồng giữa các lớp thay vì chỉ sửa route.
+
 ### 5.3.2. Quy ước lập trình
+
+Bảng 5.4 xác định quy ước phân chia trách nhiệm, đặt tên và bảo vệ dữ liệu khi lập trình.
 
 **Bảng 5.4. Quy ước lập trình và quản lý dữ liệu**
 
@@ -197,6 +228,8 @@ Giới hạn quy ước về độ dài tệp và hàm lần lượt là 1.000 v
 ### 5.4.1. Phạm vi công cụ và kết quả
 
 Đợt phân tích chất lượng sử dụng ESLint 9.39.5 kết hợp SonarJS 4.2.3 trên 935 tệp TypeScript/TSX, Oxlint 1.97.0 cho lint, jscpd 4.0.5 cho mã trùng lặp và Gitleaks 8.30.1 cho dữ liệu bí mật. Phân tích SonarJS và jscpd không bao gồm dependency, đầu ra build, mã kiểm thử và migration; vẫn bao gồm seed, script và helper trong vùng mã nguồn. Lint có kiểm tra mã test.
+
+Bảng 5.5 tổng hợp kết quả đo theo công cụ và ngưỡng chất lượng đã đặt ra.
 
 **Bảng 5.5. Kết quả phân tích tĩnh và quét secret**
 
@@ -220,7 +253,7 @@ Không có issue nghiêm trọng không đồng nghĩa toàn bộ mã không cò
 | Cảnh báo Oxlint frontend | 99 |
 | Cảnh báo Oxlint backend | 0 |
 
-Các cảnh báo frontend tập trung vào cập nhật state trong effect, dependency của hook, tính thuần và tính bất biến. Ngưỡng độ phức tạp nhận thức trong cấu hình SonarJS là 15. Độ phức tạp nhận thức phản ánh khó khăn khi đọc luồng điều khiển và được sử dụng để ưu tiên rà soát các hàm phức tạp, tách biệt với kết quả kiểm thử hành vi [3].
+Các cảnh báo frontend tập trung vào cập nhật state trong effect, dependency của hook, tính thuần và tính bất biến. Ngưỡng độ phức tạp nhận thức trong cấu hình SonarJS là 15. Độ phức tạp nhận thức phản ánh khó khăn khi đọc luồng điều khiển và được sử dụng để ưu tiên rà soát các hàm phức tạp, tách biệt với kết quả kiểm thử hành vi [6].
 
 Bộ kiểm tra giao diện đạt trên phạm vi 378 tệp UI; còn một stylesheet theo cấu trúc cũ. Các số liệu là kết quả của phạm vi đo xác định, không bao gồm kết luận cho hạ tầng máy chủ hoặc toàn bộ thư viện bên ngoài.
 
@@ -260,6 +293,8 @@ Sáu PR có review trước merge là #44, #59, #69, #72, #75 và #77. Hai tỷ 
 
 Nhóm sử dụng ChatGPT, Gemini, Claude và Google Stitch để hỗ trợ các công việc phân tích, thiết kế, triển khai và kiểm thử. Figma phục vụ chỉnh sửa thiết kế giao diện. AI tạo đề xuất và bản nháp; sinh viên chịu trách nhiệm chọn phương án, kiểm tra nghiệp vụ, sửa lỗi và giải thích kết quả.
 
+Bảng 5.8 phân định công việc AI hỗ trợ và phần sinh viên phải trực tiếp kiểm soát.
+
 **Bảng 5.8. Phạm vi AI hỗ trợ và trách nhiệm kiểm soát**
 
 | Công việc | Nội dung hỗ trợ | Trách nhiệm của sinh viên |
@@ -269,6 +304,8 @@ Nhóm sử dụng ChatGPT, Gemini, Claude và Google Stitch để hỗ trợ cá
 | Lập trình | Sinh khung xử lý, truy vấn, thành phần giao diện và tích hợp. | Rà soát quyền, transaction, thứ tự khóa, phản hồi lỗi và hành vi thực tế. |
 | Kiểm thử | Đề xuất dữ liệu, ca kiểm thử và tình huống lỗi. | Kiểm tra kết quả mong đợi, dữ liệu biên và tính độc lập; không coi test do AI tạo là đúng mặc định. |
 | Triển khai và tài liệu | Đề xuất workflow, script và mô tả kỹ thuật. | Kiểm tra môi trường, sao lưu, migration, khôi phục và nội dung khớp triển khai. |
+
+AI hỗ trợ nhiều giai đoạn nhưng không thay thế người xác nhận yêu cầu và kiểm chứng dữ liệu; quyền, giao dịch và thay đổi trạng thái là các điểm cần review trực tiếp.
 
 ### 5.6.2. Quy trình kiểm soát đầu ra
 
@@ -292,6 +329,8 @@ Bảng 5.9 trình bày bảy trường hợp có phân tích kỹ thuật và co
 | 6 | OTP còn hạn bị dọn hoặc giới hạn gửi tính sai trên máy UTC+7; kiểm tra cleanup và thời hạn mã. | Tham số Date được serialize theo múi giờ máy chủ, không thống nhất quy ước UTC của timestamp. | Chuẩn hóa tham số ngày UTC và cách truyền thời điểm ở repository. | `60879aa1` |
 | 7 | Gửi lại OTP không gia hạn đúng; kiểm tra gửi lại khi mã hết hạn nhưng phiên đăng ký còn hiệu lực. | Dùng lại hạn cũ và chưa tách hạn mã với hạn phiên đăng ký. | Tính lại hạn mã trong giới hạn phiên; phiên hết hạn trả trạng thái kết thúc tương ứng. | `60879aa1` |
 
+Các trường hợp cho thấy lỗi tập trung ở thời hạn, đồng thời và ánh xạ dữ liệu. Commit là điểm đối chiếu cách xử lý, còn kết quả kiểm thử mới xác nhận hành vi sau sửa.
+
 
 ## 5.7. Tài liệu kỹ thuật và nợ kỹ thuật
 
@@ -314,6 +353,8 @@ Môi trường phát triển chạy frontend và backend bằng Node.js, Postgre
 
 ### 5.7.2. Nợ kỹ thuật và hướng xử lý
 
+Bảng 5.11 sắp xếp nợ kỹ thuật theo tác động, mức ưu tiên và điều kiện hoàn tất.
+
 **Bảng 5.11. Nợ kỹ thuật và kế hoạch xử lý**
 
 | Nội dung | Tác động | Ưu tiên | Kế hoạch và điều kiện hoàn tất |
@@ -324,4 +365,6 @@ Môi trường phát triển chạy frontend và backend bằng Node.js, Postgre
 | Quy ước lint và script thực thi chưa hoàn toàn thống nhất | Người tiếp nhận có thể chạy sai kiểm tra hoặc hiểu sai điều kiện đạt. | Cao | Đồng bộ hướng dẫn với script hiện hành, kiểm tra lại lệnh từ môi trường cài mới. |
 | Một số commit message chưa cụ thể | Khó xác định hành vi đã thay đổi khi truy vết. | Trung bình | Áp dụng tiêu đề rõ phân hệ và hành động cho thay đổi tiếp theo; giữ nguyên lịch sử đã công bố. |
 | Nhật ký AI chưa đầy đủ tới từng phiên và phần mã | Chưa xác định trọn vẹn chuỗi đề xuất, review và sửa lỗi. | Cao | Gắn phiên, phạm vi mã, người review và kết quả kiểm chứng; giữ riêng bằng chứng nguồn gốc với commit triển khai. |
+
+Ưu tiên xử lý chênh lệch phạm vi và kiểm soát thay đổi trước, sau đó giảm cảnh báo theo từng phân hệ. Điều kiện hoàn tất phải có bằng chứng hành vi và kết quả kiểm tra tương ứng.
 

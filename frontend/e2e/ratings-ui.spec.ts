@@ -457,3 +457,22 @@ for (const width of [390, 1280]) test(`rating history stays within the page and 
   await scrollRegion.focus(); await expect(scrollRegion).toBeFocused();
   await expect(page.getByLabel('Kỹ năng: 4/5')).toBeVisible();
 });
+
+for (const width of [390, 1280]) test(`modern recruitment opens post-match rating at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.route('**/api/v1/matchmaking-requests/20', route => route.fulfill({ json: { data: {
+    id: 20, postId: 30, flowVersion: 2, access: 'MEMBER', matchId: 10,
+    matchType: 'GROUP', status: 'MATCHED', startAt: matchDetail.scheduledAt, durationMinutes: 120,
+    recruitmentCount: 3, occupiedCount: 2, minSkillLevelId: 1, maxSkillLevelId: 7,
+    capacity: 0, minPlayers: 0, companionCount: 0, members: [], actions: {},
+    fees: { model: 'FIXED', collectionMethod: 'DIRECT', baseFee: 0 },
+  } } }));
+  await page.route('**/api/v1/posts/30', route => route.fulfill({ status: 404, json: { error: { code: 'POST_NOT_FOUND' } } }));
+  await page.route('**/api/v1/matches/10', route => route.fulfill({ json: { data: { ...matchDetail, flowVersion: 2, requestId: 20 } } }));
+  await page.route('**/api/v1/matches/10/ratings/pending', route => route.fulfill({ json: { data: pendingBefore } }));
+  await page.goto('/matchmaking/matches/10');
+  await expect(page).toHaveURL(/\/matchmaking\/requests\/20$/);
+  await page.getByRole('button', { name: 'Đánh giá người chơi', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Nguyễn Văn A' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

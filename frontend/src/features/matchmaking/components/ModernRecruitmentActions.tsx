@@ -22,6 +22,7 @@ import { areaLabel, feeLabel, dong } from '../utils/recruitment-presentation';
 import { ApplicationPanel } from './ApplicationPanel';
 import { CandidateList } from './CandidateList';
 import { ModernRecruitmentEdit } from './ModernRecruitmentEdit';
+import { RecruitmentRatingAction } from './match-detail/MatchActions';
 import { RecruitmentFees } from './RecruitmentFees';
 
 export function ModernRecruitmentActions({ detail: d, title, published, skills, onChanged, overview }: { detail: RecruitmentDetail; title?: string | null; published?: boolean; skills: SkillLevel[]; onChanged: () => void; overview?: ReactNode }) {
@@ -40,6 +41,7 @@ export function ModernRecruitmentActions({ detail: d, title, published, skills, 
   };
   const confirm = (title: string, text: string, work: () => Promise<unknown>) => { setError(''); setConfirmation({ title, text, work }); };
   return <section className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]" aria-label="Buổi chơi và người tham gia"><div className="flex min-w-0 flex-col gap-5">{overview}
+    {d.matchId && (d.access === 'HOST' || d.access === 'MEMBER') && <RecruitmentRatingAction key={d.matchId} matchId={d.matchId} />}
     {a?.canViewFees && d.access !== 'HOST' && <RecruitmentFees key={`${d.id}-${refresh}`} requestId={d.id} onChanged={onChanged} />}
     <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-lg font-bold">Bạn chơi trong buổi</h2>{a?.canInvite && <Button type="button" variant="outline" className="min-h-11" ref={inviteButton} disabled={busy} onClick={() => setDialog('invite')}><Plus aria-hidden="true" />Mời bạn chơi</Button>}</div>
       {d.access === 'HOST' && <div className="flex gap-2 border-b border-border pb-3" role="group" aria-label="Quản lý người chơi">{[['members', 'Đã nhận'], ['applications', `Yêu cầu (${d.pendingApplicationCount ?? 0})`], ['invitations', `Mời (${d.pendingInvitationCount ?? 0})`]].map(([key, label]) => <Button key={key} type="button" variant={tab === key ? 'default' : 'ghost'} className="min-h-11" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</Button>)}</div>}

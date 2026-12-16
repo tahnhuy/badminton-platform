@@ -33,7 +33,7 @@ export function MyMatchesPage() {
         <p className="mt-2 text-sm font-semibold text-muted-foreground">{typeLabel}</p>
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground"><span className="flex items-center gap-2"><CalendarDays aria-hidden="true" className="size-4 shrink-0" />{new Date(match.scheduledAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</span><span className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-4 shrink-0" />{match.facility?.name ?? 'Chưa có sân'}</span></div>
         {match.status === 'COMPLETED' && (
-          <Button asChild variant="outline" className="mt-4 min-h-11"><Link to="/ratings/given">Xem đánh giá đã gửi</Link></Button>
+          <Button asChild variant="outline" className="mt-4 min-h-11"><Link to={`/matchmaking/matches/${match.id}`}>Đánh giá người chơi</Link></Button>
         )}
       </motion.li>;
     })}</ul>

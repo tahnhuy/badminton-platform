@@ -1,5 +1,10 @@
 # Player Ratings — Technical Design
 
+## Khôi phục giao diện đánh giá giao lưu — người dùng yêu cầu 16/12/2026
+
+Người dùng yêu cầu mở lại giao diện gửi đánh giá kỹ năng và thái độ cho người cùng trận giao lưu đã hoàn tất, dùng API hiện có. Áp dụng cho cả trang trận cũ và trang quản lý kèo mới; giữ lịch sử và các kiểm tra quyền, chống trùng, không cho đánh giá trận giải đấu. Đánh giá chỉ để tham khảo, không bật tự điều chỉnh bậc trình độ. Chỉ dẫn cũ về ẩn gửi mới được thay thế trong phạm vi này. Dữ liệu thử được thêm riêng trên PostgreSQL local, không đặt lại tài khoản hay dữ liệu hiện có. Báo cáo đồ án chờ người dùng chốt sau khi thử giao diện.
+
+
 ## Phạm vi thay thế và trạng thái thiết kế — 2026-11-08
 
 Quyết định nghiệp vụ mới: **không dùng rating để nâng trình; chỉ việc tham gia giải chuyên nghiệp mới là cơ sở nâng trình**. Trận giao lưu, kèo đơn/đôi thông thường và giải phong trào không nâng trình. Khảo sát ban đầu vẫn là tự đánh giá ban đầu, không phải nâng trình hay chứng nhận.
