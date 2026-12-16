@@ -72,7 +72,7 @@ UI working tree dùng Chốt kèo cho Singles/Doubles/GROUP, nút host loại th
 
 **Status:** Draft
 **Owner:** Frontend
-**Design source:** Figma file **“Badminton SmashPro”** (`fileKey: D9NrjgxLpE066BcE5Sk8HD`)
+**Design source:** Figma file **“Badminton SmashPro”**
 **Implemented source:** `frontend/src/`
 
 This document is the single consolidated reference for the React frontend: its
