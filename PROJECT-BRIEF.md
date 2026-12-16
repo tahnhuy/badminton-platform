@@ -1,5 +1,10 @@
 # Project Brief — Nền tảng số hóa hệ sinh thái cầu lông
 
+## Khôi phục giao diện đánh giá giao lưu — người dùng yêu cầu 16/12/2026
+
+Người dùng yêu cầu mở lại giao diện gửi đánh giá kỹ năng và thái độ cho người cùng trận giao lưu đã hoàn tất, dùng API hiện có. Áp dụng cho cả trang trận cũ và trang quản lý kèo mới; giữ lịch sử và các kiểm tra quyền, chống trùng, không cho đánh giá trận giải đấu. Đánh giá chỉ để tham khảo, không bật tự điều chỉnh bậc trình độ. Chỉ dẫn cũ về ẩn gửi mới được thay thế trong phạm vi này. Dữ liệu thử được thêm riêng trên PostgreSQL local, không đặt lại tài khoản hay dữ liệu hiện có. Báo cáo đồ án chờ người dùng chốt sau khi thử giao diện.
+
+
 ## Đợt thiết kế lại Tìm kèo — các hướng đã xác nhận 10/12/2026
 
 **Thay đổi người dùng yêu cầu 12/12/2026:** không tự thu ví người tham gia trong bất kỳ trường hợp nào. Chốt chỉ cập nhật danh sách và gửi thông báo; người chơi tự bấm/xác nhận trả ví hoặc trả trực tiếp để chủ ghi nhận. Ngừng cả đường đặt sân trừ ví cả nhóm cũ; giữ lịch sử, hoàn và nhận tiền. [PRD §16.19](docs/features/matchmaking/matchmaking/prd.md#1619-người-chơi-chủ-động-thanh-toán--người-dùng-yêu-cầu-12122026) thay các quy tắc tự thu lịch sử dưới đây.

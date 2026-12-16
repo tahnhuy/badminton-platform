@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import { useRatingPending } from '../../../ratings/hooks/useRatingPending';
+import { RatingModal } from '../../../ratings/components/RatingModal';
+import { ratingErrorMessage } from '../../../ratings/utils/messages';
+import { useApiResource } from '@/shared/hooks/useApiResource';
 import { ContentPanel } from '@/components/common/content-panel';
 import { Button } from '@/components/ui/button';
 import { LogOut, Swords } from 'lucide-react';
@@ -7,8 +12,29 @@ import type { MatchDetail } from '../../types/matchmaking';
 import { Countdown } from '../MatchStatus';
 import { BookingPicker } from './BookingPicker';
 
-export function MatchRatingAction() {
-  return <Button asChild variant="outline" className="min-h-11"><Link to="/ratings/given">Xem đánh giá đã gửi</Link></Button>;
+export function MatchRatingAction({ match }: { match: Pick<MatchDetail, 'id' | 'scheduledAt' | 'facility' | 'court'> }) {
+  const [open, setOpen] = useState(false);
+  const pending = useRatingPending(match.id, true);
+  return <div className="flex min-w-0 flex-col gap-3">
+    {pending.loading && <p role="status" className="text-sm text-muted-foreground">Đang tải đánh giá…</p>}
+    {pending.error && <div role="alert" className="flex flex-col items-start gap-2 text-sm text-danger"><p>{ratingErrorMessage(pending.error)}</p><Button type="button" variant="outline" className="min-h-11" onClick={pending.refresh}>Thử tải lại đánh giá</Button></div>}
+    {pending.data && !pending.loading && !pending.error && <>
+      <Button type="button" className="min-h-11" onClick={() => setOpen(true)}>{pending.data.pendingPlayers.length ? 'Đánh giá người chơi' : 'Xem đánh giá đã gửi'}</Button>
+      <p className="text-sm text-muted-foreground">{pending.data.pendingPlayers.length ? `Còn ${pending.data.pendingPlayers.length} người chưa đánh giá` : 'Đã gửi cho tất cả người chơi'}</p>
+      <p className="text-xs text-muted-foreground">Đánh giá kỹ năng và thái độ để tham khảo, không thay đổi bậc trình độ.</p>
+    </>}
+    <Link to="/ratings/given" className="inline-flex min-h-11 items-center rounded-md text-sm text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Lịch sử đánh giá đã gửi</Link>
+    <RatingModal matchId={match.id} isOpen={open} onClose={() => setOpen(false)} onSubmitted={pending.refresh}
+      context={{ scheduledAt: match.scheduledAt, facilityName: match.facility?.name, courtName: match.court?.name }} />
+  </div>;
+}
+
+/** Modern recruitment pages use the persisted Match status, not the browser clock. */
+export function RecruitmentRatingAction({ matchId }: { matchId: number }) {
+  const match = useApiResource<{ data: MatchDetail }>(`/api/v1/matches/${matchId}`, true);
+  if (match.error) return <div role="alert" className="flex flex-col items-start gap-2 text-sm text-danger"><p>Không thể tải trạng thái đánh giá sau trận.</p><Button type="button" variant="outline" className="min-h-11" onClick={match.reload}>Thử lại</Button></div>;
+  if (match.data?.data.status !== 'COMPLETED') return null;
+  return <ContentPanel title="Đánh giá sau buổi chơi" icon={Swords}><MatchRatingAction key={matchId} match={match.data.data} /></ContentPanel>;
 }
 
 export function MatchActions({ match, stale, onLeave, onRefresh }: { match: MatchDetail; stale: boolean; onLeave: () => void; onRefresh: () => void }) {
@@ -24,7 +50,7 @@ export function MatchActions({ match, stale, onLeave, onRefresh }: { match: Matc
     </>}
     {match.status === 'CONFIRMED' && <p className="rounded-lg bg-muted/60 p-4 text-sm leading-6 text-muted-foreground">Kiểm tra địa chỉ và khung giờ đặt sân. Bạn chỉ có thể rời trước giờ bắt đầu.</p>}
     {match.status === 'IN_PROGRESS' && <p className="rounded-lg bg-muted/60 p-4 text-sm leading-6 text-muted-foreground">Không thể rời trận khi đã bắt đầu. Bạn có thể xem lại lịch sử sau buổi chơi.</p>}
-    {match.status === 'COMPLETED' && <MatchRatingAction />}
+    {match.status === 'COMPLETED' && <MatchRatingAction key={match.id} match={match} />}
     {match.status === 'CANCELLED' && <Button asChild className="h-11"><Link to="/matchmaking">Tìm kèo mới</Link></Button>}
     {canLeave && <div className="flex flex-col gap-3 border-t border-border pt-4"><Button type="button" variant="danger-soft" className="h-11" disabled={stale} onClick={onLeave}><LogOut aria-hidden="true" />Rời trận</Button><p className="text-xs leading-5 text-muted-foreground">{matchLeaveImpact(match).summary}</p></div>}
   </ContentPanel>;
