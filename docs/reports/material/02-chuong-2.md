@@ -50,7 +50,7 @@ Lập lịch phải xét đồng thời sân, người tham dự, thứ tự tr�
 
 Đánh giá trình độ ban đầu kết hợp nhiều nhóm tiêu chí thay vì chỉ hỏi một mức tự khai. Nghiên cứu về xây dựng hệ tiêu chí thể lực cho vận động viên cầu lông cho thấy cách tiếp cận đa tiêu chí [20]; đối tượng vận động viên nam đơn đỉnh cao khác với người chơi phong trào nên nghiên cứu này không xác nhận độ chính xác của bộ khảo sát SmashPro. Trọng số và giới hạn bậc của sản phẩm là quy tắc thiết kế, chưa được hiệu chỉnh bằng mẫu thực nghiệm độc lập.
 
-Điểm tổng hợp có thể được giới hạn theo kỹ năng nền tảng và kinh nghiệm để giảm trường hợp một vài câu trả lời cao che khuất hạn chế quan trọng. Sau đăng ký, kết quả giải chuyên nghiệp cập nhật điểm phong độ; đánh giá giao lưu ghi nhận hai điểm kỹ năng và thái độ từ 1 đến 5 cùng nhận xét tùy chọn. Các phản hồi này phục vụ tham khảo và tổng hợp theo quyền, không quyết định nâng trình. Giao diện cho gửi sau khi trận giao lưu hoàn tất; trận giải đấu không dùng luồng đánh giá này. Công thức và giới hạn cụ thể được giải thích tại mục 4.4.5–4.4.6.
+Điểm tổng hợp có thể được giới hạn theo kỹ năng nền tảng và kinh nghiệm để giảm trường hợp một vài câu trả lời cao che khuất hạn chế quan trọng. Sau đăng ký, kết quả giải chuyên nghiệp cập nhật điểm phong độ; đánh giá giao lưu ghi nhận hai điểm kỹ năng và thái độ từ 1 đến 5 cùng nhận xét tùy chọn. Các phản hồi này phục vụ tham khảo và tổng hợp theo quyền, không quyết định nâng trình. Giao diện cho gửi sau khi trận giao lưu hoàn tất; trận giải đấu không dùng luồng đánh giá này. Công thức khảo sát trình độ được giải thích tại mục 4.4.6; luồng và giới hạn đánh giá sau trận được trình bày tại mục 4.4.7.
 
 ### 2.1.9. Quản lý phiên máy chủ
 
@@ -101,7 +101,7 @@ Media được lưu trên hệ thống tệp của máy chủ. Ảnh và tệp r
 
 Vitest và Supertest hỗ trợ kiểm thử logic và API trong hệ sinh thái Node.js; các ca cần xác minh giao dịch sử dụng PostgreSQL kiểm thử riêng. Playwright kiểm tra luồng người dùng trên trình duyệt, bao gồm trạng thái tải, lỗi và quyền truy cập. Các công cụ phân tích tĩnh bổ sung góc nhìn chất lượng mã nhưng không thay thế kiểm thử hành vi.
 
-GitHub Actions tổ chức pipeline theo workflow, job và step, cho phép khai báo quan hệ phụ thuộc giữa các bước kiểm tra và triển khai [8]. Đề tài vận dụng cơ chế này để kiểm tra mã nguồn, chạy test, đánh giá độ phủ, đóng gói và phát hành phiên bản.
+GitHub Actions tổ chức pipeline theo workflow, job và step, cho phép khai báo quan hệ phụ thuộc giữa các bước kiểm tra và triển khai [8]. Đề tài vận dụng cơ chế này để quét secret và dependency, kiểm tra lint, kiểu dữ liệu, migration, build, kiểm thử backend và độ phủ trước khi đóng gói, phát hành. Kiểm thử đầu cuối bằng Playwright được tổ chức trong workflow chạy hằng đêm riêng; kết quả workflow này không phải điều kiện phụ thuộc của job triển khai hiện tại.
 
 Trên máy chủ, Nginx tiếp nhận HTTPS và chuyển tiếp yêu cầu tới backend; systemd quản lý tiến trình ứng dụng; PostgreSQL được vận hành bằng Docker Compose. Dữ liệu lưu bền và tệp tải lên được tách khỏi bản phát hành. So với PaaS, cách triển khai này cung cấp quyền kiểm soát cấu hình cao hơn nhưng yêu cầu nhóm chủ động theo dõi tài nguyên, cập nhật môi trường và kiểm tra khả năng phục hồi.
 

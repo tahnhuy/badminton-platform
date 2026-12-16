@@ -823,7 +823,7 @@ sequenceDiagram
 
 **Hình 4.10. Sơ đồ tuần tự gửi đánh giá sau trận giao lưu**
 
-Khóa duy nhất `(rater_id, rated_player_id, match_id)` bảo vệ cả gửi lại lẫn yêu cầu đồng thời. Hai khóa ngoại ghép với thành viên trận ngăn người gửi hoặc nhận không thuộc trận; trigger không cho sửa/xóa bản ghi. Máy chủ từ chối trận chưa hoàn tất, tự đánh giá và trận giải đấu; chỉ mục và giao dịch bảo vệ dữ liệu ngay cả khi bỏ qua giao diện. Tổng hợp đánh giá áp dụng kiểm quyền và ngưỡng 3 đánh giá trước khi công khai điểm.
+Khóa duy nhất `(rater_id, rated_player_id, match_id)` bảo vệ cả gửi lại lẫn yêu cầu đồng thời. Hai khóa ngoại ghép với thành viên trận ngăn người gửi hoặc nhận không thuộc trận; trigger không cho sửa/xóa bản ghi. Máy chủ từ chối trận chưa hoàn tất, tự đánh giá và trận giải đấu; chỉ mục và giao dịch bảo vệ dữ liệu ngay cả khi bỏ qua giao diện. API tổng hợp yêu cầu phiên đăng nhập của Player hoặc Admin. Khi Player khác xem hồ sơ đủ điều kiện, điểm trung bình và phân bố chỉ hiển thị từ 3 đánh giá; chủ hồ sơ và Admin không bị ngưỡng này che điểm. Khách và Court Owner không có quyền truy cập endpoint tổng hợp.
 
 ## 4.5. Sơ đồ triển khai
 
@@ -833,12 +833,22 @@ Hình 4.11 mô tả kiến trúc triển khai trên máy chủ iNET và đườn
 flowchart TB
     CLIENT[Trình duyệt người dùng]
     subgraph CI[GitHub Actions]
-        CHECK[Security, lint và build, backend test, coverage]
-        ART[Gói phát hành đã kiểm tra và mã SHA]
+        SEC[Security: Gitleaks và dependency audit]
+        BUILD[Lint, kiểu dữ liệu, migration và build]
+        TEST[Backend test - 4 shard]
+        COV[Gộp kết quả và kiểm ngưỡng coverage]
+        ART[Gói release và SHA-256 tạo trong lint-and-build]
         IMG[Đóng gói ảnh Docker]
-        SEND[Job deploy: kiểm checksum, truyền SSH]
-        CHECK --> ART
-        CHECK --> IMG
+        SEND[Deploy: chờ đủ điều kiện, kiểm checksum và truyền SSH]
+        BUILD --> ART
+        BUILD --> TEST
+        TEST --> COV
+        SEC --> IMG
+        BUILD --> IMG
+        COV --> IMG
+        SEC --> SEND
+        BUILD --> SEND
+        COV --> SEND
         ART --> SEND
         IMG --> SEND
     end
@@ -863,13 +873,16 @@ flowchart TB
     SEND -->|SSH - gói release theo commit| REL
     SEP[SePay] -->|Webhook| NG
     APP -->|Gửi email| RES[Resend]
-    CHECK --> ALERT[Cảnh báo Discord]
+    SEC --> ALERT[Cảnh báo Discord]
+    BUILD --> ALERT
+    COV --> ALERT
+    IMG --> ALERT
     SEND --> ALERT
 ```
 
 **Hình 4.11. Sơ đồ triển khai và phát hành SmashPro**
 
-Job triển khai chỉ chạy từ nhánh `main` khi push hoặc kích hoạt thủ công và các điều kiện kiểm định đã thành công. Gói phát hành được kiểm tra SHA-256, chuyển qua SSH rồi thực thi script phía máy chủ. Job đóng gói ảnh Docker là một chặng của pipeline; đường triển khai hiện tại sử dụng gói release và tiến trình systemd.
+Job triển khai chỉ chạy từ nhánh `main` khi push hoặc kích hoạt thủ công và các điều kiện kiểm định đã thành công. Gói phát hành và checksum SHA-256 được tạo trong job `lint-and-build`, trước khi kiểm thử backend và coverage hoàn tất. Job deploy chờ security, lint/build, coverage và đóng gói Docker thành công rồi mới tải artifact, kiểm tra SHA-256, chuyển qua SSH và thực thi script phía máy chủ. Playwright chạy trong workflow hằng đêm riêng, không nằm trong tập điều kiện này. Job đóng gói ảnh Docker là một chặng của pipeline; đường triển khai hiện tại sử dụng gói release và tiến trình systemd.
 
 Script triển khai khóa lượt phát hành, chuẩn bị thư mục theo phiên bản, liên kết dữ liệu dùng chung, dừng ứng dụng, sao lưu và chạy migration trước khi chuyển bản hiện hành. Sau khởi động, readiness kiểm tra ứng dụng và kết nối cơ sở dữ liệu. Khôi phục mã ứng dụng phải xét tính tương thích với schema; đổi lại release không tự đảo migration.
 
@@ -898,7 +911,7 @@ Các đánh đổi chủ yếu nằm ở việc giữ hệ thống vận hành g
 
 ## 4.7. Đối chiếu thiết kế với mã nguồn
 
-Thiết kế nền được đối chiếu với cấu trúc và luồng xử lý tại phiên bản mã nguồn `42351557d3c3`; phần đánh giá sau trận được bổ sung theo mã nguồn local đã khôi phục ngày 16/12/2026, chưa có mã commit phát hành riêng. Bảng 4.6 liên kết từng nhóm sơ đồ với vị trí triển khai; Bảng 4.7 trình bày năm điểm kiểm tra cụ thể về dữ liệu, giao dịch và vòng đời nghiệp vụ.
+Thiết kế được đối chiếu lại với cấu trúc và luồng xử lý tại phiên bản `2db39a2e` ngày 16/12/2026. Giao diện đánh giá sau trận đã có trong phiên bản tích hợp này; lượt CI số 50 hoàn tất kiểm định và triển khai production. Bảng 4.6 liên kết từng nhóm sơ đồ với vị trí triển khai; Bảng 4.7 trình bày năm điểm kiểm tra cụ thể về dữ liệu, giao dịch và vòng đời nghiệp vụ.
 
 **Bảng 4.6. Ánh xạ sơ đồ với mã nguồn**
 
@@ -913,7 +926,7 @@ Thiết kế nền được đối chiếu với cấu trúc và luồng xử l�
 | Tuần tự webhook — Hình 4.7 | `backend/src/app.ts`; `backend/src/services/payments/WalletTopUpService.ts` | Tiếp nhận raw body, xác thực, đối chiếu và cộng ví chống lặp. |
 | Tuần tự kèo — Hình 4.8 | `backend/src/services/matchmaking/RecruitmentLifecycleService.ts`, `RecruitmentFeeService.ts` | Chốt không thu tiền; thành viên xác nhận trả phần phí của mình. |
 | Tuần tự giải — Hình 4.9 | `backend/src/services/tournaments/TournamentService.ts`, `TournamentFeeService.ts`, `TournamentRankingService.ts`, `SkillRatingService.ts` | Điều kiện hoàn tất, lệ phí, thành tích và tính lại phong độ. |
-| Đánh giá — Hình 4.4 và 4.11 | `frontend/src/features/ratings/components/RatingModal.tsx`; `backend/src/services/ratings/RatingService.ts`, `repositories/ratings/RatingRepository.ts`, `db/schema/ratings.ts`, `db/migrations/0008_ratings_two_dimensions.sql` | Hai chiều điểm, quyền cùng trận, chống trùng và lịch sử bất biến; trang kèo mới dùng lại modal/API. |
+| Đánh giá — Hình 4.4 và 4.10 | `frontend/src/features/ratings/components/RatingModal.tsx`, `features/ratings/pages/RatingsGivenPage.tsx`, `features/matchmaking/components/match-detail/MatchActions.tsx`, `features/matchmaking/components/ModernRecruitmentActions.tsx`; `backend/src/services/ratings/RatingService.ts`, `repositories/ratings/RatingRepository.ts`, `db/schema/ratings.ts`, `db/migrations/0008_ratings_two_dimensions.sql` | Hai chiều điểm, quyền cùng trận, chống trùng và lịch sử bất biến; trang kèo mới dùng lại modal/API. |
 | Triển khai — Hình 4.11 | `.github/workflows/ci.yml`; `scripts/server/deploy.sh`, `nginx-smashpro.conf`, `rollback.sh`; `docker-compose.yml` | Quan hệ job, artifact, SSH, chuyển release, reverse proxy và PostgreSQL. |
 
 Ánh xạ theo nhóm sơ đồ cho phép kiểm tra đường đi từ thiết kế đến triển khai; kết quả vẫn phụ thuộc phiên bản mã nguồn đã nêu, không suy rộng sang mọi bản phát hành.

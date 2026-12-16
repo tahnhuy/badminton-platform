@@ -30,7 +30,7 @@ Các nhóm chức năng dùng chung tài khoản, dữ liệu và ví nên đán
 
 Các chức năng hợp tác chủ sân, danh mục địa phương và media dùng chung hỗ trợ các nhóm nghiệp vụ trên.
 
-Ở phiên bản kiểm định `c06f1a6` ngày 13/12/2026, lượt CI số 32 ghi nhận 100% test pass. Bộ danh mục kiểm thử có 135/154 ca trong phạm vi được tự động hóa, tương đương 87,66%; độ phủ dòng lệnh mô-đun cốt lõi đạt 88,90%. Các chỉ số này phản ánh kết quả trong phạm vi kiểm thử, không phải tỷ lệ nghiệm thu chức năng. Phiếu UAT chưa có kết quả xác nhận nên chưa xác lập tỷ lệ chức năng được người dùng nghiệm thu. Giao diện gửi đánh giá sau trận giao lưu được khôi phục và người phụ trách sản phẩm xác nhận ngày 16/12/2026. Điểm kỹ năng/thái độ dùng để tham khảo; cấu hình tự điều chỉnh bậc từ rating giữ tắt, còn phong độ được cập nhật qua kết quả giải chuyên nghiệp. Đợt hồi quy giao diện bổ sung đạt 17/17 bài kiểm thử, được báo cáo riêng ở mục 6.4.4; kết quả local này không thay thế số liệu CI ngày 13/12/2026 hoặc xác nhận UAT.
+Đợt kiểm thử ngày 13/12/2026 ghi nhận 100% test pass, tỷ lệ tự động hóa 87,66% và độ phủ dòng mã cốt lõi 88,90%. Ngày 16/12/2026, CI số 50 hoàn tất kiểm định và triển khai production. Chức năng đánh giá sau trận đã được khôi phục, đạt 17/17 bài kiểm thử giao diện bổ sung (mục 6.4.4); điểm đánh giá chỉ để tham khảo, không tự nâng trình. Các kết quả này chưa thay thế xác nhận nghiệm thu UAT.
 
 ## 5.2. Giao diện và xử lý các trường hợp biên
 
@@ -227,7 +227,9 @@ Giới hạn quy ước về độ dài tệp và hàm lần lượt là 1.000 v
 
 ### 5.4.1. Phạm vi công cụ và kết quả
 
-Đợt phân tích chất lượng sử dụng ESLint 9.39.5 kết hợp SonarJS 4.2.3 trên 935 tệp TypeScript/TSX, Oxlint 1.97.0 cho lint, jscpd 4.0.5 cho mã trùng lặp và Gitleaks 8.30.1 cho dữ liệu bí mật. Phân tích SonarJS và jscpd không bao gồm dependency, đầu ra build, mã kiểm thử và migration; vẫn bao gồm seed, script và helper trong vùng mã nguồn. Lint có kiểm tra mã test.
+Đợt đo ngày 16/12/2026 thực hiện trên mã nguồn tại commit `2db39a2e`, sử dụng ESLint 9.39.5 kết hợp SonarJS 4.2.3 trên 935 tệp TypeScript/TSX, Oxlint 1.97.0, jscpd 4.0.5 và Gitleaks 8.24.2 cùng phiên bản với CI. SonarJS dùng bộ quy tắc recommended, có thông tin kiểu và ngưỡng độ phức tạp nhận thức 15; mức nghiêm trọng được ánh xạ theo metadata của quy tắc SonarJS, không suy ra từ nhãn error của ESLint. Phân tích SonarJS và jscpd không bao gồm dependency, đầu ra build, mã kiểm thử và migration; vẫn bao gồm seed, script và helper trong vùng mã nguồn. jscpd nhận đoạn trùng từ 5 dòng và 50 token, mở giới hạn kích thước để bao phủ cả tệp trên 1.000 dòng. Lint có kiểm tra mã test.
+
+Script lint backend đã chạy đạt với Oxlint 1.97.0 và TypeScript 7.0.2. Script lint frontend dùng bản cài local Oxlint 1.82.0 và UI guard; phép đo JSON bổ sung bằng Oxlint 1.97.0 ghi nhận cùng 99 cảnh báo và không có lỗi, giúp giữ nhất quán khi so sánh với đợt đo trước.
 
 Bảng 5.5 tổng hợp kết quả đo theo công cụ và ngưỡng chất lượng đã đặt ra.
 
@@ -237,7 +239,7 @@ Bảng 5.5 tổng hợp kết quả đo theo công cụ và ngưỡng chất lư
 | --- | --- | --- | --- |
 | Số lỗi lint trên 1.000 dòng mã | Oxlint | 0 | 0 lỗi backend và frontend; chỉ số lỗi chuẩn hóa bằng 0. |
 | Số issue Blocker/Critical | ESLint/SonarJS | 0 | 0 Blocker, 0 Critical. |
-| Tỷ lệ dòng mã trùng lặp | jscpd | ≤3% | 2.847/107.258 dòng = 2,65%; có 246 đoạn trùng. |
+| Tỷ lệ dòng mã trùng lặp | jscpd | ≤3% | 2.847/107.309 dòng = 2,65%; có 246 đoạn trùng, tỷ lệ token trùng 2,21%. |
 | Số secret thật được xác nhận | Gitleaks | 0 | 0; năm phát hiện trên tệp được theo dõi được phân loại là cảnh báo giả. |
 
 Không có issue nghiêm trọng không đồng nghĩa toàn bộ mã không còn vấn đề. Bảng 5.6 trình bày các cảnh báo còn lại để xác định khối lượng cải thiện.
@@ -247,8 +249,8 @@ Không có issue nghiêm trọng không đồng nghĩa toàn bộ mã không cò
 | Nhóm | Kết quả |
 | --- | ---: |
 | SonarJS Major | 444 |
-| SonarJS Minor | 579 |
-| Tổng issue SonarJS | 1.023 |
+| SonarJS Minor | 581 |
+| Tổng issue SonarJS | 1.025 |
 | Lỗi parser SonarJS | 0 |
 | Cảnh báo Oxlint frontend | 99 |
 | Cảnh báo Oxlint backend | 0 |
@@ -259,7 +261,7 @@ Bộ kiểm tra giao diện đạt trên phạm vi 378 tệp UI; còn một styl
 
 ### 5.4.2. Quét secret và quản lý cấu hình
 
-Gitleaks quét lịch sử có thể truy cập từ HEAD và các tệp đang được Git theo dõi. Lượt quét lịch sử không phát hiện secret; lượt quét tệp có năm cảnh báo được phân loại là dữ liệu mẫu, định danh tài liệu hoặc định danh trong test. Việc phân loại dựa trên vai trò thực tế của dữ liệu, không loại bỏ cảnh báo chỉ để giảm số lượng phát hiện.
+Ngày 16/12/2026, Gitleaks 8.24.2 quét rõ phạm vi lịch sử từ HEAD tại `2db39a2e`, gồm 271 commit, không có phát hiện; lượt kiểm tra cùng phạm vi không dùng tệp ignore cũng không có phát hiện. Quét bản xuất các tệp được Git theo dõi tại cùng commit có 5 cảnh báo: biến mẫu rỗng và tên biến kế tiếp trong tệp môi trường, mật khẩu giả trong kiểm thử giao diện, hai định danh cố định trong kiểm thử và định danh tài liệu Figma. Cả 5 được đối chiếu là cảnh báo giả; không có secret thật được xác nhận.
 
 Cấu hình chạy được tách qua biến môi trường và có tệp mẫu phục vụ cài đặt. Mật khẩu, mã xác thực dịch vụ và khóa triển khai không được đưa vào mã nguồn. Kết quả quét trong repository không bao phủ tệp bị bỏ qua, dữ liệu trên máy chủ hoặc mọi nhánh từ xa; phạm vi này được giữ thống nhất khi diễn giải chỉ số không lộ secret.
 
@@ -273,7 +275,7 @@ Pull Request trình bày vấn đề, phạm vi, ảnh hưởng tới schema/c�
 
 ### 5.5.2. Kết quả theo dõi lịch sử
 
-Trong cửa sổ quan sát từ 13/09 đến 12/12/2026, cả 13 tuần hoàn tất đều có commit, tương đương 100%. Tuần bắt đầu ngày 13/12 chưa kết thúc tại mốc thống kê nên không nằm trong mẫu số. Chỉ số này thể hiện tính liên tục của hoạt động lưu thay đổi, không biểu diễn tỷ lệ đóng góp của mỗi thành viên.
+Tính đến ngày 16/12/2026, nhóm duy trì commit trong cả 13 tuần đã hoàn tất; tuần hiện tại ghi nhận thêm 27 commit. Kết quả thống kê Git và review được tổng hợp trong Bảng 5.7.
 
 Review hợp lệ được tính khi một người khác tác giả gửi APPROVED, CHANGES_REQUESTED hoặc COMMENTED trước thời điểm merge. Yêu cầu review chưa có phản hồi, tự review và review sau merge không được tính. Kết quả đối chiếu thể hiện trong Bảng 5.7.
 
@@ -282,10 +284,13 @@ Review hợp lệ được tính khi một người khác tác giả gửi APPRO
 | Chỉ số/phạm vi | Số lượng | Tỷ lệ |
 | --- | --- | ---: |
 | Tuần có commit trong cửa sổ 13 tuần hoàn tất | 13/13 tuần | 100% |
-| PR đã merge có review hợp lệ, toàn repository | 6/69 PR | 8,70% |
-| PR đã merge có review hợp lệ, nhánh đích main | 6/26 PR | 23,08% |
+| Commit trong tuần đang diễn ra, 13/12–16/12/2026 tại thời điểm chốt | 27 commit | Không tính vào tỷ lệ tuần hoàn tất |
+| PR đã merge có review hợp lệ, toàn repository | 6/71 PR | 8,45% |
+| PR đã merge có review hợp lệ, nhánh đích main | 6/27 PR | 22,22% |
 
-Sáu PR có review trước merge là #44, #59, #69, #72, #75 và #77. Hai tỷ lệ PR sử dụng hai phạm vi khác nhau, không thay thế lẫn nhau. Chúng cũng chưa tương đương tỷ lệ khối lượng thay đổi đi qua PR có review. Với kết quả hiện có, tiêu chí review chưa đạt ngưỡng mục tiêu 90%; cải thiện cần được thực hiện ở các thay đổi tiếp theo thay vì ghi nhận review bổ sung sau merge thành review lịch sử.
+Sáu PR có review trước merge là #44, #59, #69, #72, #75 và #77. Đã kiểm tra review của toàn bộ 71 PR đã merge; PR #79 vào `develop` và #80 vào `main` làm tăng mẫu số nhưng không có review hợp lệ trước merge. PR #78 đã đóng mà không merge nên không tính. Nhánh báo cáo đã được gộp lịch sử khi xử lý cảnh báo Figma; khi đối chiếu phân công cần giữ liên kết PR và minh chứng công việc, không dùng số commit sau gộp để suy ra khối lượng đóng góp.
+
+Hai tỷ lệ PR sử dụng hai phạm vi khác nhau, không thay thế lẫn nhau. Chúng cũng chưa tương đương tỷ lệ khối lượng thay đổi đi qua PR có review. Với kết quả hiện có, tiêu chí review chưa đạt ngưỡng mục tiêu 90%; cải thiện cần được thực hiện ở các thay đổi tiếp theo thay vì ghi nhận review bổ sung sau merge thành review lịch sử.
 
 ## 5.6. Sử dụng và kiểm soát LLM/Agentic AI
 
@@ -360,7 +365,7 @@ Bảng 5.11 sắp xếp nợ kỹ thuật theo tác động, mức ưu tiên và
 | Nội dung | Tác động | Ưu tiên | Kế hoạch và điều kiện hoàn tất |
 | --- | --- | --- | --- |
 | Tỷ lệ PR có review thấp, chưa xác định được tỷ lệ theo khối lượng thay đổi | Giảm khả năng chứng minh kiểm soát chéo trước tích hợp. | Cao | Thống nhất đơn vị thay đổi, truy vết PR/review; thực hiện review trước merge cho thay đổi mới và thống kê đúng phạm vi. |
-| 99 cảnh báo frontend; 444 Major và 579 Minor SonarJS | Tăng chi phí đọc, sửa và nguy cơ hồi quy ở các vùng phức tạp. | Trung bình | Ưu tiên effect, dependency, tính thuần và bất biến; xử lý theo phân hệ, chạy hồi quy, không tắt rule hàng loạt. |
+| 99 cảnh báo frontend; 444 Major và 581 Minor SonarJS | Tăng chi phí đọc, sửa và nguy cơ hồi quy ở các vùng phức tạp. | Trung bình | Ưu tiên effect, dependency, tính thuần và bất biến; xử lý theo phân hệ, chạy hồi quy, không tắt rule hàng loạt. |
 | Còn stylesheet cũ và chunk frontend lớn | Khó bảo trì giao diện và có thể tăng tải ban đầu. | Trung bình | Rà nơi sử dụng, loại phần đã thay thế; đo bundle và đánh giá chia chunk/lazy loading với so sánh trước–sau. |
 | Quy ước lint và script thực thi chưa hoàn toàn thống nhất | Người tiếp nhận có thể chạy sai kiểm tra hoặc hiểu sai điều kiện đạt. | Cao | Đồng bộ hướng dẫn với script hiện hành, kiểm tra lại lệnh từ môi trường cài mới. |
 | Một số commit message chưa cụ thể | Khó xác định hành vi đã thay đổi khi truy vết. | Trung bình | Áp dụng tiêu đề rõ phân hệ và hành động cho thay đổi tiếp theo; giữ nguyên lịch sử đã công bố. |

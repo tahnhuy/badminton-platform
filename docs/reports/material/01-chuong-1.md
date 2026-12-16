@@ -135,7 +135,7 @@ Trước hết, nhóm xác định các bên liên quan, xây dựng bộ câu h
 
 Trong giai đoạn xây dựng, frontend và backend được tổ chức riêng, triển khai bằng PERN và TypeScript. Các nghiệp vụ liên quan booking, số chỗ và tiền được chú trọng về transaction, kiểm tra quyền và xử lý yêu cầu lặp. Nhóm sử dụng Git để theo dõi thay đổi, phân công và rà soát chéo; AI hỗ trợ phân tích, viết mã, kiểm thử và tài liệu, còn sinh viên chịu trách nhiệm kiểm tra và giải thích kết quả.
 
-Việc kiểm chứng kết hợp kiểm thử đơn vị, tích hợp/API và luồng người dùng bằng Vitest, Supertest và Playwright. Hệ thống được chuẩn bị quy trình CI/CD, triển khai, sao lưu và khôi phục. Sau đó, nhóm thu phản hồi trải nghiệm, phân loại vấn đề, thực hiện cải tiến và đo lại bằng tác vụ cùng thang SUS.
+Việc kiểm chứng kết hợp kiểm thử đơn vị, tích hợp/API và luồng người dùng bằng Vitest, Supertest và Playwright. Hệ thống đã triển khai quy trình CI/CD, sao lưu và khôi phục; lượt CI số 50 ngày 16/12/2026 tại phiên bản `2db39a2e` hoàn tất các bước kiểm định và triển khai production. Nhóm đồng thời thu phản hồi trải nghiệm, phân loại vấn đề, thực hiện cải tiến và đo lại bằng tác vụ cùng thang SUS.
 
 ## 1.8. Sản phẩm cam kết và mục tiêu chất lượng
 
@@ -247,6 +247,6 @@ Các thay đổi tập trung vào việc tách trạng thái tham gia khỏi tha
 
 ## 1.11. Bố cục của báo cáo
 
-Ngoài chương này, báo cáo gồm 9 chương. Chương 2 trình bày cơ sở lý thuyết, công nghệ sử dụng và tài liệu ngoại ngữ được vận dụng. Chương 3 phân tích nghiệp vụ, quy tắc và yêu cầu hệ thống. Chương 4 trình bày kiến trúc, thiết kế dữ liệu, luồng xử lý, triển khai và các đánh đổi thiết kế. Chương 5 mô tả việc xây dựng sản phẩm, tổ chức mã nguồn, kiểm soát chất lượng và sử dụng AI. Chương 6 trình bày chiến lược, các tầng kiểm thử, truy vết yêu cầu, kết quả và quản lý lỗi. Chương 7 mô tả CI/CD, triển khai, quản lý phiên bản, rollback và giám sát. Chương 8 trình bày thực nghiệm người dùng, phản hồi, cải tiến và so sánh trước–sau. Chương 9 đối chiếu kết quả với mục tiêu, nêu đóng góp, hạn chế và hướng phát triển.
+Báo cáo gồm 9 chương; sau Chương 1 là 8 chương tiếp theo. Chương 2 trình bày cơ sở lý thuyết, công nghệ sử dụng và tài liệu ngoại ngữ được vận dụng. Chương 3 phân tích nghiệp vụ, quy tắc và yêu cầu hệ thống. Chương 4 trình bày kiến trúc, thiết kế dữ liệu, luồng xử lý, triển khai và các đánh đổi thiết kế. Chương 5 mô tả việc xây dựng sản phẩm, tổ chức mã nguồn, kiểm soát chất lượng và sử dụng AI. Chương 6 trình bày chiến lược, các tầng kiểm thử, truy vết yêu cầu, kết quả và quản lý lỗi. Chương 7 mô tả CI/CD, triển khai, quản lý phiên bản, rollback và giám sát. Chương 8 trình bày thực nghiệm người dùng, phản hồi, cải tiến và so sánh trước–sau. Chương 9 đối chiếu kết quả với mục tiêu, nêu đóng góp, hạn chế và hướng phát triển.
 
 Ngoài nội dung chín chương, báo cáo có phần đầu, danh mục tài liệu tham khảo và các phụ lục minh chứng.

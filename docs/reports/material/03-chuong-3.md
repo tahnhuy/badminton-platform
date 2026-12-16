@@ -176,7 +176,7 @@ Các quy tắc trong Bảng 3.1 xác định điều kiện xử lý về quyề
 | BR-RT-01 | Chỉ Người chơi tham gia cùng trận giao lưu đã hoàn tất được gửi đánh giá; không tự đánh giá, không đánh giá người ngoài trận hoặc trận giải đấu. |
 | BR-RT-02 | Điểm kỹ năng và thái độ là số nguyên 1–5; nhận xét tùy chọn tối đa 500 ký tự; mỗi lần gửi 1–3 người khác nhau. |
 | BR-RT-03 | Mỗi bộ trận–người gửi–người nhận chỉ ghi một đánh giá; gửi lại không tạo bản ghi hoặc thông báo thứ hai. Đánh giá đã gửi không được sửa/xóa. |
-| BR-RT-04 | Đánh giá giao lưu không tự thay đổi bậc trình độ. Người chơi xem lịch sử đã gửi của mình; chi tiết đánh giá nhận thuộc quyền quản trị. Tổng hợp công khai ẩn điểm khi chưa đủ 3 đánh giá. |
+| BR-RT-04 | Đánh giá giao lưu không tự thay đổi bậc trình độ. Người chơi xem lịch sử đã gửi của mình; chi tiết đánh giá nhận thuộc quyền quản trị. Tổng hợp cho Người chơi khác đã đăng nhập ẩn điểm khi chưa đủ 3 đánh giá; chủ hồ sơ và Admin được xem đầy đủ. Khách và Chủ sân không có quyền truy cập API tổng hợp này. |
 | BR-MS-02 | Mỗi cặp người chơi có một hội thoại riêng; chỉ thành viên có quyền mới được đọc, gửi và tải tệp trong hội thoại. |
 
 Các quy tắc về lịch, suất và tiền cần được kiểm tra lại trong đường ghi có giao dịch; kiểm tra trên giao diện chỉ hỗ trợ người sử dụng và không bảo vệ được thao tác đồng thời.
@@ -228,7 +228,7 @@ Yêu cầu được mô tả theo nhu cầu của tác nhân và kết quả có
 | UC-MED-01, UC-LOC-01 | Là người dùng, tôi muốn sử dụng media và địa phương thống nhất khi nhập liệu. | `AC-C3-37`; Chưa có mã tương ứng trong ma trận lịch sử | Media được kiểm tra định dạng, dung lượng và quyền của tài nguyên cha; tắt tải mới vẫn giữ quyền xem media cũ. Tỉnh/thành phố và phường/xã phải là tổ hợp hợp lệ. |
 | UC-RT-01 | Là người chơi, tôi muốn đánh giá người cùng trận giao lưu để ghi nhận trải nghiệm sau buổi chơi. | `AC-C3-38`; `AC-SRC-064`, `AC-SRC-066`–`AC-SRC-070`, `AC-SRC-078` | Chỉ gửi khi trận giao lưu đã hoàn tất, người gửi và người nhận cùng tham gia, không tự đánh giá. Mỗi lần có 1–3 người khác nhau; hai điểm nguyên 1–5 và nhận xét không quá 500 ký tự. Gửi lại không ghi trùng; không thay đổi bậc trình độ. |
 | UC-RT-02 | Là người chơi, tôi muốn biết người chưa đánh giá và xem lịch sử đã gửi để tiếp tục khi cần. | `AC-C3-39`; `AC-SRC-066`, `AC-SRC-072`, `AC-SRC-077`, `AC-SRC-079` | Danh sách tách người chưa đánh giá và đã gửi; có thể gửi lần lượt rồi tiếp tục sau. Lịch sử chỉ trả đánh giá đã gửi của tài khoản hiện tại, có phân trang; không cho sửa/xóa nội dung đã gửi. |
-| UC-RT-03 | Là người xem hồ sơ hoặc quản trị viên, tôi muốn xem thông tin đánh giá đúng quyền. | `AC-C3-40`; `AC-SRC-073`–`AC-SRC-076` | Người khác chỉ xem tổng hợp của hồ sơ đủ điều kiện; dưới 3 đánh giá phải ẩn điểm trung bình và phân bố. Chủ hồ sơ và Admin được xem tổng hợp đầy đủ; chi tiết nhận xét đánh giá nhận chỉ Admin được truy cập. |
+| UC-RT-03 | Là người xem hồ sơ hoặc quản trị viên, tôi muốn xem thông tin đánh giá đúng quyền. | `AC-C3-40`; `AC-SRC-073`–`AC-SRC-076` | Người chơi khác đã đăng nhập chỉ xem tổng hợp của hồ sơ đủ điều kiện; dưới 3 đánh giá phải ẩn điểm trung bình và phân bố. Chủ hồ sơ và Admin được xem tổng hợp đầy đủ; chi tiết nhận xét đánh giá nhận chỉ Admin được truy cập. Khách và Chủ sân không được truy cập API tổng hợp. |
 
 Một dòng có thể tổng hợp nhiều trường hợp sử dụng; các mã AC liên quan giúp xác định nhóm kiểm chứng, không biến một ca kiểm thử thành bằng chứng bao phủ toàn bộ dòng.
 
@@ -274,7 +274,7 @@ Yêu cầu bảo mật được tham chiếu theo OWASP ASVS [13]; bảo vệ y�
 | NFR-06 | Cập nhật dữ liệu | Lịch sân làm mới mỗi 8 giây khi màn hình hoạt động; thông báo chưa đọc mỗi 30 giây; giải đang diễn ra cập nhật qua WebSocket, dự phòng 30 giây khi không có kết nối trực tiếp. |
 | NFR-07 | Xử lý tự động | Quét trạng thái booking, buổi chơi và hoàn tiền mặc định mỗi 60 giây; xử lý phí kèo mỗi 5 giây. Khi khởi động lại có quét bù; xử lý lại không nhân đôi tác động tài chính. |
 | NFR-08 | Tin cậy vận hành | Lỗi trong một lượt xử lý nền phải được ghi nhận và không làm dừng máy chủ; dữ liệu đủ để tiếp tục xử lý sau khi dịch vụ hoạt động trở lại. |
-| NFR-09 | Khả năng kiểm thử | Có kiểm thử đơn vị, tích hợp, API và đầu cuối cho luồng chính; mục tiêu độ phủ dòng lệnh mô-đun cốt lõi ≥70%; CI kiểm tra build, lint, migration và test trước phát hành. |
+| NFR-09 | Khả năng kiểm thử | Có kiểm thử đơn vị, tích hợp, API và đầu cuối cho luồng chính; mục tiêu độ phủ dòng lệnh mô-đun cốt lõi ≥70%. CI yêu cầu đạt quét Gitleaks, không có dependency Critical hoặc High chưa được phân loại, lint, kiểm tra kiểu, migration, build, test backend và coverage trước phát hành; đóng gói Docker cũng phải thành công. Playwright chạy trong workflow hằng đêm riêng, không chặn job deploy hiện tại. |
 | NFR-10 | Quy mô hỗ trợ | Giải tối đa 128 đăng ký và 20 sân ảo; mỗi kết nối theo dõi tối đa 5 giải; nhóm chat mặc định tối đa 50 thành viên; danh sách dài có phân trang. |
 | NFR-11 | Tương thích | Môi trường Node.js 22, PostgreSQL 16; giao diện sử dụng được ở chiều rộng 390 px và 1280 px. |
 | NFR-12 | Tính xác định | Cùng đầu vào và hạt ngẫu nhiên phải cho cùng kết quả bốc thăm, xếp lịch và tính phong độ; thay đổi kết quả hợp lệ phải tính lại theo thứ tự xử lý lịch sử. |

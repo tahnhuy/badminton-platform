@@ -275,7 +275,7 @@ Trước hết, nhóm xác định các bên liên quan, xây dựng bộ câu h
 
 Trong giai đoạn xây dựng, frontend và backend được tổ chức riêng, triển khai bằng PERN và TypeScript. Các nghiệp vụ liên quan booking, số chỗ và tiền được chú trọng về transaction, kiểm tra quyền và xử lý yêu cầu lặp. Nhóm sử dụng Git để theo dõi thay đổi, phân công và rà soát chéo; AI hỗ trợ phân tích, viết mã, kiểm thử và tài liệu, còn sinh viên chịu trách nhiệm kiểm tra và giải thích kết quả.
 
-Việc kiểm chứng kết hợp kiểm thử đơn vị, tích hợp/API và luồng người dùng bằng Vitest, Supertest và Playwright. Hệ thống được chuẩn bị quy trình CI/CD, triển khai, sao lưu và khôi phục. Sau đó, nhóm thu phản hồi trải nghiệm, phân loại vấn đề, thực hiện cải tiến và đo lại bằng tác vụ cùng thang SUS.
+Việc kiểm chứng kết hợp kiểm thử đơn vị, tích hợp/API và luồng người dùng bằng Vitest, Supertest và Playwright. Hệ thống đã triển khai quy trình CI/CD, sao lưu và khôi phục; lượt CI số 50 ngày 16/12/2026 tại phiên bản `2db39a2e` hoàn tất các bước kiểm định và triển khai production. Nhóm đồng thời thu phản hồi trải nghiệm, phân loại vấn đề, thực hiện cải tiến và đo lại bằng tác vụ cùng thang SUS.
 
 ## 1.8. Sản phẩm cam kết và mục tiêu chất lượng
 
@@ -387,7 +387,7 @@ Các thay đổi tập trung vào việc tách trạng thái tham gia khỏi tha
 
 ## 1.11. Bố cục của báo cáo
 
-Ngoài chương này, báo cáo gồm 9 chương. Chương 2 trình bày cơ sở lý thuyết, công nghệ sử dụng và tài liệu ngoại ngữ được vận dụng. Chương 3 phân tích nghiệp vụ, quy tắc và yêu cầu hệ thống. Chương 4 trình bày kiến trúc, thiết kế dữ liệu, luồng xử lý, triển khai và các đánh đổi thiết kế. Chương 5 mô tả việc xây dựng sản phẩm, tổ chức mã nguồn, kiểm soát chất lượng và sử dụng AI. Chương 6 trình bày chiến lược, các tầng kiểm thử, truy vết yêu cầu, kết quả và quản lý lỗi. Chương 7 mô tả CI/CD, triển khai, quản lý phiên bản, rollback và giám sát. Chương 8 trình bày thực nghiệm người dùng, phản hồi, cải tiến và so sánh trước–sau. Chương 9 đối chiếu kết quả với mục tiêu, nêu đóng góp, hạn chế và hướng phát triển.
+Báo cáo gồm 9 chương; sau Chương 1 là 8 chương tiếp theo. Chương 2 trình bày cơ sở lý thuyết, công nghệ sử dụng và tài liệu ngoại ngữ được vận dụng. Chương 3 phân tích nghiệp vụ, quy tắc và yêu cầu hệ thống. Chương 4 trình bày kiến trúc, thiết kế dữ liệu, luồng xử lý, triển khai và các đánh đổi thiết kế. Chương 5 mô tả việc xây dựng sản phẩm, tổ chức mã nguồn, kiểm soát chất lượng và sử dụng AI. Chương 6 trình bày chiến lược, các tầng kiểm thử, truy vết yêu cầu, kết quả và quản lý lỗi. Chương 7 mô tả CI/CD, triển khai, quản lý phiên bản, rollback và giám sát. Chương 8 trình bày thực nghiệm người dùng, phản hồi, cải tiến và so sánh trước–sau. Chương 9 đối chiếu kết quả với mục tiêu, nêu đóng góp, hạn chế và hướng phát triển.
 
 Ngoài nội dung chín chương, báo cáo có phần đầu, danh mục tài liệu tham khảo và các phụ lục minh chứng.
 
@@ -443,7 +443,7 @@ Lập lịch phải xét đồng thời sân, người tham dự, thứ tự tr�
 
 Đánh giá trình độ ban đầu kết hợp nhiều nhóm tiêu chí thay vì chỉ hỏi một mức tự khai. Nghiên cứu về xây dựng hệ tiêu chí thể lực cho vận động viên cầu lông cho thấy cách tiếp cận đa tiêu chí [20]; đối tượng vận động viên nam đơn đỉnh cao khác với người chơi phong trào nên nghiên cứu này không xác nhận độ chính xác của bộ khảo sát SmashPro. Trọng số và giới hạn bậc của sản phẩm là quy tắc thiết kế, chưa được hiệu chỉnh bằng mẫu thực nghiệm độc lập.
 
-Điểm tổng hợp có thể được giới hạn theo kỹ năng nền tảng và kinh nghiệm để giảm trường hợp một vài câu trả lời cao che khuất hạn chế quan trọng. Sau đăng ký, kết quả giải chuyên nghiệp cập nhật điểm phong độ; đánh giá giao lưu ghi nhận hai điểm kỹ năng và thái độ từ 1 đến 5 cùng nhận xét tùy chọn. Các phản hồi này phục vụ tham khảo và tổng hợp theo quyền, không quyết định nâng trình. Giao diện cho gửi sau khi trận giao lưu hoàn tất; trận giải đấu không dùng luồng đánh giá này. Công thức và giới hạn cụ thể được giải thích tại mục 4.4.5–4.4.6.
+Điểm tổng hợp có thể được giới hạn theo kỹ năng nền tảng và kinh nghiệm để giảm trường hợp một vài câu trả lời cao che khuất hạn chế quan trọng. Sau đăng ký, kết quả giải chuyên nghiệp cập nhật điểm phong độ; đánh giá giao lưu ghi nhận hai điểm kỹ năng và thái độ từ 1 đến 5 cùng nhận xét tùy chọn. Các phản hồi này phục vụ tham khảo và tổng hợp theo quyền, không quyết định nâng trình. Giao diện cho gửi sau khi trận giao lưu hoàn tất; trận giải đấu không dùng luồng đánh giá này. Công thức khảo sát trình độ được giải thích tại mục 4.4.6; luồng và giới hạn đánh giá sau trận được trình bày tại mục 4.4.7.
 
 ### 2.1.9. Quản lý phiên máy chủ
 
@@ -494,7 +494,7 @@ Media được lưu trên hệ thống tệp của máy chủ. Ảnh và tệp r
 
 Vitest và Supertest hỗ trợ kiểm thử logic và API trong hệ sinh thái Node.js; các ca cần xác minh giao dịch sử dụng PostgreSQL kiểm thử riêng. Playwright kiểm tra luồng người dùng trên trình duyệt, bao gồm trạng thái tải, lỗi và quyền truy cập. Các công cụ phân tích tĩnh bổ sung góc nhìn chất lượng mã nhưng không thay thế kiểm thử hành vi.
 
-GitHub Actions tổ chức pipeline theo workflow, job và step, cho phép khai báo quan hệ phụ thuộc giữa các bước kiểm tra và triển khai [8]. Đề tài vận dụng cơ chế này để kiểm tra mã nguồn, chạy test, đánh giá độ phủ, đóng gói và phát hành phiên bản.
+GitHub Actions tổ chức pipeline theo workflow, job và step, cho phép khai báo quan hệ phụ thuộc giữa các bước kiểm tra và triển khai [8]. Đề tài vận dụng cơ chế này để quét secret và dependency, kiểm tra lint, kiểu dữ liệu, migration, build, kiểm thử backend và độ phủ trước khi đóng gói, phát hành. Kiểm thử đầu cuối bằng Playwright được tổ chức trong workflow chạy hằng đêm riêng; kết quả workflow này không phải điều kiện phụ thuộc của job triển khai hiện tại.
 
 Trên máy chủ, Nginx tiếp nhận HTTPS và chuyển tiếp yêu cầu tới backend; systemd quản lý tiến trình ứng dụng; PostgreSQL được vận hành bằng Docker Compose. Dữ liệu lưu bền và tệp tải lên được tách khỏi bản phát hành. So với PaaS, cách triển khai này cung cấp quyền kiểm soát cấu hình cao hơn nhưng yêu cầu nhóm chủ động theo dõi tài nguyên, cập nhật môi trường và kiểm tra khả năng phục hồi.
 
@@ -689,7 +689,7 @@ Các quy tắc trong Bảng 3.1 xác định điều kiện xử lý về quyề
 | BR-RT-01 | Chỉ Người chơi tham gia cùng trận giao lưu đã hoàn tất được gửi đánh giá; không tự đánh giá, không đánh giá người ngoài trận hoặc trận giải đấu. |
 | BR-RT-02 | Điểm kỹ năng và thái độ là số nguyên 1–5; nhận xét tùy chọn tối đa 500 ký tự; mỗi lần gửi 1–3 người khác nhau. |
 | BR-RT-03 | Mỗi bộ trận–người gửi–người nhận chỉ ghi một đánh giá; gửi lại không tạo bản ghi hoặc thông báo thứ hai. Đánh giá đã gửi không được sửa/xóa. |
-| BR-RT-04 | Đánh giá giao lưu không tự thay đổi bậc trình độ. Người chơi xem lịch sử đã gửi của mình; chi tiết đánh giá nhận thuộc quyền quản trị. Tổng hợp công khai ẩn điểm khi chưa đủ 3 đánh giá. |
+| BR-RT-04 | Đánh giá giao lưu không tự thay đổi bậc trình độ. Người chơi xem lịch sử đã gửi của mình; chi tiết đánh giá nhận thuộc quyền quản trị. Tổng hợp cho Người chơi khác đã đăng nhập ẩn điểm khi chưa đủ 3 đánh giá; chủ hồ sơ và Admin được xem đầy đủ. Khách và Chủ sân không có quyền truy cập API tổng hợp này. |
 | BR-MS-02 | Mỗi cặp người chơi có một hội thoại riêng; chỉ thành viên có quyền mới được đọc, gửi và tải tệp trong hội thoại. |
 
 Các quy tắc về lịch, suất và tiền cần được kiểm tra lại trong đường ghi có giao dịch; kiểm tra trên giao diện chỉ hỗ trợ người sử dụng và không bảo vệ được thao tác đồng thời.
@@ -741,7 +741,7 @@ Yêu cầu được mô tả theo nhu cầu của tác nhân và kết quả có
 | UC-MED-01, UC-LOC-01 | Là người dùng, tôi muốn sử dụng media và địa phương thống nhất khi nhập liệu. | `AC-C3-37`; Chưa có mã tương ứng trong ma trận lịch sử | Media được kiểm tra định dạng, dung lượng và quyền của tài nguyên cha; tắt tải mới vẫn giữ quyền xem media cũ. Tỉnh/thành phố và phường/xã phải là tổ hợp hợp lệ. |
 | UC-RT-01 | Là người chơi, tôi muốn đánh giá người cùng trận giao lưu để ghi nhận trải nghiệm sau buổi chơi. | `AC-C3-38`; `AC-SRC-064`, `AC-SRC-066`–`AC-SRC-070`, `AC-SRC-078` | Chỉ gửi khi trận giao lưu đã hoàn tất, người gửi và người nhận cùng tham gia, không tự đánh giá. Mỗi lần có 1–3 người khác nhau; hai điểm nguyên 1–5 và nhận xét không quá 500 ký tự. Gửi lại không ghi trùng; không thay đổi bậc trình độ. |
 | UC-RT-02 | Là người chơi, tôi muốn biết người chưa đánh giá và xem lịch sử đã gửi để tiếp tục khi cần. | `AC-C3-39`; `AC-SRC-066`, `AC-SRC-072`, `AC-SRC-077`, `AC-SRC-079` | Danh sách tách người chưa đánh giá và đã gửi; có thể gửi lần lượt rồi tiếp tục sau. Lịch sử chỉ trả đánh giá đã gửi của tài khoản hiện tại, có phân trang; không cho sửa/xóa nội dung đã gửi. |
-| UC-RT-03 | Là người xem hồ sơ hoặc quản trị viên, tôi muốn xem thông tin đánh giá đúng quyền. | `AC-C3-40`; `AC-SRC-073`–`AC-SRC-076` | Người khác chỉ xem tổng hợp của hồ sơ đủ điều kiện; dưới 3 đánh giá phải ẩn điểm trung bình và phân bố. Chủ hồ sơ và Admin được xem tổng hợp đầy đủ; chi tiết nhận xét đánh giá nhận chỉ Admin được truy cập. |
+| UC-RT-03 | Là người xem hồ sơ hoặc quản trị viên, tôi muốn xem thông tin đánh giá đúng quyền. | `AC-C3-40`; `AC-SRC-073`–`AC-SRC-076` | Người chơi khác đã đăng nhập chỉ xem tổng hợp của hồ sơ đủ điều kiện; dưới 3 đánh giá phải ẩn điểm trung bình và phân bố. Chủ hồ sơ và Admin được xem tổng hợp đầy đủ; chi tiết nhận xét đánh giá nhận chỉ Admin được truy cập. Khách và Chủ sân không được truy cập API tổng hợp. |
 
 Một dòng có thể tổng hợp nhiều trường hợp sử dụng; các mã AC liên quan giúp xác định nhóm kiểm chứng, không biến một ca kiểm thử thành bằng chứng bao phủ toàn bộ dòng.
 
@@ -787,7 +787,7 @@ Yêu cầu bảo mật được tham chiếu theo OWASP ASVS [13]; bảo vệ y�
 | NFR-06 | Cập nhật dữ liệu | Lịch sân làm mới mỗi 8 giây khi màn hình hoạt động; thông báo chưa đọc mỗi 30 giây; giải đang diễn ra cập nhật qua WebSocket, dự phòng 30 giây khi không có kết nối trực tiếp. |
 | NFR-07 | Xử lý tự động | Quét trạng thái booking, buổi chơi và hoàn tiền mặc định mỗi 60 giây; xử lý phí kèo mỗi 5 giây. Khi khởi động lại có quét bù; xử lý lại không nhân đôi tác động tài chính. |
 | NFR-08 | Tin cậy vận hành | Lỗi trong một lượt xử lý nền phải được ghi nhận và không làm dừng máy chủ; dữ liệu đủ để tiếp tục xử lý sau khi dịch vụ hoạt động trở lại. |
-| NFR-09 | Khả năng kiểm thử | Có kiểm thử đơn vị, tích hợp, API và đầu cuối cho luồng chính; mục tiêu độ phủ dòng lệnh mô-đun cốt lõi ≥70%; CI kiểm tra build, lint, migration và test trước phát hành. |
+| NFR-09 | Khả năng kiểm thử | Có kiểm thử đơn vị, tích hợp, API và đầu cuối cho luồng chính; mục tiêu độ phủ dòng lệnh mô-đun cốt lõi ≥70%. CI yêu cầu đạt quét Gitleaks, không có dependency Critical hoặc High chưa được phân loại, lint, kiểm tra kiểu, migration, build, test backend và coverage trước phát hành; đóng gói Docker cũng phải thành công. Playwright chạy trong workflow hằng đêm riêng, không chặn job deploy hiện tại. |
 | NFR-10 | Quy mô hỗ trợ | Giải tối đa 128 đăng ký và 20 sân ảo; mỗi kết nối theo dõi tối đa 5 giải; nhóm chat mặc định tối đa 50 thành viên; danh sách dài có phân trang. |
 | NFR-11 | Tương thích | Môi trường Node.js 22, PostgreSQL 16; giao diện sử dụng được ở chiều rộng 390 px và 1280 px. |
 | NFR-12 | Tính xác định | Cùng đầu vào và hạt ngẫu nhiên phải cho cùng kết quả bốc thăm, xếp lịch và tính phong độ; thay đổi kết quả hợp lệ phải tính lại theo thứ tự xử lý lịch sử. |
@@ -1695,7 +1695,7 @@ sequenceDiagram
 
 **Hình 4.10. Sơ đồ tuần tự gửi đánh giá sau trận giao lưu**
 
-Khóa duy nhất `(rater_id, rated_player_id, match_id)` bảo vệ cả gửi lại lẫn yêu cầu đồng thời. Hai khóa ngoại ghép với thành viên trận ngăn người gửi hoặc nhận không thuộc trận; trigger không cho sửa/xóa bản ghi. Máy chủ từ chối trận chưa hoàn tất, tự đánh giá và trận giải đấu; chỉ mục và giao dịch bảo vệ dữ liệu ngay cả khi bỏ qua giao diện. Tổng hợp đánh giá áp dụng kiểm quyền và ngưỡng 3 đánh giá trước khi công khai điểm.
+Khóa duy nhất `(rater_id, rated_player_id, match_id)` bảo vệ cả gửi lại lẫn yêu cầu đồng thời. Hai khóa ngoại ghép với thành viên trận ngăn người gửi hoặc nhận không thuộc trận; trigger không cho sửa/xóa bản ghi. Máy chủ từ chối trận chưa hoàn tất, tự đánh giá và trận giải đấu; chỉ mục và giao dịch bảo vệ dữ liệu ngay cả khi bỏ qua giao diện. API tổng hợp yêu cầu phiên đăng nhập của Player hoặc Admin. Khi Player khác xem hồ sơ đủ điều kiện, điểm trung bình và phân bố chỉ hiển thị từ 3 đánh giá; chủ hồ sơ và Admin không bị ngưỡng này che điểm. Khách và Court Owner không có quyền truy cập endpoint tổng hợp.
 
 ## 4.5. Sơ đồ triển khai
 
@@ -1705,12 +1705,22 @@ Hình 4.11 mô tả kiến trúc triển khai trên máy chủ iNET và đườn
 flowchart TB
     CLIENT[Trình duyệt người dùng]
     subgraph CI[GitHub Actions]
-        CHECK[Security, lint và build, backend test, coverage]
-        ART[Gói phát hành đã kiểm tra và mã SHA]
+        SEC[Security: Gitleaks và dependency audit]
+        BUILD[Lint, kiểu dữ liệu, migration và build]
+        TEST[Backend test - 4 shard]
+        COV[Gộp kết quả và kiểm ngưỡng coverage]
+        ART[Gói release và SHA-256 tạo trong lint-and-build]
         IMG[Đóng gói ảnh Docker]
-        SEND[Job deploy: kiểm checksum, truyền SSH]
-        CHECK --> ART
-        CHECK --> IMG
+        SEND[Deploy: chờ đủ điều kiện, kiểm checksum và truyền SSH]
+        BUILD --> ART
+        BUILD --> TEST
+        TEST --> COV
+        SEC --> IMG
+        BUILD --> IMG
+        COV --> IMG
+        SEC --> SEND
+        BUILD --> SEND
+        COV --> SEND
         ART --> SEND
         IMG --> SEND
     end
@@ -1735,13 +1745,16 @@ flowchart TB
     SEND -->|SSH - gói release theo commit| REL
     SEP[SePay] -->|Webhook| NG
     APP -->|Gửi email| RES[Resend]
-    CHECK --> ALERT[Cảnh báo Discord]
+    SEC --> ALERT[Cảnh báo Discord]
+    BUILD --> ALERT
+    COV --> ALERT
+    IMG --> ALERT
     SEND --> ALERT
 ```
 
 **Hình 4.11. Sơ đồ triển khai và phát hành SmashPro**
 
-Job triển khai chỉ chạy từ nhánh `main` khi push hoặc kích hoạt thủ công và các điều kiện kiểm định đã thành công. Gói phát hành được kiểm tra SHA-256, chuyển qua SSH rồi thực thi script phía máy chủ. Job đóng gói ảnh Docker là một chặng của pipeline; đường triển khai hiện tại sử dụng gói release và tiến trình systemd.
+Job triển khai chỉ chạy từ nhánh `main` khi push hoặc kích hoạt thủ công và các điều kiện kiểm định đã thành công. Gói phát hành và checksum SHA-256 được tạo trong job `lint-and-build`, trước khi kiểm thử backend và coverage hoàn tất. Job deploy chờ security, lint/build, coverage và đóng gói Docker thành công rồi mới tải artifact, kiểm tra SHA-256, chuyển qua SSH và thực thi script phía máy chủ. Playwright chạy trong workflow hằng đêm riêng, không nằm trong tập điều kiện này. Job đóng gói ảnh Docker là một chặng của pipeline; đường triển khai hiện tại sử dụng gói release và tiến trình systemd.
 
 Script triển khai khóa lượt phát hành, chuẩn bị thư mục theo phiên bản, liên kết dữ liệu dùng chung, dừng ứng dụng, sao lưu và chạy migration trước khi chuyển bản hiện hành. Sau khởi động, readiness kiểm tra ứng dụng và kết nối cơ sở dữ liệu. Khôi phục mã ứng dụng phải xét tính tương thích với schema; đổi lại release không tự đảo migration.
 
@@ -1770,7 +1783,7 @@ Các đánh đổi chủ yếu nằm ở việc giữ hệ thống vận hành g
 
 ## 4.7. Đối chiếu thiết kế với mã nguồn
 
-Thiết kế nền được đối chiếu với cấu trúc và luồng xử lý tại phiên bản mã nguồn `42351557d3c3`; phần đánh giá sau trận được bổ sung theo mã nguồn local đã khôi phục ngày 16/12/2026, chưa có mã commit phát hành riêng. Bảng 4.6 liên kết từng nhóm sơ đồ với vị trí triển khai; Bảng 4.7 trình bày năm điểm kiểm tra cụ thể về dữ liệu, giao dịch và vòng đời nghiệp vụ.
+Thiết kế được đối chiếu lại với cấu trúc và luồng xử lý tại phiên bản `2db39a2e` ngày 16/12/2026. Giao diện đánh giá sau trận đã có trong phiên bản tích hợp này; lượt CI số 50 hoàn tất kiểm định và triển khai production. Bảng 4.6 liên kết từng nhóm sơ đồ với vị trí triển khai; Bảng 4.7 trình bày năm điểm kiểm tra cụ thể về dữ liệu, giao dịch và vòng đời nghiệp vụ.
 
 **Bảng 4.6. Ánh xạ sơ đồ với mã nguồn**
 
@@ -1785,7 +1798,7 @@ Thiết kế nền được đối chiếu với cấu trúc và luồng xử l�
 | Tuần tự webhook — Hình 4.7 | `backend/src/app.ts`; `backend/src/services/payments/WalletTopUpService.ts` | Tiếp nhận raw body, xác thực, đối chiếu và cộng ví chống lặp. |
 | Tuần tự kèo — Hình 4.8 | `backend/src/services/matchmaking/RecruitmentLifecycleService.ts`, `RecruitmentFeeService.ts` | Chốt không thu tiền; thành viên xác nhận trả phần phí của mình. |
 | Tuần tự giải — Hình 4.9 | `backend/src/services/tournaments/TournamentService.ts`, `TournamentFeeService.ts`, `TournamentRankingService.ts`, `SkillRatingService.ts` | Điều kiện hoàn tất, lệ phí, thành tích và tính lại phong độ. |
-| Đánh giá — Hình 4.4 và 4.11 | `frontend/src/features/ratings/components/RatingModal.tsx`; `backend/src/services/ratings/RatingService.ts`, `repositories/ratings/RatingRepository.ts`, `db/schema/ratings.ts`, `db/migrations/0008_ratings_two_dimensions.sql` | Hai chiều điểm, quyền cùng trận, chống trùng và lịch sử bất biến; trang kèo mới dùng lại modal/API. |
+| Đánh giá — Hình 4.4 và 4.10 | `frontend/src/features/ratings/components/RatingModal.tsx`, `features/ratings/pages/RatingsGivenPage.tsx`, `features/matchmaking/components/match-detail/MatchActions.tsx`, `features/matchmaking/components/ModernRecruitmentActions.tsx`; `backend/src/services/ratings/RatingService.ts`, `repositories/ratings/RatingRepository.ts`, `db/schema/ratings.ts`, `db/migrations/0008_ratings_two_dimensions.sql` | Hai chiều điểm, quyền cùng trận, chống trùng và lịch sử bất biến; trang kèo mới dùng lại modal/API. |
 | Triển khai — Hình 4.11 | `.github/workflows/ci.yml`; `scripts/server/deploy.sh`, `nginx-smashpro.conf`, `rollback.sh`; `docker-compose.yml` | Quan hệ job, artifact, SSH, chuyển release, reverse proxy và PostgreSQL. |
 
 Ánh xạ theo nhóm sơ đồ cho phép kiểm tra đường đi từ thiết kế đến triển khai; kết quả vẫn phụ thuộc phiên bản mã nguồn đã nêu, không suy rộng sang mọi bản phát hành.
@@ -1833,7 +1846,7 @@ Các nhóm chức năng dùng chung tài khoản, dữ liệu và ví nên đán
 
 Các chức năng hợp tác chủ sân, danh mục địa phương và media dùng chung hỗ trợ các nhóm nghiệp vụ trên.
 
-Ở phiên bản kiểm định `c06f1a6` ngày 13/12/2026, lượt CI số 32 ghi nhận 100% test pass. Bộ danh mục kiểm thử có 135/154 ca trong phạm vi được tự động hóa, tương đương 87,66%; độ phủ dòng lệnh mô-đun cốt lõi đạt 88,90%. Các chỉ số này phản ánh kết quả trong phạm vi kiểm thử, không phải tỷ lệ nghiệm thu chức năng. Phiếu UAT chưa có kết quả xác nhận nên chưa xác lập tỷ lệ chức năng được người dùng nghiệm thu. Giao diện gửi đánh giá sau trận giao lưu được khôi phục và người phụ trách sản phẩm xác nhận ngày 16/12/2026. Điểm kỹ năng/thái độ dùng để tham khảo; cấu hình tự điều chỉnh bậc từ rating giữ tắt, còn phong độ được cập nhật qua kết quả giải chuyên nghiệp. Đợt hồi quy giao diện bổ sung đạt 17/17 bài kiểm thử, được báo cáo riêng ở mục 6.4.4; kết quả local này không thay thế số liệu CI ngày 13/12/2026 hoặc xác nhận UAT.
+Đợt kiểm thử ngày 13/12/2026 ghi nhận 100% test pass, tỷ lệ tự động hóa 87,66% và độ phủ dòng mã cốt lõi 88,90%. Ngày 16/12/2026, CI số 50 hoàn tất kiểm định và triển khai production. Chức năng đánh giá sau trận đã được khôi phục, đạt 17/17 bài kiểm thử giao diện bổ sung (mục 6.4.4); điểm đánh giá chỉ để tham khảo, không tự nâng trình. Các kết quả này chưa thay thế xác nhận nghiệm thu UAT.
 
 ## 5.2. Giao diện và xử lý các trường hợp biên
 
@@ -2030,7 +2043,9 @@ Giới hạn quy ước về độ dài tệp và hàm lần lượt là 1.000 v
 
 ### 5.4.1. Phạm vi công cụ và kết quả
 
-Đợt phân tích chất lượng sử dụng ESLint 9.39.5 kết hợp SonarJS 4.2.3 trên 935 tệp TypeScript/TSX, Oxlint 1.97.0 cho lint, jscpd 4.0.5 cho mã trùng lặp và Gitleaks 8.30.1 cho dữ liệu bí mật. Phân tích SonarJS và jscpd không bao gồm dependency, đầu ra build, mã kiểm thử và migration; vẫn bao gồm seed, script và helper trong vùng mã nguồn. Lint có kiểm tra mã test.
+Đợt đo ngày 16/12/2026 thực hiện trên mã nguồn tại commit `2db39a2e`, sử dụng ESLint 9.39.5 kết hợp SonarJS 4.2.3 trên 935 tệp TypeScript/TSX, Oxlint 1.97.0, jscpd 4.0.5 và Gitleaks 8.24.2 cùng phiên bản với CI. SonarJS dùng bộ quy tắc recommended, có thông tin kiểu và ngưỡng độ phức tạp nhận thức 15; mức nghiêm trọng được ánh xạ theo metadata của quy tắc SonarJS, không suy ra từ nhãn error của ESLint. Phân tích SonarJS và jscpd không bao gồm dependency, đầu ra build, mã kiểm thử và migration; vẫn bao gồm seed, script và helper trong vùng mã nguồn. jscpd nhận đoạn trùng từ 5 dòng và 50 token, mở giới hạn kích thước để bao phủ cả tệp trên 1.000 dòng. Lint có kiểm tra mã test.
+
+Script lint backend đã chạy đạt với Oxlint 1.97.0 và TypeScript 7.0.2. Script lint frontend dùng bản cài local Oxlint 1.82.0 và UI guard; phép đo JSON bổ sung bằng Oxlint 1.97.0 ghi nhận cùng 99 cảnh báo và không có lỗi, giúp giữ nhất quán khi so sánh với đợt đo trước.
 
 Bảng 5.5 tổng hợp kết quả đo theo công cụ và ngưỡng chất lượng đã đặt ra.
 
@@ -2040,7 +2055,7 @@ Bảng 5.5 tổng hợp kết quả đo theo công cụ và ngưỡng chất lư
 | --- | --- | --- | --- |
 | Số lỗi lint trên 1.000 dòng mã | Oxlint | 0 | 0 lỗi backend và frontend; chỉ số lỗi chuẩn hóa bằng 0. |
 | Số issue Blocker/Critical | ESLint/SonarJS | 0 | 0 Blocker, 0 Critical. |
-| Tỷ lệ dòng mã trùng lặp | jscpd | ≤3% | 2.847/107.258 dòng = 2,65%; có 246 đoạn trùng. |
+| Tỷ lệ dòng mã trùng lặp | jscpd | ≤3% | 2.847/107.309 dòng = 2,65%; có 246 đoạn trùng, tỷ lệ token trùng 2,21%. |
 | Số secret thật được xác nhận | Gitleaks | 0 | 0; năm phát hiện trên tệp được theo dõi được phân loại là cảnh báo giả. |
 
 Không có issue nghiêm trọng không đồng nghĩa toàn bộ mã không còn vấn đề. Bảng 5.6 trình bày các cảnh báo còn lại để xác định khối lượng cải thiện.
@@ -2050,8 +2065,8 @@ Không có issue nghiêm trọng không đồng nghĩa toàn bộ mã không cò
 | Nhóm | Kết quả |
 | --- | ---: |
 | SonarJS Major | 444 |
-| SonarJS Minor | 579 |
-| Tổng issue SonarJS | 1.023 |
+| SonarJS Minor | 581 |
+| Tổng issue SonarJS | 1.025 |
 | Lỗi parser SonarJS | 0 |
 | Cảnh báo Oxlint frontend | 99 |
 | Cảnh báo Oxlint backend | 0 |
@@ -2062,7 +2077,7 @@ Bộ kiểm tra giao diện đạt trên phạm vi 378 tệp UI; còn một styl
 
 ### 5.4.2. Quét secret và quản lý cấu hình
 
-Gitleaks quét lịch sử có thể truy cập từ HEAD và các tệp đang được Git theo dõi. Lượt quét lịch sử không phát hiện secret; lượt quét tệp có năm cảnh báo được phân loại là dữ liệu mẫu, định danh tài liệu hoặc định danh trong test. Việc phân loại dựa trên vai trò thực tế của dữ liệu, không loại bỏ cảnh báo chỉ để giảm số lượng phát hiện.
+Ngày 16/12/2026, Gitleaks 8.24.2 quét rõ phạm vi lịch sử từ HEAD tại `2db39a2e`, gồm 271 commit, không có phát hiện; lượt kiểm tra cùng phạm vi không dùng tệp ignore cũng không có phát hiện. Quét bản xuất các tệp được Git theo dõi tại cùng commit có 5 cảnh báo: biến mẫu rỗng và tên biến kế tiếp trong tệp môi trường, mật khẩu giả trong kiểm thử giao diện, hai định danh cố định trong kiểm thử và định danh tài liệu Figma. Cả 5 được đối chiếu là cảnh báo giả; không có secret thật được xác nhận.
 
 Cấu hình chạy được tách qua biến môi trường và có tệp mẫu phục vụ cài đặt. Mật khẩu, mã xác thực dịch vụ và khóa triển khai không được đưa vào mã nguồn. Kết quả quét trong repository không bao phủ tệp bị bỏ qua, dữ liệu trên máy chủ hoặc mọi nhánh từ xa; phạm vi này được giữ thống nhất khi diễn giải chỉ số không lộ secret.
 
@@ -2076,7 +2091,7 @@ Pull Request trình bày vấn đề, phạm vi, ảnh hưởng tới schema/c�
 
 ### 5.5.2. Kết quả theo dõi lịch sử
 
-Trong cửa sổ quan sát từ 13/09 đến 12/12/2026, cả 13 tuần hoàn tất đều có commit, tương đương 100%. Tuần bắt đầu ngày 13/12 chưa kết thúc tại mốc thống kê nên không nằm trong mẫu số. Chỉ số này thể hiện tính liên tục của hoạt động lưu thay đổi, không biểu diễn tỷ lệ đóng góp của mỗi thành viên.
+Tính đến ngày 16/12/2026, nhóm duy trì commit trong cả 13 tuần đã hoàn tất; tuần hiện tại ghi nhận thêm 27 commit. Kết quả thống kê Git và review được tổng hợp trong Bảng 5.7.
 
 Review hợp lệ được tính khi một người khác tác giả gửi APPROVED, CHANGES_REQUESTED hoặc COMMENTED trước thời điểm merge. Yêu cầu review chưa có phản hồi, tự review và review sau merge không được tính. Kết quả đối chiếu thể hiện trong Bảng 5.7.
 
@@ -2085,10 +2100,13 @@ Review hợp lệ được tính khi một người khác tác giả gửi APPRO
 | Chỉ số/phạm vi | Số lượng | Tỷ lệ |
 | --- | --- | ---: |
 | Tuần có commit trong cửa sổ 13 tuần hoàn tất | 13/13 tuần | 100% |
-| PR đã merge có review hợp lệ, toàn repository | 6/69 PR | 8,70% |
-| PR đã merge có review hợp lệ, nhánh đích main | 6/26 PR | 23,08% |
+| Commit trong tuần đang diễn ra, 13/12–16/12/2026 tại thời điểm chốt | 27 commit | Không tính vào tỷ lệ tuần hoàn tất |
+| PR đã merge có review hợp lệ, toàn repository | 6/71 PR | 8,45% |
+| PR đã merge có review hợp lệ, nhánh đích main | 6/27 PR | 22,22% |
 
-Sáu PR có review trước merge là #44, #59, #69, #72, #75 và #77. Hai tỷ lệ PR sử dụng hai phạm vi khác nhau, không thay thế lẫn nhau. Chúng cũng chưa tương đương tỷ lệ khối lượng thay đổi đi qua PR có review. Với kết quả hiện có, tiêu chí review chưa đạt ngưỡng mục tiêu 90%; cải thiện cần được thực hiện ở các thay đổi tiếp theo thay vì ghi nhận review bổ sung sau merge thành review lịch sử.
+Sáu PR có review trước merge là #44, #59, #69, #72, #75 và #77. Đã kiểm tra review của toàn bộ 71 PR đã merge; PR #79 vào `develop` và #80 vào `main` làm tăng mẫu số nhưng không có review hợp lệ trước merge. PR #78 đã đóng mà không merge nên không tính. Nhánh báo cáo đã được gộp lịch sử khi xử lý cảnh báo Figma; khi đối chiếu phân công cần giữ liên kết PR và minh chứng công việc, không dùng số commit sau gộp để suy ra khối lượng đóng góp.
+
+Hai tỷ lệ PR sử dụng hai phạm vi khác nhau, không thay thế lẫn nhau. Chúng cũng chưa tương đương tỷ lệ khối lượng thay đổi đi qua PR có review. Với kết quả hiện có, tiêu chí review chưa đạt ngưỡng mục tiêu 90%; cải thiện cần được thực hiện ở các thay đổi tiếp theo thay vì ghi nhận review bổ sung sau merge thành review lịch sử.
 
 ## 5.6. Sử dụng và kiểm soát LLM/Agentic AI
 
@@ -2163,7 +2181,7 @@ Bảng 5.11 sắp xếp nợ kỹ thuật theo tác động, mức ưu tiên và
 | Nội dung | Tác động | Ưu tiên | Kế hoạch và điều kiện hoàn tất |
 | --- | --- | --- | --- |
 | Tỷ lệ PR có review thấp, chưa xác định được tỷ lệ theo khối lượng thay đổi | Giảm khả năng chứng minh kiểm soát chéo trước tích hợp. | Cao | Thống nhất đơn vị thay đổi, truy vết PR/review; thực hiện review trước merge cho thay đổi mới và thống kê đúng phạm vi. |
-| 99 cảnh báo frontend; 444 Major và 579 Minor SonarJS | Tăng chi phí đọc, sửa và nguy cơ hồi quy ở các vùng phức tạp. | Trung bình | Ưu tiên effect, dependency, tính thuần và bất biến; xử lý theo phân hệ, chạy hồi quy, không tắt rule hàng loạt. |
+| 99 cảnh báo frontend; 444 Major và 581 Minor SonarJS | Tăng chi phí đọc, sửa và nguy cơ hồi quy ở các vùng phức tạp. | Trung bình | Ưu tiên effect, dependency, tính thuần và bất biến; xử lý theo phân hệ, chạy hồi quy, không tắt rule hàng loạt. |
 | Còn stylesheet cũ và chunk frontend lớn | Khó bảo trì giao diện và có thể tăng tải ban đầu. | Trung bình | Rà nơi sử dụng, loại phần đã thay thế; đo bundle và đánh giá chia chunk/lazy loading với so sánh trước–sau. |
 | Quy ước lint và script thực thi chưa hoàn toàn thống nhất | Người tiếp nhận có thể chạy sai kiểm tra hoặc hiểu sai điều kiện đạt. | Cao | Đồng bộ hướng dẫn với script hiện hành, kiểm tra lại lệnh từ môi trường cài mới. |
 | Một số commit message chưa cụ thể | Khó xác định hành vi đã thay đổi khi truy vết. | Trung bình | Áp dụng tiêu đề rõ phân hệ và hành động cho thay đổi tiếp theo; giữ nguyên lịch sử đã công bố. |
@@ -2669,29 +2687,33 @@ Phương pháp thu thập được ghi nhận trong phụ lục là khảo sát 
 
 ### E.1. Phạm vi và công cụ
 
-Phạm vi phân tích SonarJS và jscpd gồm mã TS/TSX của backend và frontend, bao gồm seed, script và hàm hỗ trợ trong mã nguồn; loại trừ thư viện phụ thuộc, sản phẩm biên dịch, tệp kiểm thử và migration. Kiểm tra lint bao gồm cả tệp kiểm thử. Kết quả được tổng hợp từ báo cáo chất lượng mã nguồn sử dụng tại Chương 5.
+Phạm vi phân tích SonarJS và jscpd gồm mã TS/TSX của backend và frontend, bao gồm seed, script và hàm hỗ trợ trong mã nguồn; loại trừ thư viện phụ thuộc, sản phẩm biên dịch, tệp kiểm thử và migration. Kiểm tra lint bao gồm cả tệp kiểm thử. Số liệu được đo lại ngày 16/12/2026 trên phiên bản `2db39a2e`, thống nhất với Chương 5.
 
 **Bảng E.1. Công cụ và phiên bản của lượt đo**
 
 | Công cụ | Phiên bản | Phạm vi |
 |---|---|---|
 | ESLint / SonarJS | 9.39.5 / 4.2.3 | 935 tệp TS/TSX trong backend/frontend; recommended profile, ngưỡng cognitive complexity 15. |
-| Oxlint | 1.97.0 | Backend và frontend theo cấu hình lint tương ứng. |
+| Oxlint | 1.97.0; script frontend local dùng 1.82.0 | Đo backend/frontend bằng 1.97.0; script lint frontend cho cùng 99 cảnh báo, không có lỗi. |
 | jscpd | 4.0.5 | Mã TS/TSX backend/frontend; đoạn trùng tối thiểu 5 dòng và 50 token. |
-| Gitleaks | 8.30.1 | Lịch sử HEAD và các tệp được Git theo dõi. |
-| TypeScript | Backend 7.0.2; frontend 6.0.3 | Kiểm tra kiểu và build từng thành phần. |
+| Gitleaks | 8.24.2 | Lịch sử từ HEAD và bản xuất các tệp được Git theo dõi; cùng phiên bản CI. |
+| TypeScript | Backend 7.0.2; frontend 6.0.3 | Backend kiểm tra kiểu trong lượt lint; kết quả build hai thành phần được xác nhận qua CI số 50. |
 
 ### E.2. Kết quả phân tích tĩnh và trùng lặp mã
+
+Bảng E.2 tổng hợp kết quả đo; mức nghiêm trọng SonarJS được xác định theo metadata của quy tắc. jscpd bao phủ cả tệp trên 1.000 dòng, với đoạn trùng tối thiểu 5 dòng và 50 token.
 
 **Bảng E.2. Kết quả chất lượng mã**
 
 | Hạng mục | Kết quả | Diễn giải |
 | --- | --- | --- |
-| SonarJS | 0 Blocker; 0 Critical; 444 Major; 579 Minor; 0 lỗi parser | Tổng 1.023 issue |
+| SonarJS | 0 Blocker; 0 Critical; 444 Major; 581 Minor; 0 lỗi parser | Tổng 1.025 issue |
 | Oxlint backend | 0 lỗi, 0 cảnh báo | Trong phạm vi lượt đo |
 | Oxlint frontend | 0 lỗi, 99 cảnh báo | Cảnh báo vẫn cần xử lý hoặc giải trình |
 | UI guard | Đạt trên 378 tệp UI | Còn 1 stylesheet cũ |
-| jscpd | 246 đoạn; 2.847/107.258 dòng trùng, tương đương 2,65% | Đạt ngưỡng ≤3%; tỷ lệ token trùng 2,22% |
+| jscpd | 246 đoạn; 2.847/107.309 dòng trùng, tương đương 2,65% | Đạt ngưỡng ≤3%; tỷ lệ token trùng 2,21% |
+
+Các cảnh báo frontend còn lại được phân nhóm trong Bảng E.3.
 
 **Bảng E.3. Phân bố 99 cảnh báo frontend**
 
@@ -2709,7 +2731,9 @@ Phạm vi phân tích SonarJS và jscpd gồm mã TS/TSX của backend và front
 
 ### E.3. Kết quả quét secret
 
-Gitleaks không phát hiện secret trong lịch sử HEAD ở cả cấu hình có và không có ngoại lệ ignore. Trên các tệp Git theo dõi có năm phát hiện thô, được phân loại là cảnh báo giả; không có secret thật được xác nhận trong phạm vi này.
+Gitleaks quét 271 commit trong lịch sử từ HEAD, không có phát hiện ở cả cấu hình có và không có ignore. Trên bản xuất các tệp Git theo dõi có 5 cảnh báo giả, được phân loại trong Bảng E.4; không có secret thật được xác nhận.
+
+Cảnh báo Figma trong bản sao tài liệu báo cáo đã được xử lý bằng cách xóa định danh và gộp lịch sử nhánh báo cáo, không thêm ignore. Nhánh backup local vẫn giữ commit cũ nên kết quả quét mọi ref local có thể khác phạm vi HEAD.
 
 **Bảng E.4. Phân loại các phát hiện trên tệp được theo dõi**
 
@@ -2724,7 +2748,9 @@ Gitleaks không phát hiện secret trong lịch sử HEAD ở cả cấu hình 
 
 ### E.4. Quản lý Git, quy ước và nợ kỹ thuật
 
-Trong cửa sổ 13 tuần hoàn tất từ 13/09 đến 12/12/2026, cả 13 tuần có commit. Review hợp lệ phải do người khác tác giả thực hiện trước merge, thuộc APPROVED, CHANGES_REQUESTED hoặc COMMENTED. Kết quả là 6/69 PR đã merge trên toàn repository (8,70%) và 6/26 PR đích main (23,08%). Sáu PR có review trước merge là #44, #59, #69, #72, #75 và #77. Tỷ lệ được tính theo số PR. Tỷ lệ khối lượng thay đổi qua PR có review chưa được xác định.
+Cả 13 tuần đã hoàn tất đều có commit; tuần hiện tại ghi nhận thêm 27 commit. Review hợp lệ do người khác tác giả gửi trước merge, thuộc APPROVED, CHANGES_REQUESTED hoặc COMMENTED. Qua rà soát 71 PR đã merge, có 6 PR có review hợp lệ (8,45%); riêng nhánh đích `main` là 6/27 PR (22,22%). Sáu PR đó là #44, #59, #69, #72, #75 và #77.
+
+PR #79 và #80 không có review hợp lệ trước merge; PR #78 đóng mà không merge nên không tính. Tỷ lệ trên tính theo số PR, chưa phản ánh khối lượng thay đổi. Việc gộp lịch sử nhánh báo cáo cũng không làm thay đổi cách đối chiếu review theo từng PR.
 
 Quy ước triển khai gồm phân lớp backend, giao diện theo phân hệ, TypeScript, kiểm tra đầu vào bằng Zod, quyền truy cập theo vai trò/tài nguyên và xử lý lỗi thống nhất. 
 
