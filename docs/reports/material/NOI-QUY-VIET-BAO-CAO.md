@@ -5,7 +5,7 @@
 
 ---
 
-## 1. Năm nguyên tắc cốt lõi (Bắt buộc tuân thủ)
+## 1. Sáu nguyên tắc cốt lõi (Bắt buộc tuân thủ)
 
 1. **Báo cáo phải tự đứng độc lập (Self-contained):** Giảng viên hướng dẫn, phản biện và hội đồng chỉ cần đọc duy nhất cuốn báo cáo là hiểu trọn vẹn bài toán, thiết kế, cách cài đặt và kết quả.
    - **CẤM** dẫn tên các tệp nháp, tệp quản lý nội bộ hay tệp kiểm kê vào chính văn (như `test-cases.csv`, `acceptance-register.csv`, `bao-cao-tc2-5.md`, `ke-hoach-kiem-thu-tc2-5-muc-5.md`, `defects.md`, `security-triage.md`, `uat.md`, `metrics.md`, `PROJECT-BRIEF.md`, `validate-test-cases.cjs`, `pr-review-register.csv`).
@@ -22,6 +22,9 @@
    - Không làm đẹp số liệu và không che giấu chỉ số chưa đạt (ví dụ: tỷ lệ build xanh toàn kỳ `86,67%`, số lần deploy production `4` bản ghi chính thức, SUS vòng 2 đạt `78,18` và tỷ lệ hoàn thành tác vụ giảm). Trình bày bình tĩnh, khách quan kèm phân tích nguyên nhân ngắn gọn.
 5. **Thể hiện chiều sâu kỹ thuật, không chỉ liệt kê số đếm:**
    - Ngoài bảng tổng hợp số liệu, cần giải thích ngắn gọn **bản chất kỹ thuật** của các mô-đun trọng tâm (ví dụ: ràng buộc loại trừ chống đặt trùng khung giờ trên PostgreSQL, sổ cái ví điện tử nguyên tử, thuật toán sinh nhánh giải đấu, xác thực phiên máy chủ kết hợp CSRF, triển khai nguyên tử và rollback).
+6. **Viết như bản tổng kết cuối cùng trên phiên bản mã nguồn mới nhất:**
+   - Toàn bộ báo cáo được trình bày ở góc nhìn **sản phẩm đã hoàn chỉnh** tại phiên bản nộp cuối cùng, mô tả trực tiếp trạng thái hiện hành của mã nguồn — **không** viết theo kiểu nhật ký thay đổi (*"trước đây từng làm A, ngày X bỏ, ngày Y khôi phục lại B"*, *"kết quả lịch sử vs hồi quy bổ sung"*).
+   - **Chỉ ghi mốc thời gian** ở những mục bản chất cần theo dõi theo tiến trình thời gian (như kế hoạch/tiến độ Chương 1, lịch sử chạy CI/CD Chương 7, hai vòng thực nghiệm trước–sau Chương 8).
 
 ---
 
@@ -52,7 +55,7 @@ Toàn nhóm dùng chung đúng một cách viết cho các khái niệm sau:
 | Tiền tố API | `/api/v1/` | Nhất quán giữa Chương 3, 4, 5, 6 |
 | Cơ chế xác thực | **Phiên máy chủ (opaque server-side session)** qua cookie `sid` (`HttpOnly; Secure; SameSite=Lax`) kết hợp chống CSRF (`X-CSRF-Token`) | Không viết nhầm thành JWT access/refresh token |
 | Chia tiền sân | **Chia tiền sân (Split Bill)** — người chơi chủ động thanh toán phần chi phí của mình | Không mô tả theo thiết kế cũ là tự động trừ ví cả nhóm khi chốt kèo |
-| Đánh giá sau trận | **Đánh giá sau trận** | Đã khôi phục luồng gửi mới và giữ lịch sử ngày 16/12/2026; chỉ cho trận giao lưu hoàn tất, không tự nâng trình |
+| Đánh giá sau trận | **Đánh giá sau trận** | Áp dụng cho trận giao lưu hoàn tất để tham khảo (kỹ năng, thái độ, lịch sử), không áp dụng cho giải đấu và không tự nâng trình |
 | Kiểm thử | **ca kiểm thử (test case)**, **ca dương**, **ca âm**, **ca biên**, **kiểm thử hồi quy** | Tách bạch *số ca kiểm thử* với *số tệp mã kiểm thử* |
 | Mức độ lỗi | **Blocker**, **Critical**, **Major**, **Minor** | Giữ thống nhất 4 mức độ nghiêm trọng |
 
@@ -125,7 +128,7 @@ Khi chia chương cho nhiều người viết, **4 cặp mục sau bắt buộc 
 | Chương 4 — Thiết kế hệ thống | [04-chuong-4.md](04-chuong-4.md) | *(phân công)* | Chưa viết | Cần xuất ảnh rõ nét từ sơ đồ Mermaid trong SDD |
 | Chương 5 — Xây dựng & chất lượng mã nguồn | [05-chuong-5.md](05-chuong-5.md) | *(phân công)* | Chưa viết | Cần chụp bổ sung ảnh giao diện thật ở phiên bản nộp |
 | Chương 6 — Kiểm thử phần mềm | [06-chuong-6.md](06-chuong-6.md) | *(đã biên soạn)* | **Đã viết hoàn chỉnh** | Đã đối chiếu trực tiếp mã nguồn và biên tập sạch theo nội quy mới |
-| Chương 7 — Triển khai CI/CD & vận hành | [07-chuong-7.md](07-chuong-7.md) | *(phân công)* | Chưa viết | Đối chiếu `.github/workflows/ci.yml`, `Dockerfile`, `scripts/server/*`; cần ảnh pipeline, Discord, `/health/ready` |
-| Chương 8 — Thực nghiệm & cải tiến | [08-chuong-8.md](08-chuong-8.md) | *(phân công)* | Chưa viết | Cần ẩn danh 2 tệp Excel khảo sát trước khi đưa vào Phụ lục H |
-| Chương 9 — Kết luận & hướng phát triển | [09-chuong-9.md](09-chuong-9.md) | *(phân công)* | Chưa viết | Mục 9.1 chờ chốt thống nhất bảng KPI Mục 1.5 |
+| Chương 7 — Triển khai CI/CD & vận hành | [07-chuong-7.md](07-chuong-7.md) | *(đã biên soạn)* | **Đã viết hoàn chỉnh** | Đã đối chiếu `.github/workflows/ci.yml`, `Dockerfile`, `healthRoutes.ts`, `scripts/server/*` và đồng bộ trích dẫn `[8], [9]`; chừa 3 placeholder ảnh (Hình 7.2–7.4) |
+| Chương 8 — Thực nghiệm & cải tiến | [08-chuong-8.md](08-chuong-8.md) | *(đã biên soạn)* | **Đã viết hoàn chỉnh** | Đã đối chiếu 11 commit cải tiến UX, đồng bộ trích dẫn `[5]` và công bố trung thực 4 chỉ số; cần ẩn danh 2 tệp Excel cho Phụ lục H |
+| Chương 9 — Kết luận & hướng phát triển | [09-chuong-9.md](09-chuong-9.md) | *(đã biên soạn)* | **Đã viết hoàn chỉnh** | Đã đối chiếu 6 KPI Mục 1.5 (`KPI-01`–`KPI-06`) và cập nhật đúng tình trạng khôi phục đánh giá sau trận ngày `16/12/2026` |
 | Phụ lục A–K | [10-phan-dau-tham-khao-phu-luc.md](10-phan-dau-tham-khao-phu-luc.md) | *(phân công)* | Đang tập hợp | Còn thiếu bản ký Mẫu 4/4B/4C, biên bản khảo sát nhu cầu và báo cáo kiểm tra trùng lặp |

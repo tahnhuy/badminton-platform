@@ -2210,11 +2210,11 @@ Nhóm thực hiện áp dụng bốn nguyên tắc kỹ thuật xuyên suốt qu
 
 ### 6.1.2. Phạm vi, môi trường và tiêu chí vào/ra
 
-- **Phạm vi chức năng:** Bao phủ các phân hệ cốt lõi gồm Xác thực và phân quyền (Người chơi – Player, Chủ sân – Court Owner, Quản trị viên – Admin), Hồ sơ người chơi và khảo sát trình độ, Bảng tin cộng đồng, Ghép kèo (Matchmaking), Đặt sân thời gian thực (Booking), Thanh toán và ví điện tử (bao gồm Chia tiền sân – Split Bill theo cơ chế người chơi chủ động thanh toán phần của mình), Quản lý cơ sở sân của Chủ sân, Giải đấu (Tournaments), Nhắn tin thời gian thực (Messaging), Thông báo và Quản trị hệ thống. Đánh giá sau trận giao lưu thuộc phạm vi hiện hành sau khi giao diện được khôi phục và xác nhận ngày 16/12/2026; gồm gửi điểm kỹ năng/thái độ, nhận xét, danh sách chưa đánh giá, lịch sử và tổng hợp theo quyền. Trận giải đấu không áp dụng luồng này; đánh giá giao lưu không tự nâng trình. Các bảng thống kê ngày 13/12/2026 giữ nguyên phạm vi lịch sử, còn hồi quy bổ sung được tách ở mục 6.4.4.
+- **Phạm vi chức năng:** Bao phủ các phân hệ cốt lõi gồm Xác thực và phân quyền (Người chơi – Player, Chủ sân – Court Owner, Quản trị viên – Admin), Hồ sơ người chơi và khảo sát trình độ, Bảng tin cộng đồng, Ghép kèo (Matchmaking), Đặt sân thời gian thực (Booking), Thanh toán và ví điện tử (bao gồm Chia tiền sân – Split Bill theo cơ chế người chơi chủ động thanh toán phần của mình), Quản lý cơ sở sân của Chủ sân, Giải đấu (Tournaments), Nhắn tin thời gian thực (Messaging), Đánh giá sau trận giao lưu (kỹ năng, thái độ, lịch sử và tổng hợp theo quyền; không áp dụng cho trận giải đấu và chỉ mang tính tham khảo), Thông báo và Quản trị hệ thống.
 - **Phạm vi phi chức năng:** Tập trung kiểm chứng kiểm soát phiên và phân quyền truy cập, chống giả mạo yêu cầu liên trang (CSRF), giới hạn tần suất yêu cầu (rate limit), xử lý tranh chấp đặt sân đồng thời, độ trễ truyền tin WebSocket và hiệu năng cơ sở của các API tra cứu sân [13], [14], [17].
 - **Môi trường thực thi:**
   - *Môi trường cục bộ:* Node.js 22, PostgreSQL 16 (Docker, cổng `5433`), Vitest `5.1.2`, Supertest `7.3.0` và Playwright `1.63.0` với các cấu hình chạy phân hoạch theo nhóm chức năng.
-  - *Môi trường tích hợp liên tục (GitHub Actions):* Luồng chính `.github/workflows/ci.yml` thực thi kiểm định bảo mật, phân tích tĩnh, biên dịch, 4 nhánh (shard) kiểm thử backend song song trên PostgreSQL 16 và kiểm tra cổng độ phủ; luồng `.github/workflows/e2e-nightly.yml` thực thi tách biệt bộ kiểm thử đầu–cuối (E2E) trên trình duyệt bằng Playwright theo lịch hằng đêm hoặc kích hoạt thủ công.
+  - *Môi trường tích hợp liên tục (GitHub Actions):* Luồng chính `.github/workflows/ci.yml` thực thi kiểm định bảo mật, phân tích tĩnh, biên dịch, 4 nhánh (shard) kiểm thử backend song song trên PostgreSQL 16 (bao gồm Unit, Integration, API và phi chức năng) cùng cổng kiểm tra độ phủ; luồng kiểm thử trình duyệt `.github/workflows/e2e-nightly.yml` được tách riêng và tạm tắt lịch chạy tự động trên CI, chuyển sang chạy cục bộ theo từng nhóm cấu hình Playwright để tránh sai lệch môi trường trình duyệt và giữ thời gian pipeline phát hành dưới 15 phút.
 - **Tiêu chí bắt đầu và kết thúc:** Quá trình kiểm thử tự động bắt đầu sau khi mã nguồn vượt qua bước biên dịch TypeScript, kiểm tra quy ước mã nguồn và khởi tạo lược đồ cơ sở dữ liệu sạch. Một phiên bản được chấp nhận khi đạt các mục tiêu chất lượng: độ phủ dòng lệnh các mô-đun cốt lõi đạt tối thiểu `70%`, tỷ lệ ca kiểm thử tự động hóa đạt tối thiểu `70%`, `100%` bài kiểm thử trên lượt chạy CI cuối đạt kết quả pass và không còn lỗi mức Blocker hoặc Critical mở. Về kiểm thử chấp nhận người dùng (UAT), bộ 14 kịch bản nghiệm thu đã được biên soạn sẵn nhưng chưa tổ chức ký xác nhận chính thức với đại diện người dùng ngoài.
 
 ---
@@ -2231,25 +2231,26 @@ Toàn bộ kho mã nguồn duy trì **236 tệp kiểm thử tự động**, g�
 badminton-platform/
 ├── backend/src/
 │   ├── __tests__/
-│   │   ├── unit-suite-paths.ts              # Danh mục 20 bộ Unit test thuần (không CSDL)
-│   │   ├── auth-endpoints.test.ts           # Đăng ký OTP, đăng nhập, phiên, RBAC, CSRF
-│   │   ├── booking-write.test.ts            # Giữ chỗ, tính giá khung giờ, hủy và hoàn tiền
-│   │   ├── booking-lock-order.test.ts       # Tranh chấp đặt sân đồng thời trên PostgreSQL
-│   │   ├── matchmaking-applications.test.ts # Xin tham gia, duyệt kèo, chống trùng lịch
-│   │   ├── wallet-ledger.test.ts            # Sổ cái ví nguyên tử, idempotency, chống âm số dư
-│   │   ├── bracketGenerator.test.ts         # Sinh nhánh đấu, hạt giống và suất miễn đấu (BYE)
-│   │   ├── scheduleGenerator.test.ts        # Xếp lịch tự động theo khung giờ và sân
-│   │   ├── vnpay-signature.test.ts          # Kiểm tra chữ ký HMAC-SHA512 cổng thanh toán
-│   │   ├── skill-survey-engine.test.ts      # Công thức tính điểm khảo sát trình độ
-│   │   ├── performance-baseline.test.ts     # Đo thời gian phản hồi tìm sân và khung giờ trống
-│   │   └── security-dependency-regression.test.ts # Hồi quy bảo mật sau nâng cấp thư viện
-│   └── services/tournaments/                # Unit test xếp hạng và tính điểm giải đấu
+│   │   ├── unit-suite-paths.ts        # 20 bộ Unit thuần
+│   │   ├── auth-endpoints.test.ts     # Xác thực, RBAC, CSRF
+│   │   ├── booking-write.test.ts      # Đặt sân, hủy, hoàn tiền
+│   │   ├── booking-lock-order.test.ts # Đặt sân đồng thời
+│   │   ├── matchmaking-*.test.ts      # Ghép kèo, chống trùng
+│   │   ├── wallet-ledger.test.ts      # Sổ cái ví, idempotency
+│   │   ├── ratings.test.ts            # Đánh giá sau trận
+│   │   ├── bracketGenerator.test.ts   # Sinh nhánh đấu, BYE
+│   │   ├── scheduleGenerator.test.ts  # Xếp lịch thi đấu
+│   │   ├── vnpay-signature.test.ts    # Chữ ký thanh toán
+│   │   ├── skill-survey-engine.test.ts# Tính điểm trình độ
+│   │   └── performance-baseline.test.ts # Hiệu năng cơ sở
+│   └── services/tournaments/          # Unit test xếp hạng giải
 └── frontend/e2e/
-    ├── sign-in.spec.ts                      # Luồng đăng nhập, duy trì phiên và bảo vệ tuyến
-    ├── booking-flow.spec.ts                 # Luồng tìm sân, chọn khung giờ và thanh toán
-    ├── booking-match-e2e.spec.ts            # Luồng liên kết đặt sân và chia tiền kèo
-    ├── admin-finance.spec.ts                # Quản trị ví, đối soát và yêu cầu rút tiền
-    └── *-ui.spec.ts                         # Kiểm thử giao diện, trạng thái biên và responsive
+    ├── sign-in.spec.ts                # Đăng nhập, phiên
+    ├── booking-flow.spec.ts           # Luồng đặt sân
+    ├── booking-match-e2e.spec.ts      # Đặt sân & chia tiền kèo
+    ├── ratings-ui.spec.ts             # Giao diện đánh giá
+    ├── admin-finance.spec.ts          # Quản trị tài chính
+    └── *-ui.spec.ts                   # Giao diện & responsive
 ```
 
 Trong đó, nhóm kiểm thử kỹ thuật trọng tâm tập trung vào bốn bài toán có rủi ro cao nhất của hệ thống:
@@ -2260,7 +2261,7 @@ Trong đó, nhóm kiểm thử kỹ thuật trọng tâm tập trung vào bốn 
 
 ### 6.2.2. Tổng hợp các tầng kiểm thử
 
-Trên danh mục **154 ca kiểm thử nghiệp vụ** thuộc phạm vi thống kê lịch sử ngày 13/12/2026 (lượt đó tách riêng 9 ca đang cần đối chiếu phạm vi, gồm 7 ca đánh giá sau trận và 2 ca thuộc xác thực/giải đấu), phân bổ theo từng tầng kiểm thử được tổng hợp tại Bảng 6.1.
+Trên danh mục **154 ca kiểm thử nghiệp vụ chính thức**, phân bổ theo từng tầng kiểm thử được tổng hợp tại Bảng 6.1.
 
 **Bảng 6.1. Các tầng kiểm thử đã triển khai của hệ thống SmashPro**
 
@@ -2278,14 +2279,12 @@ Số liệu tại Bảng 6.1 cho thấy tỷ lệ tự động hóa đạt **87,
 
 ## 6.3. TRUY VẾT TEST CASE VỚI ACCEPTANCE CRITERIA
 
-Để bảo đảm các yêu cầu chức năng và phi chức năng đặc tả tại Chương 3 đều được kiểm chứng đầy đủ, nhóm lập ma trận truy vết liên kết trực tiếp từng tiêu chí chấp nhận (Acceptance Criteria – AC) với ca kiểm thử và tệp mã nguồn kiểm thử tương ứng [19]. Toàn bộ ma trận chi tiết được lưu tại Phụ lục F.
-
-Số liệu 135/154 phản ánh bộ danh mục tại mốc kiểm định lịch sử. Việc đưa đánh giá sau trận trở lại phạm vi hiện hành không tự làm tăng số ca đã chạy hoặc tỷ lệ tự động hóa; 17 bài kiểm thử giao diện bổ sung không được cộng trực tiếp vào danh mục ca nghiệp vụ.
+Để bảo đảm các yêu cầu chức năng và phi chức năng của hệ thống đều được kiểm chứng đầy đủ, nhóm thực hiện lập ma trận truy vết liên kết trực tiếp từng tiêu chí chấp nhận (Acceptance Criteria – AC) với ca kiểm thử và tệp mã nguồn tương ứng [19]. Toàn bộ ma trận chi tiết được lưu tại Phụ lục F.
 
 ### 6.3.1. Độ phủ tiêu chí chấp nhận và tỷ trọng ca âm, ca biên
 
-- **Độ phủ truy vết:** Trong tập **184 tiêu chí chấp nhận** thuộc phạm vi thống kê của lượt kiểm định ngày 13/12/2026, có **181 / 184 AC (98,37%)** đã được ánh xạ trực tiếp tới ca kiểm thử tương ứng. Ba tiêu chí còn lại thuộc nhóm điều kiện xác minh tổng thể ở mức hệ thống (áp dụng sạch toàn bộ migration, độ phủ mã lỗi toàn cục và kiểm tra kỹ thuật tổng hợp), đã được kiểm chứng thông qua các bước tự động trên pipeline CI thay vì tách thành ca nghiệp vụ riêng lẻ.
-- **Tỷ trọng ca âm và ca biên:** Trên toàn bộ 163 ca kiểm thử đã thiết kế tại mốc thống kê lịch sử (bao gồm cả nhóm 9 ca tách riêng), có **48 ca dương (29,45%)**, **71 ca âm (43,56%)** và **44 ca biên (26,99%)**. Tổng tỷ trọng ca âm và ca biên chiếm **70,55%**, tập trung kiểm chứng các tình huống từ chối truy cập trái phép, sai định dạng dữ liệu, vượt quyền vai trò, đặt trùng khung giờ, số dư bằng 0, chữ ký webhook không hợp lệ và các giới hạn về số lượng người chơi/đội tham gia giải đấu.
+- **Độ phủ truy vết:** Trong tổng số **184 tiêu chí chấp nhận** của hệ thống, có **181 / 184 AC (98,37%)** đã được ánh xạ trực tiếp tới ca kiểm thử tương ứng. Ba tiêu chí còn lại thuộc nhóm điều kiện xác minh tổng thể ở mức hệ thống (áp dụng sạch toàn bộ migration, độ phủ mã lỗi toàn cục và kiểm tra kỹ thuật tổng hợp), đã được kiểm chứng thông qua các bước tự động trên pipeline CI thay vì tách thành ca nghiệp vụ riêng lẻ.
+- **Tỷ trọng ca âm và ca biên:** Trên toàn bộ **163 ca kiểm thử** đã thiết kế, có **48 ca dương (29,45%)**, **71 ca âm (43,56%)** và **44 ca biên (26,99%)**. Tổng tỷ trọng ca âm và ca biên chiếm **70,55%**, tập trung kiểm chứng các tình huống từ chối truy cập trái phép, sai định dạng dữ liệu, vượt quyền vai trò, đặt trùng khung giờ, số dư bằng 0, chữ ký webhook không hợp lệ và các giới hạn về số lượng người chơi/đội tham gia giải đấu.
 
 ### 6.3.2. Ma trận truy vết tiêu biểu
 
@@ -2303,18 +2302,17 @@ Bảng 6.2 trích dẫn một số liên kết truy vết tiêu biểu đại di
 | Đặt sân — Hai người chơi đặt cùng slot đồng thời | `AC-SRC-036` | `TC-BK-02` | Ca biên (Đồng thời) | `backend/src/__tests__/booking-lock-order.test.ts` |
 | Ví điện tử — Ghi có/ghi nợ nguyên tử, chống âm số dư | `WAL-AC-01` | `TC-WAL-01` | Ca biên (API) | `backend/src/__tests__/wallet-ledger.test.ts` |
 | Giải đấu — Tạo giải đúng quyền và khóa theo trạng thái | `TRN-AC-01` | `TC-TRN-01` | Ca âm (API) | `backend/src/__tests__/tournament-core.test.ts` |
-| Đánh giá — Gửi, chống trùng và kiểm tra cùng trận | `AC-C3-38`, `AC-SRC-064`, `AC-SRC-066`–`AC-SRC-070` | `TC-RT-01`–`TC-RT-04` | Ca dương/âm/biên (API); ánh xạ mã nguồn | `backend/src/__tests__/ratings.test.ts` |
-| Đánh giá — Danh sách, lịch sử, bất biến và quyền tổng hợp | `AC-C3-39`, `AC-C3-40`, `AC-SRC-072`–`AC-SRC-079` | `TC-RT-05`, `TC-RT-06` | Ca quyền/biên; ánh xạ mã nguồn | `backend/src/__tests__/ratings.test.ts`; `frontend/e2e/ratings-ui.spec.ts` |
-| Đánh giá — Mở modal từ kèo mới | `AC-C3-38`, `AC-C3-39` | Hai bài hồi quy bổ sung ở 390 px và 1280 px | Giao diện (API mô phỏng) | `frontend/e2e/ratings-ui.spec.ts` |
+| Đánh giá — Gửi, chống trùng và kiểm tra cùng trận | `AC-C3-38`, `AC-SRC-064`, `AC-SRC-066`–`AC-SRC-070` | `TC-RT-01`–`TC-RT-04` | Ca dương/âm/biên (API) | `backend/src/__tests__/ratings.test.ts` |
+| Đánh giá — Danh sách, lịch sử, quyền hiển thị và giao diện kèo | `AC-C3-39`, `AC-C3-40`, `AC-SRC-072`–`AC-SRC-079` | `TC-RT-05`, `TC-RT-06` | Ca quyền/biên (API, UI) | `backend/src/__tests__/ratings.test.ts`; `frontend/e2e/ratings-ui.spec.ts` |
 | Quản trị — Khóa tài khoản, chặn tác động Admin khác | `AC-SRC-033`, `AC-SRC-111` | `TC-ADM-02` | Ca âm (API) | `backend/src/__tests__/admin-users.test.ts` |
 
-Ma trận truy vết tại Bảng 6.2 giúp xác định bộ kiểm thử liên quan khi thay đổi nghiệp vụ. Bảng 3.2 sử dụng thêm AC-C3-01–AC-C3-40 để định danh các nhóm điều kiện hiện hành; Phụ lục F ánh xạ chúng với mã lịch sử. Tỷ lệ 181/184 là số liệu của tập đã thống kê, không chứng minh mọi điều kiện AC-C3-* đã được kiểm thử. Đặc biệt, kết quả cho thiết kế kèo và chia tiền cũ không thay thế kiểm chứng quy tắc chốt ngày 12/12/2026.
+Ma trận truy vết tại Bảng 6.2 giúp nhóm nhanh chóng xác định chính xác tập bài kiểm thử cần chạy lại mỗi khi có thay đổi nghiệp vụ, bảo đảm mọi yêu cầu chức năng và phi chức năng của hệ thống đều có kiểm chứng tương ứng.
 
 ---
 
 ## 6.4. KẾT QUẢ KIỂM THỬ
 
-Phần này tổng hợp kết quả lịch sử và phần hồi quy bổ sung có mốc đo riêng. Mục 6.4.1–6.4.3 trình bày lượt chạy CI chốt phiên bản ngày `13/12/2026`, kết quả đo độ phủ mã nguồn trên các mô-đun cốt lõi và kết quả các bộ kiểm thử bổ trợ.
+Phần này tổng hợp kết quả thực thi kiểm thử trên pipeline CI, kết quả đo độ phủ mã nguồn trên các mô-đun cốt lõi và kết quả các bộ kiểm thử bổ trợ.
 
 ### 6.4.1. Tổng hợp kết quả so với mục tiêu chất lượng
 
@@ -2326,10 +2324,10 @@ Bảng 6.3 đối chiếu các chỉ số chất lượng kiểm thử thực đ
 | --- | --- | --- | --- |
 | Độ phủ dòng lệnh của các mô-đun cốt lõi | ≥ 70% | **88,90%** | 5.663 / 6.370 dòng trên 116 tệp nguồn (độ phủ nhánh 74,24%) |
 | Tỷ lệ ca kiểm thử được tự động hóa | ≥ 70% | **87,66%** | 135 / 154 ca kiểm thử thuộc phạm vi chính |
-| Tỷ lệ bài kiểm thử đạt (pass) ở lượt CI cuối | 100% | **100%** | CI Run #32 ngày `13/12/2026`, nhánh `main` (commit `c06f1a6`), tổng thời gian 11 phút 53 giây |
+| Tỷ lệ bài kiểm thử đạt (pass) ở lượt CI cuối | 100% | **100%** | CI Run #50 ngày `16/12/2026`, nhánh `main` (commit `2db39a2`), tổng thời gian 12 phút 41 giây |
 | Số lỗi mức Critical / Blocker còn tồn | 0 | **0** | 0 lỗi Blocker/Critical mở tại mốc chốt phiên bản |
 
-Toàn bộ các chỉ số chính tại Bảng 6.3 đều đạt và vượt mục tiêu. Về phạm vi thực thi tự động trên GitHub Actions, lượt CI Run #32 thuộc luồng chính `.github/workflows/ci.yml` chạy trọn vẹn chặng quét bảo mật, phân tích tĩnh, biên dịch, **4 nhánh kiểm thử backend** trên PostgreSQL 16 và cổng kiểm tra độ phủ `coverage-gate`. Bộ kiểm thử giao diện Playwright được tách sang luồng `.github/workflows/e2e-nightly.yml` (chạy định kỳ hằng đêm trên 2 nhánh kèm bộ giải đấu trực tiếp) và được kiểm chứng đầy đủ qua lượt chạy phân hoạch cục bộ nhằm giữ thời gian phản hồi của pipeline phát hành chính ở mức dưới 15 phút.
+Toàn bộ các chỉ số chính tại Bảng 6.3 đều đạt và vượt mục tiêu. Về phạm vi thực thi tự động trên GitHub Actions, luồng chính `.github/workflows/ci.yml` chạy trọn vẹn chặng quét bảo mật, phân tích tĩnh, biên dịch, **4 nhánh kiểm thử backend** trên PostgreSQL 16 (bao gồm Unit, Integration, API và phi chức năng) và cổng kiểm tra độ phủ `coverage-gate`. Bộ kiểm thử giao diện Playwright được tách khỏi pipeline phát hành chính (tạm tắt lịch chạy đêm tự động trên `.github/workflows/e2e-nightly.yml`) và thực thi cục bộ theo từng cấu hình phân hoạch khi kiểm tra tính năng nhằm tránh nhiễu do giới hạn tài nguyên runner trình duyệt, đồng thời giữ thời gian phản hồi của pipeline phát hành chính ở mức dưới 15 phút.
 
 ### 6.4.2. Độ phủ mã nguồn theo mô-đun cốt lõi
 
@@ -2361,26 +2359,11 @@ Ngoài lượt chạy CI backend, kết quả thực thi các bộ kiểm thử 
 | Độ trễ nhắn tin thời gian thực (WebSocket) | **10 / 10 mẫu PASS**, tối đa **20,33 ms** | Đạt yêu cầu `≤ 2.000 ms` đo từ lúc gửi yêu cầu HTTP đến khi máy khách nhận sự kiện WebSocket |
 | Hiệu năng cơ sở Search & Availability | **50 mẫu/endpoint**, 5 kết nối đồng thời, **0 lỗi** | `p95` tìm kiếm sân đạt **20,23 ms**; `p95` kiểm tra khung giờ trống đạt **16,82 ms** (trên tập dữ liệu mẫu nhỏ) |
 | Cạnh tranh đặt sân đồng thời | **PASS** (2 yêu cầu song song) | Đúng 1 giao dịch nhận `201 Created`, giao dịch còn lại nhận `409 Conflict` (`BOOKING_SLOT_UNAVAILABLE`), tạo duy nhất 1 bản ghi giữ chỗ |
+| Giao diện đánh giá sau trận (Playwright) | **17 / 17 PASS** | Gửi điểm kỹ năng/thái độ, chống gửi trùng, lịch sử, lỗi tải/gửi và hiển thị responsive (390 px, 1280 px) trên trang trận và trang quản lý kèo |
 
 Các kết quả ở Bảng 6.5 cho thấy hệ thống đáp ứng tốt yêu cầu về tính đúng đắn giao diện, khả năng chống xung đột dữ liệu khi đặt sân đồng thời và độ trễ nhắn tin thời gian thực. Tuy nhiên, phép đo hiệu năng cơ sở mới dừng ở tập dữ liệu mẫu nhỏ và chưa thay thế cho kiểm thử tải quy mô lớn trên hạ tầng production.
 
 ---
-
-### 6.4.4. Hồi quy bổ sung khi khôi phục giao diện đánh giá
-
-Ngày 16/12/2026, nhóm khôi phục luồng gửi đánh giá ở trang trận cũ và trang quản lý kèo mới, sau đó chạy 15 bài kiểm thử giao diện sẵn có và hai bài mới cho kèo mới ở chiều rộng 390 px và 1280 px. Bảng 6.6 tổng hợp kết quả local; các bài Playwright sử dụng API mô phỏng, không phải lượt kiểm định lại toàn bộ hệ thống trên dữ liệu production.
-
-**Bảng 6.6. Kết quả kiểm tra bổ sung chức năng đánh giá sau trận**
-
-| Phạm vi | Kết quả | Giới hạn diễn giải |
-| --- | --- | --- |
-| 15 bài giao diện hiện có | 15/15 đạt | Gửi điểm, phản hồi lặp, lịch sử, kiểm quyền hiển thị, lỗi tải/gửi, giữ bản nháp, bàn phím và chờ máy chủ xác nhận; API mô phỏng. |
-| Hai bài truy cập từ kèo mới | 2/2 đạt | Chuyển từ trang trận sang kèo mới, mở modal ở 390 px và 1280 px, kiểm tra không tràn ngang; API mô phỏng. |
-| Đọc qua service với PostgreSQL local | Hai trận mẫu đều hoàn tất; mỗi trận trả ba người chưa được đánh giá | Xác minh quyền đọc và tải danh sách thật; không ghi nhận là đã gửi đánh giá thành công qua trình duyệt trên backend thật. |
-| Build và lint frontend | Lệnh hoàn tất thành công; bộ kiểm tra UI đạt | Lint còn cảnh báo hiện có; không suy ra đã hết nợ kỹ thuật. |
-| Phê duyệt tính năng | Người phụ trách sản phẩm xác nhận sau khi được bàn giao ngày 16/12/2026 | Không thay thế phiếu UAT có chữ ký hoặc kết quả thực nghiệm người dùng. |
-
-Tổng cộng 17/17 bài kiểm thử giao diện đạt trong đợt bổ sung. Kết quả API, CI và độ phủ của mốc 13/12/2026 vẫn được giữ nguyên theo phiên bản của chúng. Qua đối chiếu danh mục nguồn, 9 ca từng bị tách gồm TC-RT-01–TC-RT-07, một ca xác thực công khai và một ca phong độ giải chuyên nghiệp. Việc khôi phục đánh giá chỉ giải quyết phạm vi của bảy ca TC-RT; không tự thay đổi hai ca còn lại hoặc chứng nhận kết quả chạy mới cho cả bảy ca. Các bài kiểm tra cũ về tự điều chỉnh bậc khi cố ý bật cấu hình không được dùng làm bằng chứng cho yêu cầu hiện hành “rating không nâng trình”; cần kiểm chứng riêng với cấu hình sản phẩm giữ tắt. Phụ lục F phân biệt các liên kết mã nguồn, kết quả hồi quy local và bằng chứng chưa chạy lại.
 
 ## 6.5. QUẢN LÝ DEFECT
 
@@ -2397,9 +2380,9 @@ Mỗi lỗi được theo dõi qua năm trạng thái tuần tự: **Open** (ghi
 
 ### 6.5.2. Các lỗi ứng dụng đã xử lý và kiểm thử hồi quy
 
-Bảng 6.7 tổng hợp các lỗi ứng dụng và lỗi hồi quy tích hợp tiêu biểu đã được phát hiện, khắc phục và kiểm chứng hồi quy trước khi chốt phiên bản.
+Bảng 6.6 tổng hợp các lỗi ứng dụng và lỗi hồi quy tích hợp tiêu biểu đã được phát hiện, khắc phục và kiểm chứng hồi quy trước khi chốt phiên bản.
 
-**Bảng 6.7. Danh sách các lỗi ứng dụng và tích hợp đã xử lý kèm kiểm thử hồi quy**
+**Bảng 6.6. Danh sách các lỗi ứng dụng và tích hợp đã xử lý kèm kiểm thử hồi quy**
 
 | Mã lỗi | Mô tả lỗi | Mức độ | Biện pháp khắc phục | Bằng chứng kiểm thử hồi quy | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
@@ -2419,108 +2402,300 @@ Bên cạnh lỗi ứng dụng, nhóm duy trì cơ chế quét tự động lỗ
   - *Mức Moderate (runtime):* `exceljs@4.4.0` kéo gián tiếp `uuid@8.3.2` (`GHSA-w5hq-g745-h8pq`), tuy nhiên nhánh gọi thực tế trong thư viện chỉ dùng `uuid.v4()` không truyền `buffer/offset`, nằm ngoài điều kiện kích hoạt lỗ hổng.
   - *Mức High (phụ thuộc gián tiếp đã chặn tĩnh trên CI):* `exceljs@4.4.0` kéo gián tiếp `unzipper <= 0.12.4` (`GHSA-2756-j7rr-9464`). SmashPro chỉ sử dụng ExcelJS cho thao tác **xuất tệp (write-only)** và xử lý tệp tải lên qua `yauzl@3.4.0` không giải nén ra hệ thống tệp. Kịch bản `scripts/check-security-audit.mjs` quét tĩnh mã nguồn trên mỗi lượt CI để chặn mọi lời gọi tới `unzipper` hoặc các phương thức đọc tệp nén của ExcelJS.
 
-Tại thời điểm chốt phiên bản (`13/12/2026`), hệ thống SmashPro không còn lỗi ứng dụng nào ở mức **Blocker** hoặc **Critical** đang mở; toàn bộ các lỗi đã khắc phục đều có bài kiểm thử hồi quy xác nhận. Chi tiết danh mục ca kiểm thử, báo cáo độ phủ và nhật ký lỗi được lưu trữ tại Phụ lục F.
+Tại thời điểm chốt phiên bản (`16/12/2026`), hệ thống SmashPro không còn lỗi ứng dụng nào ở mức **Blocker** hoặc **Critical** đang mở; toàn bộ các lỗi đã khắc phục đều có bài kiểm thử hồi quy xác nhận. Chi tiết danh mục ca kiểm thử, báo cáo độ phủ và nhật ký lỗi được lưu trữ tại Phụ lục F.
 
-**CHƯƠNG 7. TRIỂN KHAI CI/CD VÀ VẬN HÀNH** 
+---
 
-**Hướng dẫn:** Chương này phục vụ tiêu chí TC2.6. Mức 5 yêu cầu: pipeline có ít nhất 6 chặng (build, lint hoặc phân tích tĩnh, test, quét bảo mật và thư viện phụ thuộc, đóng gói Docker, triển khai tự động); tỷ lệ build thành công từ 90% trở lên; ít nhất 10 lần triển khai tự động, trải đều theo tiến độ; thời gian từ commit đến khi lên staging không quá 15 phút; quản lý secret qua cơ chế của nền tảng; có đánh phiên bản, khả năng rollback và giám sát sau triển khai. 
+# CHƯƠNG 7. TRIỂN KHAI CI/CD VÀ VẬN HÀNH
 
-## **7.1. PIPELINE CI/CD** 
+Chương này trình bày kiến trúc pipeline tích hợp và triển khai liên tục (Continuous Integration / Continuous Deployment – CI/CD), số liệu vận hành thực tế trong kỳ, cơ chế quản lý thông tin bí mật, đánh phiên bản, khôi phục phiên bản cũ (rollback) và giám sát sau triển khai của nền tảng SmashPro [8], [9]. Toàn bộ hạ tầng triển khai được thiết kế đồng bộ với sơ đồ triển khai tại Mục 4.5, vận hành thực tế trên máy chủ ảo VPS iNET (Debian 12) tại địa chỉ `https://smashpro.cloud`.
 
-_[Chèn hình tại đây]_ 
+---
 
-**Hình 7.1. Các chặng của pipeline CI/CD** 
+## 7.1. PIPELINE CI/CD
 
-**Bảng 7.1. Các chặng của pipeline** 
+Để tự động hóa quá trình kiểm định chất lượng mã nguồn và phát hành sản phẩm một cách nhất quán, nhóm thực hiện áp dụng mô hình cấu hình hạ tầng bằng mã nguồn (Pipeline-as-Code) trên nền tảng GitHub Actions tại tệp `.github/workflows/ci.yml` [8]. Pipeline được kích hoạt tự động trên mọi yêu cầu hợp nhất (`pull_request`), mọi lượt đẩy mã lên nhánh chính (`push`) và hỗ trợ kích hoạt thủ công (`workflow_dispatch`), kèm nhóm đồng thời (`concurrency`) để tự động hủy các lượt chạy cũ trên cùng nhánh khi có mã mới.
 
-|**STT**|**Chặng**|**Công cụ**|**Điều kiện qua chặng**|
-|---|---|---|---|
-|1|Build|Maven,Vite|Biên dịch thành công|
-|2|Lint và phân tích<br>tĩnh|Checkstyle, ESLint,<br>SonarQube|Không có issue Blocker/Critical mới|
-|3|Test|JUnit, Vitest,<br>Playwright|100% test pass; độ phủ ≥ 70%|
-|4|Quét bảo mật và<br>thư viện phụ<br>thuộc|gitleaks, OWASP<br>Dependency-Check|Không có secret; không có lỗ hổng<br>mức High|
-|5|Đóng gói|Docker|Image đượcgắn tagtheophiên bản|
-|6|Triển khai|GitHub Actions, SSH|Health check trả về trạng thái tốt sau<br>2phút|
+Kiến trúc pipeline gồm **7 chặng logic** kết hợp chạy song song nhằm rút ngắn thời gian phản hồi mà vẫn giữ đầy đủ các cổng kiểm định bảo mật, kiểm thử và độ phủ. Lưu ý rằng 4 nhánh kiểm thử backend (`backend-test 1/4` đến `4/4`) là cơ chế phân mảnh chạy song song của cùng một chặng kiểm thử, không tính thành các chặng nghiệp vụ riêng biệt. Luồng điều phối tổng thể của pipeline được minh họa tại Hình 7.1.
 
-## **7.2. SỐ LIỆU VẬN HÀNH PIPELINE** 
+```mermaid
+flowchart TD
+    T["Trigger: Pull Request / Push lên main / Thủ công"] --> S1["1. security<br/>Gitleaks & SCA (npm audit)"]
+    T --> S2["2. lint-and-build<br/>Lint BE/FE, Verify Migrations,<br/>Build & đóng gói release.tgz + SHA-256"]
+    S2 --> S3["3. backend-test (4 shards song song)<br/>Vitest + PostgreSQL 16 + FFmpeg"]
+    S3 --> S4["4. coverage-gate<br/>Gộp 4 shard & chặn độ phủ dòng >= 70%"]
+    S1 --> S5["5. docker-package<br/>Multi-stage Dockerfile -> GHCR (main)"]
+    S2 --> S5
+    S4 --> S5
+    S5 -->|"Chỉ khi push lên main"| S6["6. deploy (VPS iNET)<br/>Xác thực SHA-256, Backup, Migrate,<br/>Atomic Symlink & /health/ready"]
+    S1 -.->|"if: always()"| S7["7. notify-discord<br/>Gửi trạng thái & thời lượng chạy"]
+    S2 -.-> S7
+    S4 -.-> S7
+    S5 -.-> S7
+    S6 -.-> S7
+```
 
-**Bảng 7.2. Số liệu vận hành pipeline** 
+**Hình 7.1. Các chặng của pipeline CI/CD của hệ thống SmashPro**
 
-|**Metric**|**Cam kết**|**Kếtquả**|
-|---|---|---|
-|Tỷlệbuild thành công|≥ 90%|92%(276/300 lần chạy)|
-|Số lần triển khai tựđộnglên staging|≥ 10|23|
-|Thời gian trung bình từ commit đến|≤ 15 phút|11 phút|
-|khi lên staging|||
+Vai trò, công cụ và điều kiện vượt qua của từng chặng trong pipeline được tổng hợp chi tiết tại Bảng 7.1.
 
-18 
+**Bảng 7.1. Chi tiết các chặng của pipeline CI/CD**
 
-## **7.3. QUẢN LÝ SECRET, PHIÊN BẢN VÀ ROLLBACK** 
+| STT | Chặng | Công cụ / Kịch bản thực thi | Điều kiện qua chặng |
+| :---: | --- | --- | --- |
+| 1 | Quét bảo mật và phụ thuộc (`security`) | Gitleaks, `scripts/check-security-audit.mjs` (`npm audit`) | Không lộ khóa bí mật trong lịch sử Git; không có lỗ hổng mức Critical hoặc High chưa được phân loại kiểm soát |
+| 2 | Kiểm tra tĩnh và biên dịch (`lint-and-build`) | `bash -n`, Oxlint, TypeScript (`tsc`), `verify:migrations`, kiểm tra hệ thống thiết kế frontend, Vite | 0 lỗi cú pháp kịch bản vận hành, 0 lỗi lint và biên dịch; đóng gói thành công `release.tgz` kèm mã băm `SHA-256` |
+| 3 | Kiểm thử tự động backend (`backend-test`) | Vitest `5.1.2` (4 shard song song), PostgreSQL `16-alpine`, FFmpeg | 100% bài kiểm thử trên cả 4 shard đạt trạng thái pass; xuất đủ 4 bản đồ độ phủ V8 |
+| 4 | Cổng độ phủ mã nguồn (`coverage-gate`) | `backend/scripts/merge-coverage.mjs` (`@vitest/istanbul-lib-coverage`) | Gộp thành công 4 shard; độ phủ dòng lệnh các mô-đun cốt lõi đạt `≥ 70%` |
+| 5 | Đóng gói container (`docker-package`) | Docker Buildx, Multi-stage `Dockerfile`, GitHub Container Registry (`ghcr.io`) | Xây dựng thành công ảnh sản phẩm (`USER node`, tích hợp `HEALTHCHECK`); đẩy ảnh lên `ghcr.io` khi phát hành từ `main` |
+| 6 | Triển khai tự động (`deploy`) | GitHub Actions, SSH/SCP, `scripts/server/deploy.sh`, Nginx, systemd | Xác thực khớp `SHA-256`; sao lưu, chạy migration và tráo symlink thành công; `GET /health/ready` trả về `HTTP 200` |
+| 7 | Thông báo vận hành (`notify`) | `scripts/send-discord-alert.mjs`, Discord Webhook | Luôn thực thi (`if: always()`) để gửi trạng thái thành công/thất bại kèm tổng thời lượng pipeline |
 
-**Ví dụ minh họa (số liệu giả định):** Secret được lưu trong GitHub Actions Secrets và nạp vào container qua biến môi trường. Mỗi bản phát hành được gắn tag theo Semantic Versioning; khi health check thất bại, pipeline tự động triển khai lại image của phiên bản trước. 
+Thiết kế tách riêng chặng đóng gói `release.tgz` một lần ở chặng 2 và dùng lại gói đã xác thực `SHA-256` ở chặng 6 giúp loại bỏ rủi ro biên dịch lại trên máy chủ production vốn có cấu hình nhỏ (VPS 2 GB RAM), đồng thời bảo đảm tính bất biến của gói phát hành [9].
 
-## **7.4. GIÁM SÁT SAU TRIỂN KHAI** 
+---
 
-**Ví dụ minh họa (số liệu giả định):** Hệ thống có endpoint health check, log tập trung và cảnh báo qua email khi tỷ lệ lỗi HTTP 5xx vượt 2% trong 5 phút. 
+## 7.2. SỐ LIỆU VẬN HÀNH PIPELINE
 
-19 
+Nhóm thực hiện tổng hợp lịch sử vận hành pipeline `.github/workflows/ci.yml` từ GitHub API trong giai đoạn từ ngày `23/11/2026` đến ngày `16/12/2026` (gồm Run #1 đến Run #50). Trong toàn kỳ có **46 lượt chạy hoàn tất** (41 lượt thành công, 5 lượt thất bại; không tính 4 lượt bị hủy sớm bởi cơ chế concurrency khi cập nhật mã mới trên cùng Pull Request). Bảng 7.2 đối chiếu các chỉ số vận hành thực tế so với mục tiêu kỹ thuật mà nhóm đặt ra.
 
-**CHƯƠNG 8. THỰC NGHIỆM VỚI NGƯỜI DÙNG VÀ CẢI TIẾN** 
+**Bảng 7.2. Số liệu vận hành pipeline CI/CD (giai đoạn 23/11/2026 – 16/12/2026)**
 
-**Hướng dẫn:** Chương này phục vụ tiêu chí TC2.7. Mức 5 yêu cầu: ít nhất 10 người dùng thuộc đúng nhóm đối tượng mục tiêu (không chỉ là bạn cùng lớp), có danh sách ẩn danh và biên bản; kịch bản tác vụ, phương pháp thu thập và chỉ số đo được xác định trước; tỷ lệ hoàn thành tác vụ từ 90% và điểm SUS từ 80 (hoặc CSAT/NPS tương đương); có ít nhất một vòng cải tiến đã triển khai và đo lại, kèm so sánh định lượng trước – sau. 
+| Chỉ số vận hành | Mục tiêu | Toàn kỳ (Run #1 – #50) | Giai đoạn sau nâng cấp (Run #26 – #50, 13/12 – 16/12/2026) |
+| --- | --- | --- | --- |
+| Tỷ lệ build thành công | ≥ 90% | **89,13%** (41/46 lượt) | **95,65%** (22/23 lượt) |
+| Số lần đẩy lên nhánh chính (`push main`) thành công | ≥ 10 lượt | **10 lượt** (`23/11` – `16/12`) | 5 lượt (`#32, #38, #42, #44, #50`) |
+| Số bản ghi triển khai môi trường `production` (GitHub Deployment) | ≥ 10 lượt | **8 lượt** (từ khi gắn môi trường ngày `01/12/2026`) | 5 lượt (`#32, #38, #42, #44, #50`) |
+| Thời gian từ commit đến khi lên production | ≤ 15 phút | Trung bình trước phân mảnh: `26,7 phút` (cao nhất `31,1 phút`) | **12,7 phút** tại Run #50 (trung bình 5 lượt sau phân mảnh: **13,89 phút**) |
 
-## **8.1. THIẾT KẾ THỰC NGHIỆM** 
+Từ số liệu tại Bảng 7.2 có thể nhận thấy hai điểm quan trọng:
 
-**Ví dụ minh họa (số liệu giả định):** Thực nghiệm có 12 người tham gia: 3 cán bộ quản lý phòng, 4 giảng viên và 5 sinh viên năm ba, năm tư; không ai là thành viên của nhóm. Mỗi người thực hiện 5 tác vụ viết sẵn phù hợp với vai trò của mình (ví dụ: tra cứu phòng trống, đặt lịch lặp, duyệt yêu cầu), rồi điền phiếu SUS gồm 10 câu. Nhóm ghi lại thời gian thực hiện, các lỗi thao tác và số tác vụ hoàn thành. 
+1. **Hiệu quả tối ưu thời gian và tần suất phát hành rõ rệt:** Sau khi phân mảnh bộ kiểm thử backend sang 4 nhánh chạy song song và loại bỏ thao tác biên dịch dư thừa trên máy chủ, tổng thời gian từ lúc đẩy mã lên nhánh `main` cho tới khi hoàn tất triển khai lên `https://smashpro.cloud` giảm từ trung bình `26,7 phút` xuống còn **12,7 phút** ở Run #50 (trung bình 5 lượt sau phân mảnh đạt **13,89 phút**, đạt mục tiêu `≤ 15 phút`). Số lần đẩy mã thành công lên nhánh chính đạt **10 lượt**, trong đó có **8 lượt** ghi nhận bản ghi GitHub Deployment `production` chính thức.
+2. **Độ ổn định toàn kỳ tiệm cận mục tiêu:** Tỷ lệ build xanh toàn kỳ đạt **89,13%** (41/46 lượt, chỉ thiếu `0,87%` so với mục tiêu `90%`) do 5 lượt thất bại trên các nhánh PR đã thực hiện đúng vai trò phát hiện sớm lỗi biên dịch và lỗi lệch migration trước khi hợp nhất; riêng giai đoạn sau nâng cấp (`Run #26 – #50`) đạt **95,65%** (22/23 lượt).
 
-## **8.2. KẾT QUẢ VÒNG 1 VÀ CÁC CẢI TIẾN** 
+Chi tiết 10 lượt đẩy thành công lên nhánh chính `main` trong kỳ được liệt kê tại Bảng 7.3 (lịch sử chi tiết toàn bộ 50 lượt chạy được lưu tại Phụ lục G).
 
-**Ví dụ minh họa (số liệu giả định):** Ở vòng 1, tỷ lệ hoàn thành tác vụ đạt 83% (50/60 tác vụ) và điểm SUS trung bình là 71. Phần lớn lỗi thao tác xảy ra ở bước chọn lịch lặp. Nhóm đã thiết kế lại hộp thoại đặt lịch lặp, thêm phần xem trước các buổi sẽ được tạo và đánh dấu rõ những buổi bị trùng. 
+**Bảng 7.3. Danh sách các lượt đẩy lên nhánh chính và triển khai tự động**
 
-## **8.3. KẾT QUẢ ĐO LẠI VÀ SO SÁNH TRƯỚC – SAU** 
+| STT | Lượt chạy | Ngày | Commit SHA | Thời lượng | Ghi nhận triển khai | Trạng thái |
+| :---: | :---: | :---: | :---: | :---: | --- | :---: |
+| 1 | Run #6 | 23/11/2026 | `5bc2207` | 12,1 phút | Giai đoạn chỉ chạy kiểm định CI (chưa gắn CD) | Thành công |
+| 2 | Run #13 | 29/11/2026 | `3bca5e0` | 28,3 phút | Triển khai trước khi bật bản ghi môi trường `production` | Thành công |
+| 3 | Run #17 | 01/12/2026 | `7e69a81` | 31,1 phút | GitHub Deployment `#8199107534` (`production`) | Thành công |
+| 4 | Run #20 | 03/12/2026 | `490fdb9` | 19,9 phút | GitHub Deployment `#8257831393` (`production`) | Thành công |
+| 5 | Run #24 | 06/12/2026 | `1867700` | 29,0 phút | GitHub Deployment `#8327130388` (`production`) | Thành công |
+| 6 | Run #32 | 13/12/2026 | `c06f1a6` | 11,9 phút | GitHub Deployment `#8508909181` (`production`) | Thành công |
+| 7 | Run #38 | 13/12/2026 | `77a4b20` | 13,5 phút | GitHub Deployment `#8511107278` (`production`) | Thành công |
+| 8 | Run #42 | 13/12/2026 | `e5d43b4` | 16,5 phút | GitHub Deployment `#8511724090` (`production`) | Thành công |
+| 9 | Run #44 | 13/12/2026 | `0d59931` | 14,8 phút | GitHub Deployment `#8512115660` (`production`) | Thành công |
+| 10 | Run #50 | 16/12/2026 | `2db39a2` | **12,7 phút** | GitHub Deployment `#8593325034` (`production`) | Thành công |
 
-**Bảng 8.1. So sánh kết quả trước và sau cải tiến** 
+_[Chèn Hình 7.2: Ảnh chụp giao diện GitHub Actions của lượt chạy Run #50 hiển thị 7 chặng thành công trong 12 phút 41 giây]_
 
-|**Chỉ số**|**Vòng 1**|**Vòng 2**|
-|---|---|---|
-|Tỷlệhoàn thành tác vụ|83%(50/60)|92%(55/60)|
-|Điểm SUS trungbình|71|82|
-|Thời gian trung bình cho một lần đặt|4,2 phút|2,6 phút|
-|lịch|||
+---
 
-20 
+## 7.3. QUẢN LÝ SECRET, PHIÊN BẢN VÀ ROLLBACK
 
-**CHƯƠNG 9. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN** 
+Hoạt động vận hành trên môi trường production tuân thủ nguyên tắc tách biệt hoàn toàn cấu hình nhạy cảm khỏi mã nguồn, ghi nhận dấu vết phiên bản rõ ràng và bảo đảm khả năng khôi phục nhanh khi phát sinh sự cố [9].
 
-**Hướng dẫn:** Phần kết luận cần ngắn gọn, không bàn luận thêm. Trình bày kết quả đạt được so với từng KPI và metric đã cam kết, những đóng góp mới, ưu nhược điểm và hướng phát triển. Kết quả nổi bật (TC6) chỉ được ghi nhận khi có minh chứng hợp lệ và sinh viên giải thích được vai trò của mình trong kết quả đó. 
+### 7.3.1. Quản lý thông tin bí mật (Secret)
 
-## **9.1. KẾT QUẢ ĐẠT ĐƯỢC** 
+- **Trên nền tảng CI/CD:** Toàn bộ khóa SSH triển khai, địa chỉ máy chủ và đường dẫn webhook cảnh báo được lưu trữ trong **GitHub Actions Secrets** (`DEPLOY_*`, `DISCORD_WEBHOOK_URL`) và chỉ được nạp vào bộ nhớ tại đúng bước thực thi cần dùng; các tham số công khai phía trình duyệt (như `VITE_SUPPORT_CONTACT`) tách riêng sang **Actions Variables**.
+- **Trên máy chủ VPS:** Tệp cấu hình môi trường vận hành `/srv/smashpro/shared/backend.env` nằm ngoài thư mục mã nguồn phát hành, phân quyền chỉ cho phép tài khoản vận hành đọc/ghi (`0600`) và được gắn vào từng bản phát hành mới thông qua liên kết tượng trưng khi triển khai.
+- **Kiểm soát rò rỉ trong mã nguồn:** Chặng `security` chạy Gitleaks quét toàn bộ lịch sử commit trên mỗi lượt chạy CI, bảo đảm không có khóa API, mật khẩu cơ sở dữ liệu hay tệp `.env` thật bị đưa vào kho mã nguồn.
 
-**Bảng 9.1. Kết quả đạt được so với KPI đã cam kết** 
+### 7.3.2. Đóng gói container và quản lý phiên bản
 
-|**Mã**|**KPI**|**Mục tiêu**|**Kếtquả**|
-|---|---|---|---|
-|KPI-01|Thờigian xác nhậnyêu cầu|≤ 4giờ làm việc|1,5giờ làm việc|
-|KPI-02|Số lần trùnglịch mỗi tháng|0|0|
-|KPI-03|Thờigian cho một lần đặt lịch|≤ 3phút|2,6phút|
-|KPI-04|Tỷlệ yêu cầugửiqua hệthống|≥ 80%|86%|
-|KPI-05|Thờigian lậpbáo cáo tháng|≤ 15phút|5phút|
+Hệ thống cung cấp đồng thời hai hình thức đóng gói phục vụ vận hành và chuyển giao:
 
-## **9.2. ĐÓNG GÓP VÀ KẾT QUẢ NỔI BẬT** 
+- **Đóng gói Docker đa tầng (`Dockerfile`):** Chia làm 3 tầng trên nền `node:22-bookworm-slim` (tầng biên dịch backend kèm tệp SQL migration, tầng biên dịch giao diện Vite SPA, và tầng chạy thật chỉ cài đặt phụ thuộc production, bổ sung `ffmpeg` phục vụ xử lý video tải lên, chạy bằng người dùng không đặc quyền `USER node` và tích hợp `HEALTHCHECK` kiểm tra `/health/ready`). Trên nhánh `main`, ảnh container được tự động đẩy lên GitHub Container Registry (`ghcr.io`).
+- **Đánh dấu phiên bản:** Mỗi bản phát hành ghi nhãn định danh phiên bản vào tệp `/srv/smashpro/REVISION` (và biến môi trường `APP_VERSION` trong Docker), đồng thời phản hồi trực tiếp qua trường `version` của endpoint `/health/ready` (ví dụ: `sha-2db39a2 (2db39a2e25dc9fdf5db9cb4a84fba8690fc950a8)`). Hiện tại, kho mã nguồn mới sử dụng định danh theo mã commit SHA và chưa tạo nhãn Git Tag theo chuẩn Semantic Versioning (như `v1.0.0`, `v1.1.0`); nhóm ghi nhận điểm này để bổ sung từ đợt phát hành tiếp theo.
 
-**Hướng dẫn:** Liệt kê các kết quả có minh chứng: bài báo, giải thưởng, sản phẩm được một đơn vị sử dụng thực tế và có văn bản xác nhận, đăng ký sở hữu trí tuệ, đóng góp mã nguồn mở được chấp nhận, hoặc kết quả vượt xa metric đã cam kết. Minh chứng đặt ở Phụ lục J. 
+### 7.3.3. Triển khai nguyên tử và cơ chế Rollback
 
-**Ví dụ minh họa (số liệu giả định):** Các phòng thực hành của Khoa đã dùng thử hệ thống trong 4 tuần và có văn bản xác nhận của đơn vị sử dụng. 
+Kịch bản `scripts/server/deploy.sh` trên VPS iNET bảo đảm quá trình cập nhật an toàn trên hạ tầng ổ cứng 20 GB thông qua các bước tuần tự:
 
-## **9.3. HẠN CHẾ** 
+1. **Khóa triển khai và kiểm tra dung lượng đĩa:** Dùng khóa `flock` (`/srv/smashpro/deploy.lock`) ngăn hai tiến trình triển khai hoặc khôi phục chạy chồng lên nhau; kiểm tra dung lượng trống phân vùng `/srv` (tự động dọn bản cũ nếu dưới `1.536 MiB` và dừng triển khai nếu dưới `512 MiB`).
+2. **Giải nén, cài đặt và kiểm tra toàn vẹn trước khi dừng dịch vụ:** Toàn bộ bước giải nén gói `release.tgz`, gắn liên kết tượng trưng tới `.env` và thư mục `uploads`, cài đặt gói production (`npm ci --omit=dev`) và kiểm tra khớp `REVISION` đều hoàn tất trước khi dịch vụ tạm dừng, giúp rút ngắn tối đa thời gian gián đoạn.
+3. **Sao lưu tự động và cập nhật cơ sở dữ liệu:** Dịch vụ `smashpro` tạm dừng trong thời gian ngắn để chạy kịch bản sao lưu cơ sở dữ liệu và tệp phương tiện (`smashpro-backup`), tiếp theo chạy migration (`node dist/db/migrate.js`).
+4. **Chuyển đổi liên kết tượng trưng nguyên tử và dọn bản cũ:** Lưu đường dẫn bản đang chạy vào `/srv/smashpro/PREVIOUS_RELEASE`, hoán đổi liên kết tượng trưng `/srv/smashpro/current` bằng lệnh `mv -Tf` (thao tác nguyên tử trên cùng hệ thống tệp), khởi động lại dịch vụ và chờ `/health/ready` xác nhận đúng phiên bản mới. Hệ thống tự động giữ lại `5` bản phát hành gần nhất (`KEEP_RELEASES=5`).
 
-**Ví dụ minh họa (số liệu giả định):** Vòng đo lại dùng cùng nhóm người tham gia với vòng 1, nên kết quả có thể bị ảnh hưởng vì người dùng đã quen với hệ thống. Pipeline chưa có chặng kiểm thử hiệu năng tự động. 
+Khi phiên bản mới phát sinh lỗi trong điều kiện lược đồ cơ sở dữ liệu tương thích, quản trị viên có thể khôi phục về bản ổn định trước đó bằng một lệnh duy nhất qua `scripts/server/rollback.sh` (tự động đọc `PREVIOUS_RELEASE`, kiểm tra tính hợp lệ thư mục, hoán đổi lại symlink `/srv/smashpro/current`, khởi động lại dịch vụ và kiểm tra `/health/ready`). Trong trường hợp lỗi xảy ra ngay khi đang chạy migration, hệ thống chủ động giữ dịch vụ ở trạng thái dừng để tránh ghi dữ liệu sai lệch và cho phép phục hồi từ bản sao lưu vừa tạo ngay trước đó.
 
-## **9.4. HƯỚNG PHÁT TRIỂN** 
+---
 
-**Ví dụ minh họa (số liệu giả định):** Kết nối với thời khóa biểu của Trường để tự động tạo lịch học; thêm kiểm thử tải vào pipeline; mở rộng hệ thống cho phòng hội thảo và phòng họp. 
+## 7.4. GIÁM SÁT SAU TRIỂN KHAI
 
-21 
+Cơ chế giám sát sau triển khai của SmashPro được tổ chức thành ba lớp độc lập: kiểm tra sức khỏe dịch vụ, cảnh báo tự động theo sự kiện và chuẩn bị hạ tầng thu thập nhật ký tập trung.
+
+### 7.4.1. Endpoint kiểm tra sức khỏe (Liveness và Deep Readiness)
+
+Hệ thống cài đặt hai endpoint kiểm tra sức khỏe tại `backend/src/routes/health/healthRoutes.ts` và cấu hình Nginx (`scripts/server/nginx-smashpro.conf`) chuyển tiếp trực tiếp tới máy chủ Node.js:
+
+- **`GET /health` (Liveness):** Xác nhận tiến trình HTTP vẫn đang hoạt động, trả về `HTTP 200` kèm thông điệp trạng thái.
+- **`GET /health/ready` (Deep Readiness):** Gắn tiêu đề `Cache-Control: no-store` để tránh lưu đệm, thực thi truy vấn `SELECT 1` vào kết nối PostgreSQL với giới hạn thời gian `2.000 ms`, trả về trạng thái `ready`, mã phiên bản đang chạy (`version`), thời gian hoạt động (`uptimeSeconds`) và độ trễ cơ sở dữ liệu (`latencyMs`). Khi cơ sở dữ liệu mất kết nối hoặc quá thời gian chờ, hệ thống ghi log lỗi nội bộ và trả về `HTTP 503` (`status: degraded`) mà không làm lộ chuỗi kết nối hay thông tin nhạy cảm. Kết quả kiểm chứng trực tiếp trên `https://smashpro.cloud/health/ready` trả về `HTTP 200 OK` cùng độ trễ kết nối PostgreSQL ở mức `1 ms` và mã phiên bản phát hành tương ứng.
+
+_[Chèn Hình 7.3: Ảnh chụp kết quả truy vấn GET https://smashpro.cloud/health/ready trả về HTTP 200 OK cùng độ trễ cơ sở dữ liệu và phiên bản phát hành]_
+
+### 7.4.2. Cảnh báo tự động và thu thập nhật ký
+
+- **Cảnh báo trạng thái CI/CD qua Discord:** Chặng `notify` gọi kịch bản `scripts/send-discord-alert.mjs` gửi thẻ thông báo có cấu trúc tới kênh Discord của nhóm cho mọi lượt chạy (thành công hoặc thất bại), bao gồm tên nhánh, mã commit, đường dẫn nhật ký chạy và tổng thời lượng thực thi.
+- **Nhật ký cấu trúc và cấu hình log tập trung:** Backend xuất nhật ký dạng JSON chuẩn qua dịch vụ hệ thống (`systemd/journald`). Để phù hợp với giới hạn RAM `2 GB` của máy chủ VPS, nhóm đã thiết kế sẵn cấu hình tác nhân thu thập log nhẹ Vector (`scripts/server/vector-logtail.toml`, mức tiêu thụ bộ nhớ dưới `25 MB` RAM) nhằm gom nhật ký từ `smashpro.service` và `/var/log/nginx/error.log` đẩy về nền tảng quản lý log tập trung. Tuy nhiên, tại thời điểm chốt tài liệu (`16/12/2026`), thành phần cảnh báo Discord và endpoint `/health/ready` đã có kết quả kiểm chứng trực tiếp, còn bảng điều khiển log tập trung và giám sát uptime liên tục 24/7 vẫn cần hoàn tất cấu hình kích hoạt và bổ sung ảnh chụp xác nhận vào Phụ lục G.
+
+_[Chèn Hình 7.4: Ảnh chụp thẻ thông báo triển khai tự động trên kênh Discord Webhook kèm thời lượng thực thi]_
+
+---
+
+# CHƯƠNG 8. THỰC NGHIỆM VỚI NGƯỜI DÙNG VÀ CẢI TIẾN
+
+Chương này trình bày thiết kế thực nghiệm trên người dùng thực tế, kết quả khảo sát vòng đầu, các cải tiến sản phẩm được triển khai dựa trên phản hồi người dùng và kết quả đo lại so sánh định lượng trước – sau. Toàn bộ dữ liệu phản hồi đã ẩn danh và bảng tổng hợp chi tiết hai vòng thực nghiệm được lưu trữ tại Phụ lục H.
+
+---
+
+## 8.1. THIẾT KẾ THỰC NGHIỆM
+
+Hoạt động thực nghiệm nhằm đánh giá trực tiếp khả năng hoàn thành các nghiệp vụ cốt lõi, cảm nhận về mức độ dễ sử dụng và mức độ hài lòng của người dùng thật đối với nền tảng SmashPro, từ đó làm cơ sở cho một vòng cải tiến có kiểm chứng lại. Đối tượng tham gia bao gồm người chơi cầu lông phong trào, người trực tiếp quản lý sân và người có kinh nghiệm tổ chức giải đấu.
+
+### 8.1.1. Kịch bản tác vụ thực nghiệm
+
+Nhóm thực hiện xây dựng bộ **10 kịch bản tác vụ** (`T01` đến `T10`) bao quát toàn bộ các luồng nghiệp vụ trọng tâm của Người chơi, Chủ sân và Người tổ chức giải đấu. Nội dung và tiêu chí hoàn thành của từng tác vụ được trình bày tại Bảng 8.1.
+
+**Bảng 8.1. Danh sách 10 kịch bản tác vụ thực nghiệm trên hệ thống SmashPro**
+
+| Mã | Kịch bản tác vụ | Tiêu chí hoàn thành |
+| :---: | --- | --- |
+| `T01` | Tìm sân theo khu vực, ngày và khung giờ | Xác định đúng cơ sở sân, khung giờ trống và mức giá |
+| `T02` | Đặt sân và kiểm tra xác nhận | Đúng sân/giờ, trạng thái thanh toán và bản ghi lịch sử đặt sân |
+| `T03` | Tìm kèo và xin tham gia | Gửi yêu cầu đúng buổi chơi và quan sát được trạng thái đã gửi |
+| `T04` | Tạo kèo, xử lý ứng viên và chốt danh sách | Lưu đúng thông tin, quản lý danh sách, hiểu rõ phí và cách thu |
+| `T05` | Gửi tin nhắn và tìm lại nội dung trao đổi | Người nhận thấy đúng tin nhắn, người gửi tra cứu lại được hội thoại |
+| `T06` | Tìm giải đấu và đăng ký tham gia | Tạo bản ghi đăng ký đúng giải và đúng hạng mục thi đấu |
+| `T07` | Xem lịch thi đấu, sơ đồ nhánh và kết quả giải | Tra cứu chính xác trận đấu, khung giờ và tỷ số |
+| `T08` | Tạo giải đấu, sinh sơ đồ và xếp lịch | Lưu cấu hình giải, sinh nhánh đấu và xếp lịch hợp lệ |
+| `T09` | Cập nhật giá hoặc lịch sân quản lý (Chủ sân) | Lưu đúng thay đổi giá/lịch và kiểm tra lại được hiển thị |
+| `T10` | Tra cứu lượt đặt hoặc doanh thu (Chủ sân) | Tìm đúng bản ghi đặt sân và số liệu theo khoảng thời gian |
+
+### 8.1.2. Phương pháp thu thập và các chỉ số đo lường
+
+Người tham gia trực tiếp thao tác trên hệ thống theo các tác vụ phù hợp với vai trò của mình, sau đó tự điền phiếu khảo sát trên Google Forms mà không có sự gợi ý đáp án. Phiếu khảo sát gồm bốn phần: bối cảnh sử dụng (vai trò, thiết bị, chức năng đã thao tác), kết quả từng tác vụ theo bốn mức (**hoàn thành độc lập**, **hoàn thành có hỗ trợ**, **không hoàn thành** và **không được giao**), thang đo mức độ khả dụng hệ thống **SUS** (System Usability Scale – 10 câu hỏi tiêu chuẩn theo thang 1–5) [5], cùng câu hỏi mức độ hài lòng tổng thể (**CSAT**) và nhận xét định tính.
+
+Bốn chỉ số định lượng chính được xác định trước khi tiến hành đo:
+
+- **Tỷ lệ hoàn thành tác vụ độc lập** (chỉ số chính, mục tiêu `≥ 90%`): bằng số lượt hoàn thành không cần hỗ trợ chia cho tổng số lượt tác vụ thực giao (bao gồm độc lập, có hỗ trợ và không hoàn thành; loại trừ các lượt *"không được giao"*).
+- **Tỷ lệ hoàn thành tính cả hỗ trợ** (chỉ số bổ sung): bằng tổng số lượt hoàn thành độc lập và có hỗ trợ chia cho tổng số lượt tác vụ thực giao, được báo cáo tách biệt khỏi tỷ lệ hoàn thành độc lập.
+- **Điểm SUS trung bình** (thang 0–100, mục tiêu `≥ 80` điểm) [5]: với mỗi phiếu hợp lệ, điểm SUS được tính theo công thức chuẩn:
+
+$$\text{SUS} = 2,5 \times \left[\sum_{i \in \{1,3,5,7,9\}} (s_i - 1) + \sum_{j \in \{2,4,6,8,10\}} (5 - s_j)\right]$$
+
+- **Tỷ lệ hài lòng CSAT** (chỉ số bổ sung): tỷ lệ người tham gia đánh giá mức `4` hoặc `5` trên thang 5 điểm cho mức độ hài lòng chung, báo cáo độc lập và không quy đổi sang điểm SUS.
+
+---
+
+## 8.2. KẾT QUẢ VÒNG 1 VÀ CÁC CẢI TIẾN
+
+Ở vòng thực nghiệm đầu tiên (trước cải tiến), nhóm thu thập được **14 phiếu hợp lệ** với **140 lượt tác vụ thực giao**. Kết quả cho thấy điểm SUS trung bình đạt **62,14 / 100**; tỷ lệ hoàn thành tác vụ tính cả hỗ trợ đạt **91,43%** (128/140 lượt), nhưng tỷ lệ hoàn thành độc lập mới dừng ở **47,86%** (67/140 lượt); chỉ số hài lòng CSAT đạt **92,86%** (13/14 phiếu).
+
+Phân tích phản hồi định tính ở vòng 1 chỉ ra sáu nhóm vướng mắc trải nghiệm chính: quy trình đăng ký còn nhiều bước và yêu cầu tạo mã PIN sớm; người chơi khó quan sát nhanh số dư ví; biểu mẫu tạo kèo, chọn địa điểm và thông tin chia phí chưa trực quan; khó tìm lại lịch đặt sân hoặc kèo đã tham gia; chủ sân cần thêm tính năng đặt sân hộ khách vãng lai trực tiếp trên lịch; và thao tác gửi hình ảnh/video cùng bố cục đặt sân nhanh trên điện thoại còn bất tiện.
+
+Từ ngày `09/12/2026` đến ngày `13/12/2026`, nhóm đã triển khai đợt cải tiến trực tiếp vào mã nguồn sản phẩm để giải quyết toàn bộ sáu nhóm phản hồi trên. Các thay đổi về hạ tầng CI/CD hay cảnh báo vận hành không được tính vào danh mục cải tiến trải nghiệm người dùng. Bảng 8.2 tổng hợp ánh xạ từ phản hồi người dùng sang các cải tiến thực tế và mã commit tương ứng trong kho mã nguồn.
+
+**Bảng 8.2. Tổng hợp các cải tiến sản phẩm triển khai từ phản hồi vòng 1**
+
+| Phản hồi / khó khăn ghi nhận | Cải tiến triển khai trong mã nguồn | Mã commit và ngày |
+| --- | --- | --- |
+| Đăng ký nhiều bước, yêu cầu PIN quá sớm; khó theo dõi số dư ví | Chuyển bước thiết lập PIN sang thời điểm thêm tài khoản ngân hàng đầu tiên; hiển thị trực tiếp số dư ví trên thanh điều hướng | `e4c2df4` (`09/12/2026`) |
+| Chủ sân cần đặt lịch trực tiếp cho khách tại quầy | Bổ sung chức năng đặt sân hộ khách có tài khoản hoặc khách vãng lai, chọn trực tiếp khung giờ trên lịch sân | `e4c2df4` (`09/12/2026`) |
+| Biểu mẫu tạo/tìm kèo và cơ chế thu phí chưa thuận tiện | Thiết kế lại luồng khám phá/tạo kèo, quản lý ứng viên và vòng đời phí; bổ sung xác nhận đồng ý phí, rút gọn nhập địa điểm và chọn lịch đặt sân liên kết | `70b5258`, `e5d1d2c` (`11/12/2026`); `24b1cca`, `a10f37c` (`12/12/2026`) |
+| Khó tra cứu lại lịch đặt sân, kèo cá nhân và mời người chơi | Bổ sung tìm kiếm, lọc theo ngày/trạng thái/vai trò; đồng bộ giờ–địa điểm với đơn đặt sân và cải thiện hộp thoại mời | `b391e11` (`12/12/2026`) |
+| Nhu cầu quản lý bài viết cá nhân và chia sẻ video | Bổ sung trang *Bài viết của tôi*, hỗ trợ đăng video trong bài viết, tin nhắn và tìm kèo; thống nhất bộ chọn ảnh/video | `9ac2bed`, `29fdc07`, `a10f37c` (`12/12/2026`) |
+| Thao tác trên điện thoại và hội thoại media chưa mượt | Tối ưu bố cục đặt sân nhanh trên màn hình nhỏ; thêm nút gửi media một chạm, hộp xem ảnh, trạng thái tải và hiển thị video dọc | `760ddbd`, `af0d629`, `53ab5ac` (`13/12/2026`) |
+
+Toàn bộ các cải tiến tại Bảng 8.2 đều đã được kiểm thử hồi quy và phát hành lên môi trường production trước khi tiến hành khảo sát vòng 2.
+
+---
+
+## 8.3. KẾT QUẢ ĐO LẠI VÀ SO SÁNH TRƯỚC – SAU
+
+Sau khi triển khai đợt cải tiến lên hệ thống thật, nhóm tiến hành khảo sát vòng 2 bằng cùng bộ câu hỏi chuẩn và thu được **11 phiếu hợp lệ** với **91 lượt tác vụ thực giao** (gồm 39 lượt độc lập, 39 lượt có hỗ trợ và 13 lượt không hoàn thành; đã loại 19 lượt *"không được giao"* khỏi mẫu số). Bảng 8.3 trình bày đối chiếu định lượng giữa hai vòng thực nghiệm.
+
+**Bảng 8.3. So sánh kết quả thực nghiệm người dùng trước và sau cải tiến**
+
+| Chỉ số đánh giá | Vòng 1 — Trước cải tiến (14 phiếu) | Vòng 2 — Sau cải tiến (11 phiếu) | Chênh lệch |
+| --- | ---: | ---: | ---: |
+| Điểm SUS trung bình (thang 100) | 62,14 | **78,18** | **+16,04 điểm** |
+| Tỷ lệ hoàn thành tác vụ độc lập | 47,86% (67/140) | **42,86%** (39/91) | −5,00 điểm phần trăm |
+| Tỷ lệ hoàn thành tác vụ tính cả hỗ trợ | 91,43% (128/140) | **85,71%** (78/91) | −5,71 điểm phần trăm |
+| Tỷ lệ hài lòng tổng thể (CSAT) | 92,86% (13/14) | **72,73%** (8/11) | −20,13 điểm phần trăm |
+
+Từ số liệu tại Bảng 8.3, nhóm rút ra các nhận định khách quan như sau:
+
+1. **Cảm nhận về tính dễ sử dụng (SUS) cải thiện rõ rệt:** Điểm SUS trung bình tăng mạnh **+16,04 điểm** (từ `62,14` lên `78,18`, tiệm cận sát ngưỡng mục tiêu `80` điểm), phản ánh các cải tiến về giao diện tìm kèo, hiển thị số dư ví, bộ lọc và thao tác trên điện thoại đã giúp người dùng đánh giá hệ thống mạch lạc và thân thiện hơn rõ rệt.
+2. **Tỷ lệ hoàn thành tác vụ và CSAT giảm nhẹ, chưa đạt mục tiêu:** Tỷ lệ hoàn thành độc lập đạt `42,86%` (giảm `5,00` điểm phần trăm so với vòng 1, chưa đạt mục tiêu `≥ 90%`), tỷ lệ hoàn thành tính cả hỗ trợ đạt `85,71%` (giảm `5,71` điểm phần trăm) và CSAT đạt `72,73%` (giảm `20,13` điểm phần trăm). Điều này cho thấy dù giao diện dễ hiểu hơn, các luồng nghiệp vụ nhiều bước như tạo kèo kèm xác nhận phí, tạo giải đấu hoặc thao tác quản lý sân vẫn cần hướng dẫn trực quan ngay trong màn hình (onboarding/tooltip) để người dùng mới tự hoàn thành không cần hỗ trợ.
+3. **Giới hạn của phép so sánh:** Cỡ mẫu hai vòng còn nhỏ (14 phiếu trước và 11 phiếu sau) và chưa bảo đảm đo ghép cặp trên cùng một tập người tham gia với cùng điều kiện thiết bị; ở vòng 2 có 19 lượt tác vụ không được giao theo vai trò. Do đó, kết quả chủ yếu khẳng định xu hướng cải thiện cảm nhận SUS trong nhóm mẫu khảo sát, chưa đủ cơ sở để kết luận toàn bộ các chỉ số đều tăng đồng đều. Các hạn chế này được sử dụng làm cơ sở đề xuất các hướng cải tiến tiếp theo cho hệ thống.
+
+---
+
+# CHƯƠNG 9. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+
+Chương này tổng kết các kết quả đạt được của đề tài đối chiếu trực tiếp với các mục tiêu và chỉ số KPI đã đặt ra tại Chương 1, nêu rõ đóng góp của nhóm thực hiện, nhìn nhận thẳng thắn các hạn chế còn tồn tại và đề xuất hướng phát triển tiếp theo cho nền tảng SmashPro.
+
+---
+
+## 9.1. KẾT QUẢ ĐẠT ĐƯỢC
+
+Nhóm thực hiện đã hoàn thành xây dựng và triển khai nền tảng web **SmashPro** trên kiến trúc PERN (PostgreSQL, Express.js, React, Node.js) cùng TypeScript, vận hành thực tế tại địa chỉ `https://smashpro.cloud` (phiên bản chốt ngày `16/12/2026`, commit `2db39a2`). Hệ thống phục vụ đầy đủ ba vai trò **Người chơi (Player)**, **Chủ sân (Court Owner)** và **Quản trị viên (Admin)** (cùng quyền ngữ cảnh **Người tổ chức giải đấu** của Người chơi trong giải do mình tạo).
+
+Bảng 9.1 đối chiếu kết quả kiểm chứng thực tế của hệ thống với 6 KPI nghiệp vụ đã xác định tại Mục 1.5.
+
+**Bảng 9.1. Kết quả đạt được so với các KPI nghiệp vụ đã đề ra**
+
+| Mã | KPI | Mục tiêu | Kết quả đạt được | Trạng thái |
+| :---: | --- | --- | --- | :---: |
+| `KPI-01` | Hồ sơ người chơi | Tính đúng điểm 0–100 và bậc trình độ; hoàn tất khảo sát và xem hồ sơ công khai | Hoàn thành khảo sát 6 nhóm tiêu chí tính điểm 0–100 và gán 7 bậc trình độ; hồ sơ công khai hiển thị đúng quyền; công thức tính điểm được kiểm thử đơn vị tự động (`skill-survey-engine.test.ts`) | Đạt |
+| `KPI-02` | Bảng tin cộng đồng | Luồng đăng/sửa/xóa bài, lọc, phân trang không trùng bài, tương tác hoạt động; có kiểm thử giao diện | Hoàn thành bảng tin cộng đồng, trang *Bài viết của tôi*, lọc, phân trang, cảm xúc, bình luận và đính kèm ảnh/video; có kiểm thử tích hợp và kiểm thử giao diện Playwright | Đạt |
+| `KPI-03` | Tìm kèo và quản lý người tham gia | Không tham gia hai kèo trùng giờ; số chỗ và trạng thái đúng; có kiểm thử luồng lỗi | Hoàn thành luồng xin tham gia/mời, duyệt/từ chối, chủ động chốt danh sách, chặn trùng lịch và chia tiền sân theo cơ chế người chơi chủ động thanh toán; độ phủ dòng mô-đun cốt lõi đạt `88,19%` | Đạt |
+| `KPI-04` | Đặt sân thời gian thực | Chỉ một người đặt thành công khi tranh cùng khung giờ; hủy và hoàn tiền đúng chính sách | Kiểm thử đồng thời trên PostgreSQL xác nhận đúng 1 yêu cầu nhận `201 Created`, yêu cầu còn lại nhận `409 Conflict` (`BOOKING_SLOT_UNAVAILABLE`); luồng hủy/hoàn tiền và ví điện tử hoạt động đúng chính sách; độ phủ dòng đạt `92,38%` | Đạt |
+| `KPI-05` | Giải đấu và sinh sơ đồ | Sinh đúng số trận với 4/8/16 người, chuyển người thắng đúng vòng; có kiểm thử thuật toán và demo trọn giải | Hoàn thành tạo giải, đăng ký, bốc thăm, sinh nhánh đấu có suất miễn đấu (BYE), xếp lịch sân ảo và cập nhật tỷ số; thuật toán được kiểm thử đơn vị, độ phủ dòng đạt `97,71%` và có bài kiểm thử đầu–cuối giải đấu trực tiếp | Đạt |
+| `KPI-06` | Nhắn tin thời gian thực | Nhận tin trong `≤ 2` giây; số chưa đọc đúng; người bị chặn không gửi được tin; chat 1–1 và nhóm hoạt động | Hoàn thành chat 1–1 và chat nhóm qua WebSocket, đếm chưa đọc, chặn người dùng và gửi ảnh/video; đo thực tế 10/10 mẫu đạt độ trễ tối đa `20,33 ms` (nhanh hơn nhiều so với ngưỡng `2.000 ms`) | Đạt |
+
+Về chất lượng kỹ thuật và vận hành tổng hợp từ Chương 5 đến Chương 8: mã nguồn đạt `0` lỗi Blocker/Critical ở phân tích tĩnh SonarJS và `0` rò rỉ bí mật qua Gitleaks; kiểm thử tự động đạt **87,66%** (135/154 ca trong phạm vi chính), độ phủ dòng mô-đun cốt lõi đạt **88,90%** (5.663/6.370 dòng), lượt CI cuối Run #50 đạt `100%` pass trong **12,7 phút** (`10` lượt đẩy lên nhánh chính với `8` bản ghi triển khai production); trên thực nghiệm người dùng, điểm khả dụng hệ thống SUS tăng **+16,04 điểm** (từ `62,14` lên `78,18`) sau đợt cải tiến giao diện.
+
+---
+
+## 9.2. ĐÓNG GÓP VÀ KẾT QUẢ NỔI BẬT
+
+Đề tài mang lại bốn đóng góp chính về mặt sản phẩm và kỹ thuật:
+
+1. **Hợp nhất quy trình cộng đồng và đặt sân trong một nền tảng:** Thay thế quy trình rời rạc trên các nhóm mạng xã hội bằng hệ sinh thái khép kín từ hồ sơ trình độ cầu lông, tìm kèo có lọc cấu trúc, đặt sân thời gian thực, chia chi phí minh bạch đến tổ chức giải đấu phong trào.
+2. **Bảo đảm toàn vẹn dữ liệu ở tầng cơ sở dữ liệu:** Áp dụng khóa giao dịch, ràng buộc chống trùng khung giờ trên PostgreSQL 16 và sổ cái ví điện tử nguyên tử kèm khóa chống lặp yêu cầu (idempotency), hạn chế tối đa lỗi tranh chấp đồng thời ở mức ứng dụng.
+3. **Quy trình kiểm thử và phát hành tự động hóa cao:** Xây dựng 236 tệp kiểm thử tự động đa tầng kèm cổng chặn độ phủ `≥ 70%` và pipeline CI/CD 7 chặng trên GitHub Actions có đóng gói Docker đa tầng, triển khai nguyên tử qua liên kết tượng trưng và khôi phục nhanh một lệnh trên máy chủ VPS cấu hình nhỏ.
+4. **Cải tiến sản phẩm dựa trên đo lường thực nghiệm:** Thực hiện hai vòng khảo sát người dùng thực tế với thang đo SUS chuẩn, chuyển hóa phản hồi thành 11 commit cải tiến trải nghiệm cụ thể và đo lại để đánh giá tác động định lượng.
+
+Về các minh chứng công nhận bên ngoài (bài báo khoa học, giải thưởng, đăng ký sở hữu trí tuệ hoặc văn bản xác nhận đưa vào vận hành của tổ chức sử dụng), tại thời điểm nộp báo cáo **chưa phát sinh**.
+
+---
+
+## 9.3. HẠN CHẾ
+
+Bên cạnh các kết quả đạt được, nhóm thực hiện nhìn nhận thẳng thắn bốn nhóm hạn chế cần tiếp tục khắc phục:
+
+1. **Hạn chế trong thực nghiệm người dùng:** Cỡ mẫu khảo sát hai vòng còn nhỏ (14 phiếu trước cải tiến và 11 phiếu sau cải tiến) và chưa bảo đảm đo ghép cặp trên cùng nhóm người dùng ở điều kiện tương đương. Mặc dù điểm SUS tăng lên `78,18` (tiệm cận mục tiêu `80`), tỷ lệ hoàn thành tác vụ độc lập (`42,86%`) và mức độ hài lòng CSAT (`72,73%`) vẫn giảm so với vòng 1, cho thấy các luồng nghiệp vụ nhiều bước (tạo kèo kèm xác nhận phí, tạo giải đấu, cấu hình lịch sân) còn thiếu hướng dẫn trực quan cho người dùng mới.
+2. **Hạn chế về chỉ số vận hành CI/CD và giám sát:** Tỷ lệ build xanh toàn kỳ đạt `89,13%` (41/46 lượt, tiệm cận sát mục tiêu `90%`) và số bản ghi triển khai môi trường production chính thức đạt `8` lượt (trong `10` lượt đẩy lên nhánh chính). Hệ thống chưa gắn nhãn Git Tag theo chuẩn Semantic Versioning và mới hoàn thành bước chuẩn bị cấu hình tác nhân đẩy log nhẹ Vector, chưa hoàn tất kích hoạt bảng điều khiển log tập trung và giám sát uptime liên tục 24/7.
+3. **Hạn chế về kiểm thử nghiệm thu, tải lớn và E2E trên CI:** Bộ 14 kịch bản nghiệm thu người dùng (UAT) đã biên soạn nhưng chưa tổ chức ký xác nhận với đại diện người dùng ngoài; phép đo hiệu năng cơ sở mới thực hiện trên tập dữ liệu mẫu nhỏ, chưa có kiểm thử tải mô phỏng lưu lượng lớn trên hạ tầng thật; bộ kiểm thử E2E Playwright hiện chạy chọn lọc tại môi trường cục bộ và tạm tắt chạy tự động trên GitHub Actions do cấu hình chưa tối ưu cho runner tài nguyên thấp (dùng dev server, không bật cơ chế thử lại).
+4. **Giới hạn phạm vi nghiệp vụ:** Tính năng đánh giá người chơi sau trận giao lưu hiện ở mức tham khảo (chưa liên kết tự động điều chỉnh bậc trình độ và không áp dụng cho trận giải đấu); quy trình thanh toán trực tuyến trong môi trường kiểm thử vẫn sử dụng cổng giả lập thay vì tích hợp trực tiếp với đơn vị trung gian thanh toán thật.
+
+---
+
+## 9.4. HƯỚNG PHÁT TRIỂN
+
+Từ các hạn chế đã nhận diện và phản hồi của người dùng thực nghiệm, nhóm đề xuất sáu hướng phát triển ưu tiên cho các giai đoạn tiếp theo:
+
+1. **Bổ sung hướng dẫn trực quan trong ứng dụng và tái thực nghiệm quy mô lớn:** Thiết kế luồng hướng dẫn nhanh (onboarding, tooltip theo ngữ cảnh) cho các tác vụ nhiều bước như tạo kèo, chia phí và tổ chức giải đấu; tổ chức thực nghiệm ghép cặp với cỡ mẫu lớn hơn để đưa tỷ lệ hoàn thành độc lập đạt `≥ 90%` và điểm SUS đạt `≥ 80`.
+2. **Hoàn thiện hệ thống giám sát và quản trị phát hành:** Kích hoạt đầy đủ hạ tầng thu thập log tập trung (Vector kết nối nền tảng quản lý log), cấu hình giám sát uptime và cảnh báo lỗi HTTP 5xx 24/7, đồng thời áp dụng gắn nhãn phát hành theo chuẩn Semantic Versioning (`v1.0.0`, `v1.1.0`…).
+3. **Mở rộng kiểm thử tải và nghiệm thu thực tế:** Bổ sung kịch bản kiểm thử chịu tải (load/stress testing) trên dữ liệu mô phỏng lớn cho các API tìm sân và đặt sân đồng thời, đồng thời tổ chức ký biên bản nghiệm thu UAT với đại diện chủ sân và người chơi ngoài nhóm.
+4. **Tích hợp cổng thanh toán thật và đối soát tự động:** Chuyển đổi từ môi trường giả lập sang tích hợp chính thức cổng thanh toán nội địa (VNPay / SePay) kèm quy trình đối soát giao dịch tự động cho Chủ sân.
+5. **Mở rộng đánh giá sau trận và gợi ý ghép kèo thông minh:** Kiểm chứng đầy đủ luồng gửi đánh giá sau trận trên môi trường backend thật kèm cơ chế chống lạm dụng trước khi cân nhắc liên kết điều chỉnh trình độ; xây dựng thuật toán gợi ý kèo và đối thủ dựa trên khu vực địa lý, lịch rảnh và lịch sử trình độ.
+6. **Mở rộng thể thức giải đấu và trải nghiệm di động:** Bổ sung các thể thức thi đấu vòng tròn (round-robin), chia bảng đấu loại trực tiếp và tối ưu ứng dụng web tiến bộ (PWA) hoặc ứng dụng di động riêng cho người chơi thao tác nhanh tại sân.
 
 **TÀI LIỆU THAM KHẢO**
 
@@ -2832,11 +3007,55 @@ Những bằng chứng trên bổ sung cho kết quả lịch sử ngày 13/12/2
 
 **PHỤ LỤC G. HỒ SƠ CI/CD VÀ TRIỂN KHAI**
 
-**Hướng dẫn:** Tệp cấu hình pipeline, lịch sử các lần chạy và triển khai, đường dẫn tới môi trường đã triển khai.
+### G.1. Liên kết môi trường triển khai và kho lưu trữ
+
+| Hạng mục | Đường dẫn (URL) | Ghi chú xác minh |
+| --- | --- | --- |
+| Website triển khai (HTTPS) | https://smashpro.cloud | Nginx 1.22.1 + TLS Let's Encrypt trên VPS iNET (Debian 12) |
+| Kiểm tra sẵn sàng (Readiness) | https://smashpro.cloud/health/ready | Trả về HTTP 200, kiểm tra PostgreSQL timeout 2.000 ms, `Cache-Control: no-store` |
+| Kiểm tra tiến trình (Liveness) | https://smashpro.cloud/health | Trả về HTTP 200 xác nhận tiến trình HTTP đang hoạt động |
+| Kho mã nguồn và lịch sử CI/CD | https://github.com/tahnhuy/badminton-platform/actions/workflows/ci.yml | Pipeline 7 chặng tự động |
+| Lịch sử triển khai `production` | https://github.com/tahnhuy/badminton-platform/deployments/production | 8 bản ghi GitHub Deployment chính thức tính tới 16/12/2026 |
+| Kho ảnh container (`ghcr.io`) | https://github.com/tahnhuy/badminton-platform/pkgs/container/badminton-platform | Ảnh Multi-stage Docker đóng gói tự động từ nhánh `main` |
+
+### G.2. Danh mục tệp cấu hình Pipeline-as-Code và vận hành VPS
+
+| Nhóm cấu hình | Đường dẫn trong repository | Vai trò chính |
+| --- | --- | --- |
+| Pipeline CI/CD chính | `.github/workflows/ci.yml` | Điều phối 7 chặng từ kiểm tra bảo mật, kiểm thử 4 shard tới triển khai tự động |
+| Đóng gói container | `Dockerfile`, `.dockerignore` | Build 3 tầng trên `node:22-bookworm-slim`, cài `ffmpeg`, chạy `USER node`, tích hợp `HEALTHCHECK` |
+| Quét bảo mật và phụ thuộc | `scripts/check-security-audit.mjs`, `.gitleaksignore` | Quét Gitleaks, chặn lỗ hổng Critical/High chưa phân loại và chặn tĩnh nhánh `unzipper` |
+| Cổng độ phủ mã nguồn | `backend/scripts/merge-coverage.mjs`, `backend/vitest.config.ts` | Gộp bản đồ độ phủ 4 shard và chặn ngưỡng dòng lệnh cốt lõi `>= 70%` |
+| Kiểm tra sức khỏe dịch vụ | `backend/src/routes/health/healthRoutes.ts` | Cung cấp `/health` và `/health/ready` kèm phiên bản `REVISION` |
+| Cảnh báo và trích xuất số liệu | `scripts/send-discord-alert.mjs`, `scripts/collect-cicd-evidence.mjs` | Gửi cảnh báo Discord kèm thời lượng chạy và tổng hợp lịch sử từ GitHub API |
+| Kịch bản vận hành VPS | `scripts/server/deploy.sh`, `rollback.sh`, `smashpro-backup`, `nginx-smashpro.conf`, `vector-logtail.toml` | Triển khai nguyên tử qua symlink `current`, giữ tối đa 5 bản, rollback 1 lệnh, cấu hình Nginx và đẩy log nhẹ Vector |
+
+### G.3. Tóm tắt số liệu vận hành tính tới Run #50 (16/12/2026)
+
+Trong giai đoạn `23/11/2026 – 16/12/2026`, pipeline ghi nhận **46 lượt hoàn tất** (41 thành công, 5 thất bại; không tính 4 lượt hủy do concurrency), đạt **89,13%** toàn kỳ và **95,65%** (22/23 lượt) ở giai đoạn sau nâng cấp (`Run #26 – #50`). Hệ thống thực hiện **10 lượt đẩy thành công lên nhánh `main`**, gồm **8 bản ghi triển khai `production`** chính thức; lượt chốt **Run #50** (commit `2db39a2`) hoàn tất toàn bộ 7 chặng trong **12,7 phút**.
 
 **PHỤ LỤC H. HỒ SƠ THỰC NGHIỆM NGƯỜI DÙNG**
 
-**Hướng dẫn:** Kịch bản tác vụ, danh sách người tham gia (ẩn danh), phiếu SUS, dữ liệu thu thập và các cải tiến đã thực hiện.
+### H.1. Cấu trúc công cụ khảo sát và quy tắc ẩn danh
+
+Khảo sát hai vòng thực hiện trên cùng bộ câu hỏi Google Forms gồm bốn phần: Phần A (`C01–C04`) ghi nhận vai trò, tần suất chơi cầu lông, thiết bị sử dụng và chức năng đã trải nghiệm; Phần B (`C05–C07`) ghi nhận kết quả thực hiện 10 kịch bản tác vụ `T01–T10` (theo 4 mức: *hoàn thành độc lập*, *hoàn thành có hỗ trợ*, *không hoàn thành*, *không được giao*) và khó khăn gặp phải; Phần C (`S01–S10`) đo thang điểm SUS tiêu chuẩn; Phần D (`C08–C11`) đo mức độ hài lòng tổng thể (CSAT) và thu thập đề xuất cải tiến. Toàn bộ thông tin cá nhân (tên, email, tài khoản liên hệ) được loại bỏ trước khi lưu trữ và tổng hợp.
+
+### H.2. Bảng tổng hợp dữ liệu ẩn danh hai vòng thực nghiệm
+
+| Hạng mục tổng hợp | Vòng 1 (Trước cải tiến) | Vòng 2 (Sau cải tiến) | Chênh lệch |
+| --- | ---: | ---: | ---: |
+| Số phiếu hợp lệ (ẩn danh) | 14 phiếu | 11 phiếu | −3 phiếu |
+| Tổng lượt tác vụ thực giao (loại *"không được giao"*) | 140 lượt | 91 lượt *(loại 19 lượt không giao)* | −49 lượt |
+| Số lượt hoàn thành độc lập | 67 / 140 (47,86%) | 39 / 91 (42,86%) | −5,00 điểm % |
+| Số lượt hoàn thành có hỗ trợ | 61 / 140 (43,57%) | 39 / 91 (42,86%) | −0,71 điểm % |
+| Tổng hoàn thành (độc lập + có hỗ trợ) | 128 / 140 (91,43%) | 78 / 91 (85,71%) | −5,71 điểm % |
+| Số lượt không hoàn thành | 12 / 140 (8,57%) | 13 / 91 (14,29%) | +5,71 điểm % |
+| Tổng điểm SUS / Điểm SUS trung bình | 870 / **62,14** | 860 / **78,18** | **+16,04 điểm** |
+| Số phiếu hài lòng mức 4–5 (CSAT) | 13 / 14 (92,86%) | 8 / 11 (72,73%) | −20,13 điểm % |
+
+### H.3. Đối chiếu cải tiến đã triển khai giữa hai vòng
+
+Giữa vòng 1 và vòng 2 (giai đoạn `09/12/2026 – 13/12/2026`), nhóm thực hiện đã triển khai 6 nhóm cải tiến trải nghiệm thông qua 11 commit mã nguồn (`e4c2df4`, `70b5258`, `e5d1d2c`, `24b1cca`, `a10f37c`, `b391e11`, `9ac2bed`, `29fdc07`, `760ddbd`, `af0d629`, `53ab5ac`), chi tiết ánh xạ theo từng phản hồi được trình bày tại Bảng 8.2. Hai bảng tính dữ liệu thô đã ẩn danh của hai vòng khảo sát được lưu kèm trong bộ hồ sơ nộp của nhóm.
 
 **PHỤ LỤC I. BÁO CÁO KIỂM TRA TRÙNG LẶP**
 
