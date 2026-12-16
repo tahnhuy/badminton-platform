@@ -1,169 +1,269 @@
-# Báo cáo phân tích tĩnh mã nguồn, quét secret và coding convention — TC2.4
+## 1. Kết quả chất lượng mã
 
-**Dự án:** Badminton Platform  
-**Ngày đánh giá:** 26/11/2026
+### 1.1. Công cụ và phạm vi đánh giá
 
-## 1. Kết quả tổng hợp
+| Công cụ | Phiên bản | Phạm vi |
+|---|---|---|
+| ESLint / SonarJS | 9.39.5 / 4.2.3 | 935 tệp TS/TSX trong backend/frontend; recommended profile, ngưỡng cognitive complexity 15. |
+| Oxlint | 1.97.0 | Backend và frontend theo cấu hình lint tương ứng. |
+| jscpd | 4.0.5 | Mã TS/TSX backend/frontend; đoạn trùng tối thiểu 5 dòng và 50 token. |
+| Gitleaks | 8.30.1 | Lịch sử HEAD và các tệp được Git theo dõi. |
+| TypeScript | Backend 7.0.2; frontend 6.0.3 | Kiểm tra kiểu và build từng thành phần. |
 
-| Hạng mục | Kết quả |
-| --- | --- |
-| Phân tích tĩnh SonarJS | **0 Blocker, 0 Critical**, 311 Major, 462 Minor |
-| Lint frontend | **0 lỗi**, 66 cảnh báo |
-| Lint backend | **0 lỗi**, 41 cảnh báo |
-| Mã trùng lặp | **2,76%** số dòng theo jscpd |
-| Quét secret | **5 phát hiện mỗi phạm vi quét**; 5 cảnh báo giả theo ngữ cảnh, **0 secret thật được xác nhận** |
-| TypeScript và build | Đạt ở backend và frontend |
+Phân tích SonarJS và jscpd không bao gồm dependency, build output, tệp kiểm thử và migration; vẫn bao gồm seed, script và helper trong source. Lint có bao gồm tệp kiểm thử.
 
+### 1.2. Phân tích tĩnh SonarJS
 
-Kết quả 0 Blocker/Critical được phân loại theo `defaultSeverity` của SonarJS. Các cảnh báo Major/Minor và Oxlint vẫn thuộc danh mục vấn đề chất lượng mã nguồn.
-
-## 2. Phân tích tĩnh mã nguồn
-
-### 2.1. Công cụ và phạm vi
-
-| Công cụ | Phiên bản | Phạm vi và cấu hình |
-| --- | --- | --- |
-| ESLint / SonarJS | 9.39.5 / 4.2.3 | 751 tệp TypeScript/TSX thuộc backend và frontend; bộ quy tắc `sonarjs.configs.recommended`; parser có thông tin kiểu; ngưỡng cognitive complexity 15; `allowInlineConfig: false` |
-| typescript-eslint | 8.74.0 | Thông tin kiểu theo tsconfig của backend và frontend |
-| Oxlint frontend | 1.82.0 | 486 tệp, 116 quy tắc |
-| Oxlint backend | 1.82.0 | 484 tệp, 96 quy tắc mặc định |
-| jscpd | 4.0.5 | TypeScript/TSX ở backend và frontend; `min-lines=5`, `min-tokens=50` |
-
-
-### 2.2. Kết quả SonarJS
-
-| Mức độ | Số lượng |
-| --- | --- |
+| Severity | Số issue |
+|---|---:|
 | Blocker | **0** |
 | Critical | **0** |
-| Major | 311 |
-| Minor | 462 |
-| **Tổng vấn đề** | **773** |
-| Lỗi parser nghiêm trọng | **0** |
+| Major | 444 |
+| Minor | 579 |
+| **Tổng** | **1.023** |
+| Lỗi parser | **0** |
 
-| Quy tắc Blocker/Critical | Mức độ | Số vấn đề |
-| --- | --- | --- |
-| S3516 — `no-invariant-returns` | Blocker | 0 |
-| S3776 — `cognitive-complexity` | Critical | 0 |
-| S2871 — `no-alphabetical-sort` | Critical | 0 |
-| S3735 — `void-use` | Critical | 0 |
-| S2004 — `no-nested-functions` | Critical | 0 |
 
-Mức độ được ánh xạ theo metadata `defaultSeverity` tương ứng với bản SonarJS 4.2.3. Đây là phép phân tích bằng ESLint/SonarJS, không phải kết quả từ SonarQube Server. Mức `error` của ESLint không đồng nghĩa với Blocker/Critical.
+### 1.3. Lint và giao diện
 
-Các vấn đề Major/Minor gồm đề xuất về props chỉ đọc, gán lại tham số, API/type deprecated và biểu thức điều kiện lồng nhau.
+| Kiểm tra | Lỗi | Cảnh báo | Kết quả |
+|---|---:|---:|---|
+| Backend Oxlint 1.97.0 | 0 | 0 | Đạt. |
+| Frontend Oxlint 1.97.0 | 0 | 99 | Đạt ngưỡng 0 lỗi lint. |
+| UI guard | — | — | Đạt trên 378 tệp UI; còn 1 stylesheet legacy. |
 
-### 2.3. Kết quả lint
+| Nhóm cảnh báo frontend, Oxlint 1.97.0 | Số lượng |
+|---|---:|
+| `react(set-state-in-effect)` | 61 |
+| `react-hooks(exhaustive-deps)` | 11 |
+| `react(only-export-components)` | 7 |
+| `react(purity)` | 7 |
+| `eslint(no-useless-escape)` | 4 |
+| `react(incompatible-library)` | 3 |
+| `react(immutability)` | 3 |
+| `react(preserve-manual-memoization)` | 3 |
+| **Tổng** | **99** |
 
-| Nhóm cảnh báo | Frontend | Backend |
-| --- | --- | --- |
-| `set-state-in-effect` | 51 | 0 |
-| `only-export-components` | 9 | 0 |
-| `exhaustive-deps` | 3 | 0 |
-| `incompatible-library` | 3 | 0 |
-| `no-unused-vars` | 0 | 40 |
-| `no-control-regex` | 0 | 1 |
-| **Tổng cảnh báo** | **66** | **41** |
-| **Tổng lỗi** | **0** | **0** |
+### 1.4. Mã trùng lặp
 
-Design-system guard đạt trên 287 tệp UI; hệ thống còn 1 stylesheet legacy. Backend chưa có cấu hình lint được tích hợp thường xuyên vào CI.
+| Chỉ số jscpd | Kết quả |
+|---|---:|
+| Tổng dòng theo công cụ | 107.258 |
+| Đoạn trùng lặp | 246 |
+| Dòng trùng lặp | 2.847 |
+| **Tỷ lệ dòng trùng lặp** | **2,65%** |
+| Tỷ lệ token trùng lặp | 2,22% |
 
-### 2.4. Mã trùng lặp
+**Đạt ngưỡng mã trùng lặp ≤3%.**
 
-| Chỉ số | Kết quả |
-| --- | --- |
-| Tệp nguồn duy nhất trong thống kê định dạng | 743 |
-| Tổng số dòng theo công cụ | 81.922 |
-| Số đoạn trùng lặp | 195 |
-| Số dòng trùng lặp | 2.265 |
-| Tỷ lệ dòng trùng lặp | **2,76%** |
-| Tỷ lệ token trùng lặp | 2,55% |
+## 2. Quét secret và cấu hình môi trường
 
-Tỷ lệ dòng trùng lặp nằm trong ngưỡng **≤3%**. Số liệu dựa trên cách phân tích định dạng của jscpd và không đồng nhất với chỉ số duplication của SonarQube.
+| Phạm vi Gitleaks | Phát hiện thô | Kết quả |
+|---|---:|---|
+| Lịch sử HEAD, cấu hình repository | 0 | Không phát hiện secret. |
+| Lịch sử HEAD, không áp dụng ngoại lệ ignore | 0 | Không phát hiện secret. |
+| Các tệp Git theo dõi | 5 | 5 cảnh báo giả; 0 secret thật được xác nhận. |
 
-## 3. Báo cáo quét secret
+Năm phát hiện được phân loại như sau:
 
-### 3.1. Công cụ và kết quả
+| Vị trí | Vai trò dữ liệu | Phân loại |
+|---|---|---|
+| `backend/.env.example:61` | Regex khớp biến mẫu rỗng và tên biến kế tiếp. | Không chứa giá trị khóa được cung cấp. |
+| `frontend/e2e/admin-users-ui.spec.ts:13` | Mật khẩu giả trong response mock. | Fixture kiểm thử. |
+| `backend/src/__tests__/wallet-top-up.test.ts:138` | Idempotency key cố định. | Định danh yêu cầu kiểm thử. |
+| `backend/src/__tests__/social-step1-migrations.test.ts:175` | Storage key cố định. | Fixture migration. |
+| `docs/architecture/frontend.md:75` | Figma file identifier. | Định danh tài liệu, không phải access token. |
 
-**Công cụ:** Gitleaks 8.30.1, quy tắc mặc định, che giá trị nhạy cảm bằng `--redact=100`.
+Cấu hình ứng dụng được tách qua biến môi trường tại `backend/src/shared/config/env.ts`; có `.env.example` ở root, backend và frontend. Kết quả quét bao phủ lịch sử HEAD và tệp Git theo dõi, không bao gồm máy chủ, tệp bị ignore hoặc mọi remote ref.
 
-| Phạm vi | Quy mô | Phát hiện thô | Cảnh báo giả theo ngữ cảnh | Secret thật được xác nhận |
-| --- | --- | --- | --- | --- |
-| Lịch sử Git | 220 commit do công cụ báo cáo | 5 | 5 | **0** |
-| Tệp dự án | 1.298 tệp thuộc phạm vi kiểm tra | 5 | 5 | **0** |
+## 3. Quản lý Git và coding convention
 
-Hai phạm vi có cùng 5 loại phát hiện thuộc quy tắc `generic-api-key`. Exit code của Gitleaks là 1 do vẫn có phát hiện thô; kết quả phân loại không thay đổi số phát hiện của công cụ.
+### 3.1. Tần suất commit
 
-Phạm vi không bao gồm dependency, đầu ra build, tệp bị Git ignore và symlink. Phép quét lịch sử bao phủ các ref được thu thập trong phạm vi kiểm tra, chưa xác nhận bao phủ mọi ref trên remote. Số commit Gitleaks báo cáo không đại diện cho việc phân tích độc lập mọi merge commit.
 
-### 3.2. Phân loại phát hiện
+| Tuần quan sát | Thời gian | Số commit |
+|---|---|---:|
+| 1 | 13/09–19/09/2026 | 14 |
+| 2 | 20/09–26/09/2026 | 6 |
+| 3 | 27/09–03/10/2026 | 10 |
+| 4 | 04/10–10/10/2026 | 13 |
+| 5 | 11/10–17/10/2026 | 5 |
+| 6 | 18/10–24/10/2026 | 10 |
+| 7 | 25/10–31/10/2026 | 6 |
+| 8 | 01/11–07/11/2026 | 28 |
+| 9 | 08/11–14/11/2026 | 1 |
+| 10 | 15/11–21/11/2026 | 82 |
+| 11 | 22/11–28/11/2026 | 104 |
+| 12 | 29/11–05/12/2026 | 20 |
+| 13 | 06/12–12/12/2026 | 26 |
 
-| Vị trí | Nội dung được nhận diện | Kết luận theo ngữ cảnh |
-| --- | --- | --- |
-| `backend/.env.example:56–57` | Regex khớp từ biến mẫu rỗng sang tên biến ở dòng tiếp theo | Không có giá trị khóa được cung cấp |
-| `frontend/e2e/admin-users-ui.spec.ts:10` | Mật khẩu tạm giả trong response mock | Dữ liệu kiểm thử giao diện |
-| `backend/src/__tests__/wallet-top-up.test.ts:138` | Idempotency key cố định | Định danh yêu cầu kiểm thử, không phải credential |
-| `backend/src/__tests__/social-step1-migrations.test.ts:175` | Key cố định của fixture bài đăng | Dữ liệu kiểm thử migration |
-| `docs/architecture/frontend.md:75` | Figma file identifier | Định danh tệp, không phải access token |
+Có commit ở 13/13 tuần hoàn tất, tương đương 100%. Khoảng tuần bắt đầu 13/12 có 28 commit tại SHA đối chiếu; không đưa tuần chưa kết thúc vào mẫu số 13 tuần. Phạm vi này chưa tự đồng nhất với lịch kỳ đồ án chính thức.
 
-**Kết luận:** 5 cảnh báo giả theo ngữ cảnh, 0 secret thật được xác nhận trong các phát hiện. Phân loại dựa trên nội dung và vai trò sử dụng trong dự án, không bao gồm thử xác thực với dịch vụ bên ngoài hoặc xác minh khả năng tái sử dụng ở môi trường khác.
+### 3.2. PR và review — toàn repository và riêng `main`
 
-Các tệp cấu hình `backend/.env` và `frontend/.env` thuộc Git ignore; các tệp cấu hình môi trường được theo dõi theo mẫu kiểm tra là hai tệp `.env.example`.
+Review hợp lệ gồm `APPROVED`, `CHANGES_REQUESTED` hoặc `COMMENTED` của người khác tác giả, gửi trước thời điểm merge; không tính tự review, yêu cầu review chưa phản hồi hay review sau merge.
 
-## 4. Coding convention
+| Phạm vi | PR merged | PR có review hợp lệ | PR chưa có review hợp lệ | Tỷ lệ theo số PR |
+|---|---:|---:|---:|---:|
+| Toàn repository | 69 | 6 | 63 | **8,70%** |
+| Chỉ PR có base `main` | 26 | 6 | 20 | **23,08%** |
 
-| Nhóm | Quy ước |
-| --- | --- |
-| Tên biến và hàm | `camelCase`; tên thể hiện rõ ý nghĩa và trách nhiệm |
-| Component, lớp và kiểu | `PascalCase` cho component, class, type và interface |
-| Hằng số | `UPPER_SNAKE_CASE` |
-| React hook | Tên bắt đầu bằng `use` |
-| Tệp và thư mục | Quy ước chung `kebab-case`, có ngoại lệ theo framework |
-| Cấu trúc backend | Phân lớp `routes`, `controllers`, `services`, `repositories` theo chức năng; hợp đồng liên mô-đun ở `contracts` |
-| Cấu trúc frontend | Chức năng ở `src/features`; router/provider ở lớp ứng dụng; UI và tiện ích dùng chung ở vùng chia sẻ |
-| API | REST, tiền tố `/api/v1/`, mã HTTP nhất quán; phân trang theo `page`, `limit`, `meta` |
-| Validation | Zod tại biên tiếp nhận dữ liệu; kiểm tra dữ liệu trước xử lý nghiệp vụ |
-| Database | Định danh `snake_case`, truy vấn có tham số, migration rõ ràng; transaction bao quát thao tác cần tính nguyên tử |
-| Bảo mật | Kiểm tra quyền ở backend; cấu hình nhạy cảm qua biến môi trường; không hardcode hoặc ghi log secret |
-| Xử lý lỗi | Mã lỗi nhất quán; không trả stack trace cho người dùng |
-| Kiểm thử | Vitest/Supertest cho backend; Playwright cho luồng giao diện |
-| Git và review | Commit có ý nghĩa; thay đổi tài liệu dùng chung và schema qua PR có thành viên khác review |
+Các [PR đã merge vào `main`](https://github.com/tahnhuy/badminton-platform/pulls?q=is%3Apr+is%3Amerged+base%3Amain): #1–#13, #16, #25, #35, #37, #44, #51, #54, #55, #59, #69, #72, #75, #77.
 
-Đây là bộ quy ước áp dụng cho dự án; kết quả lint không chứng minh mọi tệp đều tuân thủ đầy đủ các quy ước về đặt tên, phân lớp và nghiệp vụ. Formatter, pre-commit và cấu hình lint backend thường xuyên chưa có quyết định thống nhất.
+| PR có review trước merge | Tác giả | Người review | Nhánh đích |
+|---|---|---|---|
+| [#44](https://github.com/tahnhuy/badminton-platform/pull/44) | tahnhuy | taidangdev | main |
+| [#59](https://github.com/tahnhuy/badminton-platform/pull/59) | taidangdev | tahnhuy | main |
+| [#69](https://github.com/tahnhuy/badminton-platform/pull/69) | taidangdev | tahnhuy | main |
+| [#72](https://github.com/tahnhuy/badminton-platform/pull/72) | taidangdev | tahnhuy | main |
+| [#75](https://github.com/tahnhuy/badminton-platform/pull/75) | tahnhuy | taidangdev | main |
+| [#77](https://github.com/tahnhuy/badminton-platform/pull/77) | taidangdev | tahnhuy | main |
 
-## 5. Kết quả kiểm thử và build
+[Danh mục PR/review](quality/pr-review-register.csv) có cột `base_branch`: `main` là thành viên của tập PR vào main đã xác minh; `not_main` chỉ xác nhận không thuộc tập này, không suy đoán tên nhánh đích khác.
 
-| Hạng mục | Kết quả | Phạm vi và giới hạn |
-| --- | --- | --- |
-| TypeScript backend và frontend | Đạt | Kiểm tra kiểu với `--noEmit` |
-| Build backend | Đạt | Biên dịch ứng dụng backend |
-| Build frontend | Đạt | Còn cảnh báo chunk lớn hơn 500 kB |
-| Kiểm thử backend | **1.150 đạt, 1 bỏ qua** | 108 tệp test đạt; tổng 1.151 test; exit code 0 |
-| Kiểm thử giao diện | **209/209 đạt** | 21 tệp test, Chrome, API mock, viewport 390/1280 px |
-| Đối chiếu hành vi | **3.378 phép so sánh đạt** | Validation khảo sát/cấu hình, canonical query và chữ ký VNPAY, sinh lịch và cảnh báo lịch, nhãn thông báo |
-| HTTP client | **19 kịch bản đạt** | HTTP method, JSON/FormData, header, CSRF refresh/retry, lỗi mạng, sự kiện phiên đăng nhập và Retry-After |
+### 3.3. Convention và thông điệp commit
 
-Test backend bị bỏ qua là test CLI tạo tài khoản admin qua child process và nhận mật khẩu từ stdin; kết quả của test này chưa được xác nhận. Kiểm thử giao diện dùng API mock không thay thế kiểm thử tích hợp với cơ sở dữ liệu thật hoặc kết quả CI Nightly. Các phép đối chiếu hành vi sử dụng dữ liệu có seed cố định, không đại diện cho mọi đầu vào.
+**Quy ước mã nguồn được công bố**
 
-## 6. Chỉ số quản lý chất lượng
+| Nội dung | Quy ước |
+|---|---|
+| Tên biến, hàm, phương thức và thuộc tính | Dùng `camelCase`; tên thể hiện ý nghĩa nghiệp vụ, hạn chế viết tắt và tên chung chung. |
+| Component, class, type và interface | Dùng `PascalCase`, ví dụ `BookingSummary`, `BookingSummaryProps`. |
+| Hook và hàm xử lý sự kiện | Hook bắt đầu bằng `use`, ví dụ `useBookingAvailability`; hàm xử lý sự kiện dùng tên như `handleSubmit`, `onBookingCancelled`. |
+| Hằng số | Dùng `UPPER_SNAKE_CASE` cho hằng số thực sự và khóa cấu hình bất biến. |
+| Tệp và thư mục | Dùng `kebab-case` cho thư mục feature và tên nhiều từ, trừ trường hợp framework hoặc quy ước thành phần yêu cầu cách đặt tên khác. |
+| Kích thước mã | Một tệp không quá 1.000 dòng; một hàm không quá 50 dòng. Đây là giới hạn convention, chưa có kết quả kiểm tra toàn bộ trong phạm vi báo cáo này. |
+| Phân lớp backend | `routes` ánh xạ request; `controllers` xử lý đầu vào/đầu ra HTTP; `services` điều phối nghiệp vụ, phân quyền và transaction; `repositories` phụ trách truy vấn và lưu trữ dữ liệu. Mỗi lớp được chia tiếp theo capability. |
+| Hợp đồng và validation | Interface liên mô-đun được đặt tại `contracts`; Zod schema đặt tại `validation`; xác thực, xử lý lỗi và cấu hình thuộc vùng dùng chung. |
+| Tổ chức frontend | Mã nghiệp vụ giao diện được nhóm theo feature; route và provider cấp ứng dụng thuộc `app`; component, hook và tiện ích dùng chung có phạm vi trách nhiệm rõ. Tách API client khỏi component trình bày. |
+| API | Tiền tố `/api/v1/`; đường dẫn dùng danh từ số nhiều và `kebab-case`, ví dụ `/api/v1/matchmaking-requests`; dùng HTTP method đúng chức năng và mã lỗi ứng dụng ổn định. |
+| Database | Cột, constraint, index và định danh migration dùng `snake_case`; thay đổi schema qua migration; truy vấn có tham số và giữ ràng buộc toàn vẹn dữ liệu. |
+| Bảo mật và cấu hình | Cấu hình đọc qua biến môi trường tại đầu mối tập trung; không đưa secret, stack trace hoặc chi tiết SQL vào phản hồi API; kiểm tra quyền tại ranh giới không thể bỏ qua. |
+| Kiểm thử | Tên test mô tả hành vi và kết quả mong đợi; dữ liệu kiểm thử được cô lập. Dùng Vitest/Supertest cho unit, integration và API; Playwright cho luồng người dùng chính. |
 
-### 6.1. Pull request và review
+**Quy ước thông điệp commit và Pull Request**
 
-| Chỉ số | Kết quả |
-| --- | --- |
-| PR đã merge trong dữ liệu khảo sát | 34 |
-| Khoảng thời gian merge | 25/09/2026–25/11/2026 |
-| PR có review chính thức từ người khác trước merge | **0/34 (0%)** |
-| Tuần có commit trong khoảng quan sát | 12/12 tuần, từ 13/09 đến 25/11/2026 |
+| Nội dung | Quy ước |
+|---|---|
+| Phạm vi commit | Mỗi commit gồm một nhóm thay đổi nhỏ, có mục đích thống nhất; tránh trộn thay đổi nghiệp vụ với định dạng hoặc refactor không liên quan. |
+| Tiêu đề commit | Dùng động từ thể hiện hành động và nêu thay đổi cụ thể; có thể bổ sung loại thay đổi và phạm vi. Ví dụ: `fix(booking): prevent duplicate confirmation`. |
+| Nhánh | Tên ngắn, thể hiện feature hoặc lỗi đang xử lý, ví dụ `feature/booking-availability`, `fix/payment-idempotency`. |
+| Mô tả PR | Nêu phạm vi, hành vi thay đổi, ảnh hưởng tới schema/cấu hình và kết quả kiểm chứng. |
+| Review | Thay đổi kiến trúc chung, schema, convention, phạm vi hoặc quyết định đã xác nhận cần PR được thành viên còn lại review trước merge. |
 
-Review chính thức gồm `APPROVED`, `CHANGES_REQUESTED` hoặc `COMMENTED` từ người khác tác giả trước thời điểm merge. Chỉ số 0/34 tính theo số PR, chưa đủ mẫu số để xác định tỷ lệ thay đổi qua PR có review. Số tuần có commit chỉ phản ánh khoảng quan sát, chưa đại diện cho toàn học kỳ.
 
-### 6.2. CI
+## 4. Tài liệu kỹ thuật cho người tiếp nhận và kế hoạch xử lý nợ kỹ thuật
 
-| Workflow | Tổng lượt chạy | Thành công | Thất bại | Bị hủy | Tỷ lệ thành công |
-| --- | --- | --- | --- | --- | --- |
-| CI của dự án | 7 | 6 | 0 | 1 | **85,71%** |
-| E2E Nightly | 4 | 0 | 4 | 0 | **0%** |
-| Dependabot | 7 | 7 | 0 | 0 | 100% |
+### 4.1. Tổng quan tiếp nhận — README
 
-Cả 4 lượt E2E Nightly thất bại tại bước **Run Playwright E2E**; nguyên nhân từng test chưa được xác định. Các tỷ lệ phản ánh dữ liệu lịch sử tại thời điểm khảo sát. Workflow CI của dự án có migration/build/test backend và lint/build frontend, chưa tích hợp Gitleaks, jscpd hoặc SonarJS.
+README cung cấp phần giới thiệu sản phẩm, chức năng, công nghệ, cấu trúc mã nguồn, yêu cầu môi trường, hướng dẫn cài đặt, cấu hình, chạy ứng dụng, kiểm thử và triển khai. Nội dung chính phục vụ tiếp nhận gồm:
+
+| Nội dung | Thông tin bàn giao |
+|---|---|
+| Mục đích hệ thống | Nền tảng hỗ trợ đặt sân, tìm bạn chơi và tổ chức giải cầu lông; có cộng đồng, nhắn tin, ví và quản trị. |
+| Vai trò | Player, Court Owner và Admin. Organizer là quyền theo từng giải đấu do Player tạo. |
+| Công nghệ | TypeScript; React 19/Vite 8; Node.js/Express 5; PostgreSQL 16; Drizzle ORM; REST API và WebSocket. |
+| Cấu trúc backend | Routes, controllers, services và repositories; schema/migration trong `db`; middleware và tác vụ nền được tách riêng. |
+| Cấu trúc frontend | `app` tổ chức ứng dụng; `features` chứa giao diện theo phân hệ; `components` và `shared` chứa thành phần dùng chung. |
+| Cấu hình | Biến môi trường tách khỏi mã nguồn; có mẫu cấu hình cho database, backend và frontend. |
+| Kiểm thử | Vitest/Supertest cho backend; Playwright cho luồng người dùng; database kiểm thử tách khỏi database ứng dụng. |
+| Vận hành | Có hướng dẫn triển khai Debian 12, Nginx/HTTPS, GitHub Actions, sao lưu và quản lý dữ liệu upload. |
+
+### 4.2. Hướng dẫn cài đặt và khởi chạy
+
+**Yêu cầu môi trường:** Git, npm, Node.js `^20.19.0` hoặc `>=22.12.0`, Docker và Docker Compose. Chức năng xử lý video cần FFmpeg/FFprobe; kiểm thử E2E mặc định cần Google Chrome.
+
+**Bước 1 — Lấy mã nguồn và cài thư viện**
+
+```bash
+git clone https://github.com/tahnhuy/badminton-platform.git
+cd badminton-platform
+npm ci
+npm ci --prefix backend
+npm ci --prefix frontend
+```
+
+**Bước 2 — Thiết lập cấu hình cho môi trường mới**
+
+```bash
+cp .env.example .env
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+mkdir -p private-uploads
+realpath private-uploads
+```
+
+| Cấu hình | Yêu cầu |
+|---|---|
+| PostgreSQL | Đặt tài khoản, mật khẩu, tên database và cổng trong cấu hình gốc; `DATABASE_URL` và `DIRECT_URL` của backend phải khớp các giá trị này. Cổng host mặc định là `5433`. |
+| `PRIVATE_UPLOADS_DIR` | Đường dẫn tuyệt đối đến thư mục media riêng tư; thư mục phải tồn tại, có quyền ghi và nằm ngoài `backend/uploads`. |
+| `PASSWORD_PEPPER` | Thay giá trị mẫu bằng chuỗi base64 giải mã được ít nhất 32 byte; giữ ổn định sau khi đã tạo tài khoản. |
+| Địa chỉ ứng dụng | Backend mặc định cổng `3000`, frontend cổng `5173`; `APP_PUBLIC_URL` khớp địa chỉ frontend. |
+| Tích hợp ngoài | Cấu hình email, SePay và các secret tương ứng khi sử dụng; môi trường triển khai cần giá trị thật phù hợp với dịch vụ. |
+
+Chỉ sao chép mẫu khi thiết lập môi trường mới; môi trường đã có dữ liệu cần giữ nguyên cấu hình và secret hiện hành. Không đưa tệp cấu hình chứa secret vào Git.
+
+**Bước 3 — Khởi tạo database và chạy ứng dụng**
+
+```bash
+docker compose up -d postgres
+npm run db:migrate
+npm run dev
+```
+
+Docker Compose chạy PostgreSQL; backend và frontend chạy bằng Node.js. Với database mới, còn trống và cần dữ liệu demo, có thể chạy `npm run db:seed` sau migration, trước khi khởi động ứng dụng.
+
+| Thành phần | Địa chỉ phát triển mặc định |
+|---|---|
+| Frontend | `http://localhost:5173` |
+| Backend | `http://localhost:3000` |
+| Kiểm tra sức khỏe API | `http://localhost:3000/health` |
+
+**Bước 4 — Build để triển khai**
+
+```bash
+npm run build --prefix backend
+npm run build --prefix frontend
+npm run start --prefix backend
+```
+
+Backend được biên dịch vào `backend/dist`; frontend vào `frontend/dist`. Web server phục vụ frontend và reverse proxy yêu cầu API/WebSocket đến backend. Khi nâng cấp môi trường có dữ liệu, sao lưu database và upload trước khi áp dụng migration; không chạy seed/reset trong luồng triển khai production.
+
+### 4.3. Sơ đồ triển khai và trách nhiệm thành phần
+
+```mermaid
+flowchart LR
+    Browser[Trình duyệt] --> Nginx[VPS iNET: Nginx + HTTPS]
+    Nginx --> Frontend[Frontend React: tệp build]
+    Nginx --> Backend[Backend Node.js / Express]
+    Backend --> DB[(PostgreSQL nội bộ)]
+    Backend --> Media[Kho media và upload]
+    Actions[GitHub Actions] --> Artifact[Build artifact / Docker package]
+    Actions --> Deploy[Triển khai qua SSH]
+    Artifact --> Deploy
+    Deploy --> Backend
+    Deploy --> Frontend
+```
+
+| Thành phần | Trách nhiệm |
+|---|---|
+| Nginx và HTTPS | Tiếp nhận truy cập, phục vụ frontend và chuyển tiếp API/WebSocket. |
+| Frontend | Hiển thị giao diện theo vai trò và gọi API nghiệp vụ. |
+| Backend | Xác thực, phân quyền, xử lý nghiệp vụ, tác vụ nền và truy cập dữ liệu. |
+| PostgreSQL | Lưu trữ dữ liệu, bảo đảm ràng buộc và tính toàn vẹn giao dịch. |
+| Kho media | Lưu tệp upload; media riêng tư được truy cập qua kiểm soát quyền của backend. |
+| GitHub Actions | Kiểm tra, build và triển khai qua SSH theo cấu hình workflow. |
+
+Sơ đồ mô tả mô hình trong tài liệu triển khai. Phạm vi đánh giá này không bao gồm xác minh trực tiếp cấu hình máy chủ.
+
+### 4.4. Danh mục nợ kỹ thuật và kế hoạch xử lý
+
+| Mã | Hiện trạng | Kế hoạch/ưu tiên | Điều kiện đóng |
+|---|---|---|---|
+| TD-01 | **Đã đạt:** 0 Blocker/Critical. | Duy trì kiểm soát hồi quy chất lượng mã. | Không phát sinh Blocker/Critical. |
+| TD-02 | **Mở:** chưa chứng minh ≥90% thay đổi qua PR có review. | Cao, trước chốt mức đạt: thống nhất mẫu số, lập ánh xạ thay đổi/PR/review không trùng; review trước merge cho thay đổi tiếp theo. | Có tỷ lệ theo thay đổi, phạm vi và dữ liệu truy vết rõ; không ghi review sau merge thành trước merge. |
+| TD-03 | **Mở:** 99 cảnh báo frontend, 444 Major và 579 Minor SonarJS. | Trung bình: ưu tiên effects/dependencies/purity/immutability và tác động thực tế; xử lý theo module, không tắt rule hàng loạt. | Các issue xử lý hoặc giải trình; hồi quy phù hợp đạt. |
+| TD-04 | **Mở:** 1 stylesheet legacy; chunk frontend lớn. | Trung bình: rà consumer/CSS, đo bundle và đánh giá chia chunk/lazy loading. | Có số đo trước/sau, giữ giao diện và hành vi. |
+| TD-05 | **Mở:** conventions chưa khớp script lint backend. | Cao trước bàn giao: đồng bộ tài liệu qua PR được review. | Script và tài liệu nhất quán. |
+| TD-06 | **Mở:** một số commit message chưa cụ thể. | Áp dụng cho thay đổi tiếp theo: nêu module và hành vi; review tiêu đề PR/commit. | Thông điệp mới rõ nghĩa; giữ nguyên lịch sử đã công bố. |
+| TD-07 | **Mở:** chưa xác nhận cửa sổ tuần trùng lịch kỳ đồ án chính thức. | Trước chốt hồ sơ: đối chiếu lịch/sổ theo dõi; tính lại khi phạm vi khác. | Mẫu số tuần có căn cứ và tỷ lệ tái lập được. |
