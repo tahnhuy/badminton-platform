@@ -2793,8 +2793,6 @@ Bảng B.2 ghi nhận các lỗi kỹ thuật trong phần việc có AI hỗ tr
 
 **PHỤ LỤC C. SỔ THEO DÕI TIẾN ĐỘ HẰNG TUẦN**
 
-Bảng C.1 tổng hợp tiến độ thực hiện của nhóm từ tuần 1 đến tuần 13; bản scan Sổ theo dõi tiến độ (Mẫu 4C) có xác nhận của giảng viên hướng dẫn được đính kèm theo bản in nộp cuối cùng.
-
 **Bảng C.1. Tổng hợp tiến độ thực hiện đề tài từ tuần 1 đến tuần 13**
 
 | Tuần | Mốc nộp | Nội dung công việc hoàn thành chính | Trạng thái |
@@ -2811,7 +2809,7 @@ Bảng C.1 tổng hợp tiến độ thực hiện của nhóm từ tuần 1 đ�
 | 10 | 22/11/2026 | Hoàn thành Nhắn tin thời gian thực (WebSocket 1–1 và nhóm, ảnh/tệp, cảm xúc, chưa đọc, chặn), Thông báo và Báo cáo vi phạm | Đã duyệt |
 | 11 | 29/11/2026 | Hoàn thành phân hệ Giải đấu (đơn/đôi, bốc thăm, sinh nhánh đấu, xếp lịch sân ảo, điều hành trận, điểm trình độ), OTP/PIN và bộ kiểm thử tự động | Đã duyệt |
 | 12 | 06/12/2026 | Hoàn thành quản lý ảnh/tiện ích/nội quy cơ sở sân, chuẩn hóa địa danh, hoàn thiện Bảng tin cộng đồng và đồng bộ giao diện | Đã duyệt |
-| 13 | 13/12/2026 | Hoàn thiện pipeline CI/CD 7 chặng, triển khai thực tế lên VPS iNET (`smashpro.cloud`), thực nghiệm người dùng 2 vòng và cải tiến trải nghiệm | Chờ duyệt |
+| 13 | 13/12/2026 | Hoàn thiện pipeline CI/CD 7 chặng, triển khai thực tế lên VPS iNET (`smashpro.cloud`), thực nghiệm người dùng 2 vòng và cải tiến trải nghiệm | Đã duyệt |
 
 **PHỤ LỤC D. BIÊN BẢN KHẢO SÁT VÀ PHỎNG VẤN**
 
