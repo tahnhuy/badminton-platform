@@ -3,8 +3,8 @@
 > **Mục tiêu video:** Trình bày bài toán thực tế của cộng đồng cầu lông, chứng minh giải pháp **SmashPro** giải quyết đúng trọng tâm (Chuẩn hóa trình độ → Tìm đối thủ/vãng lai có cấu trúc → Cộng đồng tách biệt → Giải đấu & Đặt sân real-time → Vận hành Chủ sân & Admin).
 > **Thời lượng dự kiến:** ~8 phút (co giãn 7–9 phút tùy tốc độ nói).
 > **Người báo cáo:** 2 thành viên, mỗi người nói **1 lượt liền mạch** (chỉ chuyển người nói 1 lần ở giữa video):
-> - **Lượt 1 — Đặng Ngọc Tài (phía Người chơi):** Mở đầu → Khảo sát trình độ → Tìm đối thủ (trọng tâm) → Social.
-> - **Lượt 2 — Nguyễn Nhật Huy (hệ sinh thái & vận hành):** Giải đấu → Đặt sân & Ví → Chủ sân → Admin → Kết luận.
+> - **Lượt 1 — Đặng Ngọc Tài (kết nối người chơi):** Mở đầu → Khảo sát trình độ → Tìm đối thủ (trọng tâm) → Giải đấu.
+> - **Lượt 2 — Nguyễn Nhật Huy (cộng đồng, đặt sân & vận hành):** Social → Đặt sân & Ví → Chủ sân → Admin → Kết luận.
 
 ---
 
@@ -15,9 +15,9 @@
 | **1** | 1 | Đặt vấn đề & tổng quan hệ thống | 0:00 – 0:40 | **Tài** | Landing, design system, tài liệu PRD |
 | **1** | 2 | Khảo sát trình độ (công thức + guardrail) | 0:40 – 1:40 | **Tài** | Catalog 7 bậc, engine chấm điểm, wizard khảo sát |
 | **1** | 3 | Tìm đối thủ / Tuyển vãng lai (trọng tâm) | 1:40 – 3:20 | **Tài** | Làm lại luồng tuyển người, vòng đời phí, chọn địa điểm/booking, chat realtime |
-| **1** | 4 | Trang Social / Cộng đồng | 3:20 – 4:00 | **Tài** | Cải tiến feed, cảm xúc, bình luận, Bài viết của tôi |
+| **1** | 4 | Giải đấu | 3:20 – 4:00 | **Tài** | Thiết kế lại và triển khai toàn bộ giải đấu |
 | | | *— Chuyển lượt —* | | | |
-| **2** | 5 | Giải đấu | 4:00 – 4:40 | **Huy** | Organizer giải đấu trong dữ liệu demo |
+| **2** | 5 | Trang Social / Cộng đồng | 4:00 – 4:40 | **Huy** | Nền tảng bài viết, feed, thông báo, kiểm duyệt, bình luận nhiều cấp |
 | **2** | 6 | Đặt sân real-time & Ví | 4:40 – 5:20 | **Huy** | Đặt sân, giữ chỗ, ví/ledger, VietQR/SePay |
 | **2** | 7 | Phân hệ Chủ sân | 5:20 – 6:30 | **Huy** | Hồ sơ/cơ sở/sân, bảng giá, lịch timeline, bảo trì, đặt hộ khách, ví chủ sân |
 | **2** | 8 | Phân hệ Admin + Kết luận | 6:30 – 8:00 | **Huy** | Quản trị người dùng/cơ sở, duyệt hồ sơ, kiểm duyệt, dashboard, tài chính Admin |
@@ -44,10 +44,10 @@ Tất cả tài khoản dưới đây đã được seed sẵn trong `backend/sr
 - [ ] Khởi động PostgreSQL, Backend và Frontend (`npm run dev`).
 - [ ] **Lượt 1 (Tài):**
   - Cửa sổ chưa đăng nhập để quay Landing và form đăng ký.
-  - **Cửa sổ A (trái):** Đăng nhập `chatok111111@gmail.com` (Chủ kèo) — dùng cho kết quả khảo sát, đăng kèo và Social.
+  - **Cửa sổ A (trái):** Đăng nhập `chatok111111@gmail.com` (Chủ kèo) — dùng cho kết quả khảo sát, đăng kèo và Giải đấu.
   - **Cửa sổ B (phải, Ẩn danh):** Đăng nhập `ng.nhathuy1025@gmail.com` (Ứng viên).
 - [ ] **Lượt 2 (Huy):**
-  - Dùng lại **Cửa sổ B** (`ng.nhathuy1025@gmail.com`) cho Giải đấu, Đặt sân & Ví.
+  - Dùng lại **Cửa sổ B** (`ng.nhathuy1025@gmail.com`) cho Social, Đặt sân & Ví.
   - **Cửa sổ C (profile trình duyệt khác):** Tab Chủ sân `owner1@smashpro.vn` và tab Admin `admin@smashpro.vn` (tách profile để không đè cookie phiên).
 - [ ] **Quan trọng — Dữ liệu Matchmaking:** Trong `backend/src/db/seed/index.ts`, bảng tìm kèo mặc định **để trống**. Trước khi quay, tạo sẵn 2–3 bài tìm kèo trên UI (hoặc chạy `npx tsx backend/src/scripts/seed-matchmaking-manual.ts` ở môi trường dev) để trang `/matchmaking` và widget **"Kèo đang mở"** trên `/feed` có sẵn dữ liệu.
 - [ ] **Dữ liệu Đánh giá sau trận:** Đảm bảo có ít nhất 1 trận/kèo ở trạng thái `COMPLETED` (hoặc dùng `seed-matchmaking-manual.ts`) để quay phần đánh giá ở Phân cảnh 3.
@@ -71,7 +71,7 @@ Tất cả tài khoản dưới đây đã được seed sẵn trong `backend/sr
 >
 > *Bài toán thực tế nhóm muốn giải quyết là hiện nay người chơi cầu lông khi muốn tìm đối thủ hoặc tuyển người đánh vãng lai đều phải đăng bài lên các group Facebook chung chung. Bài viết rất dễ bị trôi, khó biết người đăng ở khu vực nào, trình độ có phù hợp hay không, và phải lướt tìm thủ công rất mất thời gian.*
 >
-> *SmashPro tập trung toàn bộ hệ sinh thái cầu lông vào một nền tảng duy nhất, kết nối 3 vai trò: **Người chơi**, **Chủ sân** và **Quản trị viên**. Em sẽ trình bày các chức năng phía người chơi, sau đó bạn Huy trình bày phần hệ sinh thái và vận hành. Bước đầu tiên để tìm đúng bạn chơi là chuẩn hóa trình độ ngay từ lúc đăng ký."*
+> *SmashPro tập trung toàn bộ hệ sinh thái cầu lông vào một nền tảng duy nhất, kết nối 3 vai trò: **Người chơi**, **Chủ sân** và **Quản trị viên**. Em sẽ trình bày các chức năng kết nối người chơi, sau đó bạn Huy trình bày phần cộng đồng, đặt sân và vận hành hệ thống. Bước đầu tiên để tìm đúng bạn chơi là chuẩn hóa trình độ ngay từ lúc đăng ký."*
 
 ---
 
@@ -132,38 +132,38 @@ Tất cả tài khoản dưới đây đã được seed sẵn trong `backend/sr
 
 ---
 
-## 4. Phân Cảnh 4: Trang Social — Cộng Đồng Tách Biệt Với Tìm Kèo (3:20 – 4:00)
+## 4. Phân Cảnh 4: Giải Đấu (3:20 – 4:00)
 
-- **Màn hình:** `/feed` (`FeedPage`) và `/posts/mine` (`MyPostsPage`) — Cửa sổ A.
-- **Thao tác quay:**
-  1. Giới thiệu bố cục 3 cột của `/feed`:
-     - Cột trái: Thẻ hồ sơ kèm bậc trình độ + lối tắt tính năng.
-     - Cột giữa: Bộ lọc **Bài chia sẻ** và **Kết quả giải**.
-     - Cột phải: Widget **Kèo đang mở** (chỉ vào kèo vừa đăng) và **Top BXH**.
-  2. Mở khung tạo bài viết (`PostComposer`), chọn **Bài viết có nền màu** (hoặc đính kèm 1 ảnh), gõ nội dung ngắn rồi bấm **Đăng bài**.
-  3. Di chuột vào nút cảm xúc để hiện 6 biểu tượng (`LIKE`, `LOVE`, `HAHA`, `WOW`, `SAD`, `ANGRY`), thả 1 cảm xúc và bình luận thử 1 câu.
-
-### Lời thoại (kết thúc lượt 1)
-> *"Ngoài tìm kèo, người chơi còn có trang **Cộng đồng** để chia sẻ kinh nghiệm tập luyện, giao lưu, thả cảm xúc và bình luận.*
->
-> *Điểm thiết kế quan trọng là **tách bạch bài chia sẻ cộng đồng khỏi bài tìm đối thủ**. Kèo em vừa đăng không nằm lẫn trên bảng tin mà chỉ hiện gọn ở widget 'Kèo đang mở' bên phải, nên không bị trôi như trên Facebook.*
->
-> *Đó là các chức năng chính phía người chơi. Tiếp theo là giải đấu, đặt sân và hai phân hệ vận hành Chủ sân, Admin — **phần này xin mời bạn Huy trình bày.**"*
-
----
-
-# LƯỢT 2 — 🎤 NGUYỄN NHẬT HUY (4:00 – 8:00)
-
-## 5. Phân Cảnh 5: Giải Đấu (4:00 – 4:40)
-
-- **Màn hình:** `/tournaments`, `/tournaments/:id`, `/tournaments/rankings` — Cửa sổ B.
+- **Màn hình:** `/tournaments`, `/tournaments/:id`, `/tournaments/rankings` — Cửa sổ A.
 - **Thao tác quay:**
   1. Mở `/tournaments`.
   2. Vào 1 giải đang thi đấu/đã bốc thăm → xem **Nhánh đấu (Bracket)** và lịch thi đấu.
   3. Mở `/tournaments/rankings` xem **Bảng xếp hạng**.
 
+### Lời thoại (kết thúc lượt 1)
+> *"Bên cạnh đánh giao lưu, SmashPro tích hợp **Giải đấu** hỗ trợ cả nội dung Đơn và Đôi: người chơi có thể tự đứng ra tổ chức giải, người tham gia đóng phí qua ví, hệ thống tự động bốc thăm – xếp lịch thi đấu, cập nhật nhánh đấu thời gian thực và tính điểm phong độ sau giải để lên bảng xếp hạng.*
+>
+> *Đó là các chức năng kết nối người chơi. Tiếp theo là cộng đồng, đặt sân và hai phân hệ vận hành Chủ sân, Admin — **phần này xin mời bạn Huy trình bày.**"*
+
+---
+
+# LƯỢT 2 — 🎤 NGUYỄN NHẬT HUY (4:00 – 8:00)
+
+## 5. Phân Cảnh 5: Trang Social — Cộng Đồng Tách Biệt Với Tìm Kèo (4:00 – 4:40)
+
+- **Màn hình:** `/feed` (`FeedPage`) và `/posts/mine` (`MyPostsPage`) — Cửa sổ B.
+- **Thao tác quay:**
+  1. Giới thiệu bố cục 3 cột của `/feed`:
+     - Cột trái: Thẻ hồ sơ kèm bậc trình độ + lối tắt tính năng.
+     - Cột giữa: Bộ lọc **Bài chia sẻ** và **Kết quả giải**.
+     - Cột phải: Widget **Kèo đang mở** (chỉ vào kèo Tài vừa đăng) và **Top BXH**.
+  2. Mở khung tạo bài viết (`PostComposer`), chọn **Bài viết có nền màu** (hoặc đính kèm 1 ảnh), gõ nội dung ngắn rồi bấm **Đăng bài**.
+  3. Di chuột vào nút cảm xúc để hiện 6 biểu tượng (`LIKE`, `LOVE`, `HAHA`, `WOW`, `SAD`, `ANGRY`), thả 1 cảm xúc và bình luận thử 1 câu.
+
 ### Lời thoại
-> *"Cảm ơn Tài. Bên cạnh đánh giao lưu, SmashPro tích hợp **Giải đấu** hỗ trợ cả nội dung Đơn và Đôi: người chơi có thể tự đứng ra tổ chức giải, người tham gia đóng phí qua ví, hệ thống tự động bốc thăm – xếp lịch thi đấu, cập nhật nhánh đấu thời gian thực và tính điểm phong độ sau giải để lên bảng xếp hạng."*
+> *"Cảm ơn Tài. Ngoài tìm kèo và giải đấu, người chơi còn có trang **Cộng đồng** để chia sẻ kinh nghiệm tập luyện, giao lưu, thả cảm xúc và bình luận.*
+>
+> *Điểm thiết kế quan trọng là **tách bạch bài chia sẻ cộng đồng khỏi bài tìm đối thủ**. Kèo Tài vừa đăng không nằm lẫn trên bảng tin mà chỉ hiện gọn ở widget 'Kèo đang mở' bên phải, nên không bị trôi như trên Facebook. Bảng tin cũng có mục **Kết quả giải** để cộng đồng theo dõi các giải đấu vừa diễn ra."*
 
 ---
 
