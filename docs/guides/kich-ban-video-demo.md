@@ -16,14 +16,14 @@
 | **1** | 1 | Đặt vấn đề & tổng quan hệ thống | 0:00 – 0:40 | **Tài** | Landing, design system, tài liệu PRD |
 | **1** | 2 | Khảo sát trình độ (công thức + guardrail) | 0:40 – 1:40 | **Tài** | Catalog 7 bậc, engine chấm điểm, wizard khảo sát |
 | **1** | 3 | Tìm đối thủ / Tuyển vãng lai — full luồng (trọng tâm) | 1:40 – 4:40 | **Tài** | Làm lại luồng tuyển người, vòng đời phí, chọn địa điểm/booking, chat realtime |
-| **1** | 4 | Giải đấu — tạo giải đến trao cúp | 4:40 – 6:40 | **Tài** | Thiết kế lại và triển khai toàn bộ giải đấu |
+| **1** | 4 | Giải đấu — đăng ký đến trao cúp | 4:40 – 6:40 | **Tài** | Thiết kế lại và triển khai toàn bộ giải đấu |
 | | | *— Chuyển lượt —* | | | |
 | **2** | 5 | Trang Social / Cộng đồng | 6:40 – 7:20 | **Huy** | Nền tảng bài viết, feed, thông báo, kiểm duyệt, bình luận nhiều cấp |
 | **2** | 6 | Đặt sân real-time & Ví | 7:20 – 8:00 | **Huy** | Đặt sân, giữ chỗ, ví/ledger, VietQR/SePay |
 | **2** | 7 | Phân hệ Chủ sân | 8:00 – 9:10 | **Huy** | Hồ sơ/cơ sở/sân, bảng giá, lịch timeline, bảo trì, đặt hộ khách, ví chủ sân |
 | **2** | 8 | Phân hệ Admin + Kết luận | 9:10 – 10:40 | **Huy** | Quản trị người dùng/cơ sở, duyệt hồ sơ, kiểm duyệt, dashboard, tài chính Admin |
 
-> **Quy ước quay:** Mỗi người tự điều khiển màn hình trong lượt của mình, nên có thể **quay riêng 2 đoạn rồi ghép lại**. Ở Phân cảnh 3 và 4, Tài tự thao tác nhiều cửa sổ (tài khoản A, B và các tài khoản người chơi phụ).
+> **Quy ước quay:** Mỗi người tự điều khiển màn hình trong lượt của mình, nên có thể **quay riêng 2 đoạn rồi ghép lại**. Ở Phân cảnh 3 và 4, Tài tự thao tác 2 cửa sổ (tài khoản A và B).
 
 ---
 
@@ -34,8 +34,8 @@
 | Vai trò trong video | Email | Tên hiển thị | Dùng ở | Ghi chú |
 |---|---|---|---|---|
 | **Player A (Chủ kèo, Ban tổ chức giải)** | `chatok111111@gmail.com` | Đặng Ngọc Tài | Lượt 1 | Bậc `AVERAGE` (Trung bình) |
-| **Player B (Ứng viên, VĐV giải)** | `ng.nhathuy1025@gmail.com` | Nguyễn Nhật Huy | Lượt 1 & 2 | Bậc `AVERAGE_PLUS` (Trung bình khá) |
-| **VĐV phụ cho giải đấu** | `player01@smashpro.vn`, `player03@smashpro.vn`, `player05@smashpro.vn` | Nguyễn Văn Nam, Lê Hoàng An, Võ Thu Hà | Phân cảnh 4 | Không giới hạn trình độ; **tránh** `player36`, `player37` (ví rỗng), `player39` (bị khóa) |
+| **Player B (Ứng viên, VĐV giải)** | `ng.nhathuy1025@gmail.com` | Nguyễn Nhật Huy | Lượt 1 & 2 | Bậc `AVERAGE_PLUS` (Trung bình khá) · đăng ký suất cuối của giải khi quay |
+| **VĐV phụ cho giải đấu** | `player01@smashpro.vn`, `player03@smashpro.vn`, `player05@smashpro.vn` | Nguyễn Văn Nam, Lê Hoàng An, Võ Thu Hà | Phân cảnh 4 | **Đã đăng ký sẵn** giải `#24`; **tránh** `player36`, `player37` (ví rỗng), `player39` (bị khóa) |
 | **Chủ sân** | `owner1@smashpro.vn` | Chủ sân Phúc Thịnh | Lượt 2 | Quản lý *CLB Cầu Lông Phúc Thịnh Quận 7* |
 | **Admin** | `admin@smashpro.vn` | Quản trị viên | Lượt 2 | Hàng đợi duyệt cơ sở, báo cáo vi phạm, tài chính |
 
@@ -54,23 +54,37 @@ Theo code, luồng kèo có 2 mốc phụ thuộc **giờ thật**, không bấm
 
 > *Phương án thay thế (quay 1 mạch):* Admin vào `/admin/configs` → *"Thời gian tối thiểu trước giờ bắt đầu"* đặt về `5`, chờ 60 giây; tạo kèo bắt đầu sau ~8 phút, kéo dài 5 phút; làm hết các bước trong 8 phút đó, chờ ~6 phút rồi đánh giá. **Nhớ trả cấu hình về 60 sau khi quay** vì đây là cấu hình production.
 
-### 0.4. Chuẩn bị "kèo đã đá xong" (làm trước giờ quay ≥ 80 phút)
-1. **A** → `/matchmaking` → **"Tìm đồng đội"** → tạo kèo:
-   - Ngày chơi: hôm nay · Bắt đầu: **giờ hiện tại + 65 phút** · Kết thúc: Bắt đầu + 10 phút.
-   - Tỉnh/thành phố: TP. Hồ Chí Minh · Từ trình độ *Trung bình* → Đến trình độ *Trung bình khá* · Số người cần tuyển: 1.
-   - Cách tính phí: **"Đã có mức phí mỗi người"** = 50.000 · Hình thức thu: **"Thu qua ví (người chơi tự thanh toán)"**.
-   - Tên buổi chơi: *"Kèo giao lưu tối nay – Q7"* → **"Đăng tìm người"**.
-2. **B** → mở kèo → **"Xin tham gia"**.
-3. **A** → **"Quản lý buổi chơi"** → tab **"Yêu cầu (1)"** → **"Duyệt yêu cầu"** → **"Xác nhận"** → **"Chốt buổi chơi"** → **"Xác nhận"** → **"Tạo nhóm trò chuyện"** (gửi 1–2 tin nhắn).
-4. **B** → khối "Thanh toán của bạn" → **"Thanh toán ngay"** → **"Xác nhận thanh toán"**.
-5. Đợi qua giờ kết thúc ≥ 1 phút → tải lại trang kèo, thấy khối **"Đánh giá sau buổi chơi"** là sẵn sàng. **Chưa bấm đánh giá** (để dành quay).
+### 0.4. Chuẩn bị "kèo đã đá xong" (✅ đã làm ngày 17/12/2026)
+Đã tạo trên server: kèo **"Buổi chơi cùng bạn mới"** của A (15:00–15:01 ngày 17/12, Sân cầu lông UTE, Phường Thủ Đức, 70.000 đ thu qua ví), B đã tham gia, đã chốt — kèo đã chuyển sang hoàn thành. **Chưa bấm đánh giá** (để dành quay ở 3.5).
 
-### 0.5. Setup trình duyệt lúc quay
+Cách làm lại nếu cần (ví dụ quay vào ngày khác):
+1. **Admin** → `/admin/configs` → *"Thời gian tối thiểu trước giờ bắt đầu"* = `0` → **"Lưu"**, chờ 1 phút.
+2. **A** → `/matchmaking` → **"Tìm đồng đội"** → tạo kèo bắt đầu sau **~8–10 phút**, dài **5 phút**, phí cố định thu qua ví → **"Đăng tìm người"**.
+3. **B** → mở kèo → **"Xin tham gia"**.
+4. **A** → **"Quản lý buổi chơi"** → **"Yêu cầu (1)"** → **"Duyệt yêu cầu"** → **"Chốt buổi chơi"** *(phải xong trước giờ bắt đầu, nếu không kèo tự hết hạn)* → **"Tạo nhóm trò chuyện"** *(trước giờ kết thúc)*.
+5. **B** → **"Thanh toán ngay"** → **"Xác nhận thanh toán"**.
+6. Qua giờ kết thúc ~1–2 phút → F5 trang kèo → thấy khối **"Đánh giá sau buổi chơi"**.
+7. **Admin** trả cấu hình *"Thời gian tối thiểu trước giờ bắt đầu"* về `60` (cấu hình production).
+
+### 0.5. Chuẩn bị giải đấu (✅ đã làm ngày 17/12/2026)
+Đã tạo trên server: **"Giải Giao lưu Smashpro"** — `smashpro.cloud/tournaments/24` (quản lý: `/tournaments/24/manage`).
+- BTC: A (`chatok`) · Đơn · tối đa **4 VĐV** · lệ phí **20.000 đ** · Mọi trình độ · Địa điểm: Sân cầu lông UTE.
+- Mở đăng ký 17/12 15:00 · **Hạn đăng ký 18/12 22:00** · Thi đấu 19/12 08:00 → 20/12 21:00.
+- Đã đăng ký sẵn **3/4 VĐV**: `player01@smashpro.vn` (Nguyễn Văn Nam), `player03@smashpro.vn` (Lê Hoàng An), `player05@smashpro.vn` (Võ Thu Hà) — mật khẩu `123456`.
+- **Suất thứ 4 để dành cho B (Huy) đăng ký trực tiếp khi quay.**
+
+⚠️ Lưu ý:
+- **Phải quay trước 18/12 22:00.** Qua hạn đăng ký, hệ thống tự đóng đăng ký → mất đoạn "Huy đăng ký" và "Đóng đăng ký". Nếu quay muộn hơn: vào Thiết lập gia hạn *Hạn đăng ký* (chỉ được kéo dài) và lùi *Bắt đầu / Kết thúc thi đấu* cho đúng thứ tự.
+- **Không bấm "Đóng đăng ký"** trước khi quay.
+- Ngày thi đấu 19–20/12 chỉ là **lịch dự kiến**; BTC bấm "Bắt đầu" trận và nhập tỉ số được ngay hôm quay, không cần chờ tới ngày đó.
+- Ô *Mở đăng ký* khi tạo giải mới mặc định là **đầu giờ kế tiếp**; phải lùi về trước giờ hiện tại thì VĐV mới đăng ký được.
+
+### 0.6. Setup trình duyệt lúc quay
 - **Cửa sổ chưa đăng nhập:** Landing + form đăng ký.
 - **Cửa sổ A (trái):** `chatok111111@gmail.com`.
 - **Cửa sổ B (phải, Ẩn danh):** `ng.nhathuy1025@gmail.com`.
-- **Cửa sổ D, E, F (profile trình duyệt khác, chỉ dùng ở Phân cảnh 4):** `player01`, `player03`, `player05` — đăng nhập sẵn.
 - **Cửa sổ C (Lượt 2):** tab Chủ sân `owner1@smashpro.vn` và tab Admin `admin@smashpro.vn`.
+- ⚠️ **Mỗi tài khoản một cửa sổ riêng, không đăng xuất rồi đăng nhập tài khoản khác trên cùng cửa sổ.** Giao diện hiện chưa xóa bộ nhớ đệm khi đăng xuất, nên trang giải đấu có thể hiện dữ liệu của tài khoản trước (ví dụ "Bạn đã đăng ký" dù chưa đăng ký). Nếu buộc phải đổi tài khoản → **nhấn F5** sau khi đăng nhập.
 - Bật **Do Not Disturb**, zoom trình duyệt **100%–110%**, độ phân giải ≥ `1280px`.
 
 ---
@@ -149,7 +163,7 @@ Theo code, luồng kèo có 2 mốc phụ thuộc **giờ thật**, không bấm
 2. Cửa sổ A: **"Xem chi phí"** → trang **"Chi phí buổi chơi"**: B đã trả qua ví. Chỉ nút **"Xác nhận đã thu trực tiếp"** (dùng khi người chơi trả tiền mặt).
 
 ### 3.5. Sau buổi chơi: đánh giá & nhận tiền (4:10 – 4:40) — dùng **kèo chuẩn bị sẵn** (mục 0.4)
-1. Cửa sổ A: mở *"Kèo giao lưu tối nay – Q7"* (đã qua giờ kết thúc) → khối **"Đánh giá sau buổi chơi"** → **"Đánh giá người chơi"**.
+1. Cửa sổ A: **"Kèo của tôi"** → mở *"Buổi chơi cùng bạn mới"* (kèo chuẩn bị sẵn, đã qua giờ kết thúc) → khối **"Đánh giá sau buổi chơi"** → **"Đánh giá người chơi"**.
 2. Hộp thoại **"Đánh giá người chơi sau trận"**: chấm **Kỹ năng** 4 sao, **Thái độ** 5 sao, **Nhận xét**: *"Đánh ổn, đúng giờ"* → **"Gửi đánh giá (1 người)"**.
 3. **"Xem chi phí"** → **"Nhận tiền về ví"** (tiền B đã trả được chuyển về ví chủ kèo sau buổi).
 
@@ -168,35 +182,29 @@ Theo code, luồng kèo có 2 mốc phụ thuộc **giờ thật**, không bấm
 
 ---
 
-## 4. Phân Cảnh 4: Giải Đấu — Từ Tạo Giải Đến Trao Cúp (4:40 – 6:40)
+## 4. Phân Cảnh 4: Giải Đấu — Từ Đăng Ký Đến Trao Cúp (4:40 – 6:40)
 
-- **Màn hình:** `/tournaments`, `/tournaments/new`, `/tournaments/:id/manage` (bảng điều hành), `/tournaments/:id` (trang công khai), `/tournaments/rankings`.
-- **Vai trò:** A (`chatok`) là **Ban tổ chức** · B (Huy) + `player01`, `player03`, `player05` là **4 VĐV** → 2 trận bán kết + 1 chung kết.
-- **Lưu ý:** Ban tổ chức **không được tự đăng ký** giải của mình; cần **tối thiểu 2 VĐV** khi đóng đăng ký (ít hơn thì giải tự hủy và hoàn tiền).
+- **Màn hình:** `/tournaments`, `/tournaments/new` (giới thiệu form), `/tournaments/24` (trang công khai), `/tournaments/24/manage` (bảng điều hành), `/tournaments/rankings`.
+- **Dữ liệu:** dùng giải đã tạo sẵn **"Giải Giao lưu Smashpro"** (mục 0.5) — đang mở đăng ký, **3/4 VĐV**.
+- **Vai trò:** A (`chatok`) là **Ban tổ chức** · B (Huy) đăng ký suất cuối → 4 VĐV → 2 trận bán kết + 1 chung kết.
 
-### 4.1. Tạo giải (4:40 – 5:10) — Cửa sổ A
+### 4.1. Giới thiệu form tạo giải (4:40 – 5:00) — Cửa sổ A
 1. Menu **"Giải đấu"** → **"Tạo giải"** → trang **"Tạo giải đấu"**.
-2. Điền form:
-   - **Tên giải:** *Giải đơn giao lưu SmashPro – Demo* · **Nội dung:** Đơn · **Số lượng tối đa:** 4 · **Lệ phí:** 20.000.
-   - **Trình độ tối thiểu / tối đa:** Không giới hạn.
-   - ⚠️ **Mở đăng ký: sửa về giờ hiện tại trừ vài phút** (mặc định là đầu giờ kế tiếp — để nguyên thì VĐV sẽ bị báo *"Giải không còn nhận đăng ký"*).
-   - **Hạn đăng ký:** ngày mai · **Bắt đầu thi đấu / Kết thúc:** ngày mai → ngày kia.
-   - **Địa điểm:** *CLB Cầu Lông Phúc Thịnh Quận 7* (bắt buộc trước khi mở đăng ký).
-   - Nhóm **"Xếp lịch thi đấu"**: Số sân 2 · Thời lượng mỗi trận 30 phút · Nghỉ giữa hai trận 10 phút · Giờ thi đấu mỗi ngày 08:00 – 21:00.
-3. **"Tạo bản nháp"** → vào bảng điều hành (thanh tiến trình: *Nháp → Mở đăng ký → Đóng đăng ký → Đã bốc thăm → Đang diễn ra → Kết thúc*).
-4. Bấm **"Mở đăng ký"** → giải hiện công khai ở `/tournaments`.
+2. Lướt qua các trường: Tên giải, Nội dung (Đơn/Đôi), Số lượng tối đa, Lệ phí, Trình độ tối thiểu/tối đa, Mở đăng ký / Hạn đăng ký / Bắt đầu / Kết thúc, Địa điểm, nhóm **"Xếp lịch thi đấu"** (số sân, thời lượng trận, giờ nghỉ, giờ thi đấu mỗi ngày).
+3. **Không bấm "Tạo bản nháp"** → quay lại **"Giải của tôi"** → **"Tôi tổ chức"** → mở **"Giải Giao lưu Smashpro"** (đã tạo sẵn theo đúng form này, đang ở bước *Mở đăng ký*).
 
-### 4.2. VĐV đăng ký và trả lệ phí qua ví (5:10 – 5:30) — Cửa sổ B, rồi D/E/F
-1. Cửa sổ B: `/tournaments` → mở giải → **"Đăng ký · 20.000 đ"** → hộp thoại **"Đăng ký giải"** hiện số dư ví và số dư sau khi trả → **"Xác nhận · 20.000 đ"** → *"Đăng ký thành công — chúc bạn thi đấu tốt!"*
-2. Lặp lại nhanh ở cửa sổ `player01`, `player03`, `player05` *(khi dựng có thể cắt nhanh / tua x2 đoạn này)*.
+### 4.2. Huy đăng ký suất cuối, trả lệ phí qua ví (5:00 – 5:20) — Cửa sổ B
+1. F5 rồi mở `smashpro.cloud/tournaments/24` → tab **"Người tham gia"**: đang có 3 VĐV, số lượng **3/4**.
+2. Bấm **"Đăng ký · 20.000 đ"** → hộp thoại **"Đăng ký giải"** hiện số dư ví và số dư sau khi trả → **"Xác nhận · 20.000 đ"** → *"Đăng ký thành công — chúc bạn thi đấu tốt!"* → số lượng thành **4/4**.
 
-### 4.3. Đóng đăng ký, bốc thăm, xếp lịch (5:30 – 5:50) — Cửa sổ A
-1. Bảng điều hành → **"Đóng đăng ký"** → xác nhận (không cần chờ hạn đăng ký). Nút **"Nhóm chat giải"** xuất hiện — hệ thống tự tạo nhóm chat gồm BTC và 4 VĐV.
-2. Tab **"Hạt giống & bốc thăm"** → **"Dùng gợi ý"** (xếp hạt giống theo trình độ) → **"Lưu hạt giống"** → **"Bốc thăm & xếp lịch"** → **"Bốc thăm"**.
-3. Tự chuyển sang tab **"Lịch thi đấu"**: các trận được xếp tự động theo số sân, thời lượng trận và giờ nghỉ.
+### 4.3. Đóng đăng ký, bốc thăm, xếp lịch (5:20 – 5:45) — Cửa sổ A
+1. Bảng điều hành → tab **"Người tham gia"**: thấy đủ 4 VĐV.
+2. Tab **"Thiết lập"** → **"Đóng đăng ký"** → xác nhận (không cần chờ hạn đăng ký). Nút **"Nhóm chat giải"** xuất hiện — hệ thống tự tạo nhóm chat gồm BTC và 4 VĐV.
+3. Tab **"Hạt giống & bốc thăm"** → **"Dùng gợi ý"** (xếp hạt giống theo trình độ) → **"Lưu hạt giống"** → **"Bốc thăm & xếp lịch"** → **"Bốc thăm"**.
+4. Tự chuyển sang tab **"Lịch thi đấu"**: các trận được xếp tự động theo số sân, thời lượng trận và giờ nghỉ (lịch dự kiến ngày 19/12).
 
-### 4.4. Điều hành trận, nhập tỉ số — nhánh đấu cập nhật realtime (5:50 – 6:25) — Cửa sổ A + B
-1. Cửa sổ B: mở trang công khai của giải → tab **"Nhánh đấu"** (để cạnh bên).
+### 4.4. Điều hành trận, nhập tỉ số — nhánh đấu cập nhật realtime (5:45 – 6:25) — Cửa sổ A + B
+1. Cửa sổ B: trang công khai của giải → tab **"Nhánh đấu"** (để cạnh bên).
 2. Cửa sổ A, tab **"Trận đấu"** → Bán kết 1: **"Bắt đầu"** → xác nhận → **"Nhập tỉ số"** → chế độ **"Tỉ số"**: 21-15, 21-18 → **"Lưu kết quả"**. → Cửa sổ B: nhánh đấu cập nhật ngay, người thắng vào chung kết.
 3. Bán kết 2 tương tự (có thể minh họa 3 set: 21-19, 18-21, 21-16).
 4. **Chung kết:** **"Bắt đầu"** → **"Nhập tỉ số"** → **"Lưu kết quả"**.
@@ -208,7 +216,7 @@ Theo code, luồng kèo có 2 mốc phụ thuộc **giờ thật**, không bấm
 3. *(Nếu kịp)* mở hồ sơ một VĐV → **"Điểm phong độ"** và lịch sử **"Giải đấu"**.
 
 ### Lời thoại (kết thúc lượt 1)
-> *"Bên cạnh đánh giao lưu, SmashPro cho phép **bất kỳ người chơi nào tự đứng ra tổ chức giải**. Em tạo một giải đơn 4 người: khai báo thể thức, lệ phí, giới hạn trình độ, thời gian đăng ký và các thông số để hệ thống tự xếp lịch như số sân, thời lượng mỗi trận. Giải được lưu nháp, khi sẵn sàng thì mở đăng ký công khai.*
+> *"Bên cạnh đánh giao lưu, SmashPro cho phép **bất kỳ người chơi nào tự đứng ra tổ chức giải**. Khi tạo giải, ban tổ chức khai báo thể thức, lệ phí, giới hạn trình độ, thời gian đăng ký và các thông số để hệ thống tự xếp lịch như số sân, thời lượng mỗi trận. Giải được lưu nháp, khi sẵn sàng thì mở đăng ký công khai. Em đã tạo sẵn một giải đơn 4 người theo đúng form này, hiện đã có 3 VĐV đăng ký.*
 >
 > *Người chơi đăng ký và **trả lệ phí trực tiếp bằng ví**, hệ thống hiển thị rõ số dư trước và sau. Khi đủ người, ban tổ chức đóng đăng ký — hệ thống tự tạo **nhóm chat giải** — rồi **bốc thăm theo hạt giống** và **tự động xếp lịch** cho từng trận.*
 >
@@ -217,7 +225,7 @@ Theo code, luồng kèo có 2 mốc phụ thuộc **giờ thật**, không bấm
 > *Đó là các chức năng kết nối người chơi. Tiếp theo là cộng đồng, đặt sân và hai phân hệ vận hành Chủ sân, Admin — **phần này xin mời bạn Huy trình bày.**"*
 
 ### Phương án dự phòng
-Nếu thiếu thời gian quay: dùng giải mẫu **"Giải đơn tháng 12 · CLB của Tài"** (A là BTC, đã bốc thăm sẵn) qua **"Giải của tôi" → "Tôi tổ chức" → "Quản lý giải"** để demo từ bước 4.4. Kiểm tra trước trạng thái giải này trên server.
+Nếu giải tạo sẵn gặp sự cố (quá hạn đăng ký, thao tác nhầm): dùng giải mẫu **"Giải đơn tháng 12 · CLB của Tài"** (A là BTC, đã bốc thăm sẵn) qua **"Giải của tôi" → "Tôi tổ chức" → "Quản lý giải"** để demo từ bước 4.4. Kiểm tra trước trạng thái giải này trên server.
 
 ---
 
@@ -296,7 +304,7 @@ Nếu thiếu thời gian quay: dùng giải mẫu **"Giải đơn tháng 12 · 
 ## 9. Mẹo Quay & Hậu Kỳ
 - Vì chỉ chuyển người nói 1 lần, có thể **quay 2 đoạn riêng** (Tài: 0:00–6:40, Huy: 6:40–10:40) rồi ghép lại; điểm cắt là câu *"Phần này xin mời bạn Huy trình bày"*.
 - Chèn **tên người nói ở góc dưới** (lower-third) ở đầu mỗi lượt để giảng viên dễ chấm phần của từng thành viên.
-- Phân cảnh 3 nên quay liền 1 lượt để thấy rõ thông báo và chat realtime giữa 2 cửa sổ; Phân cảnh 4.2 (đăng ký của 3 VĐV phụ) có thể cắt nhanh khi dựng.
+- Phân cảnh 3 nên quay liền 1 lượt để thấy rõ thông báo và chat realtime giữa 2 cửa sổ; Phân cảnh 4.4 nhập 3 trận liên tiếp có thể tua nhanh trận thứ 2 khi dựng.
 - Phân cảnh 6 → 7 nên quay liền để lượt đặt sân vừa tạo hiện ngay trên timeline của chủ sân.
 - Phân cảnh 8 có nhiều trang: mỗi trang chỉ dừng 10–15 giây, ưu tiên thao tác **duyệt 1 hồ sơ** và **xử lý 1 báo cáo** thay vì lướt hết danh sách.
 - Thao tác chuyển tab hoặc chờ tải trang 2–3 giây có thể cắt gọn khi dựng.
