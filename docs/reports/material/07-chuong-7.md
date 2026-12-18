@@ -49,21 +49,22 @@ Thiết kế tách riêng chặng đóng gói `release.tgz` một lần ở ch�
 
 ## 7.2. SỐ LIỆU VẬN HÀNH PIPELINE
 
-Nhóm thực hiện tổng hợp lịch sử vận hành pipeline `.github/workflows/ci.yml` từ GitHub API trong giai đoạn từ ngày `23/11/2026` đến ngày `16/12/2026` (gồm Run #1 đến Run #50). Trong toàn kỳ có **46 lượt chạy hoàn tất** (41 lượt thành công, 5 lượt thất bại; không tính 4 lượt bị hủy sớm bởi cơ chế concurrency khi cập nhật mã mới trên cùng Pull Request). Bảng 7.2 đối chiếu các chỉ số vận hành thực tế so với mục tiêu kỹ thuật mà nhóm đặt ra.
+Nhóm thực hiện tổng hợp lịch sử vận hành pipeline `.github/workflows/ci.yml` từ GitHub API trong giai đoạn từ ngày `23/11/2026` đến ngày `16/12/2026` (gồm Run #1 đến Run #50). Trong toàn kỳ có **46 lượt chạy hoàn tất** (41 lượt thành công, 5 lượt thất bại; không tính 4 lượt bị hủy sớm bởi cơ chế concurrency khi cập nhật mã mới trên cùng Pull Request). Bảng 7.2 tổng hợp các chỉ số vận hành trên toàn kỳ và trong giai đoạn sau khi nâng cấp pipeline lên 7 chặng.
 
 **Bảng 7.2. Số liệu vận hành pipeline CI/CD (giai đoạn 23/11/2026 – 16/12/2026)**
 
-| Chỉ số vận hành | Mục tiêu | Toàn kỳ (Run #1 – #50) | Giai đoạn sau nâng cấp (Run #26 – #50, 13/12 – 16/12/2026) |
-| --- | --- | --- | --- |
-| Tỷ lệ build thành công | ≥ 90% | **89,13%** (41/46 lượt) | **95,65%** (22/23 lượt) |
-| Số lần đẩy lên nhánh chính (`push main`) thành công | ≥ 10 lượt | **10 lượt** (`23/11` – `16/12`) | 5 lượt (`#32, #38, #42, #44, #50`) |
-| Số bản ghi triển khai môi trường `production` (GitHub Deployment) | ≥ 10 lượt | **8 lượt** (từ khi gắn môi trường ngày `01/12/2026`) | 5 lượt (`#32, #38, #42, #44, #50`) |
-| Thời gian từ commit đến khi lên production | ≤ 15 phút | Trung bình trước phân mảnh: `26,7 phút` (cao nhất `31,1 phút`) | **12,7 phút** tại Run #50 (trung bình 5 lượt sau phân mảnh: **13,89 phút**) |
+| Chỉ số vận hành | Toàn kỳ (Run #1 – #50) | Giai đoạn sau nâng cấp (Run #25 – #50, 13/12 – 16/12/2026) |
+| --- | --- | --- |
+| Tỷ lệ build thành công | **89,13%** (41/46 lượt) | **91,67%** (22/24 lượt) |
+| Số lần đẩy lên nhánh chính (`push main`) thành công | **10 lượt** (`23/11` – `16/12`) | 5 lượt (`#32, #38, #42, #44, #50`) |
+| Số lượt triển khai tự động lên VPS thành công | **9/9 lượt** (từ Run #13) | 5/5 lượt |
+| Số bản ghi triển khai môi trường `production` (GitHub Deployment) | **8 lượt** (từ khi gắn môi trường ngày `01/12/2026`) | 5 lượt (`#32, #38, #42, #44, #50`) |
+| Thời gian từ commit đến khi lên production | Trung bình trước phân mảnh: `27,1 phút` (cao nhất `31,1 phút`) | **12,7 phút** tại Run #50 (trung vị 5 lượt sau phân mảnh: **13,5 phút**) |
 
-Từ số liệu tại Bảng 7.2 có thể nhận thấy hai điểm quan trọng:
+Từ số liệu tại Bảng 7.2 có thể nhận thấy hai điểm chính:
 
-1. **Hiệu quả tối ưu thời gian và tần suất phát hành rõ rệt:** Sau khi phân mảnh bộ kiểm thử backend sang 4 nhánh chạy song song và loại bỏ thao tác biên dịch dư thừa trên máy chủ, tổng thời gian từ lúc đẩy mã lên nhánh `main` cho tới khi hoàn tất triển khai lên `https://smashpro.cloud` giảm từ trung bình `26,7 phút` xuống còn **12,7 phút** ở Run #50 (trung bình 5 lượt sau phân mảnh đạt **13,89 phút**, đạt mục tiêu `≤ 15 phút`). Số lần đẩy mã thành công lên nhánh chính đạt **10 lượt**, trong đó có **8 lượt** ghi nhận bản ghi GitHub Deployment `production` chính thức.
-2. **Độ ổn định toàn kỳ tiệm cận mục tiêu:** Tỷ lệ build xanh toàn kỳ đạt **89,13%** (41/46 lượt, chỉ thiếu `0,87%` so với mục tiêu `90%`) do 5 lượt thất bại trên các nhánh PR đã thực hiện đúng vai trò phát hiện sớm lỗi biên dịch và lỗi lệch migration trước khi hợp nhất; riêng giai đoạn sau nâng cấp (`Run #26 – #50`) đạt **95,65%** (22/23 lượt).
+1. **Thời gian phát hành giảm rõ rệt sau khi phân mảnh kiểm thử:** Sau khi chia bộ kiểm thử backend sang 4 nhánh chạy song song và loại bỏ thao tác biên dịch dư thừa trên máy chủ, tổng thời gian từ lúc đẩy mã lên nhánh `main` tới khi hoàn tất triển khai lên `https://smashpro.cloud` giảm từ trung bình `27,1 phút` xuống còn `11,9` – `16,5 phút` (trung vị **13,5 phút**, lượt gần nhất Run #50 mất **12,7 phút**). Trong 10 lượt đẩy mã lên nhánh chính, 9 lượt có chặng triển khai và cả 9 lượt đều triển khai thành công; 8 lượt trong số đó được ghi nhận thành bản ghi GitHub Deployment `production` (lượt Run #13 chạy trước khi nhóm gắn môi trường `production` cho chặng triển khai).
+2. **Các lượt thất bại đều bị chặn trước khi tới production:** Toàn kỳ có 5 lượt thất bại, tỷ lệ build thành công đạt **89,13%**. Ba lượt Run #14, #18 và #22 dừng ở bước kiểm thử đơn vị/tích hợp; lượt Run #25 là lần chạy đầu tiên của pipeline 7 chặng, thất bại ở hai phân mảnh kiểm thử 3/4 và 4/4 và được khắc phục ngay ở Run #26; lượt Run #46 bị Gitleaks chặn do phát hiện một mã định danh tệp Figma trong tài liệu, nhóm xử lý bằng commit `058e6c9` và lượt Run #48 chạy lại thành công. Không có lượt thất bại nào làm thay đổi phiên bản đang chạy trên production. Tính từ Run #25, tỷ lệ build thành công đạt **91,67%** (22/24 lượt).
 
 Chi tiết 10 lượt đẩy thành công lên nhánh chính `main` trong kỳ được liệt kê tại Bảng 7.3 (lịch sử chi tiết toàn bộ 50 lượt chạy được lưu tại Phụ lục G).
 
@@ -72,7 +73,7 @@ Chi tiết 10 lượt đẩy thành công lên nhánh chính `main` trong kỳ �
 | STT | Lượt chạy | Ngày | Commit SHA | Thời lượng | Ghi nhận triển khai | Trạng thái |
 | :---: | :---: | :---: | :---: | :---: | --- | :---: |
 | 1 | Run #6 | 23/11/2026 | `5bc2207` | 12,1 phút | Giai đoạn chỉ chạy kiểm định CI (chưa gắn CD) | Thành công |
-| 2 | Run #13 | 29/11/2026 | `3bca5e0` | 28,3 phút | Triển khai trước khi bật bản ghi môi trường `production` | Thành công |
+| 2 | Run #13 | 29/11/2026 | `3bca5e0` | 28,2 phút | Triển khai trước khi bật bản ghi môi trường `production` | Thành công |
 | 3 | Run #17 | 01/12/2026 | `7e69a81` | 31,1 phút | GitHub Deployment `#8199107534` (`production`) | Thành công |
 | 4 | Run #20 | 03/12/2026 | `490fdb9` | 19,9 phút | GitHub Deployment `#8257831393` (`production`) | Thành công |
 | 5 | Run #24 | 06/12/2026 | `1867700` | 29,0 phút | GitHub Deployment `#8327130388` (`production`) | Thành công |
@@ -101,7 +102,7 @@ Hoạt động vận hành trên môi trường production tuân thủ nguyên t
 Hệ thống cung cấp đồng thời hai hình thức đóng gói phục vụ vận hành và chuyển giao:
 
 - **Đóng gói Docker đa tầng (`Dockerfile`):** Chia làm 3 tầng trên nền `node:22-bookworm-slim` (tầng biên dịch backend kèm tệp SQL migration, tầng biên dịch giao diện Vite SPA, và tầng chạy thật chỉ cài đặt phụ thuộc production, bổ sung `ffmpeg` phục vụ xử lý video tải lên, chạy bằng người dùng không đặc quyền `USER node` và tích hợp `HEALTHCHECK` kiểm tra `/health/ready`). Trên nhánh `main`, ảnh container được tự động đẩy lên GitHub Container Registry (`ghcr.io`).
-- **Đánh dấu phiên bản:** Mỗi bản phát hành ghi nhãn định danh phiên bản vào tệp `/srv/smashpro/REVISION` (và biến môi trường `APP_VERSION` trong Docker), đồng thời phản hồi trực tiếp qua trường `version` của endpoint `/health/ready` (ví dụ: `sha-2db39a2 (2db39a2e25dc9fdf5db9cb4a84fba8690fc950a8)`). Hiện tại, kho mã nguồn mới sử dụng định danh theo mã commit SHA và chưa tạo nhãn Git Tag theo chuẩn Semantic Versioning (như `v1.0.0`, `v1.1.0`); nhóm ghi nhận điểm này để bổ sung từ đợt phát hành tiếp theo.
+- **Đánh dấu phiên bản:** Mỗi bản phát hành ghi nhãn định danh phiên bản vào tệp `/srv/smashpro/REVISION` (và biến môi trường `APP_VERSION` trong Docker), đồng thời phản hồi trực tiếp qua trường `version` của endpoint `/health/ready` (ví dụ: `sha-2db39a2 (2db39a2e25dc9fdf5db9cb4a84fba8690fc950a8)`).
 
 ### 7.3.3. Triển khai nguyên tử và cơ chế Rollback
 
@@ -118,7 +119,7 @@ Khi phiên bản mới phát sinh lỗi trong điều kiện lược đồ cơ s
 
 ## 7.4. GIÁM SÁT SAU TRIỂN KHAI
 
-Cơ chế giám sát sau triển khai của SmashPro được tổ chức thành ba lớp độc lập: kiểm tra sức khỏe dịch vụ, cảnh báo tự động theo sự kiện và chuẩn bị hạ tầng thu thập nhật ký tập trung.
+Cơ chế giám sát sau triển khai của SmashPro được tổ chức thành bốn lớp bổ trợ nhau: kiểm tra sức khỏe dịch vụ, thông báo kết quả triển khai qua Discord, thu thập nhật ký tập trung và giám sát uptime từ bên ngoài kèm trang trạng thái công khai.
 
 ### 7.4.1. Endpoint kiểm tra sức khỏe (Liveness và Deep Readiness)
 
@@ -129,9 +130,26 @@ Hệ thống cài đặt hai endpoint kiểm tra sức khỏe tại `backend/src
 
 _[Chèn Hình 7.3: Ảnh chụp kết quả truy vấn GET https://smashpro.cloud/health/ready trả về HTTP 200 OK cùng độ trễ cơ sở dữ liệu và phiên bản phát hành]_
 
-### 7.4.2. Cảnh báo tự động và thu thập nhật ký
+### 7.4.2. Thông báo kết quả triển khai qua Discord
 
-- **Cảnh báo trạng thái CI/CD qua Discord:** Chặng `notify` gọi kịch bản `scripts/send-discord-alert.mjs` gửi thẻ thông báo có cấu trúc tới kênh Discord của nhóm cho mọi lượt chạy (thành công hoặc thất bại), bao gồm tên nhánh, mã commit, đường dẫn nhật ký chạy và tổng thời lượng thực thi.
-- **Nhật ký cấu trúc và cấu hình log tập trung:** Backend xuất nhật ký dạng JSON chuẩn qua dịch vụ hệ thống (`systemd/journald`). Để phù hợp với giới hạn RAM `2 GB` của máy chủ VPS, nhóm đã thiết kế sẵn cấu hình tác nhân thu thập log nhẹ Vector (`scripts/server/vector-logtail.toml`, mức tiêu thụ bộ nhớ dưới `25 MB` RAM) nhằm gom nhật ký từ `smashpro.service` và `/var/log/nginx/error.log` đẩy về nền tảng quản lý log tập trung. Tuy nhiên, tại thời điểm chốt tài liệu (`16/12/2026`), thành phần cảnh báo Discord và endpoint `/health/ready` đã có kết quả kiểm chứng trực tiếp, còn bảng điều khiển log tập trung và giám sát uptime liên tục 24/7 vẫn cần hoàn tất cấu hình kích hoạt và bổ sung ảnh chụp xác nhận vào Phụ lục G.
+Chặng `notify` gọi kịch bản `scripts/send-discord-alert.mjs` gửi thẻ thông báo có cấu trúc tới kênh Discord của nhóm cho mọi lượt chạy pipeline, kể cả khi lượt chạy thất bại (`if: always()`). Mỗi thẻ gồm tên nhánh, mã commit, kết quả từng chặng, đường dẫn tới nhật ký chạy và tổng thời lượng thực thi, giúp các thành viên nắm được kết quả triển khai mà không cần mở GitHub Actions. Hình 7.4 minh họa một thẻ thông báo triển khai thành công.
 
 _[Chèn Hình 7.4: Ảnh chụp thẻ thông báo triển khai tự động trên kênh Discord Webhook kèm thời lượng thực thi]_
+
+### 7.4.3. Thu thập nhật ký tập trung
+
+Backend xuất nhật ký dạng JSON qua dịch vụ hệ thống `systemd/journald`. Để xem và tìm kiếm nhật ký mà không cần đăng nhập máy chủ, nhóm triển khai tác nhân thu thập log Vector chạy thành dịch vụ riêng `smashpro-vector` trên VPS. Vector đọc nhật ký của `smashpro.service` và tệp `/var/log/nginx/error.log`, tách các trường JSON (`level`, `msg`…), gắn nhãn dịch vụ và môi trường, sau đó gom thành lô, nén `gzip` và gửi qua HTTPS về nguồn `smashpro-production` trên nền tảng Better Stack Telemetry.
+
+Cấu hình được lựa chọn phù hợp với máy chủ chỉ có `2 GB` RAM: Vector chạy bằng tài khoản không đặc quyền, mức tiêu thụ đo thực tế khoảng `40 MB` RAM và được giới hạn cứng `256 MB` bằng `MemoryMax` của systemd để không ảnh hưởng tới ứng dụng chính. Vector lưu vị trí đã đọc (checkpoint) trong thư mục dữ liệu riêng, nên khi dịch vụ hoặc máy chủ khởi động lại sẽ đọc tiếp từ vị trí cũ, không mất và không gửi trùng nhật ký. Dịch vụ này được tách biệt hoàn toàn với tác nhân giám sát mặc định do nhà cung cấp VPS cài sẵn (cấu hình, thư mục dữ liệu và tiến trình riêng), nên việc cập nhật một bên không làm gián đoạn bên còn lại.
+
+Màn hình Live tail của Better Stack cho phép theo dõi nhật ký theo thời gian thực và lọc theo dịch vụ hoặc mức độ (Hình 7.5). Ngay sau khi kích hoạt, nhóm đã phát hiện qua Live tail cảnh báo `Missing system config; using default` từ backend, cho biết một số cấu hình nghiệp vụ chưa được khai báo trong cơ sở dữ liệu và hệ thống đang dùng giá trị mặc định; trước đây cảnh báo này chỉ xem được khi đăng nhập trực tiếp vào máy chủ.
+
+_[Chèn Hình 7.5: Ảnh chụp màn hình Live tail trên Better Stack hiển thị nhật ký backend SmashPro theo thời gian thực]_
+
+### 7.4.4. Giám sát uptime và trang trạng thái công khai
+
+Lớp giám sát cuối cùng kiểm tra hệ thống từ bên ngoài bằng dịch vụ Better Stack Uptime. Bộ giám sát gửi yêu cầu tới `https://smashpro.cloud/health/ready` mỗi `3 phút`; yêu cầu bị coi là lỗi khi phản hồi khác `HTTP 2xx`, quá thời gian chờ hoặc chứng chỉ SSL không hợp lệ. Khi lỗi kéo dài quá thời gian xác nhận `2 phút`, hệ thống tạo sự cố (incident) và gửi thư điện tử cảnh báo tới nhóm; khi dịch vụ ổn định trở lại liên tục `3 phút`, sự cố được tự động đóng. Thời gian xác nhận `2 phút` được chọn vì kịch bản `deploy.sh` dừng dịch vụ trong thời gian ngắn ở mỗi lượt triển khai, nhờ đó các lượt triển khai bình thường không sinh cảnh báo giả.
+
+Kết quả giám sát được công bố trên trang trạng thái công khai `https://smashpro.betteruptime.com` (Hình 7.6), hiển thị tình trạng hoạt động hiện tại và lịch sử uptime của thành phần *Website & API*. Người dùng và giảng viên có thể kiểm tra tình trạng hệ thống tại đây mà không cần tài khoản.
+
+_[Chèn Hình 7.6: Ảnh chụp trang trạng thái công khai smashpro.betteruptime.com hiển thị thành phần Website & API đang hoạt động]_
