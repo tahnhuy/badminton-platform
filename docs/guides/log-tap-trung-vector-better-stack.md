@@ -340,6 +340,12 @@ Better Stack Uptime ──mỗi 3 phút: GET https://smashpro.cloud/health/ready
 | Thông báo | E-mail (primary responder) | Gói miễn phí |
 | Vùng kiểm tra | Europe | Thời gian phản hồi đo được cao hơn so với người dùng ở Việt Nam |
 
+### Trang trạng thái công khai (status page)
+
+**https://smashpro.betteruptime.com** — ai có link cũng xem được, không cần đăng nhập. Hiển thị trạng thái
+và tỉ lệ uptime của nhóm dịch vụ "Dịch vụ SmashPro" (thành phần `Website & API`, lấy từ monitor trên) cùng
+thanh lịch sử 90 ngày. Không lộ URL nội bộ, IP hay log. Quản lý tại **Incidents → Status pages**.
+
 **Thử cảnh báo:** dùng nút **Send test alert** trên trang monitor (giả lập, không cần làm sập web).
 Không tắt backend/DB production để thử.
 
