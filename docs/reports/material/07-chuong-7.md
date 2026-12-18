@@ -83,7 +83,11 @@ Chi tiết 10 lượt đẩy thành công lên nhánh chính `main` trong kỳ �
 | 9 | Run #44 | 13/12/2026 | `0d59931` | 14,8 phút | GitHub Deployment `#8512115660` (`production`) | Thành công |
 | 10 | Run #50 | 16/12/2026 | `2db39a2` | **12,7 phút** | GitHub Deployment `#8593325034` (`production`) | Thành công |
 
-_[Chèn Hình 7.2: Ảnh chụp giao diện GitHub Actions của lượt chạy Run #50 hiển thị 7 chặng thành công trong 12 phút 41 giây]_
+Hình 7.2 minh họa lượt chạy Run #50 trên GitHub Actions: toàn bộ 7 chặng, gồm 4 phân mảnh kiểm thử backend và chặng triển khai lên VPS, hoàn tất thành công trong 12 phút 41 giây.
+
+![Lượt chạy Run #50 trên GitHub Actions](images/chuong-7/hinh-7-02-github-actions.png)
+
+**Hình 7.2. Lượt chạy Run #50 trên GitHub Actions hoàn tất 7 chặng trong 12 phút 41 giây**
 
 ---
 
@@ -126,15 +130,19 @@ Cơ chế giám sát sau triển khai của SmashPro được tổ chức thành
 Hệ thống cài đặt hai endpoint kiểm tra sức khỏe tại `backend/src/routes/health/healthRoutes.ts` và cấu hình Nginx (`scripts/server/nginx-smashpro.conf`) chuyển tiếp trực tiếp tới máy chủ Node.js:
 
 - **`GET /health` (Liveness):** Xác nhận tiến trình HTTP vẫn đang hoạt động, trả về `HTTP 200` kèm thông điệp trạng thái.
-- **`GET /health/ready` (Deep Readiness):** Gắn tiêu đề `Cache-Control: no-store` để tránh lưu đệm, thực thi truy vấn `SELECT 1` vào kết nối PostgreSQL với giới hạn thời gian `2.000 ms`, trả về trạng thái `ready`, mã phiên bản đang chạy (`version`), thời gian hoạt động (`uptimeSeconds`) và độ trễ cơ sở dữ liệu (`latencyMs`). Khi cơ sở dữ liệu mất kết nối hoặc quá thời gian chờ, hệ thống ghi log lỗi nội bộ và trả về `HTTP 503` (`status: degraded`) mà không làm lộ chuỗi kết nối hay thông tin nhạy cảm. Kết quả kiểm chứng trực tiếp trên `https://smashpro.cloud/health/ready` trả về `HTTP 200 OK` cùng độ trễ kết nối PostgreSQL ở mức `1 ms` và mã phiên bản phát hành tương ứng.
+- **`GET /health/ready` (Deep Readiness):** Gắn tiêu đề `Cache-Control: no-store` để tránh lưu đệm, thực thi truy vấn `SELECT 1` vào kết nối PostgreSQL với giới hạn thời gian `2.000 ms`, trả về trạng thái `ready`, mã phiên bản đang chạy (`version`), thời gian hoạt động (`uptimeSeconds`) và độ trễ cơ sở dữ liệu (`latencyMs`). Khi cơ sở dữ liệu mất kết nối hoặc quá thời gian chờ, hệ thống ghi log lỗi nội bộ và trả về `HTTP 503` (`status: degraded`) mà không làm lộ chuỗi kết nối hay thông tin nhạy cảm. Kết quả kiểm chứng trực tiếp trên `https://smashpro.cloud/health/ready` trả về `HTTP 200 OK` cùng độ trễ kết nối PostgreSQL ở mức `1 ms` và mã phiên bản phát hành tương ứng (Hình 7.3).
 
-_[Chèn Hình 7.3: Ảnh chụp kết quả truy vấn GET https://smashpro.cloud/health/ready trả về HTTP 200 OK cùng độ trễ cơ sở dữ liệu và phiên bản phát hành]_
+![Kết quả kiểm tra /health/ready](images/chuong-7/hinh-7-03-health-ready.png)
+
+**Hình 7.3. Kết quả kiểm tra /health/ready trên môi trường production**
 
 ### 7.4.2. Thông báo kết quả triển khai qua Discord
 
 Chặng `notify` gọi kịch bản `scripts/send-discord-alert.mjs` gửi thẻ thông báo có cấu trúc tới kênh Discord của nhóm cho mọi lượt chạy pipeline, kể cả khi lượt chạy thất bại (`if: always()`). Mỗi thẻ gồm tên nhánh, mã commit, kết quả từng chặng, đường dẫn tới nhật ký chạy và tổng thời lượng thực thi, giúp các thành viên nắm được kết quả triển khai mà không cần mở GitHub Actions. Hình 7.4 minh họa một thẻ thông báo triển khai thành công.
 
-_[Chèn Hình 7.4: Ảnh chụp thẻ thông báo triển khai tự động trên kênh Discord Webhook kèm thời lượng thực thi]_
+![Thẻ thông báo triển khai trên Discord](images/chuong-7/hinh-7-04-discord.png)
+
+**Hình 7.4. Thẻ thông báo triển khai production thành công trên Discord**
 
 ### 7.4.3. Thu thập nhật ký tập trung
 
@@ -144,7 +152,9 @@ Cấu hình được lựa chọn phù hợp với máy chủ chỉ có `2 GB` R
 
 Màn hình Live tail của Better Stack cho phép theo dõi nhật ký theo thời gian thực và lọc theo dịch vụ hoặc mức độ (Hình 7.5). Ngay sau khi kích hoạt, nhóm đã phát hiện qua Live tail cảnh báo `Missing system config; using default` từ backend, cho biết một số cấu hình nghiệp vụ chưa được khai báo trong cơ sở dữ liệu và hệ thống đang dùng giá trị mặc định; trước đây cảnh báo này chỉ xem được khi đăng nhập trực tiếp vào máy chủ.
 
-_[Chèn Hình 7.5: Ảnh chụp màn hình Live tail trên Better Stack hiển thị nhật ký backend SmashPro theo thời gian thực]_
+![Màn hình Live tail trên Better Stack](images/chuong-7/hinh-7-05-live-tail.png)
+
+**Hình 7.5. Nhật ký backend SmashPro trên màn hình Live tail của Better Stack**
 
 ### 7.4.4. Giám sát uptime và trang trạng thái công khai
 
@@ -152,4 +162,6 @@ Lớp giám sát cuối cùng kiểm tra hệ thống từ bên ngoài bằng d�
 
 Kết quả giám sát được công bố trên trang trạng thái công khai `https://smashpro.betteruptime.com` (Hình 7.6), hiển thị tình trạng hoạt động hiện tại và lịch sử uptime của thành phần *Website & API*. Người dùng và giảng viên có thể kiểm tra tình trạng hệ thống tại đây mà không cần tài khoản.
 
-_[Chèn Hình 7.6: Ảnh chụp trang trạng thái công khai smashpro.betteruptime.com hiển thị thành phần Website & API đang hoạt động]_
+![Trang trạng thái công khai SmashPro](images/chuong-7/hinh-7-06-status-page.png)
+
+**Hình 7.6. Trang trạng thái công khai của SmashPro**
