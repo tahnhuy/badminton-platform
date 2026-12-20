@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1070" height="985" viewBox="0 0 1070 985">
+<defs>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto">
+  <path d="M0,0 L12,6 L0,12" fill="none" stroke="#222" stroke-width="1.4"/></marker>
+<marker id="gen" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" orient="auto">
+  <path d="M0,0 L15,8 L0,16 Z" fill="#fff" stroke="#222" stroke-width="1.4"/></marker>
+</defs>
+<style>
+ text { font-family: Times New Roman, Liberation Serif, serif; fill:#111; }
+ .uc { fill:#eef4fb; stroke:#2f4f75; stroke-width:1.5; }
+ .ut { font-size:21px; }
+ .a { fill:#fff; stroke:#222; stroke-width:2; }
+ .al { font-size:21px; font-weight:bold; paint-order:stroke; stroke:#fff; stroke-width:6px; stroke-linejoin:round; }
+ .st { font-size:15px; font-style:italic; }
+ .sys { fill:#fdf6e3; stroke:#7a5c1e; stroke-width:1.5; }
+ .ln { stroke:#333; stroke-width:1.3; fill:none; }
+ .inc { stroke:#333; stroke-width:1.3; fill:none; stroke-dasharray:7 5; }
+ .bd { fill:none; stroke:#2f4f75; stroke-width:2; }
+ .bt { font-size:22px; font-weight:bold; fill:#2f4f75; }
+ .lb { font-size:17px; font-style:italic; paint-order:stroke; stroke:#fff; stroke-width:5px; }
+</style>
+<rect width="1070" height="985" fill="#fff"/>
+<rect x="170" y="50" width="740" height="910" rx="6" class="bd"/>
+<text x="184" y="79" class="bt">Hệ thống SmashPro – Giải đấu chuyên nghiệp</text>
+<line x1="102" y1="250" x2="183" y2="140" class="ln"/>
+<line x1="102" y1="250" x2="183" y2="215" class="ln"/>
+<line x1="102" y1="250" x2="183" y2="290" class="ln"/>
+<line x1="102" y1="250" x2="183" y2="365" class="ln"/>
+<line x1="102" y1="640" x2="183" y2="470" class="ln"/>
+<line x1="102" y1="640" x2="183" y2="545" class="ln"/>
+<line x1="102" y1="640" x2="183" y2="620" class="ln"/>
+<line x1="102" y1="640" x2="183" y2="695" class="ln"/>
+<line x1="102" y1="640" x2="183" y2="770" class="ln"/>
+<line x1="102" y1="640" x2="183" y2="845" class="ln"/>
+<line x1="80" y1="596" x2="80" y2="316" class="ln" marker-end="url(#gen)"/>
+<line x1="488.7" y1="154.1" x2="591.3" y2="163.9" class="inc" marker-end="url(#open)"/><text x="540.0" y="152.0" text-anchor="middle" class="lb">«include»</text>
+<line x1="489.3" y1="201.3" x2="590.7" y2="191.7" class="inc" marker-end="url(#open)"/><text x="540.0" y="189.5" text-anchor="middle" class="lb">«include»</text>
+<line x1="577.0" y1="770.0" x2="503.0" y2="770.0" class="inc" marker-end="url(#open)"/><text x="540.0" y="763.0" text-anchor="middle" class="lb">«extend»</text>
+<line x1="503.0" y1="845.0" x2="577.0" y2="845.0" class="inc" marker-end="url(#open)"/><text x="540.0" y="838.0" text-anchor="middle" class="lb">«include»</text>
+<line x1="155" y1="850" x2="183" y2="845" class="ln"/>
+<ellipse cx="343" cy="140" rx="160" ry="34" class="uc"/>
+<text x="343" y="148" text-anchor="middle" class="ut">Đăng ký giải đơn</text>
+<ellipse cx="343" cy="215" rx="160" ry="34" class="uc"/>
+<text x="343" y="211" text-anchor="middle" class="ut">Lập đội đôi và</text>
+<text x="343" y="235" text-anchor="middle" class="ut">mời đồng đội</text>
+<ellipse cx="343" cy="290" rx="160" ry="34" class="uc"/>
+<text x="343" y="286" text-anchor="middle" class="ut">Theo dõi nhánh, lịch</text>
+<text x="343" y="310" text-anchor="middle" class="ut">và kết quả</text>
+<ellipse cx="343" cy="365" rx="160" ry="34" class="uc"/>
+<text x="343" y="361" text-anchor="middle" class="ut">Xem bảng xếp hạng</text>
+<text x="343" y="385" text-anchor="middle" class="ut">và trình độ</text>
+<ellipse cx="343" cy="470" rx="160" ry="34" class="uc"/>
+<text x="343" y="478" text-anchor="middle" class="ut">Tạo giải chuyên nghiệp</text>
+<ellipse cx="343" cy="545" rx="160" ry="34" class="uc"/>
+<text x="343" y="553" text-anchor="middle" class="ut">Mở và đóng đăng ký</text>
+<ellipse cx="343" cy="620" rx="160" ry="34" class="uc"/>
+<text x="343" y="628" text-anchor="middle" class="ut">Xếp hạt giống và bốc thăm</text>
+<ellipse cx="343" cy="695" rx="160" ry="34" class="uc"/>
+<text x="343" y="703" text-anchor="middle" class="ut">Xem và chỉnh lịch thi đấu</text>
+<ellipse cx="343" cy="770" rx="160" ry="34" class="uc"/>
+<text x="343" y="778" text-anchor="middle" class="ut">Bắt đầu trận và nhập kết quả</text>
+<ellipse cx="343" cy="845" rx="160" ry="34" class="uc"/>
+<text x="343" y="853" text-anchor="middle" class="ut">Hoàn tất giải</text>
+<ellipse cx="737" cy="178" rx="160" ry="34" class="uc"/>
+<text x="737" y="186" text-anchor="middle" class="ut">Thanh toán lệ phí bằng ví</text>
+<ellipse cx="737" cy="770" rx="160" ry="34" class="uc"/>
+<text x="737" y="778" text-anchor="middle" class="ut">Sửa kết quả</text>
+<ellipse cx="737" cy="845" rx="160" ry="34" class="uc"/>
+<text x="737" y="841" text-anchor="middle" class="ut">Ghi thành tích, cập nhật</text>
+<text x="737" y="865" text-anchor="middle" class="ut">phong độ và bậc</text>
+<circle cx="80" cy="220" r="11" class="a"/>
+<line x1="80" y1="231" x2="80" y2="260" class="a"/>
+<line x1="62" y1="242" x2="98" y2="242" class="a"/>
+<line x1="80" y1="260" x2="66" y2="282" class="a"/>
+<line x1="80" y1="260" x2="94" y2="282" class="a"/>
+<text x="80" y="306" text-anchor="middle" class="al">Người chơi</text>
+<circle cx="80" cy="610" r="11" class="a"/>
+<line x1="80" y1="621" x2="80" y2="650" class="a"/>
+<line x1="62" y1="632" x2="98" y2="632" class="a"/>
+<line x1="80" y1="650" x2="66" y2="672" class="a"/>
+<line x1="80" y1="650" x2="94" y2="672" class="a"/>
+<text x="80" y="696" text-anchor="middle" class="al">Ban tổ chức</text>
+<text x="80" y="719" text-anchor="middle" class="al">giải</text>
+<rect x="5" y="806.0" width="150" height="88" class="sys"/><text x="80" y="828.0" text-anchor="middle" class="st">«hệ thống»</text><text x="80" y="854.0" text-anchor="middle" class="al">Tác vụ</text><text x="80" y="878.0" text-anchor="middle" class="al">định kỳ</text>
+</svg>

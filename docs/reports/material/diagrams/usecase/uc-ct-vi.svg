@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1070" height="775" viewBox="0 0 1070 775">
+<defs>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto">
+  <path d="M0,0 L12,6 L0,12" fill="none" stroke="#222" stroke-width="1.4"/></marker>
+<marker id="gen" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" orient="auto">
+  <path d="M0,0 L15,8 L0,16 Z" fill="#fff" stroke="#222" stroke-width="1.4"/></marker>
+</defs>
+<style>
+ text { font-family: Times New Roman, Liberation Serif, serif; fill:#111; }
+ .uc { fill:#eef4fb; stroke:#2f4f75; stroke-width:1.5; }
+ .ut { font-size:21px; }
+ .a { fill:#fff; stroke:#222; stroke-width:2; }
+ .al { font-size:21px; font-weight:bold; paint-order:stroke; stroke:#fff; stroke-width:6px; stroke-linejoin:round; }
+ .st { font-size:15px; font-style:italic; }
+ .sys { fill:#fdf6e3; stroke:#7a5c1e; stroke-width:1.5; }
+ .ln { stroke:#333; stroke-width:1.3; fill:none; }
+ .inc { stroke:#333; stroke-width:1.3; fill:none; stroke-dasharray:7 5; }
+ .bd { fill:none; stroke:#2f4f75; stroke-width:2; }
+ .bt { font-size:22px; font-weight:bold; fill:#2f4f75; }
+ .lb { font-size:17px; font-style:italic; paint-order:stroke; stroke:#fff; stroke-width:5px; }
+</style>
+<rect width="1070" height="775" fill="#fff"/>
+<rect x="170" y="50" width="740" height="700" rx="6" class="bd"/>
+<text x="184" y="79" class="bt">Hệ thống SmashPro – Ví và nạp tiền</text>
+<line x1="102" y1="160" x2="183" y2="160" class="ln"/>
+<line x1="915" y1="160" x2="503" y2="160" class="ln"/>
+<line x1="102" y1="380" x2="183" y2="300" class="ln"/>
+<line x1="102" y1="380" x2="183" y2="380" class="ln"/>
+<line x1="102" y1="380" x2="183" y2="460" class="ln"/>
+<line x1="80" y1="222" x2="80" y2="336" class="ln" marker-end="url(#gen)"/>
+<line x1="80" y1="556" x2="80" y2="446" class="ln" marker-end="url(#gen)"/>
+<line x1="503.0" y1="460.0" x2="577.0" y2="460.0" class="inc" marker-end="url(#open)"/><text x="540.0" y="453.0" text-anchor="middle" class="lb">«include»</text>
+<line x1="968" y1="440" x2="897" y2="300" class="ln"/>
+<line x1="968" y1="440" x2="897" y2="545" class="ln"/>
+<line x1="915" y1="640" x2="897" y2="640" class="ln"/>
+<ellipse cx="343" cy="160" rx="160" ry="34" class="uc"/>
+<text x="343" y="168" text-anchor="middle" class="ut">Nạp tiền vào ví</text>
+<ellipse cx="343" cy="300" rx="160" ry="34" class="uc"/>
+<text x="343" y="308" text-anchor="middle" class="ut">Xem ví và lịch sử giao dịch</text>
+<ellipse cx="343" cy="380" rx="160" ry="34" class="uc"/>
+<text x="343" y="388" text-anchor="middle" class="ut">Quản lý tài khoản ngân hàng</text>
+<ellipse cx="343" cy="460" rx="160" ry="34" class="uc"/>
+<text x="343" y="468" text-anchor="middle" class="ut">Yêu cầu rút tiền</text>
+<ellipse cx="737" cy="300" rx="160" ry="34" class="uc"/>
+<text x="737" y="296" text-anchor="middle" class="ut">Đối soát khoản nạp</text>
+<text x="737" y="320" text-anchor="middle" class="ut">chưa khớp</text>
+<ellipse cx="737" cy="460" rx="160" ry="34" class="uc"/>
+<text x="737" y="468" text-anchor="middle" class="ut">Xác minh mã PIN rút tiền</text>
+<ellipse cx="737" cy="545" rx="160" ry="34" class="uc"/>
+<text x="737" y="541" text-anchor="middle" class="ut">Duyệt và xác nhận chi</text>
+<text x="737" y="565" text-anchor="middle" class="ut">yêu cầu rút tiền</text>
+<ellipse cx="737" cy="640" rx="160" ry="34" class="uc"/>
+<text x="737" y="648" text-anchor="middle" class="ut">Hoàn tiền về ví</text>
+<circle cx="80" cy="130" r="11" class="a"/>
+<line x1="80" y1="141" x2="80" y2="170" class="a"/>
+<line x1="62" y1="152" x2="98" y2="152" class="a"/>
+<line x1="80" y1="170" x2="66" y2="192" class="a"/>
+<line x1="80" y1="170" x2="94" y2="192" class="a"/>
+<text x="80" y="216" text-anchor="middle" class="al">Người chơi</text>
+<circle cx="80" cy="350" r="11" class="a"/>
+<line x1="80" y1="361" x2="80" y2="390" class="a"/>
+<line x1="62" y1="372" x2="98" y2="372" class="a"/>
+<line x1="80" y1="390" x2="66" y2="412" class="a"/>
+<line x1="80" y1="390" x2="94" y2="412" class="a"/>
+<text x="80" y="436" text-anchor="middle" class="al">Người dùng</text>
+<circle cx="80" cy="570" r="11" class="a"/>
+<line x1="80" y1="581" x2="80" y2="610" class="a"/>
+<line x1="62" y1="592" x2="98" y2="592" class="a"/>
+<line x1="80" y1="610" x2="66" y2="632" class="a"/>
+<line x1="80" y1="610" x2="94" y2="632" class="a"/>
+<text x="80" y="656" text-anchor="middle" class="al">Chủ sân</text>
+<rect x="915" y="128.0" width="150" height="64" class="sys"/><text x="990" y="150.0" text-anchor="middle" class="st">«hệ thống ngoài»</text><text x="990" y="176.0" text-anchor="middle" class="al">SePay</text>
+<circle cx="990" cy="410" r="11" class="a"/>
+<line x1="990" y1="421" x2="990" y2="450" class="a"/>
+<line x1="972" y1="432" x2="1008" y2="432" class="a"/>
+<line x1="990" y1="450" x2="976" y2="472" class="a"/>
+<line x1="990" y1="450" x2="1004" y2="472" class="a"/>
+<text x="990" y="496" text-anchor="middle" class="al">Quản trị</text>
+<text x="990" y="519" text-anchor="middle" class="al">viên</text>
+<rect x="915" y="596.0" width="150" height="88" class="sys"/><text x="990" y="618.0" text-anchor="middle" class="st">«hệ thống»</text><text x="990" y="644.0" text-anchor="middle" class="al">Tác vụ</text><text x="990" y="668.0" text-anchor="middle" class="al">định kỳ</text>
+</svg>

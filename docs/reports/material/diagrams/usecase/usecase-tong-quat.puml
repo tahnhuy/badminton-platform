@@ -1,0 +1,77 @@
+@startuml
+' Bản PlantUML tương đương hinh-3-uc-tong-quat.png, để nhóm chỉnh sửa (plantuml.com hoặc plugin IDE).
+left to right direction
+skinparam actorStyle awesome
+skinparam usecase { BackgroundColor #EEF4FB
+ BorderColor #2F4F75 }
+
+actor "Người dùng" as USER
+actor "Khách" as GUEST
+actor "Người chơi" as PLAYER
+actor "Ban tổ chức giải" as ORG
+actor "Chủ sân" as OWNER
+actor "Quản trị viên" as ADMIN
+rectangle "«hệ thống ngoài»\nDịch vụ email" as EMAIL
+rectangle "«hệ thống ngoài»\nSePay" as SEPAY
+
+PLAYER --|> USER
+OWNER --|> USER
+ADMIN --|> USER
+ORG --|> PLAYER
+
+rectangle "Hệ thống SmashPro" {
+  usecase "Đăng nhập, quản lý phiên\nvà mật khẩu" as U1
+  usecase "Nhận và đọc thông báo" as U2
+  usecase "Xem cơ sở, sân và khung giờ trống" as K1
+  usecase "Đăng ký tài khoản" as K2
+  usecase "Gửi đề nghị hợp tác" as K3
+  usecase "Khảo sát trình độ, quản lý hồ sơ" as P1
+  usecase "Đăng bài, tương tác và báo cáo vi phạm" as P2
+  usecase "Nhắn tin riêng và nhóm" as P3
+  usecase "Tìm và tham gia kèo" as P4
+  usecase "Tạo, chốt và quản lý kèo,\nquyết toán chi phí" as P5
+  usecase "Đặt sân và quản lý lịch đặt" as P6
+  usecase "Thanh toán bằng ví" as P7
+  usecase "Đăng ký giải, theo dõi nhánh\nvà bảng xếp hạng" as P8
+  usecase "Đánh giá người cùng trận" as P9
+  usecase "Nạp tiền, rút tiền và\nxem lịch sử ví" as W1
+  usecase "Tạo giải, mở đăng ký,\nbốc thăm và xếp lịch" as O1
+  usecase "Nhập kết quả và hoàn tất giải" as O2
+  usecase "Quản lý cơ sở, sân, ảnh\nvà bảng giá" as C1
+  usecase "Quản lý lịch đặt, khóa sân,\nđặt hộ khách" as C2
+  usecase "Xem doanh thu và rút tiền" as C3
+  usecase "Quản lý tài khoản người dùng" as A1
+  usecase "Duyệt cơ sở, sân và\nđề nghị hợp tác" as A2
+  usecase "Xử lý vi phạm và hủy giải vi phạm" as A3
+  usecase "Quản lý tài chính, cấu hình\nvà tổng quan vận hành" as A4
+}
+
+USER -- U1
+USER -- U2
+GUEST -- K1
+GUEST -- K2
+GUEST -- K3
+PLAYER -- P1
+PLAYER -- P2
+PLAYER -- P3
+PLAYER -- P4
+PLAYER -- P5
+PLAYER -- P6
+PLAYER -- P8
+PLAYER -- P9
+PLAYER -- W1
+ORG -- O1
+ORG -- O2
+C1 -- OWNER
+C2 -- OWNER
+C3 -- OWNER
+A1 -- ADMIN
+A2 -- ADMIN
+A3 -- ADMIN
+A4 -- ADMIN
+U1 -- EMAIL
+K2 -- EMAIL
+W1 -- SEPAY
+P6 ..> P7 : <<include>>
+P8 ..> P7 : <<include>>
+@enduml
